@@ -27,11 +27,11 @@ test('shortestAngle attraversa il confine -pi/pi dal lato più breve', () => {
   close(shortestAngle(to, from), -Math.PI * 20 / 180);
 });
 
-test('reset colloca la camera dietro al player e guarda il suo busto', () => {
+test('reset colloca la camera dietro al player rivolto verso +Z e guarda il suo busto', () => {
   const { camera, rig } = makeRig();
   const player = position();
   rig.reset(player, 0);
-  assert.ok(camera.position.z > player.z, 'la camera deve essere sul lato opposto all’avanzamento');
+  assert.ok(camera.position.z < player.z, 'con heading 0 (+Z), la camera deve stare dietro sul lato -Z');
   close(camera.position.x, player.x);
   assert.ok(camera.position.y > player.y + CAMERA_DEFAULTS.height);
   close(rig.target.x, player.x);

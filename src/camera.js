@@ -63,9 +63,9 @@ export class ThirdPersonCamera {
     const pitch = clamp(options.basePitch + this.manualPitch, 0.12, 1.05);
     const horizontal = options.distance * Math.cos(pitch);
     const desired = new THREE.Vector3(
-      playerPosition.x + Math.sin(yaw) * horizontal,
+      playerPosition.x - Math.sin(yaw) * horizontal,
       playerPosition.y + options.height + Math.sin(pitch) * options.distance,
-      playerPosition.z + Math.cos(yaw) * horizontal,
+      playerPosition.z - Math.cos(yaw) * horizontal,
     );
     this.target.set(playerPosition.x, playerPosition.y + 1.25, playerPosition.z);
     if (!this.initialized) {
