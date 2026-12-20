@@ -43,7 +43,7 @@ export class ThirdPersonCamera {
 
   update(playerPosition, heading, movement, dt, swipe, charging = false) {
     const options = this.options;
-    const forward = Math.hypot(movement.x, movement.y) > 0.08 && movement.y > 0.08;
+    const moving = Math.hypot(movement.x, movement.y) > 0.08;
     this.idle += dt;
 
     const hasSwipe = Math.abs(swipe.yaw) > 0.00001 || Math.abs(swipe.pitch) > 0.00001;
@@ -56,7 +56,8 @@ export class ThirdPersonCamera {
       this.manualPitch = damp(this.manualPitch, 0, options.returnSpeed, dt);
     }
 
-    if ((forward || charging) && !hasSwipe) {
+    // La camera resta dietro al personaggio anche quando cammina lateralmente o all'indietro.
+    if ((moving || charging) && !hasSwipe) {
       this.baseYaw += shortestAngle(this.baseYaw, heading) * (1 - Math.exp(-options.alignSpeed * dt));
     }
     const yaw = this.baseYaw + this.manualYaw;
