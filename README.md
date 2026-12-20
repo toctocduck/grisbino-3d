@@ -7,6 +7,13 @@ Guida Grisbino in 50 livelli nuovi. Libera gli amici e apri il portale. Altri 5 
 
 Personaggi e situazioni vengono dal libro. Livelli, mosse, minigiochi e musica sono originali. Modelli ed effetti sono generati dal codice; il solo font retro viene caricato da Google Fonts.
 
+## Page e APK
+
+- [Gioca alla page GitHub Pages](https://toctocduck.github.io/grisbino-3d/). La page pubblica il ramo `main`: le modifiche di `versione-android` compaiono solo dopo merge e deploy.
+- [Apri le build “Build APK Android”](https://github.com/toctocduck/grisbino-3d/actions/workflows/android-apk.yml). Seleziona l’ultimo run riuscito su `versione-android`, apri **Artifacts** e scarica `grisbino-3d-android-debug`. Il download è uno ZIP: estrailo per ottenere `app-debug.apk`.
+
+L’APK è una build debug, non pubblicata su Play Store. Richiede Android 6.0 o successivo, Android System WebView e connessione. Durante l’installazione Android può chiedere di autorizzare le fonti sconosciute soltanto per il browser o il file manager usato.
+
 ## Avvio
 
 ```bash
