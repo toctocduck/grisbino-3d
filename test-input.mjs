@@ -13,7 +13,7 @@ Object.defineProperty(globalThis, 'navigator', {
 globalThis.matchMedia = () => ({ matches: true });
 
 const { detectTouchDevice, detectTabletDevice, detectSafari, touchDevice, tabletDevice } = await import('./src/device.js');
-const { Input, GAMEBOY_DOUBLE_TAP_DELAY, GAMEPAD_DEADZONE } = await import('./src/input.js');
+const { Input, GAMEPAD_DEADZONE } = await import('./src/input.js');
 const { MinigameUI, MINIGAME_DIRECTION_THRESHOLD, MINIGAME_JUMP_THRESHOLD } = await import('./src/minigames.js');
 const { createMinigame } = await import('./src/minigame-core.js');
 
@@ -64,17 +64,15 @@ class Element extends EventTarget {
 }
 
 class Document extends EventTarget {
-  constructor(buttons, b, joystick, joystickKnob) {
+  constructor(buttons, joystick, joystickKnob) {
     super();
     this.buttons = buttons;
-    this.b = b;
     this.joystick = joystick;
     this.joystickKnob = joystickKnob;
     this.hidden = false;
     this.pointerLockElement = null;
   }
   getElementById(id) {
-    if (id === 'gameboy-b') return this.b;
     if (id === 'gameboy-joystick') return this.joystick;
     if (id === 'joystick-knob') return this.joystickKnob;
     return null;
@@ -91,9 +89,10 @@ const joystickKnob = new Element('joystick-knob');
 joystick.querySelector = (selector) => selector === '.joystick-ring' ? joystickRing : null;
 joystickRing.getBoundingClientRect = () => ({ left: 100, top: 200, width: 150, height: 150 });
 const a = new Element('gameboy-a', 'Space');
-const b = new Element('gameboy-b');
-const buttons = [a];
-const document = new Document(buttons, b, joystick, joystickKnob);
+const b = new Element('gameboy-b', 'KeyE');
+const charge = new Element('gameboy-charge', 'ShiftLeft');
+const buttons = [a, b, charge];
+const document = new Document(buttons, joystick, joystickKnob);
 const canvas = new Element('c');
 globalThis.document = document;
 
@@ -114,14 +113,6 @@ globalThis.setTimeout = (callback, delay = 0) => {
   return id;
 };
 globalThis.clearTimeout = (id) => timers.delete(id);
-const runNextTimer = () => {
-  const next = timers.entries().next().value;
-  assert.ok(next, 'timer assente');
-  const [id, timer] = next;
-  timers.delete(id);
-  timer.callback();
-  return timer;
-};
 
 const makePad = () => ({
   index: 0,
@@ -148,7 +139,6 @@ const makeMinigameUI = () => {
 let tests = 0;
 function test(name, callback) {
   callback();
-  input.setDoubleTapEnabled(true);
   input.reset();
   input.endFrame();
   input.locked = false;
@@ -182,22 +172,25 @@ test('rilevamento tablet distingue iPad, Android, desktop touch e phone landscap
   assert.equal(detectTabletDevice({ maxTouchPoints: 5, userAgent: 'Android Mobile' }, true, screen(800, 400)), false);
 });
 
-test('HTML e CSS contengono la levetta, i controlli Game Boy e le safe area', () => {
+test('HTML e CSS contengono levetta, tre pulsanti etichettati e safe area', () => {
   const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
-  for (const id of ['gameboy-joystick', 'joystick-knob', 'gameboy-a', 'gameboy-b', 'touch-pause', 'touch-mute', 'controller-status']) {
+  for (const id of ['gameboy-joystick', 'joystick-knob', 'gameboy-a', 'gameboy-b', 'gameboy-charge', 'touch-pause', 'touch-mute', 'controller-status']) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
   assert.ok(html.includes('class="joystick-ring"'));
   assert.ok(!html.includes('id="gameboy-dpad"'));
-  assert.ok(html.includes('doppio B rapido'));
+  assert.ok(html.includes('<span>SALTO/<br>PLANA</span>'));
+  assert.ok(html.includes('>CARICA</button>'));
+  assert.ok(html.includes('>ATTACCA</button>'));
+  assert.ok(html.includes('data-code="Space"'));
+  assert.ok(html.includes('data-code="ShiftLeft"'));
+  assert.ok(html.includes('data-code="KeyE"'));
+  assert.ok(!html.includes('doppio B rapido'));
   assert.ok(html.includes('Controller standard'));
   assert.ok(html.includes('Colpo di basso'));
   assert.ok(html.includes('Carica degli stivali'));
-  assert.ok(!html.includes('tieni premuto per Stivalata'));
-  for (const old of ['id="joystick"', 'id="touch-slap"', 'id="touch-charge"', 'id="touch-jump"', 'id="minigame-touch"', 'data-mg=']) {
-    assert.ok(!html.includes(old), old);
-  }
+  assert.ok(css.includes('.gameboy-charge'));
   assert.ok(css.includes('.touch-device .touch-only'));
   assert.ok(css.includes('.tablet-device #gameboy-joystick'));
   assert.ok(css.includes('#joystick-knob'));
@@ -262,7 +255,7 @@ test('Levetta coesiste con tastiera e gamepad senza superare il modulo massimo',
   input.virtualMove.x = 0;
 });
 
-test('A emette un impulso e resta premuta per la planata', () => {
+test('SALTO/PLANA emette un impulso e resta premuto per la planata', () => {
   a.emit('pointerdown', { pointerId: 3 });
   assert.equal(input.hit('Space'), true);
   assert.equal(input.down('Space'), true);
@@ -276,74 +269,82 @@ test('A emette un impulso e resta premuta per la planata', () => {
   assert.equal(input.hit('Space'), true, 'secondo salto');
 });
 
-test('B singolo emette il colpo solo dopo la finestra di doppio toc', () => {
+test('ATTACCA emette il colpo immediatamente senza timer', () => {
   b.emit('pointerdown', { pointerId: 5 });
-  assert.equal(input.hit('KeyE', 'ShiftLeft'), false);
-  assert.equal(timers.size, 0);
-  b.emit('pointerup', { pointerId: 5 });
-  assert.equal(input.hit('KeyE', 'ShiftLeft'), false);
-  assert.equal(timers.size, 1);
-  assert.equal([...timers.values()][0].delay, GAMEBOY_DOUBLE_TAP_DELAY);
-  runNextTimer();
   assert.equal(input.hit('KeyE'), true);
+  assert.equal(input.down('KeyE'), true);
   assert.equal(input.hit('ShiftLeft'), false);
-  assert.equal(input.down('KeyE'), false, 'il colpo è un impulso, non un tasto bloccato');
   assert.equal(timers.size, 0);
+  input.endFrame();
+  assert.equal(input.hit('KeyE'), false);
+  assert.equal(input.down('KeyE'), true);
+  b.emit('pointerup', { pointerId: 5 });
+  assert.equal(input.down('KeyE'), false);
+  input.endFrame();
+  b.emit('pointerdown', { pointerId: 6 });
+  assert.equal(input.hit('KeyE'), true, 'nuovo colpo a ogni pressione');
+  b.emit('pointerup', { pointerId: 6 });
 });
 
-test('doppio B rapido annulla il colpo singolo ed emette solo la carica', () => {
-  b.emit('pointerdown', { pointerId: 6 });
-  b.emit('pointerup', { pointerId: 6 });
-  assert.equal(timers.size, 1);
-  b.emit('pointerdown', { pointerId: 7 });
-  assert.equal(timers.size, 0);
+test('CARICA emette uno scatto separato senza attaccare', () => {
+  charge.emit('pointerdown', { pointerId: 7 });
   assert.equal(input.hit('ShiftLeft'), true);
   assert.equal(input.hit('KeyE'), false);
-  b.emit('pointerup', { pointerId: 7 });
+  assert.equal(input.down('ShiftLeft'), true);
   assert.equal(timers.size, 0);
-  assert.equal(input.hit('KeyE'), false);
-});
-
-test('due B oltre la finestra producono due colpi e nessuna carica', () => {
-  b.emit('pointerdown', { pointerId: 8 });
-  b.emit('pointerup', { pointerId: 8 });
-  runNextTimer();
-  assert.equal(input.hit('KeyE'), true);
   input.endFrame();
-  b.emit('pointerdown', { pointerId: 9 });
-  b.emit('pointerup', { pointerId: 9 });
-  assert.equal(input.hit('ShiftLeft'), false);
-  runNextTimer();
-  assert.equal(input.hit('KeyE'), true);
-  assert.equal(input.hit('ShiftLeft'), false);
+  assert.equal(input.hit('ShiftLeft'), false, 'nessuna carica ripetuta mentre resta premuta');
+  assert.equal(input.down('ShiftLeft'), true);
+  charge.emit('pointerup', { pointerId: 7 });
+  assert.equal(input.down('ShiftLeft'), false);
 });
 
-test('B annullato non emette comandi e cancella anche un doppio B incompleto', () => {
-  b.emit('pointerdown', { pointerId: 10 });
-  b.emit('pointercancel', { pointerId: 10 });
+test('ATTACCA annullato non emette comandi', () => {
+  b.emit('pointerdown', { pointerId: 8 });
+  b.emit('pointercancel', { pointerId: 8 });
   assert.equal(input.hit('KeyE', 'ShiftLeft'), false);
+  assert.equal(input.down('KeyE'), false);
   assert.equal(timers.size, 0);
+});
+
+test('CARICA annullata non emette comandi', () => {
+  charge.emit('pointerdown', { pointerId: 9 });
+  charge.emit('pointercancel', { pointerId: 9 });
+  assert.equal(input.hit('KeyE', 'ShiftLeft'), false);
+  assert.equal(input.down('ShiftLeft'), false);
+  assert.equal(timers.size, 0);
+});
+
+test('nei minigiochi ATTACCA resta immediato a ogni pressione', () => {
+  b.emit('pointerdown', { pointerId: 10 });
+  b.emit('pointerup', { pointerId: 10 });
+  assert.equal(input.hit('KeyE'), true);
+  assert.equal(input.hit('ShiftLeft'), false);
+  assert.equal(timers.size, 0);
+  input.endFrame();
   b.emit('pointerdown', { pointerId: 11 });
   b.emit('pointerup', { pointerId: 11 });
-  b.emit('pointerdown', { pointerId: 12 });
-  assert.equal(input.hit('ShiftLeft'), true);
-  b.emit('pointercancel', { pointerId: 12 });
-  assert.equal(input.hit('KeyE', 'ShiftLeft'), false);
-  assert.equal(timers.size, 0);
+  assert.equal(input.hit('KeyE'), true);
+  assert.equal(input.hit('ShiftLeft'), false);
 });
 
-test('nei minigiochi B è immediato e il doppio B è disattivato', () => {
-  input.setDoubleTapEnabled(false);
-  b.emit('pointerdown', { pointerId: 13 });
-  b.emit('pointerup', { pointerId: 13 });
-  assert.equal(input.hit('KeyE'), true);
-  assert.equal(input.hit('ShiftLeft'), false);
-  assert.equal(timers.size, 0);
-  input.endFrame();
-  b.emit('pointerdown', { pointerId: 14 });
-  b.emit('pointerup', { pointerId: 14 });
-  assert.equal(input.hit('KeyE'), true);
-  assert.equal(input.hit('ShiftLeft'), false);
+test('i minigiochi nascondono CARICA e la ripristinano alla chiusura', () => {
+  const ui = makeMinigameUI();
+  ui.chargeButton = new Element('gameboy-charge');
+  ui.overlay = new Element('minigame');
+  ui.title = new Element('minigame-title');
+  ui.help = new Element('minigame-help');
+  ui.status = new Element('minigame-status');
+  ui.retryButton = new Element('minigame-retry');
+  ui.quitButton = new Element('minigame-quit');
+  ui.touchDevice = true;
+  ui.render = () => {};
+  ui.start({ id: 'bonus-test', type: 'quick', tier: 1 }, { plays: 0 });
+  assert.equal(ui.chargeButton.classList.contains('hidden'), true);
+  assert.equal(ui.overlay.classList.contains('hidden'), false);
+  ui.stop();
+  assert.equal(ui.chargeButton.classList.contains('hidden'), false);
+  assert.equal(ui.overlay.classList.contains('hidden'), true);
 });
 
 test('i minigiochi ricevono direzioni e abbassamento dalla levetta', () => {
@@ -408,32 +409,36 @@ test('il rilascio touch non cancella un tasto fisico ancora premuto', () => {
   assert.equal(input.down('Space'), false);
 });
 
-test('Levetta, A e doppio B funzionano in multitouch', () => {
+test('Levetta e tre pulsanti funzionano in multitouch', () => {
   emitJoystick('pointerdown', 16, joystickCenter.x - joystickRadius, joystickCenter.y);
   a.emit('pointerdown', { pointerId: 17 });
-  b.emit('pointerdown', { pointerId: 18 });
-  b.emit('pointerup', { pointerId: 18 });
+  charge.emit('pointerdown', { pointerId: 18 });
   b.emit('pointerdown', { pointerId: 19 });
   assert.ok(input.virtualMove.x < 0);
   assert.equal(input.down('Space'), true);
   assert.equal(input.hit('ShiftLeft'), true);
-  assert.equal(input.hit('KeyE'), false);
+  assert.equal(input.hit('KeyE'), true);
   emitJoystick('pointerup', 16, joystickCenter.x - joystickRadius, joystickCenter.y);
   a.emit('pointerup', { pointerId: 17 });
+  charge.emit('pointerup', { pointerId: 18 });
   b.emit('pointerup', { pointerId: 19 });
   assert.deepEqual(input.virtualMove, { x: 0, y: 0 });
-  assert.equal(input.hit('KeyE'), false);
+  assert.equal(input.down('Space'), false);
+  assert.equal(input.down('ShiftLeft'), false);
+  assert.equal(input.down('KeyE'), false);
 });
 
-test('reset interrompe timer, tocchi e stati attivi', () => {
+test('reset interrompe tocchi e stati attivi senza timer residui', () => {
   a.emit('pointerdown', { pointerId: 20 });
-  b.emit('pointerdown', { pointerId: 21 });
-  b.emit('pointerup', { pointerId: 21 });
-  assert.equal(timers.size, 1);
+  charge.emit('pointerdown', { pointerId: 21 });
+  b.emit('pointerdown', { pointerId: 22 });
   input.reset();
   assert.equal(input.down('Space'), false);
-  assert.equal(input.hit('KeyE', 'ShiftLeft'), false);
+  assert.equal(input.down('ShiftLeft'), false);
+  assert.equal(input.down('KeyE'), false);
+  assert.equal(input.hit('Space', 'KeyE', 'ShiftLeft'), false);
   assert.equal(timers.size, 0);
+  assert.equal(charge.classList.contains('active'), false);
   assert.equal(b.classList.contains('active'), false);
   assert.equal(a.classList.contains('active'), false);
 });
@@ -483,7 +488,7 @@ test('gamepad applica deadzone radiale e edge detection', () => {
   assert.equal(input.down('Space'), true);
 });
 
-test('gamepad mappa B, X, Start, Select, D-pad e stick destro senza doppio toc', () => {
+test('gamepad mappa B, X, Start, Select, D-pad e stick destro con comandi immediati', () => {
   const pad = makePad();
   gamepads = [pad];
   setButton(pad, 1, true);

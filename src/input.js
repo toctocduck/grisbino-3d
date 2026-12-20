@@ -1,6 +1,5 @@
 import { touchDevice } from './device.js';
 
-export const GAMEBOY_DOUBLE_TAP_DELAY = 240;
 export const GAMEPAD_DEADZONE = 0.18;
 
 const GAMEPAD_BUTTONS = new Map([
@@ -50,10 +49,6 @@ export class Input {
     this.joystickKnob = document.getElementById('joystick-knob');
     this.joystickPointer = null;
     this.gameboyButtons = [...document.querySelectorAll('.gameboy-key[data-code]')];
-    this.gameboyB = document.getElementById('gameboy-b');
-    this.pendingB = null;
-    this.timers = new Set();
-    this.bDoubleTapEnabled = true;
 
     const stop = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
     addEventListener('keydown', (event) => {
@@ -168,37 +163,6 @@ export class Input {
     if (!stillDown) this.touchKeys.delete(code);
   }
 
-  _tap(code) {
-    if (!this.down(code)) this.pressed.add(code);
-  }
-
-  _clearPendingB() {
-    if (!this.pendingB) return;
-    clearTimeout(this.pendingB.timer);
-    this.timers.delete(this.pendingB.timer);
-    this.pendingB = null;
-  }
-
-  _queueSingleB() {
-    this._clearPendingB();
-    if (!this.bDoubleTapEnabled) {
-      this._tap('KeyE');
-      return;
-    }
-    const timer = setTimeout(() => {
-      this.timers.delete(timer);
-      this.pendingB = null;
-      this._tap('KeyE');
-    }, GAMEBOY_DOUBLE_TAP_DELAY);
-    this.timers.add(timer);
-    this.pendingB = { timer };
-  }
-
-  setDoubleTapEnabled(enabled) {
-    this.bDoubleTapEnabled = Boolean(enabled);
-    if (!this.bDoubleTapEnabled) this._clearPendingB();
-  }
-
   _updateActive(button) {
     const active = [...this.gameboyPointers.values()].some((action) => action.button === button);
     button.classList.toggle('active', active);
@@ -240,42 +204,6 @@ export class Input {
       button.addEventListener('contextmenu', (event) => event.preventDefault());
     }
 
-    const button = this.gameboyB;
-    if (!button) return;
-    button.setAttribute?.('aria-pressed', 'false');
-    button.addEventListener('pointerdown', (event) => {
-      this._stopEvent(event);
-      if (this.gameboyPointers.has(event.pointerId)) return;
-      button.setPointerCapture?.(event.pointerId);
-      const doubleTap = this.bDoubleTapEnabled && this.pendingB !== null;
-      this._clearPendingB();
-      const action = {
-        button,
-        codes: doubleTap ? ['ShiftLeft'] : [],
-        kind: 'b',
-        doubleTap,
-      };
-      this.gameboyPointers.set(event.pointerId, action);
-      if (doubleTap) this._tap('ShiftLeft');
-      this._updateActive(button);
-    });
-    const releaseB = (event, cancelled) => {
-      const action = this.gameboyPointers.get(event.pointerId);
-      if (!action || action.kind !== 'b') return;
-      this._stopEvent(event);
-      this.gameboyPointers.delete(event.pointerId);
-      for (const code of action.codes) {
-        this._releaseTouch(code);
-        if (cancelled && !this.down(code)) this.pressed.delete(code);
-      }
-      if (!cancelled && !action.doubleTap) this._queueSingleB();
-      this._updateActive(button);
-    };
-    button.addEventListener('pointerup', (event) => releaseB(event, false));
-    button.addEventListener('pointercancel', (event) => releaseB(event, true));
-    button.addEventListener('lostpointercapture', (event) => releaseB(event, true));
-    button.addEventListener('click', (event) => this._stopEvent(event));
-    button.addEventListener('contextmenu', (event) => event.preventDefault());
   }
 
   pollGamepads(dt = 0) {
@@ -365,9 +293,7 @@ export class Input {
   }
 
   reset() {
-    this._clearPendingB();
     this.gameboyPointers.clear();
-    this.timers.clear();
     this.keys.clear();
     this.touchKeys.clear();
     this.gamepadKeys.clear();
@@ -382,7 +308,7 @@ export class Input {
     this.yaw = 0;
     this.pitch = 0;
     this.cameraPointer = null;
-    for (const button of [...this.gameboyButtons, this.gameboyB]) {
+    for (const button of this.gameboyButtons) {
       button?.classList.remove('active');
       button?.setAttribute?.('aria-pressed', 'false');
     }

@@ -22,6 +22,7 @@ export class MinigameUI {
     this.status = $('minigame-status');
     this.retryButton = $('minigame-retry');
     this.quitButton = $('minigame-quit');
+    this.chargeButton = $('gameboy-charge');
     this.active = false;
     this.game = null;
     this.def = null;
@@ -47,6 +48,7 @@ export class MinigameUI {
     this.status.textContent = this.game.statusText();
     this.retryButton.classList.add('hidden');
     this.quitButton.textContent = 'Esci';
+    this.chargeButton?.classList.add('hidden');
     this.overlay.classList.remove('hidden');
     this.render();
   }
@@ -54,6 +56,7 @@ export class MinigameUI {
   stop() {
     this.active = false; this.game = null; this.def = null; this.callbacks = {};
     this.jumpAxisHeld = false;
+    this.chargeButton?.classList.remove('hidden');
     this.overlay.classList.add('hidden');
   }
 

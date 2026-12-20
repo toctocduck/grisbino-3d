@@ -46,12 +46,12 @@ I nomi A/B/X sono quelli Xbox; su altri controller cambia la serigrafia, non la 
 Sui dispositivi touch i controlli stile Game Boy compaiono durante il gioco e nei minigiochi:
 
 - `Levetta analogica` per muoversi; swipe sullo sfondo per inclinare leggermente la camera;
-- `A`: salto, doppio salto e planata tenendo premuto; azione principale nei minigiochi;
-- `B` singolo: Colpo di basso dopo una finestra di 240 ms; secondo `B` entro 240 ms dal primo rilascio: Carica degli stivali immediato, senza Colpo singolo;
-- `Start`: pausa, anche nei minigiochi; `Select`: audio;
-- nei minigiochi il doppio B è disattivato e B resta immediato, per non alterare i riflessi del Duello lampo.
+- `SALTO/PLANA`: salto, doppio salto e planata tenendo premuto; azione principale nei minigiochi;
+- `CARICA`: Carica degli stivali immediata, senza doppio tocco; nascosta nei minigiochi;
+- `ATTACCA`: Colpo di basso immediato e azione nei minigiochi;
+- `Start`: pausa, anche nei minigiochi; `Select`: audio.
 
-La finestra di 240 ms distingue i due comandi senza eseguire entrambi, ma introduce 240 ms di latenza sul colpo touch singolo. È una scelta deliberata; da controller B e X non hanno questa latenza. La pressione lunga di B non è più usata.
+I tre pulsanti usano pointer event e multitouch, senza gesture a doppio tocco o ritardi artificiali. Nei minigiochi restano levetta, `SALTO/PLANA` e `ATTACCA`.
 
 La camera segue dietro al player e si riallinea in avanzo o durante la carica. Swipe, frecce e stick destro applicano un offset limitato; dopo circa 2,2 secondi senza input manuale l'offset torna al centro. Il movimento laterale non forza l'allineamento, per evitare rotazioni a spirale con il movimento relativo alla camera.
 
@@ -143,7 +143,7 @@ src/
   audio.js         effetti e musica sintetizzati con WebAudio
   ui.js, input.js, util.js, style.css
 test-core.mjs      test Node di dati, progressione, portale e minigiochi
-test-input.mjs     test di Game Boy, doppio B, tablet e gamepad mock
+test-input.mjs     test dei tre pulsanti touch, levetta, tablet e gamepad mock
 test-camera.mjs    test del rig e dei limiti della camera
 test-map.mjs       test di regioni, path, sblocchi e porte sulla mappa
 ```

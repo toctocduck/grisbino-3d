@@ -38,9 +38,10 @@
       <div class="joystick-ring" aria-hidden="true"><div id="joystick-knob"></div></div>
       <span class="joystick-label">MOVE</span>
     </div>
-    <div id="gameboy-actions" role="group" aria-label="Pulsanti A e B">
-      <button id="gameboy-b" class="gameboy-action gameboy-b" type="button" aria-label="B: tocco singolo per Colpo di basso, doppio tocco rapido per Carica degli stivali">B</button>
-      <button id="gameboy-a" class="gameboy-action gameboy-a gameboy-key" data-code="Space" type="button" aria-label="A: salta, doppio salto, planata o azione nei minigiochi">A</button>
+    <div id="gameboy-actions" role="group" aria-label="Pulsanti SALTO/PLANA, CARICA e ATTACCA">
+      <button id="gameboy-charge" class="gameboy-action gameboy-charge gameboy-key" data-code="ShiftLeft" type="button" aria-label="Carica degli stivali" aria-pressed="false">CARICA</button>
+      <button id="gameboy-b" class="gameboy-action gameboy-b gameboy-key" data-code="KeyE" type="button" aria-label="Attacca con il Colpo di basso" aria-pressed="false">ATTACCA</button>
+      <button id="gameboy-a" class="gameboy-action gameboy-a gameboy-key" data-code="Space" type="button" aria-label="Salta, doppio salto e planata" aria-pressed="false"><span>SALTO/<br>PLANA</span></button>
     </div>
   </div>
 
@@ -57,9 +58,9 @@
       <div class="controls touch-only">
         <b>Comandi Game Boy</b><br />
         <kbd>Levetta</kbd> muoviti · swipe sullo sfondo per inclinare la camera, che poi torna al centro<br />
-        <kbd>A</kbd> salta; premi di nuovo per il doppio salto, tieni premuto per planare<br />
-        <kbd>B</kbd> singolo per il Colpo di basso · doppio B rapido per la Carica degli stivali<br />
-        <kbd>Start</kbd> pausa · <kbd>Select</kbd> audio. Nei minigiochi B è immediato.<br />
+        <kbd>SALTO/PLANA</kbd> salta; premi di nuovo per il doppio salto, tieni premuto per planare<br />
+        <kbd>CARICA</kbd> scatto in avanti · <kbd>ATTACCA</kbd> Colpo di basso immediato<br />
+        <kbd>Start</kbd> pausa · <kbd>Select</kbd> audio. Nei minigiochi CARICA è nascosta.<br />
         Nella mappa tocca una regione; trascina orizzontalmente la mappa mondiale per esplorarla.
       </div>
       <div class="controls controller-help">

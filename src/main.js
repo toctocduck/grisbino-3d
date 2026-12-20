@@ -407,7 +407,6 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
   input.pollGamepads(dt);
-  input.setDoubleTapEnabled(g.state !== 'minigame' && g.state !== 'minigame-paused');
   handleSystemInput();
   if (g.state === 'play') { step(dt); updateCamera(dt); }
   else if (g.state === 'minigame') minigames.update(dt, input);

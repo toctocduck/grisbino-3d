@@ -49,10 +49,11 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 #touch-system-buttons { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); transform: rotate(-18deg); display: flex; gap: 12px; pointer-events: auto; }
 .touch-system { min-width: 68px; min-height: 44px; padding: 6px 10px; border-width: 2px; border-radius: 999px; background: rgba(42, 26, 16, .9); color: var(--paper); text-align: center; font-size: 10px; font-weight: 800; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
 .touch-system:active { transform: translateY(2px); box-shadow: none; background: #5a4a3a; }
-#gameboy-actions { position: absolute; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 184px; height: 142px; pointer-events: none; }
-.gameboy-action { position: absolute; width: 78px; height: 78px; padding: 0; border-radius: 50%; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); text-align: center; font-size: 28px; font-weight: 900; line-height: 1; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.gameboy-a { right: 0; top: 0; background: rgba(255, 210, 58, .95); }
+#gameboy-actions { position: absolute; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 184px; height: 150px; pointer-events: none; }
+.gameboy-action { position: absolute; display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; padding: 5px; border-radius: 50%; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); text-align: center; font-size: 12px; font-weight: 900; line-height: 1.05; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.gameboy-a { right: 0; bottom: 0; width: 82px; height: 82px; background: rgba(255, 210, 58, .95); }
 .gameboy-b { left: 0; bottom: 0; background: rgba(255, 190, 205, .95); }
+.gameboy-charge { right: 0; top: 0; width: 64px; height: 64px; background: rgba(170, 220, 255, .95); font-size: 11px; }
 .gameboy-action.active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); filter: brightness(1.12); }
 
 .touch-device .desktop-only { display: none !important; }
@@ -80,8 +81,10 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 }
 
 @media (max-height: 500px) {
-  .touch-device #gameboy-actions { width: 164px; height: 124px; }
-  .touch-device .gameboy-action { width: 68px; height: 68px; font-size: 24px; }
+  .touch-device #gameboy-actions { width: 164px; height: 128px; }
+  .touch-device .gameboy-action { width: 64px; height: 64px; padding: 4px; font-size: 10px; }
+  .touch-device .gameboy-a { width: 70px; height: 70px; }
+  .touch-device .gameboy-charge { width: 56px; height: 56px; font-size: 10px; }
   .touch-device #touch-system-buttons { top: calc(6px + env(safe-area-inset-top)); right: calc(6px + env(safe-area-inset-right)); }
   .touch-device #dialog { bottom: calc(158px + env(safe-area-inset-bottom)); }
   .touch-device .panel { margin: 8px auto; padding: 14px; }
@@ -190,8 +193,10 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 }
 
 /* Tablet alla fine del foglio, così le regole superano il layout touch generico. */
-.tablet-device #gameboy-actions { width: 210px; height: 160px; right: calc(26px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
-.tablet-device .gameboy-action { width: 88px; height: 88px; font-size: 32px; }
+.tablet-device #gameboy-actions { width: 210px; height: 166px; right: calc(26px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
+.tablet-device .gameboy-action { width: 84px; height: 84px; padding: 7px; font-size: 13px; }
+.tablet-device .gameboy-a { width: 90px; height: 90px; }
+.tablet-device .gameboy-charge { width: 72px; height: 72px; font-size: 12px; }
 .tablet-device #hud { max-width: calc(100vw - 330px); gap: 8px; }
 .tablet-device #hud span { font-size: 14px; padding: 6px 10px; }
 .tablet-device #hud .lvl { max-width: 240px; }
