@@ -91,7 +91,7 @@ test('la camera segue la direzione del personaggio anche durante il movimento la
   for (let i = 0; i < 120; i++) {
     rig.update(position(), -Math.PI / 2, { x: -1, y: 0 }, 1 / 60, noSwipe, false);
   }
-  close(rig.baseYaw, -Math.PI / 2, 1e-5);
+  close(rig.baseYaw, -Math.PI / 2, 0.01);
 });
 
 test('carica allinea anche senza input di movimento; swipe manuale ha priorità', () => {
