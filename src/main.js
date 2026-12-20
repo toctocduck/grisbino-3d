@@ -4,7 +4,7 @@ import { World } from './world.js';
 import { Player } from './player.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
-import { LEVELS, NEW_LEVEL_COUNT } from './levels.js';
+import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
 import { Fx, Gem, populate } from './entities.js';
 import { MinigameUI } from './minigames.js';
 import { normalizeProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
@@ -142,6 +142,7 @@ function startLevel(index) {
   if (minigames.active) minigames.stop();
   clearTimeout(hintTimer); audio.init(); input.reset(); clearLevel();
   const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
+  ui.selectedRegionId = def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set();
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
@@ -162,7 +163,7 @@ function startLevel(index) {
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
   ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, touchDevice);
   ui.setBoss(null); ui.toast(def.name, 2800);
-  const label = def.legacy ? `Archivio · livello ${index - NEW_LEVEL_COUNT + 1}` : `Blocco ${def.blockIndex + 1} · livello ${def.levelInBlock}/5`;
+  const label = def.legacy ? `Archivio · livello ${index - NEW_LEVEL_COUNT + 1}` : `${LEVEL_BLOCKS[def.blockIndex].name} · tappa ${def.levelInBlock}/5`;
   ui.dialog(label, `${def.intro}${def.ruleName ? ` Regola: ${def.ruleName}.` : ''}`, 6500);
   audio.startMusic(def.music); g.state = 'play'; g.tryOpenPortal(false);
   hintTimer = setTimeout(() => ui.show(hint, false), 9000);

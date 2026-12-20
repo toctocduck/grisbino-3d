@@ -13,7 +13,7 @@ Personaggi e situazioni vengono dal libro. Livelli, mosse, minigiochi e musica s
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # output statico in dist/
-npm test         # test Node di progressione, input, camera e minigiochi
+npm test         # test Node di progressione, input, camera, mappa e minigiochi
 ```
 
 Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/pages.yml`: in Settings → Pages serve *Source: GitHub Actions*.
@@ -74,7 +74,9 @@ Nemici diversi hanno punti deboli diversi: alcuni cedono solo alla Carica degli 
 
 ## Progressione e livelli
 
-L'avventura contiene **50 livelli**, divisi in **10 blocchi da 5**. Nei primi quattro puoi scegliere l'ordine. Il quinto richiede tutti e quattro. Il blocco successivo richiede il quinto precedente.
+L'avventura contiene **50 tappe**, disposte in **10 regioni da 5** sulla mappa di Furryland. Selezioni una regione per aprire il suo sentiero; le regioni bloccate restano consultabili, ma i livelli disabilitati rispettano ancora `levelLock()`. Nelle prime quattro tappe puoi scegliere l'ordine. La quinta richiede tutte e quattro. La regione successiva richiede la quinta tappa precedente.
+
+Su phone la mappa mondiale scorre orizzontalmente e la selezione porta al dettaglio della regione. Su tablet e desktop mappa e dettaglio sono affiancati. Avviare una tappa seleziona la sua regione al ritorno al menu. I nodi sono pulsanti HTML accessibili, con focus da controller; il path SVG è decorativo. L'Archivio è una deviazione separata con cinque tappe.
 
 1. **La band di Borgotrebbia**: debolezze dei nemici alternate tra Colpo di basso e Carica degli stivali.
 2. **La magione dei Lodigiani**: il portale richiede tutti gli amici del livello.
@@ -109,7 +111,7 @@ Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione c
 
 Su touch i minigiochi usano D-pad, A e B; Start sospende il gioco.
 
-Le porte hanno difficoltà crescente, dai tier 1 ai 7. Dopo la prima visita puoi rigiocare dal menu. La prima vittoria dà `25 × tier` fette e un cuore massimo, fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano i premi. Le fette bonus non contano negli obiettivi «indizi».
+Le porte hanno difficoltà crescente, dai tier 1 ai 7. Prima della scoperta la mappa mostra soltanto una porta nascosta, senza rivelare il minigioco. Dopo la prima visita puoi rigiocare dalla regione corrispondente. La prima vittoria dà `25 × tier` fette e un cuore massimo, fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano i premi. Le fette bonus non contano negli obiettivi «indizi».
 
 ## Salvataggi
 
@@ -124,7 +126,8 @@ src/
   player.js        movimento, collisioni AABB, salto/planata/carica/colpo
   world.js         generatore procedurale, piattaforme mobili e che crollano
   entities.js      gemme, casse, nemici, boss, amici, checkpoint, portali, porte
-  levels.js        50 livelli nuovi, 10 blocchi e 5 livelli legacy
+  levels.js        50 livelli nuovi, 10 regioni e 5 livelli legacy
+  map.js           cartografia, coordinate, path e stato delle regioni
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
   minigame-core.js logica pura dei tre minigiochi
   minigames.js     rendering canvas 2D e input dei minigiochi
@@ -135,6 +138,7 @@ src/
 test-core.mjs      test Node di dati, progressione, portale e minigiochi
 test-input.mjs     test di Game Boy, doppio B, tablet e gamepad mock
 test-camera.mjs    test del rig e dei limiti della camera
+test-map.mjs       test di regioni, path, sblocchi e porte sulla mappa
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

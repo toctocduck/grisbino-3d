@@ -89,7 +89,7 @@ export const LEGACY_LEVELS = [
   },
 ];
 
-// Cinquanta livelli nuovi, dieci blocchi da cinque. I cinque livelli originali
+// Cinquanta livelli nuovi, dieci regioni da cinque. I cinque livelli originali
 // restano invariati nell'Archivio e conservano gli id usati dai vecchi salvataggi.
 const CHARACTERS = {
   alex: { name: 'Alex', title: 'Alex, genio informatico', color: 0x2a2f3a, line: 'Ho riavviato la gabbia. Ora funziona peggio. Grazie.' },
