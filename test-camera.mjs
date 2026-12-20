@@ -85,13 +85,13 @@ test('avanzamento allinea la base sull’angolo più breve', () => {
   assert.ok(after > 0, 'l’allineamento è graduale, non uno scatto');
 });
 
-test('movimento laterale non provoca una rotazione a spirale', () => {
+test('la camera segue la direzione del personaggio anche durante il movimento laterale', () => {
   const { rig } = makeRig();
   rig.reset(position(), 0);
   for (let i = 0; i < 120; i++) {
     rig.update(position(), -Math.PI / 2, { x: -1, y: 0 }, 1 / 60, noSwipe, false);
   }
-  close(rig.baseYaw, 0);
+  close(rig.baseYaw, -Math.PI / 2, 1e-5);
 });
 
 test('carica allinea anche senza input di movimento; swipe manuale ha priorità', () => {
