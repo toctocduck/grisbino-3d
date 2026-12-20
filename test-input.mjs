@@ -14,6 +14,8 @@ globalThis.matchMedia = () => ({ matches: true });
 
 const { detectTouchDevice, detectTabletDevice, detectSafari, touchDevice, tabletDevice } = await import('./src/device.js');
 const { Input, GAMEBOY_DOUBLE_TAP_DELAY, GAMEPAD_DEADZONE } = await import('./src/input.js');
+const { MinigameUI, MINIGAME_DIRECTION_THRESHOLD, MINIGAME_JUMP_THRESHOLD } = await import('./src/minigames.js');
+const { createMinigame } = await import('./src/minigame-core.js');
 
 class ClassList {
   constructor() { this.values = new Set(); }
@@ -62,28 +64,36 @@ class Element extends EventTarget {
 }
 
 class Document extends EventTarget {
-  constructor(buttons, b) {
+  constructor(buttons, b, joystick, joystickKnob) {
     super();
     this.buttons = buttons;
     this.b = b;
+    this.joystick = joystick;
+    this.joystickKnob = joystickKnob;
     this.hidden = false;
     this.pointerLockElement = null;
   }
-  getElementById(id) { return id === 'gameboy-b' ? this.b : null; }
+  getElementById(id) {
+    if (id === 'gameboy-b') return this.b;
+    if (id === 'gameboy-joystick') return this.joystick;
+    if (id === 'joystick-knob') return this.joystickKnob;
+    return null;
+  }
   querySelectorAll(selector) {
     assert.equal(selector, '.gameboy-key[data-code]');
     return this.buttons;
   }
 }
 
-const up = new Element('dpad-up', 'KeyW');
-const down = new Element('dpad-down', 'KeyS');
-const left = new Element('dpad-left', 'KeyA');
-const right = new Element('dpad-right', 'KeyD');
+const joystick = new Element('gameboy-joystick');
+const joystickRing = new Element('joystick-ring');
+const joystickKnob = new Element('joystick-knob');
+joystick.querySelector = (selector) => selector === '.joystick-ring' ? joystickRing : null;
+joystickRing.getBoundingClientRect = () => ({ left: 100, top: 200, width: 150, height: 150 });
 const a = new Element('gameboy-a', 'Space');
 const b = new Element('gameboy-b');
-const buttons = [up, down, left, right, a];
-const document = new Document(buttons, b);
+const buttons = [a];
+const document = new Document(buttons, b, joystick, joystickKnob);
 const canvas = new Element('c');
 globalThis.document = document;
 
@@ -127,6 +137,14 @@ const setButton = (pad, index, pressed) => {
 assert.equal(touchDevice, true);
 assert.equal(tabletDevice, true);
 const input = new Input(canvas);
+const joystickCenter = { x: 175, y: 275 };
+const joystickRadius = 51;
+const emitJoystick = (type, pointerId, x, y) => joystickRing.emit(type, { pointerId, clientX: x, clientY: y });
+const makeMinigameUI = () => {
+  const ui = Object.create(MinigameUI.prototype);
+  ui.jumpAxisHeld = false;
+  return ui;
+};
 let tests = 0;
 function test(name, callback) {
   callback();
@@ -164,12 +182,14 @@ test('rilevamento tablet distingue iPad, Android, desktop touch e phone landscap
   assert.equal(detectTabletDevice({ maxTouchPoints: 5, userAgent: 'Android Mobile' }, true, screen(800, 400)), false);
 });
 
-test('HTML e CSS contengono controlli Game Boy, controller e layout tablet', () => {
+test('HTML e CSS contengono la levetta, i controlli Game Boy e le safe area', () => {
   const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
-  for (const id of ['gameboy-dpad', 'gameboy-a', 'gameboy-b', 'touch-pause', 'touch-mute', 'controller-status']) {
+  for (const id of ['gameboy-joystick', 'joystick-knob', 'gameboy-a', 'gameboy-b', 'touch-pause', 'touch-mute', 'controller-status']) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
+  assert.ok(html.includes('class="joystick-ring"'));
+  assert.ok(!html.includes('id="gameboy-dpad"'));
   assert.ok(html.includes('doppio B rapido'));
   assert.ok(html.includes('Controller standard'));
   assert.ok(html.includes('Colpo di basso'));
@@ -179,27 +199,67 @@ test('HTML e CSS contengono controlli Game Boy, controller e layout tablet', () 
     assert.ok(!html.includes(old), old);
   }
   assert.ok(css.includes('.touch-device .touch-only'));
-  assert.ok(css.includes('.tablet-device #gameboy-dpad'));
+  assert.ok(css.includes('.tablet-device #gameboy-joystick'));
+  assert.ok(css.includes('#joystick-knob'));
+  assert.ok(css.includes('transform: none'));
   assert.ok(css.lastIndexOf('.tablet-device #minigame') > css.lastIndexOf('.touch-device #minigame'));
   assert.ok(css.includes('@media (orientation: landscape)'));
+  assert.ok(css.includes('env(safe-area-inset-top)'));
   assert.ok(css.includes('env(safe-area-inset-bottom)'));
   assert.ok(css.includes('touch-action: manipulation'));
-  assert.ok(!css.includes('#joystick'));
+  assert.ok(!css.includes('#gameboy-dpad'));
+  assert.ok(!css.includes('.dpad-button'));
   assert.ok(!css.includes('#minigame-touch'));
 });
 
-test('D-pad supporta diagonali senza ruotare la camera con le frecce', () => {
-  left.emit('pointerdown', { pointerId: 1 });
-  up.emit('pointerdown', { pointerId: 2 });
-  assert.equal(input.down('KeyA', 'KeyW'), true);
-  assert.equal(input.down('ArrowLeft', 'ArrowUp'), false);
+test('Levetta analogica supporta intensità, direzione a 360 gradi e clamp', () => {
+  emitJoystick('pointerdown', 1, joystickCenter.x + joystickRadius / 2, joystickCenter.y);
+  assert.ok(Math.abs(input.virtualMove.x - 0.5) < 1e-9);
+  assert.ok(Math.abs(input.virtualMove.y) < 1e-9);
+  assert.ok(Math.abs(input.movement().x - 0.5) < 1e-9);
+  emitJoystick('pointermove', 1, joystickCenter.x, joystickCenter.y - joystickRadius * 2);
+  assert.ok(Math.abs(input.virtualMove.x) < 1e-9);
+  assert.ok(Math.abs(input.virtualMove.y - 1) < 1e-9);
+  emitJoystick('pointermove', 1, joystickCenter.x - joystickRadius * 2, joystickCenter.y - joystickRadius * 2);
+  assert.ok(Math.abs(Math.hypot(input.virtualMove.x, input.virtualMove.y) - 1) < 1e-9);
+  assert.ok(input.virtualMove.x < 0 && input.virtualMove.y > 0);
+  assert.ok(joystickKnob.style.transform.startsWith('translate('));
+  emitJoystick('pointerup', 1);
+  assert.deepEqual(input.virtualMove, { x: 0, y: 0 });
+  assert.equal(joystickKnob.style.transform, 'translate(0px, 0px)');
+  assert.equal(joystick.classList.contains('active'), false);
+});
+
+test('Levetta si azzera su cancel, lost capture e reset', () => {
+  emitJoystick('pointerdown', 2, joystickCenter.x + joystickRadius, joystickCenter.y);
+  emitJoystick('pointercancel', 2, joystickCenter.x + joystickRadius, joystickCenter.y);
+  assert.deepEqual(input.virtualMove, { x: 0, y: 0 });
+  emitJoystick('pointerdown', 3, joystickCenter.x + joystickRadius, joystickCenter.y);
+  emitJoystick('lostpointercapture', 3, joystickCenter.x + joystickRadius, joystickCenter.y);
+  assert.deepEqual(input.virtualMove, { x: 0, y: 0 });
+  emitJoystick('pointerdown', 4, joystickCenter.x + joystickRadius, joystickCenter.y);
+  input.reset();
+  assert.deepEqual(input.virtualMove, { x: 0, y: 0 });
+  assert.equal(input.joystickPointer, null);
+  assert.equal(joystick.classList.contains('active'), false);
+});
+
+test('Levetta coesiste con tastiera e gamepad senza superare il modulo massimo', () => {
+  input.keys.add('KeyD');
+  input.virtualMove.x = 0.25;
+  input.virtualMove.y = 0;
+  assert.ok(Math.abs(input.movement().x - 1) < 1e-9);
+  input.keys.clear();
+  const pad = makePad();
+  pad.axes[0] = 0.5;
+  gamepads = [pad];
+  input.pollGamepads(0.016);
   const movement = input.movement();
-  assert.ok(Math.abs(movement.x + Math.SQRT1_2) < 1e-9);
-  assert.ok(Math.abs(movement.y - Math.SQRT1_2) < 1e-9);
-  left.emit('pointerup', { pointerId: 1 });
-  assert.equal(input.down('KeyA'), false);
-  assert.equal(input.down('KeyW'), true);
-  up.emit('pointerup', { pointerId: 2 });
+  assert.ok(movement.x > 0.25);
+  assert.ok(Math.hypot(movement.x, movement.y) <= 1.0000001);
+  gamepads = [];
+  input.pollGamepads(0);
+  input.virtualMove.x = 0;
 });
 
 test('A emette un impulso e resta premuta per la planata', () => {
@@ -286,6 +346,59 @@ test('nei minigiochi B è immediato e il doppio B è disattivato', () => {
   assert.equal(input.hit('ShiftLeft'), false);
 });
 
+test('i minigiochi ricevono direzioni e abbassamento dalla levetta', () => {
+  const ui = makeMinigameUI();
+  input.virtualMove.x = MINIGAME_DIRECTION_THRESHOLD / 2;
+  input.virtualMove.y = 0;
+  let controls = ui.controls(input);
+  assert.equal(controls.left, false);
+  assert.equal(controls.right, false);
+  input.virtualMove.x = -MINIGAME_DIRECTION_THRESHOLD;
+  controls = ui.controls(input);
+  assert.equal(controls.left, true);
+  assert.equal(controls.right, false);
+  input.virtualMove.x = MINIGAME_DIRECTION_THRESHOLD;
+  controls = ui.controls(input);
+  assert.equal(controls.right, true);
+  input.virtualMove.x = 0;
+  input.virtualMove.y = -MINIGAME_DIRECTION_THRESHOLD;
+  controls = ui.controls(input);
+  assert.equal(controls.duck, true);
+});
+
+test('il salto analogico dei minigiochi è un impulso e non si ripete', () => {
+  const ui = makeMinigameUI();
+  input.virtualMove.x = 0;
+  input.virtualMove.y = MINIGAME_JUMP_THRESHOLD;
+  assert.equal(ui.controls(input).jump, true);
+  input.endFrame();
+  assert.equal(ui.controls(input).jump, false);
+  input.virtualMove.y = 0;
+  assert.equal(ui.controls(input).jump, false);
+  input.virtualMove.y = MINIGAME_JUMP_THRESHOLD;
+  assert.equal(ui.controls(input).jump, true);
+});
+
+test('Rally e Volo radente aggiornano lo stato con la levetta', () => {
+  const ui = makeMinigameUI();
+  const rally = createMinigame('bomb', 1, 1);
+  rally.serveTimer = 100;
+  const initialX = rally.playerX;
+  input.virtualMove.x = -1;
+  input.virtualMove.y = 0;
+  rally.update(0.1, ui.controls(input));
+  assert.ok(rally.playerX < initialX);
+  const air = createMinigame('air', 1, 1);
+  air.spawnTimer = 100;
+  input.virtualMove.x = 0;
+  input.virtualMove.y = -1;
+  air.update(0.016, ui.controls(input));
+  assert.equal(air.duck, true);
+  input.virtualMove.y = 1;
+  air.update(0.016, ui.controls(input));
+  assert.equal(air.onGround, false);
+});
+
 test('il rilascio touch non cancella un tasto fisico ancora premuto', () => {
   key('keydown', 'Space');
   a.emit('pointerdown', { pointerId: 15 });
@@ -295,19 +408,20 @@ test('il rilascio touch non cancella un tasto fisico ancora premuto', () => {
   assert.equal(input.down('Space'), false);
 });
 
-test('D-pad, A e doppio B funzionano in multitouch', () => {
-  left.emit('pointerdown', { pointerId: 16 });
+test('Levetta, A e doppio B funzionano in multitouch', () => {
+  emitJoystick('pointerdown', 16, joystickCenter.x - joystickRadius, joystickCenter.y);
   a.emit('pointerdown', { pointerId: 17 });
   b.emit('pointerdown', { pointerId: 18 });
   b.emit('pointerup', { pointerId: 18 });
   b.emit('pointerdown', { pointerId: 19 });
-  assert.equal(input.down('KeyA'), true);
+  assert.ok(input.virtualMove.x < 0);
   assert.equal(input.down('Space'), true);
   assert.equal(input.hit('ShiftLeft'), true);
   assert.equal(input.hit('KeyE'), false);
-  left.emit('pointerup', { pointerId: 16 });
+  emitJoystick('pointerup', 16, joystickCenter.x - joystickRadius, joystickCenter.y);
   a.emit('pointerup', { pointerId: 17 });
   b.emit('pointerup', { pointerId: 19 });
+  assert.deepEqual(input.virtualMove, { x: 0, y: 0 });
   assert.equal(input.hit('KeyE'), false);
 });
 

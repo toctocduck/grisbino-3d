@@ -8,6 +8,9 @@ const hash = (text) => {
   return value >>> 0;
 };
 
+export const MINIGAME_DIRECTION_THRESHOLD = 0.35;
+export const MINIGAME_JUMP_THRESHOLD = 0.65;
+
 export class MinigameUI {
   constructor(audio) {
     this.audio = audio;
@@ -25,6 +28,7 @@ export class MinigameUI {
     this.callbacks = {};
     this.touchDevice = touchDevice;
     this.reward = '';
+    this.jumpAxisHeld = false;
     this.retryButton.addEventListener('click', () => { if (this.def) this.callbacks.onRetry?.(this.def); });
     this.quitButton.addEventListener('click', () => this.requestExit());
   }
@@ -36,6 +40,7 @@ export class MinigameUI {
     this.active = true;
     this.finished = false;
     this.reward = '';
+    this.jumpAxisHeld = false;
     const meta = MINIGAMES[def.type];
     this.title.textContent = `${meta.name} · T${def.tier}`;
     this.help.textContent = this.touchDevice ? meta.touchHelp : meta.help;
@@ -48,18 +53,23 @@ export class MinigameUI {
 
   stop() {
     this.active = false; this.game = null; this.def = null; this.callbacks = {};
+    this.jumpAxisHeld = false;
     this.overlay.classList.add('hidden');
   }
 
   requestExit() { if (this.active) this.callbacks.onExit?.(); }
 
   controls(input) {
+    const move = input.movement();
+    const analogJump = move.y >= MINIGAME_JUMP_THRESHOLD;
+    const jump = input.hit('Space', 'KeyW', 'ArrowUp') || (analogJump && !this.jumpAxisHeld);
+    this.jumpAxisHeld = analogJump;
     return {
-      left: input.down('KeyA', 'ArrowLeft'),
-      right: input.down('KeyD', 'ArrowRight'),
-      duck: input.down('KeyS', 'ArrowDown'),
+      left: input.down('KeyA', 'ArrowLeft') || move.x <= -MINIGAME_DIRECTION_THRESHOLD,
+      right: input.down('KeyD', 'ArrowRight') || move.x >= MINIGAME_DIRECTION_THRESHOLD,
+      duck: input.down('KeyS', 'ArrowDown') || move.y <= -MINIGAME_DIRECTION_THRESHOLD,
       action: input.hit('KeyE', 'Enter', 'Mouse0', 'Space'),
-      jump: input.hit('Space', 'KeyW', 'ArrowUp'),
+      jump,
     };
   }
 
