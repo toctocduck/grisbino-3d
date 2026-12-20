@@ -10,7 +10,7 @@ export class Player {
     this.world = world;
     this.rules = options.rules || {};
     this.p = new THREE.Vector3(); this.v = new THREE.Vector3();
-    this.mesh = buildCat(); this.mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // Grisbino è il gatto nero con gli stivali: non usare il grigio neutro predefinito.\n    this.mesh = buildCat({ fur: 0x24232b }); this.mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.spawn = new THREE.Vector3();
     this.hpMax = clamp(Math.floor(options.hpMax) || 3, 3, 5); this.hp = this.hpMax;
     this.facing = 0; this.reset(world.start);
