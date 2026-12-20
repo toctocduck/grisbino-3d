@@ -1,5 +1,7 @@
 # Grisbino 3D
 
+> Progettino personale, molto ludico e per nulla serio: nasce per divertimento tra amici, senza alcuna pretesa.
+
 Platformer 3D in **three.js**, ambientato nel mondo del *Ciclo di Grisbino* (Petites Maisons Books).
 Interpreti Grisbino, il gatto con gli stivali che suona il basso, e liberi gli amici della band da gabbie, sindache e cultisti del 5G.
 
