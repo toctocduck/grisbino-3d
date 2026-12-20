@@ -60,7 +60,7 @@ export class Player {
     const move = input.movement();
     const ix = move.x, iz = move.y;
     const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
-    let mx = cy * ix - sy * iz, mz = -sy * ix - cy * iz;
+    // La camera è dietro al personaggio: avanti deve seguire il suo asse locale +Z.\n    // La formula precedente invertiva il vettore in avanti e faceva ruotare Grisbino di 180°.\n    let mx = cy * ix + sy * iz, mz = -sy * ix + cy * iz;
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
     const moving = ml > 0.1;
