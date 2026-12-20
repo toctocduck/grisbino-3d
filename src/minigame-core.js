@@ -5,22 +5,19 @@ export const MINIGAMES = {
     name: 'Duello lampo',
     short: 'Riflessi',
     help: 'Aspetta «ORA!» e premi Spazio o E. Se parti presto perdi il round. Vince chi arriva a due.',
-    touchHelp: 'Aspetta «ORA!» e premi Colpisci. Se parti presto perdi il round. Vince chi arriva a due.',
-    action: 'Colpisci',
+    touchHelp: 'Aspetta «ORA!» e premi A. Anche B, toccato e rilasciato, colpisce. Se parti presto perdi il round. Vince chi arriva a due.',
   },
   bomb: {
     name: 'Rally Sburro-bombe',
     short: 'Rally contro la CPU',
     help: 'Muoviti con A/D o le frecce. Vicino alla bomba premi Spazio o E. Primo a cinque punti.',
-    touchHelp: 'Muoviti con Sinistra e Destra. Vicino alla bomba premi Respingi. Primo a cinque punti.',
-    action: 'Respingi',
+    touchHelp: 'Usa il D-pad per muoverti. Vicino alla bomba premi A oppure tocca e rilascia B. Primo a cinque punti.',
   },
   air: {
     name: 'Volo radente',
     short: 'Corsa a ostacoli',
     help: 'Spazio o W per saltare. S o Giù per abbassarti. Schiva gli ostacoli e raggiungi il traguardo.',
-    touchHelp: 'Premi Salta per saltare e Giù per abbassarti. Schiva gli ostacoli e raggiungi il traguardo.',
-    action: 'Salta',
+    touchHelp: 'Premi A o Su sul D-pad per saltare. Giù sul D-pad per abbassarti. Schiva gli ostacoli e raggiungi il traguardo.',
   },
 };
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Grisbino 3D</string>
+    <string name="external_link_blocked">Nel wrapper si apre solo il sito di Grisbino 3D.</string>
+    <string name="connection_error">Connessione non disponibile. Controlla la rete e riapri l’app.</string>
+</resources>

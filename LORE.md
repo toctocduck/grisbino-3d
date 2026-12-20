@@ -6,7 +6,7 @@ Fonte: *Il Ciclo di Grisbino* (T-Boy & ChatGippitì 2.0, Petites Maisons Books).
 
 | Personaggio | Nel libro | Nel gioco |
 |---|---|---|
-| **Grisbino** | gatto con gli stivali, ladro gentiluomo, bassista | giocabile: basso sulle spalle, Stivalata, Slap di basso |
+| **Grisbino** | gatto con gli stivali, ladro gentiluomo, bassista | giocabile: basso sulle spalle, Carica degli stivali e Colpo di basso |
 | **Alex** | genio informatico cinico, chitarra elettrica | amico da liberare (Gossolombolo) |
 | **Joe** | papera col flauto dolce | amico da liberare (Gossolombolo) |
 | **Tom** | paladino, percussioni | amico da liberare (Carpaneto) |
@@ -35,8 +35,8 @@ La **sburropizza** del bar di Paolone il Gattone è la valuta del gioco.
 - Il tono resta goliardico; nessun nemico è pensato per offendere qualcuno.
 - Le scene esplicite del libro non vengono trasposte nel gioco.
 
-## Espansione in dieci blocchi
+## Espansione in dieci regioni
 
-I 50 livelli nuovi usano personaggi e situazioni del libro. Sono divisi in 10 blocchi da 5. I 5 livelli originali restano nell'Archivio con gli stessi id.
+I 50 livelli nuovi usano personaggi e situazioni del libro. Sono disposti in 10 regioni da 5 sulla mappa di Furryland. I 5 livelli originali restano nell'Archivio con gli stessi id.
 
-Nomi e dialoghi sono adattamenti brevi e goliardici. Le regole dei blocchi e i minigiochi sono aggiunte del gioco, non elementi del libro.
+La cartografia, i sentieri che collegano le tappe e la deviazione verso l'Archivio sono aggiunte del gioco: non pretendono di riprodurre una mappa canonica del libro. Nomi e dialoghi sono adattamenti brevi e goliardici. Le regole delle regioni e i minigiochi sono aggiunte del gioco, non elementi del libro.

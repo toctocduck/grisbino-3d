@@ -89,7 +89,7 @@ export const LEGACY_LEVELS = [
   },
 ];
 
-// Cinquanta livelli nuovi, dieci blocchi da cinque. I cinque livelli originali
+// Cinquanta livelli nuovi, dieci regioni da cinque. I cinque livelli originali
 // restano invariati nell'Archivio e conservano gli id usati dai vecchi salvataggi.
 const CHARACTERS = {
   alex: { name: 'Alex', title: 'Alex, genio informatico', color: 0x2a2f3a, line: 'Ho riavviato la gabbia. Ora funziona peggio. Grazie.' },
@@ -170,7 +170,7 @@ const BLOCK_DEFS = [
     boss: { kind: 'tree', name: 'Sindacopo, il barbalbero', color: 0x6a4a2a, hp: 9 }, music: { root: 46, bpm: 96, pat: 1 },
     levels: [
       { name: 'La caccia alle gemme della strega', sub: 'Balthazar nel bosco', chapter: 'VII', friend: 'balthazar', intro: 'Balthazar ha nascosto le gemme nel bosco. Segui la lanterna e libera gli amici.' },
-      { name: 'La mantide col rossetto', sub: 'Il sentiero del Bosco', chapter: 'XLIV', friend: 'marie', weak: 'charge', intro: 'La mantide col rossetto blocca il sentiero. Usa la Stivalata e libera Marie Antoine.' },
+      { name: 'La mantide col rossetto', sub: 'Il sentiero del Bosco', chapter: 'XLIV', friend: 'marie', weak: 'charge', intro: 'La mantide col rossetto blocca il sentiero. Usa la carica degli stivali e libera Marie Antoine.' },
       { name: 'Il multiverso della magia', sub: 'Due versioni del Bosco', chapter: 'XII', friend: 'jacopo', weak: 'slap', intro: 'Un libro distrutto apre un passaggio tra due Boschi. Libera Jacopo e non cadere.' },
       { name: 'I sogni di Sindacopo', sub: 'Foglie giganti e fiori-coniglio', chapter: 'XL', friend: 'alexa', weak: 'both', intro: 'Il sogno di Sindacopo deforma il bosco. Libera Alexa e trova l’uscita.' },
       { name: 'La processione ad occhi aperti', sub: 'Sindacopo il Legnoso', chapter: 'XLI', friend: 'jacopo', friend2: 'alexa', intro: 'La processione annuncia il risveglio di Sindacopo. Sconfiggi il custode e libera Jacopo e Alexa.' },

@@ -1,4 +1,5 @@
 import { createMinigame, MINIGAMES } from './minigame-core.js';
+import { touchDevice } from './device.js';
 
 const $ = (id) => document.getElementById(id);
 const hash = (text) => {
@@ -22,29 +23,10 @@ export class MinigameUI {
     this.game = null;
     this.def = null;
     this.callbacks = {};
-    this.touchDevice = globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false;
-    this.touch = new Set();
-    this.touchPressed = new Set();
+    this.touchDevice = touchDevice;
     this.reward = '';
     this.retryButton.addEventListener('click', () => { if (this.def) this.callbacks.onRetry?.(this.def); });
     this.quitButton.addEventListener('click', () => this.requestExit());
-    for (const button of document.querySelectorAll('[data-mg]')) {
-      const name = button.dataset.mg;
-      const release = (event) => {
-        this.touch.delete(name);
-        button.classList.remove('active');
-        event.preventDefault(); event.stopPropagation();
-      };
-      button.addEventListener('pointerdown', (event) => {
-        event.preventDefault(); event.stopPropagation();
-        button.setPointerCapture?.(event.pointerId);
-        this.touch.add(name); this.touchPressed.add(name); button.classList.add('active');
-      });
-      button.addEventListener('pointerup', release);
-      button.addEventListener('pointercancel', release);
-      button.addEventListener('lostpointercapture', release);
-      button.addEventListener('contextmenu', (event) => event.preventDefault());
-    }
   }
 
   start(def, callbacks) {
@@ -54,45 +36,36 @@ export class MinigameUI {
     this.active = true;
     this.finished = false;
     this.reward = '';
-    this.touch.clear(); this.touchPressed.clear();
     const meta = MINIGAMES[def.type];
     this.title.textContent = `${meta.name} · T${def.tier}`;
     this.help.textContent = this.touchDevice ? meta.touchHelp : meta.help;
     this.status.textContent = this.game.statusText();
     this.retryButton.classList.add('hidden');
     this.quitButton.textContent = 'Esci';
-    for (const button of document.querySelectorAll('[data-mg]')) {
-      const name = button.dataset.mg;
-      const visible = def.type === 'quick' ? name === 'action' : def.type === 'bomb' ? ['left', 'right', 'action'].includes(name) : ['duck', 'action'].includes(name);
-      button.classList.toggle('hidden', !visible);
-      if (name === 'action') button.textContent = def.type === 'air' ? 'Salta' : meta.action;
-    }
     this.overlay.classList.remove('hidden');
     this.render();
   }
 
   stop() {
     this.active = false; this.game = null; this.def = null; this.callbacks = {};
-    this.touch.clear(); this.touchPressed.clear();
     this.overlay.classList.add('hidden');
   }
 
   requestExit() { if (this.active) this.callbacks.onExit?.(); }
 
   controls(input) {
-    const actionTouch = this.touchPressed.has('action');
     return {
-      left: input.down('KeyA', 'ArrowLeft') || this.touch.has('left'),
-      right: input.down('KeyD', 'ArrowRight') || this.touch.has('right'),
-      duck: input.down('KeyS', 'ArrowDown') || this.touch.has('duck'),
-      action: input.hit('KeyE', 'Enter', 'Mouse0', 'Space') || actionTouch,
-      jump: input.hit('Space', 'KeyW', 'ArrowUp') || actionTouch,
+      left: input.down('KeyA', 'ArrowLeft'),
+      right: input.down('KeyD', 'ArrowRight'),
+      duck: input.down('KeyS', 'ArrowDown'),
+      action: input.hit('KeyE', 'Enter', 'Mouse0', 'Space'),
+      jump: input.hit('Space', 'KeyW', 'ArrowUp'),
     };
   }
 
   update(dt, input) {
     if (!this.active || !this.game) return;
-    if (document.hidden) { this.touchPressed.clear(); return; }
+    if (document.hidden) return;
     if (!this.finished) {
       this.game.update(dt, this.controls(input));
       for (const event of this.game.drainEvents()) this.audio.sfx(event === 'lose' ? 'die' : event);
@@ -105,7 +78,6 @@ export class MinigameUI {
     }
     this.status.textContent = `${this.game.statusText()}${this.finished ? this.game.won ? ' · Vittoria!' : ' · Sconfitta.' : ''}${this.reward ? ` · ${this.reward}` : ''}`;
     this.render();
-    this.touchPressed.clear();
   }
 
   _background(top, bottom) {

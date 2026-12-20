@@ -1,165 +1,339 @@
+import { touchDevice } from './device.js';
+
+export const GAMEBOY_DOUBLE_TAP_DELAY = 240;
+export const GAMEPAD_DEADZONE = 0.18;
+
+const GAMEPAD_BUTTONS = new Map([
+  [0, 'Space'],
+  [1, 'KeyE'],
+  [2, 'ShiftLeft'],
+  [8, 'GamepadSelect'],
+  [9, 'GamepadStart'],
+  [12, 'KeyW'],
+  [13, 'KeyS'],
+  [14, 'KeyA'],
+  [15, 'KeyD'],
+]);
+
+function gamepadAxis(pad, index) {
+  const value = Number(pad?.axes?.[index]) || 0;
+  const magnitude = Math.abs(value);
+  if (magnitude <= GAMEPAD_DEADZONE) return 0;
+  return Math.sign(value) * (magnitude - GAMEPAD_DEADZONE) / (1 - GAMEPAD_DEADZONE);
+}
+
 export class Input {
   constructor(canvas) {
     this.canvas = canvas;
     this.keys = new Set();
+    this.touchKeys = new Set();
+    this.gamepadKeys = new Set();
+    this.gamepadPrevious = new Set();
+    this.gamepadMove = { x: 0, y: 0 };
+    this.gamepadSupported = typeof globalThis.navigator?.getGamepads === 'function';
+    this.gamepadConnected = false;
+    this.gamepadId = '';
+    this.gamepadIndex = null;
+    this.onGamepadChange = () => {};
     this.pressed = new Set();
-    this.yaw = 0; this.pitch = 0;
+    this.yaw = 0;
+    this.pitch = 0;
     this.locked = false;
     this.wasLocked = false;
     this.onUnlock = () => {};
-    this.touch = globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false;
-    this.moveX = 0; this.moveY = 0;
+    this.touch = touchDevice;
     this.cameraPointer = null;
-    this.joystickPointer = null;
-    this.actionPointers = new Map();
-    this.joystick = document.getElementById('joystick');
-    this.knob = document.getElementById('joystick-knob');
-    this.actionButtons = [...document.querySelectorAll('[data-code]')];
+    this.gameboyPointers = new Map();
+    this.gameboyButtons = [...document.querySelectorAll('.gameboy-key[data-code]')];
+    this.gameboyB = document.getElementById('gameboy-b');
+    this.pendingB = null;
+    this.timers = new Set();
+    this.bDoubleTapEnabled = true;
 
     const stop = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-    addEventListener('keydown', (e) => {
-      if (stop.includes(e.code)) e.preventDefault();
-      if (!e.repeat) this.pressed.add(e.code);
-      this.keys.add(e.code);
+    addEventListener('keydown', (event) => {
+      if (stop.includes(event.code)) event.preventDefault();
+      if (!event.repeat) this.pressed.add(event.code);
+      this.keys.add(event.code);
     });
-    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('keyup', (event) => this.keys.delete(event.code));
     addEventListener('blur', () => this.reset());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.reset(); });
 
-    canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse') {
-        if (e.button !== 0) return;
+    canvas.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse') {
+        if (event.button !== 0) return;
         if (!this.locked) canvas.requestPointerLock?.();
         else this.pressed.add('Mouse0');
         return;
       }
       if (this.cameraPointer) return;
-      this.cameraPointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      canvas.setPointerCapture?.(e.pointerId);
-      e.preventDefault();
+      this.cameraPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      canvas.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
     });
-    canvas.addEventListener('pointermove', (e) => {
-      const p = this.cameraPointer;
-      if (!p || p.id !== e.pointerId) return;
-      const dx = e.clientX - p.x, dy = e.clientY - p.y;
-      this.yaw -= dx * 0.005;
-      this.pitch += dy * 0.005;
-      p.x = e.clientX; p.y = e.clientY;
-      e.preventDefault();
+    canvas.addEventListener('pointermove', (event) => {
+      const pointer = this.cameraPointer;
+      if (!pointer || pointer.id !== event.pointerId) return;
+      const dx = event.clientX - pointer.x;
+      const dy = event.clientY - pointer.y;
+      this.yaw -= dx * 0.003;
+      this.pitch += dy * 0.002;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      event.preventDefault();
     });
-    const endCamera = (e) => {
-      if (this.cameraPointer?.id === e.pointerId) this.cameraPointer = null;
+    const endCamera = (event) => {
+      if (this.cameraPointer?.id === event.pointerId) this.cameraPointer = null;
     };
     canvas.addEventListener('pointerup', endCamera);
     canvas.addEventListener('pointercancel', endCamera);
     canvas.addEventListener('lostpointercapture', endCamera);
-    canvas.addEventListener('contextmenu', (e) => { if (this.touch) e.preventDefault(); });
+    canvas.addEventListener('contextmenu', (event) => { if (this.touch) event.preventDefault(); });
 
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === canvas;
       if (this.locked) this.wasLocked = true;
-      else if (this.wasLocked) { this.wasLocked = false; this.onUnlock(); }
+      else if (this.wasLocked) {
+        this.wasLocked = false;
+        this.onUnlock();
+      }
     });
-    addEventListener('mousemove', (e) => {
-      if (this.locked) { this.yaw -= e.movementX * 0.0025; this.pitch += e.movementY * 0.0025; }
-      else if (!this.touch && (e.buttons & 1)) { this.yaw -= e.movementX * 0.005; this.pitch += e.movementY * 0.005; }
+    addEventListener('mousemove', (event) => {
+      if (this.locked) {
+        this.yaw -= event.movementX * 0.0025;
+        this.pitch += event.movementY * 0.0025;
+      } else if (!this.touch && (event.buttons & 1)) {
+        this.yaw -= event.movementX * 0.005;
+        this.pitch += event.movementY * 0.003;
+      }
     });
 
-    this._setupJoystick();
-    this._setupActionButtons();
+    this._setupGameboyButtons();
   }
 
-  _setupJoystick() {
-    if (!this.joystick || !this.knob) return;
-    const update = (e) => {
-      const rect = this.joystick.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-      let dx = e.clientX - cx, dy = e.clientY - cy;
-      const max = rect.width * 0.34;
-      const distance = Math.hypot(dx, dy);
-      if (distance > max) { dx *= max / distance; dy *= max / distance; }
-      this.knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-      const length = Math.hypot(dx, dy);
-      const magnitude = length / max;
-      if (magnitude < 0.16) { this.moveX = 0; this.moveY = 0; return; }
-      const response = (magnitude - 0.16) / (1 - 0.16);
-      this.moveX = (dx / (length || 1)) * response;
-      this.moveY = -(dy / (length || 1)) * response;
-    };
-    this.joystick.addEventListener('pointerdown', (e) => {
-      if (this.joystickPointer !== null) return;
-      this.joystickPointer = e.pointerId;
-      this.joystick.setPointerCapture?.(e.pointerId);
-      update(e);
-      e.preventDefault(); e.stopPropagation();
-    });
-    this.joystick.addEventListener('pointermove', (e) => {
-      if (this.joystickPointer !== e.pointerId) return;
-      update(e);
-      e.preventDefault(); e.stopPropagation();
-    });
-    const release = (e) => {
-      if (this.joystickPointer !== e.pointerId) return;
-      this.joystickPointer = null;
-      this.moveX = 0; this.moveY = 0;
-      this.knob.style.transform = '';
-      e.preventDefault(); e.stopPropagation();
-    };
-    this.joystick.addEventListener('pointerup', release);
-    this.joystick.addEventListener('pointercancel', release);
-    this.joystick.addEventListener('lostpointercapture', release);
-    this.joystick.addEventListener('contextmenu', (e) => e.preventDefault());
+  _pressTouch(code) {
+    if (!this.down(code)) this.pressed.add(code);
+    this.touchKeys.add(code);
   }
 
-  _setupActionButtons() {
-    for (const button of this.actionButtons) {
-      const code = button.dataset.code;
-      button.addEventListener('pointerdown', (e) => {
-        e.preventDefault(); e.stopPropagation();
-        button.setPointerCapture?.(e.pointerId);
-        if (!this.keys.has(code)) this.pressed.add(code);
-        this.keys.add(code);
-        this.actionPointers.set(e.pointerId, { button, code });
-        button.classList.add('active');
-      });
-      const release = (e) => {
-        const action = this.actionPointers.get(e.pointerId);
-        if (!action) return;
-        this.actionPointers.delete(e.pointerId);
-        const stillDown = [...this.actionPointers.values()].some((a) => a.code === code);
-        if (!stillDown) this.keys.delete(code);
-        button.classList.toggle('active', stillDown);
-        e.preventDefault(); e.stopPropagation();
-      };
-      button.addEventListener('pointerup', release);
-      button.addEventListener('pointercancel', release);
-      button.addEventListener('lostpointercapture', release);
-      button.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
-      button.addEventListener('contextmenu', (e) => e.preventDefault());
+  _releaseTouch(code) {
+    const stillDown = [...this.gameboyPointers.values()].some((action) => action.codes.includes(code));
+    if (!stillDown) this.touchKeys.delete(code);
+  }
+
+  _tap(code) {
+    if (!this.down(code)) this.pressed.add(code);
+  }
+
+  _clearPendingB() {
+    if (!this.pendingB) return;
+    clearTimeout(this.pendingB.timer);
+    this.timers.delete(this.pendingB.timer);
+    this.pendingB = null;
+  }
+
+  _queueSingleB() {
+    this._clearPendingB();
+    if (!this.bDoubleTapEnabled) {
+      this._tap('KeyE');
+      return;
     }
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      this.pendingB = null;
+      this._tap('KeyE');
+    }, GAMEBOY_DOUBLE_TAP_DELAY);
+    this.timers.add(timer);
+    this.pendingB = { timer };
+  }
+
+  setDoubleTapEnabled(enabled) {
+    this.bDoubleTapEnabled = Boolean(enabled);
+    if (!this.bDoubleTapEnabled) this._clearPendingB();
+  }
+
+  _updateActive(button) {
+    const active = [...this.gameboyPointers.values()].some((action) => action.button === button);
+    button.classList.toggle('active', active);
+    button.setAttribute?.('aria-pressed', String(active));
+  }
+
+  _stopEvent(event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  _setupGameboyButtons() {
+    for (const button of this.gameboyButtons) {
+      const code = button.dataset.code;
+      button.setAttribute?.('aria-pressed', 'false');
+      button.addEventListener('pointerdown', (event) => {
+        this._stopEvent(event);
+        if (this.gameboyPointers.has(event.pointerId)) return;
+        button.setPointerCapture?.(event.pointerId);
+        this.gameboyPointers.set(event.pointerId, { button, codes: [code], kind: 'key' });
+        this._pressTouch(code);
+        this._updateActive(button);
+      });
+      const release = (event, cancelled) => {
+        const action = this.gameboyPointers.get(event.pointerId);
+        if (!action || action.kind !== 'key') return;
+        this._stopEvent(event);
+        this.gameboyPointers.delete(event.pointerId);
+        for (const releasedCode of action.codes) {
+          this._releaseTouch(releasedCode);
+          if (cancelled && !this.down(releasedCode)) this.pressed.delete(releasedCode);
+        }
+        this._updateActive(button);
+      };
+      button.addEventListener('pointerup', (event) => release(event, false));
+      button.addEventListener('pointercancel', (event) => release(event, true));
+      button.addEventListener('lostpointercapture', (event) => release(event, true));
+      button.addEventListener('click', (event) => this._stopEvent(event));
+      button.addEventListener('contextmenu', (event) => event.preventDefault());
+    }
+
+    const button = this.gameboyB;
+    if (!button) return;
+    button.setAttribute?.('aria-pressed', 'false');
+    button.addEventListener('pointerdown', (event) => {
+      this._stopEvent(event);
+      if (this.gameboyPointers.has(event.pointerId)) return;
+      button.setPointerCapture?.(event.pointerId);
+      const doubleTap = this.bDoubleTapEnabled && this.pendingB !== null;
+      this._clearPendingB();
+      const action = {
+        button,
+        codes: doubleTap ? ['ShiftLeft'] : [],
+        kind: 'b',
+        doubleTap,
+      };
+      this.gameboyPointers.set(event.pointerId, action);
+      if (doubleTap) this._tap('ShiftLeft');
+      this._updateActive(button);
+    });
+    const releaseB = (event, cancelled) => {
+      const action = this.gameboyPointers.get(event.pointerId);
+      if (!action || action.kind !== 'b') return;
+      this._stopEvent(event);
+      this.gameboyPointers.delete(event.pointerId);
+      for (const code of action.codes) {
+        this._releaseTouch(code);
+        if (cancelled && !this.down(code)) this.pressed.delete(code);
+      }
+      if (!cancelled && !action.doubleTap) this._queueSingleB();
+      this._updateActive(button);
+    };
+    button.addEventListener('pointerup', (event) => releaseB(event, false));
+    button.addEventListener('pointercancel', (event) => releaseB(event, true));
+    button.addEventListener('lostpointercapture', (event) => releaseB(event, true));
+    button.addEventListener('click', (event) => this._stopEvent(event));
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+  }
+
+  pollGamepads(dt = 0) {
+    const pads = globalThis.navigator?.getGamepads?.() || [];
+    let pad = null;
+    if (this.gamepadIndex !== null) {
+      pad = [...pads].find((candidate) => candidate && candidate.index === this.gamepadIndex) || null;
+    }
+    if (!pad) pad = [...pads].find(Boolean) || null;
+    const connected = Boolean(pad);
+    const id = pad?.id || '';
+    if (connected !== this.gamepadConnected || (connected && id !== this.gamepadId)) {
+      this.gamepadConnected = connected;
+      this.gamepadId = id;
+      this.gamepadIndex = pad ? Number(pad.index) || 0 : null;
+      this.onGamepadChange(connected, id);
+    } else if (connected) {
+      this.gamepadIndex = Number(pad.index) || 0;
+    }
+
+    if (!pad) {
+      this.gamepadKeys.clear();
+      this.gamepadPrevious.clear();
+      this.gamepadMove.x = 0;
+      this.gamepadMove.y = 0;
+      return;
+    }
+
+    const current = new Set();
+    for (const [index, code] of GAMEPAD_BUTTONS) {
+      const button = pad.buttons?.[index];
+      if (button?.pressed || (Number(button?.value) || 0) > 0.5) current.add(code);
+    }
+    for (const code of current) {
+      if (!this.gamepadPrevious.has(code)) this.pressed.add(code);
+    }
+    this.gamepadPrevious = current;
+    this.gamepadKeys.clear();
+    for (const code of current) this.gamepadKeys.add(code);
+
+    let x = Number(pad.axes?.[0]) || 0;
+    let y = -(Number(pad.axes?.[1]) || 0);
+    const length = Math.hypot(x, y);
+    if (length <= GAMEPAD_DEADZONE) {
+      x = 0;
+      y = 0;
+    } else {
+      const scaled = Math.min(1, (length - GAMEPAD_DEADZONE) / (1 - GAMEPAD_DEADZONE)) / length;
+      x *= scaled;
+      y *= scaled;
+    }
+    this.gamepadMove.x = x;
+    this.gamepadMove.y = y;
+    this.yaw -= gamepadAxis(pad, 2) * dt * 2.2;
+    this.pitch += gamepadAxis(pad, 3) * dt * 1.5;
   }
 
   movement() {
     let x = (this.down('KeyD') ? 1 : 0) - (this.down('KeyA') ? 1 : 0);
     let y = (this.down('KeyW') ? 1 : 0) - (this.down('KeyS') ? 1 : 0);
-    x += this.moveX; y += this.moveY;
+    x += this.gamepadMove.x;
+    y += this.gamepadMove.y;
     const length = Math.hypot(x, y);
-    if (length > 1) { x /= length; y /= length; }
+    if (length > 1) {
+      x /= length;
+      y /= length;
+    }
     return { x, y };
   }
 
-  down(...codes) { return codes.some((c) => this.keys.has(c)); }
-  hit(...codes) { return codes.some((c) => this.pressed.has(c)); }
-  endFrame() { this.pressed.clear(); this.yaw = 0; this.pitch = 0; }
+  down(...codes) {
+    return codes.some((code) => this.keys.has(code) || this.touchKeys.has(code) || this.gamepadKeys.has(code));
+  }
+
+  hit(...codes) {
+    return codes.some((code) => this.pressed.has(code));
+  }
+
+  consume(...codes) {
+    for (const code of codes) this.pressed.delete(code);
+  }
+
+  endFrame() {
+    this.pressed.clear();
+    this.yaw = 0;
+    this.pitch = 0;
+  }
 
   reset() {
-    this.keys.clear(); this.pressed.clear();
-    this.yaw = 0; this.pitch = 0;
-    this.moveX = 0; this.moveY = 0;
+    this._clearPendingB();
+    this.gameboyPointers.clear();
+    this.timers.clear();
+    this.keys.clear();
+    this.touchKeys.clear();
+    this.gamepadKeys.clear();
+    this.gamepadMove.x = 0;
+    this.gamepadMove.y = 0;
+    this.pressed.clear();
+    this.yaw = 0;
+    this.pitch = 0;
     this.cameraPointer = null;
-    this.joystickPointer = null;
-    if (this.knob) this.knob.style.transform = '';
-    this.actionPointers.clear();
-    for (const button of this.actionButtons) button.classList.remove('active');
+    for (const button of [...this.gameboyButtons, this.gameboyB]) {
+      button?.classList.remove('active');
+      button?.setAttribute?.('aria-pressed', 'false');
+    }
   }
 }
