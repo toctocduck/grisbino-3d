@@ -229,3 +229,61 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
   .tablet-device .minigame-panel { width: 100%; max-width: 760px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); margin: auto; }
   .tablet-device #dialog { bottom: calc(28px + env(safe-area-inset-bottom)); max-width: 52vw; }
 }
+
+
+/* Levetta analogica touch e pulsanti di sistema sempre dentro l'area visibile. */
+#touch-system-buttons {
+  top: max(14px, calc(env(safe-area-inset-top) + 12px));
+  right: max(14px, calc(env(safe-area-inset-right) + 12px));
+  transform: none;
+  gap: 10px;
+}
+.touch-system { min-width: 76px; min-height: 46px; font-size: 12px; }
+#gameboy-joystick {
+  position: absolute;
+  left: calc(22px + env(safe-area-inset-left));
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  width: 132px;
+  height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  pointer-events: none;
+}
+.joystick-ring {
+  position: relative;
+  width: 126px;
+  height: 126px;
+  border: 5px solid rgba(255,244,214,.9);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(92,75,56,.92), rgba(42,26,16,.96));
+  box-shadow: 0 5px 0 rgba(0,0,0,.48), inset 0 2px 8px rgba(0,0,0,.45);
+  pointer-events: auto;
+  touch-action: none;
+}
+#joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border: 3px solid rgba(255,244,214,.9);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #9a8063, #4a3424);
+  box-shadow: 0 4px 0 rgba(0,0,0,.5), inset 0 2px 5px rgba(255,255,255,.2);
+  transform: translate(0,0);
+}
+#gameboy-joystick.active #joystick-knob { background: linear-gradient(145deg, #c2a16d, #72502d); }
+.joystick-label { color: var(--paper); font-size: 10px; font-weight: 900; letter-spacing: 1.5px; text-shadow: 0 2px 2px #000; }
+.tablet-device #gameboy-joystick { width: 154px; height: 172px; left: calc(28px + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); }
+.tablet-device .joystick-ring { width: 148px; height: 148px; }
+@media (max-height: 500px) {
+  #gameboy-joystick { width: 112px; height: 118px; bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .joystick-ring { width: 100px; height: 100px; }
+  #joystick-knob { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+  .joystick-label { display: none; }
+  #touch-system-buttons { top: max(12px, calc(env(safe-area-inset-top) + 8px)); }
+}
