@@ -1,0 +1,19 @@
+{
+  "name": "grisbino-3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Platformer 3D in three.js basato sul Ciclo di Grisbino",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Grisbino 3D — Il gatto con gli stivali e la sburropizza</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div id="hud" class="hidden">
+    <span class="hp"></span><span class="gems"></span><span class="friends"></span><span class="lvl"></span>
+  </div>
+  <div id="boss"><div class="n"></div><div class="bar"><div class="f"></div></div></div>
+  <div id="toast"></div>
+  <div id="dialog"></div>
+  <div id="hint" class="hidden">Clicca sul gioco per catturare il mouse · P = pausa · M = audio</div>
+
+  <div id="menu" class="overlay">
+    <div class="panel">
+      <h1>Grisbino 3D</h1>
+      <p class="tag">Un platformer ispirato al <i>Ciclo di Grisbino</i></p>
+      <div id="cards"></div>
+      <div class="controls">
+        <b>Comandi</b><br />
+        <kbd>WASD</kbd> muoviti · <kbd>Mouse</kbd>/<kbd>frecce</kbd> camera · <kbd>Spazio</kbd> salta (ancora = doppio salto, tieni premuto = planata)<br />
+        <kbd>Shift</kbd> Stivalata · <kbd>E</kbd>/<kbd>click</kbd> Slap di basso · <kbd>P</kbd> pausa · <kbd>M</kbd> audio
+      </div>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="panel small"><h2>Pausa</h2><button id="btn-resume">Riprendi</button><button id="btn-quit">Menu</button></div>
+  </div>
+
+  <div id="complete" class="overlay hidden">
+    <div class="panel small"><div id="complete-body"></div><button id="btn-next">Prossimo livello</button><button id="btn-menu">Menu</button></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

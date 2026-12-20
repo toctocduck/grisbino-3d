@@ -1,0 +1,126 @@
+import * as THREE from 'three';
+import { buildCat } from './models.js';
+import { angleLerp, clamp } from './util.js';
+
+const HW = 0.4, H = 1.1, STEP = 0.4, E = 0.001;
+const SPEED = 8, JUMP = 11, GRAV = 28, GLIDE_FALL = -2.4;
+
+export class Player {
+  constructor(world) {
+    this.world = world;
+    this.p = new THREE.Vector3(); this.v = new THREE.Vector3();
+    this.mesh = buildCat(); this.mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    this.spawn = new THREE.Vector3();
+    this.hpMax = 3; this.hp = 3;
+    this.facing = 0; this.reset(world.start);
+    this.t = 0;
+  }
+  reset(pos) {
+    this.p.copy(pos); this.v.set(0, 0, 0); this.spawn.copy(pos);
+    this.grounded = false; this.coyote = 0; this.airJump = true; this.gliding = false; this.wasGrounded = false;
+    this.charging = 0; this.chargeCd = 0; this.slapCd = 0; this.invuln = 0; this.hp = this.hpMax;
+  }
+  respawn() {
+    this.p.copy(this.spawn); this.v.set(0, 0, 0); this.invuln = 1.5; this.charging = 0; this.gliding = false;
+  }
+  hurt(fromX, fromZ) {
+    if (this.invuln > 0) return false;
+    this.hp--; this.invuln = 1.6;
+    const dx = this.p.x - fromX, dz = this.p.z - fromZ, l = Math.hypot(dx, dz) || 1;
+    this.v.x = (dx / l) * 9; this.v.z = (dz / l) * 9; this.v.y = 7; this.grounded = false; this.charging = 0;
+    return true;
+  }
+  _overlap(b) {
+    const p = this.p;
+    return !(p.x + HW <= b.x0 + E || p.x - HW >= b.x1 - E || p.z + HW <= b.z0 + E || p.z - HW >= b.z1 - E || p.y + H <= b.y0 + E || p.y >= b.y1 - E);
+  }
+  _resolve(axis) {
+    const p = this.p;
+    for (const b of this.world.boxes) {
+      if (!b.solid || !this._overlap(b)) continue;
+      if (axis === 'y') {
+        if (this.v.y <= 0) { p.y = b.y1; this.v.y = 0; this.grounded = true; this.groundBox = b; }
+        else { p.y = b.y0 - H; this.v.y = 0; }
+      } else {
+        if (b.y1 - p.y <= STEP && this.v.y <= 0) { p.y = b.y1; continue; }
+        if (axis === 'x') { p.x = p.x < (b.x0 + b.x1) / 2 ? b.x0 - HW : b.x1 + HW; this.v.x = 0; }
+        else { p.z = p.z < (b.z0 + b.z1) / 2 ? b.z0 - HW : b.z1 + HW; this.v.z = 0; }
+      }
+    }
+  }
+
+  /** @returns {{landed:boolean, jumped:string|null, charge:boolean, slap:boolean, fell:boolean}} */
+  update(dt, input, camYaw) {
+    const ev = { landed: false, jumped: null, charge: false, slap: false, fell: false };
+    this.t += dt;
+    this.chargeCd -= dt; this.slapCd -= dt; this.invuln -= dt; this.coyote -= dt;
+    if (this.charging > 0) this.charging -= dt;
+
+    const ix = (input.down('KeyD') ? 1 : 0) - (input.down('KeyA') ? 1 : 0);
+    const iz = (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0);
+    const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
+    let mx = cy * ix - sy * iz, mz = -sy * ix - cy * iz;
+    const ml = Math.hypot(mx, mz);
+    if (ml > 1) { mx /= ml; mz /= ml; }
+    const moving = ml > 0.1;
+
+    if (input.hit('ShiftLeft', 'ShiftRight') && this.chargeCd <= 0 && this.charging <= 0) {
+      this.charging = 0.55; this.chargeCd = 1.0; ev.charge = true;
+      this.chargeDir = moving ? Math.atan2(mx, mz) : this.facing;
+    }
+    if (input.hit('KeyE', 'KeyF', 'Mouse0') && this.slapCd <= 0) { this.slapCd = 0.7; ev.slap = true; this.slapAnim = 0.3; }
+
+    let targetX = mx * SPEED, targetZ = mz * SPEED;
+    if (this.charging > 0) {
+      let steer = 0;
+      if (moving) steer = angleLerp(this.chargeDir, Math.atan2(mx, mz), 0.04) - this.chargeDir;
+      this.chargeDir += steer;
+      targetX = Math.sin(this.chargeDir) * 17; targetZ = Math.cos(this.chargeDir) * 17;
+    } else if (this.gliding) { targetX *= 1.35; targetZ *= 1.35; }
+    const acc = (this.grounded ? 70 : 32) * dt;
+    const k = this.charging > 0 ? 1 : clamp(acc / SPEED, 0, 1);
+    this.v.x += (targetX - this.v.x) * k; this.v.z += (targetZ - this.v.z) * k;
+
+    // salto: normale, doppio, planata
+    if (this.grounded) { this.coyote = 0.1; this.airJump = true; this.gliding = false; }
+    if (input.hit('Space')) {
+      if (this.coyote > 0) { this.v.y = JUMP; this.coyote = 0; this.grounded = false; ev.jumped = 'jump'; }
+      else if (this.airJump) { this.v.y = JUMP * 0.9; this.airJump = false; ev.jumped = 'double'; }
+      else this.gliding = true;
+    }
+    if (!input.down('Space') || this.grounded) this.gliding = false;
+    if (this.gliding && this.v.y < 0 && this.charging <= 0) this.v.y = Math.max(this.v.y - GRAV * dt * 0.3, GLIDE_FALL);
+    else this.v.y = Math.max(this.v.y - GRAV * dt, -26);
+    if (!input.down('Space') && this.v.y > 3 && ev.jumped === null && !this.gliding) this.v.y -= GRAV * dt * 0.8; // salto variabile
+    if (this.charging > 0) this.v.y = Math.max(this.v.y, -4);
+
+    // movimento + collisioni
+    this.wasGrounded = this.grounded; this.grounded = false;
+    this.p.x += this.v.x * dt; this._resolve('x');
+    this.p.z += this.v.z * dt; this._resolve('z');
+    this.p.y += this.v.y * dt; this._resolve('y');
+    if (this.grounded && !this.wasGrounded) ev.landed = true;
+    if (this.p.y < this.world.killY) ev.fell = true;
+
+    if (this.charging > 0) this.facing = this.chargeDir;
+    else if (moving) this.facing = angleLerp(this.facing, Math.atan2(mx, mz), clamp(dt * 14, 0, 1));
+    this._animate(dt, moving);
+    return ev;
+  }
+
+  _animate(dt, moving) {
+    const m = this.mesh, u = m.userData;
+    m.position.copy(this.p); m.rotation.y = this.facing;
+    const hv = Math.hypot(this.v.x, this.v.z);
+    const ph = this.t * (6 + hv);
+    u.legs.forEach((l, i) => { l.rotation.x = this.grounded && hv > 0.5 ? Math.sin(ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.7 : this.grounded ? 0 : -0.5; });
+    u.tail.rotation.x = Math.sin(this.t * 5) * 0.25 - (this.gliding ? 0.6 : 0);
+    u.body.position.y = this.grounded ? Math.abs(Math.sin(ph)) * 0.06 * (hv > 0.5 ? 1 : 0) : 0;
+    u.body.rotation.x = this.charging > 0 ? 0.5 : this.gliding ? -0.35 : this.grounded ? 0 : clamp(-this.v.y * 0.02, -0.3, 0.3);
+    u.body.rotation.z = this.gliding ? Math.sin(this.t * 14) * 0.05 : 0;
+    const s = this.slapAnim > 0 ? 1 + Math.sin((this.slapAnim / 0.3) * Math.PI) * 0.25 : 1;
+    this.slapAnim = Math.max(0, (this.slapAnim || 0) - dt);
+    m.scale.set(s, s, s);
+    m.visible = this.invuln <= 0 || Math.floor(this.t * 20) % 2 === 0;
+  }
+}

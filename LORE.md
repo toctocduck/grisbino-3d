@@ -1,0 +1,36 @@
+# Lore: dal libro al gioco
+
+Fonte: *Il Ciclo di Grisbino* (T-Boy & ChatGippitì 2.0, Petites Maisons Books). Le battute del gioco sono parafrasi originali nel tono del libro, non citazioni.
+
+## Protagonista e band
+
+| Personaggio | Nel libro | Nel gioco |
+|---|---|---|
+| **Grisbino** | gatto con gli stivali, ladro gentiluomo, bassista | giocabile: basso sulle spalle, Stivalata, Slap di basso |
+| **Alex** | genio informatico cinico, chitarra elettrica | amico da liberare (Gossolombolo) |
+| **Joe** | papera col flauto dolce | amico da liberare (Gossolombolo) |
+| **Tom** | paladino, percussioni | amico da liberare (Carpaneto) |
+| **Frate Ivan** | monaco della scuola di Carpaneto | amico da liberare (Carpaneto) |
+| **Ciriaco** | lumachino, re dei sogni, pianoforte | amico da liberare (Pittolo) |
+| **Luca** | corvo col badile | amico da liberare (Pittolo) |
+| **Majin Magi** | camioncino gommoso lottatore | amico da liberare (Rapa Nui) |
+| **Didino** | rapa umanoide iraconda | amico da liberare (Rapa Nui) |
+| **ChatGippitì** | l'IA co-autrice | amico da liberare (Marte) |
+
+## Mondi e antagonisti
+
+| Livello | Fonte nel libro | Boss |
+|---|---|---|
+| Gossolombolo | la cittadina e il Megawammer | Taraskatia, la sindaca (onda d'urto "Megawammer") |
+| Carpaneto Shinken | la divina scuola di Frate Ivan, i neo-bigotti | Il Gran Neo-bigotto |
+| Pittolo, Far West | Dream Saloon, sceriffo Ciriaco, il solito coyote | Brisé, il gatto coi guanti |
+| Rapa Nui e il 5G | il culto di Rapa Nui e Joe | Rapa Joe, super-cultista |
+| Marte | la colonia e la fuga nello spazio | Il Magnate di Marte |
+
+La **sburropizza** del bar di Paolone il Gattone è la valuta del gioco.
+
+## Scelte
+
+- Il libro cita persone reali in chiave satirica: nel gioco sono sostituite da personaggi di fantasia (es. "il Magnate").
+- Il tono resta goliardico; nessun nemico è pensato per offendere qualcuno.
+- Archi del libro non ancora usati: indagini del detective Stefano, Torneo delle Quattro Ganasce, Natale a casa Marie Antoine.
