@@ -76,6 +76,7 @@ export function buildCreature(kind, color, scale = 1) {
     inner.add(at(box(0.3, 0.06, 0.05, 0x222222), 0, 0.46, 0.5));
   }
   const top = (m, x = 0, y = 1, z = 0) => inner.add(at(m, x, y, z));
+  const part = (m, x, y, z, rz = 0, rx = 0) => { const mesh = at(m, x, y, z); mesh.rotation.z = rz; mesh.rotation.x = rx; inner.add(mesh); return mesh; };
   switch (kind) {
     case 'guard': top(cyl(0.34, 0.4, 0.2, 0x1f3a7a, 12), 0, 1.02); top(box(0.5, 0.05, 0.25, 0x111111), 0, 0.98, 0.35); top(sph(0.06, 0xffd34a), 0, 1.12, 0.3); break;
     case 'cultist': top(cone(0.5, 0.8, 0x3a1a5a, 8), 0, 1.15); top(cyl(0.04, 0.04, 0.5, 0xbbbbbb), 0.3, 1.2); top(sph(0.08, 0xff3bd1), 0.3, 1.5); break;
@@ -85,6 +86,11 @@ export function buildCreature(kind, color, scale = 1) {
     case 'sindaca': top(sph(0.3, 0x3a2a1a), 0, 1.08); top(sph(0.16, 0x3a2a1a), 0, 1.4); top(box(0.9, 0.12, 0.62, 0xe8d23a), 0, 0.5, 0.05); top(cyl(0.07, 0.07, 1.1, 0x222222, 8), 0.75, 0.9, 0.2); top(sph(0.28, 0xff3b6a), 0.75, 1.55, 0.2); break;
     case 'rapajoe': top(cone(0.11, 0.55, 0x3aa84a, 5), -0.15, 1.2); top(cone(0.11, 0.6, 0x3aa84a, 5), 0.15, 1.2); top(cone(0.11, 0.5, 0x3aa84a, 5), 0, 1.22, 0.15); top(cyl(0.05, 0.05, 0.8, 0xdddddd), 0.6, 0.9, 0); top(sph(0.12, 0x44ffd6), 0.6, 1.35); break;
     case 'magnate': top(sph(0.46, 0x99ddff, 1, 1, 1, { transparent: true, opacity: 0.35 }), 0, 0.66, 0.02); top(cyl(0.03, 0.03, 0.7, 0xdddddd), 0, 1.35); top(sph(0.09, 0xff7a2a), 0, 1.75); top(box(0.95, 0.7, 0.4, 0xdadde4), 0, 0.2, -0.45); break;
+    case 'croc': top(box(0.65, 0.22, 0.65, color), 0, 0.42, 0.55); for (const x of [-0.22, 0.22]) part(cone(0.07, 0.18, 0xffffff, 4), x, 0.34, 0.82, 0, Math.PI); top(box(0.7, 0.18, 0.5, 0x6a3a5a), 0, 0.92, -0.05); break;
+    case 'magic': top(cone(0.48, 0.75, 0x3a1a5a, 8), 0, 1.18); top(cyl(0.035, 0.035, 0.9, 0x8a5a2a), 0.55, 0.75); top(sph(0.11, 0xff7ae8, 1, 1, 1, { emissive: 0xff3bd1, emissiveIntensity: 0.7 }), 0.55, 1.22); break;
+    case 'tree': part(cyl(0.18, 0.25, 0.8, 0x6a4a2a, 7), -0.35, 1.1, 0, -0.5); part(cyl(0.18, 0.25, 0.8, 0x6a4a2a, 7), 0.35, 1.1, 0, 0.5); top(cone(0.65, 0.8, 0x3f9a3a, 7), 0, 1.45); break;
+    case 'detective': top(cyl(0.55, 0.55, 0.06, 0x6a4a2a, 12), 0, 1.0); top(cyl(0.3, 0.34, 0.28, 0x6a4a2a, 12), 0, 1.16); part(cyl(0.16, 0.16, 0.05, 0xcccccc, 14), 0.55, 0.65, 0.35, 0, Math.PI / 2); part(cyl(0.035, 0.035, 0.45, 0x6a4a2a), 0.72, 0.43, 0.35, -0.5); break;
+    case 'spider': for (const side of [-1, 1]) for (let i = 0; i < 3; i++) part(cyl(0.045, 0.045, 0.75, color, 6), side * 0.55, 0.35 + i * 0.15, (i - 1) * 0.25, side * 0.9); for (const x of [-0.12, 0.12]) top(sph(0.07, 0xff3b6a), x, 0.85, 0.42); break;
     default: break;
   }
   g.userData = { inner, hover };
@@ -105,7 +111,8 @@ export function buildFriend(name, color) {
     case 'Alex': b(cyl(0.32, 0.38, 0.8, 0x2a2f3a), 0, 0.55, 0); b(sph(0.28, 0xf0c9a0), 0, 1.15, 0); b(sph(0.3, 0x3a2a1a, 1, 0.6, 1), 0, 1.3, -0.04); for (const s of [-1, 1]) b(cyl(0.09, 0.09, 0.04, 0x222222, 10), s * 0.11, 1.18, 0.25).rotation.x = Math.PI / 2; b(box(0.9, 0.3, 0.06, 0xc0392b), 0.2, 0.55, 0.38); b(box(0.4, 0.04, 0.04, 0xcccccc), 0.6, 0.55, 0.38); break;
     case 'Majin Magi': b(box(1.2, 0.7, 0.8, 0xd23a8a), 0, 0.65, 0); b(box(0.5, 0.5, 0.78, 0xf0a0cc), 0.45, 1.1, 0); for (const x of [-0.4, 0.4]) for (const z of [-0.42, 0.42]) b(cyl(0.22, 0.22, 0.15, 0x111111, 12), x, 0.25, z).rotation.x = Math.PI / 2; addEyes(g, 1.15, 0.45, 0.15); break;
     case 'Didino': b(sph(0.5, 0xe6d6f2, 1, 1.15, 1), 0, 0.65, 0); b(cone(0.12, 0.5, 0x3aa84a, 5), -0.12, 1.5, 0); b(cone(0.12, 0.55, 0x3aa84a, 5), 0.12, 1.5, 0); b(cone(0.3, 0.45, 0x5a3a2a, 6), 0, 0.5, 0.35).rotation.x = Math.PI; for (const s of [-1, 1]) b(cyl(0.12, 0.12, 0.03, 0x222222, 10), s * 0.18, 0.85, 0.46).rotation.x = Math.PI / 2; break;
-    default: b(box(0.7, 0.7, 0.7, 0xf2f2f2), 0, 0.6, 0); b(box(0.12, 0.12, 0.05, 0x44ffd6), -0.15, 0.7, 0.36); b(box(0.12, 0.12, 0.05, 0x44ffd6), 0.15, 0.7, 0.36); b(cyl(0.03, 0.03, 0.3, 0xaaaaaa), 0, 1.1, 0); b(sph(0.07, 0xff4040), 0, 1.3, 0); b(cyl(0.3, 0.3, 0.1, 0x8a8a8a, 8), 0, 0.98, 0); break;
+    case 'ChatGippitì': b(box(0.7, 0.7, 0.7, 0xf2f2f2), 0, 0.6, 0); b(box(0.12, 0.12, 0.05, 0x44ffd6), -0.15, 0.7, 0.36); b(box(0.12, 0.12, 0.05, 0x44ffd6), 0.15, 0.7, 0.36); b(cyl(0.03, 0.03, 0.3, 0xaaaaaa), 0, 1.1, 0); b(sph(0.07, 0xff4040), 0, 1.3, 0); b(cyl(0.3, 0.3, 0.1, 0x8a8a8a, 8), 0, 0.98, 0); break;
+    default: b(sph(0.42, color, 1, 1.05, 1), 0, 0.55, 0); b(sph(0.32, color), 0, 1.08, 0.08); b(cone(0.11, 0.28, color, 4), -0.2, 1.36, 0.02); b(cone(0.11, 0.28, color, 4), 0.2, 1.36, 0.02); addEyes(g, 1.12, 0.34, 0.13, 0.07); b(sph(0.24, 0xf0c9a0, 1, 0.65, 0.35), 0, 0.55, 0.38); break;
   }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;

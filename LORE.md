@@ -33,4 +33,10 @@ La **sburropizza** del bar di Paolone il Gattone è la valuta del gioco.
 
 - Il libro cita persone reali in chiave satirica: nel gioco sono sostituite da personaggi di fantasia (es. "il Magnate").
 - Il tono resta goliardico; nessun nemico è pensato per offendere qualcuno.
-- Archi del libro non ancora usati: indagini del detective Stefano, Torneo delle Quattro Ganasce, Natale a casa Marie Antoine.
+- Le scene esplicite del libro non vengono trasposte nel gioco.
+
+## Espansione in dieci blocchi
+
+I 50 livelli nuovi usano personaggi e situazioni del libro. Sono divisi in 10 blocchi da 5. I 5 livelli originali restano nell'Archivio con gli stessi id.
+
+Nomi e dialoghi sono adattamenti brevi e goliardici. Le regole dei blocchi e i minigiochi sono aggiunte del gioco, non elementi del libro.

@@ -6,12 +6,13 @@ const HW = 0.4, H = 1.1, STEP = 0.4, E = 0.001;
 const SPEED = 8, JUMP = 11, GRAV = 28, GLIDE_FALL = -2.4;
 
 export class Player {
-  constructor(world) {
+  constructor(world, options = {}) {
     this.world = world;
+    this.rules = options.rules || {};
     this.p = new THREE.Vector3(); this.v = new THREE.Vector3();
     this.mesh = buildCat(); this.mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.spawn = new THREE.Vector3();
-    this.hpMax = 3; this.hp = 3;
+    this.hpMax = clamp(Math.floor(options.hpMax) || 3, 3, 5); this.hp = this.hpMax;
     this.facing = 0; this.reset(world.start);
     this.t = 0;
   }
@@ -51,13 +52,13 @@ export class Player {
 
   /** @returns {{landed:boolean, jumped:string|null, charge:boolean, slap:boolean, fell:boolean}} */
   update(dt, input, camYaw) {
-    const ev = { landed: false, jumped: null, charge: false, slap: false, fell: false };
+    const ev = { landed: false, jumped: null, charge: false, slap: false, fell: false, wind: 0 };
     this.t += dt;
     this.chargeCd -= dt; this.slapCd -= dt; this.invuln -= dt; this.coyote -= dt;
     if (this.charging > 0) this.charging -= dt;
 
-    const ix = (input.down('KeyD') ? 1 : 0) - (input.down('KeyA') ? 1 : 0);
-    const iz = (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0);
+    const move = input.movement();
+    const ix = move.x, iz = move.y;
     const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
     let mx = cy * ix - sy * iz, mz = -sy * ix - cy * iz;
     const ml = Math.hypot(mx, mz);
@@ -77,21 +78,26 @@ export class Player {
       this.chargeDir += steer;
       targetX = Math.sin(this.chargeDir) * 17; targetZ = Math.cos(this.chargeDir) * 17;
     } else if (this.gliding) { targetX *= 1.35; targetZ *= 1.35; }
-    const acc = (this.grounded ? 70 : 32) * dt;
+    const wind = (this.rules.wind || 0) * (Math.sin(this.t * 0.9) + 0.45 * Math.sin(this.t * 2.3));
+    targetX += wind * (this.charging > 0 ? 0.35 : 1);
+    ev.wind = wind;
+    const acc = (this.grounded ? 70 : 32) * (this.rules.accelScale ?? 1) * dt;
     const k = this.charging > 0 ? 1 : clamp(acc / SPEED, 0, 1);
     this.v.x += (targetX - this.v.x) * k; this.v.z += (targetZ - this.v.z) * k;
 
-    // salto: normale, doppio, planata
+    // salto: normale, doppio, planata; gravità e spinta possono essere modificate dal blocco
+    const gravity = GRAV * (this.rules.gravityScale ?? 1);
+    const jump = JUMP * (this.rules.jumpScale ?? 1);
     if (this.grounded) { this.coyote = 0.1; this.airJump = true; this.gliding = false; }
     if (input.hit('Space')) {
-      if (this.coyote > 0) { this.v.y = JUMP; this.coyote = 0; this.grounded = false; ev.jumped = 'jump'; }
-      else if (this.airJump) { this.v.y = JUMP * 0.9; this.airJump = false; ev.jumped = 'double'; }
+      if (this.coyote > 0) { this.v.y = jump; this.coyote = 0; this.grounded = false; ev.jumped = 'jump'; }
+      else if (this.airJump) { this.v.y = jump * 0.9; this.airJump = false; ev.jumped = 'double'; }
       else this.gliding = true;
     }
     if (!input.down('Space') || this.grounded) this.gliding = false;
-    if (this.gliding && this.v.y < 0 && this.charging <= 0) this.v.y = Math.max(this.v.y - GRAV * dt * 0.3, GLIDE_FALL);
-    else this.v.y = Math.max(this.v.y - GRAV * dt, -26);
-    if (!input.down('Space') && this.v.y > 3 && ev.jumped === null && !this.gliding) this.v.y -= GRAV * dt * 0.8; // salto variabile
+    if (this.gliding && this.v.y < 0 && this.charging <= 0) this.v.y = Math.max(this.v.y - gravity * dt * 0.3, GLIDE_FALL);
+    else this.v.y = Math.max(this.v.y - gravity * dt, -26);
+    if (!input.down('Space') && this.v.y > 3 && ev.jumped === null && !this.gliding) this.v.y -= gravity * dt * 0.8; // salto variabile
     if (this.charging > 0) this.v.y = Math.max(this.v.y, -4);
 
     // movimento + collisioni

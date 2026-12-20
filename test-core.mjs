@@ -1,0 +1,307 @@
+import assert from 'node:assert/strict';
+import { LEVELS, NEW_LEVELS, LEGACY_LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './src/levels.js';
+import { normalizeProgress, levelLock, nextLevelIndex, completedNewCount, currentBlockIndex, portalStatus, portalStatusText, recordMinigameStart, recordMinigameResult } from './src/progression.js';
+import { createMinigame, MINIGAMES } from './src/minigame-core.js';
+
+let tests = 0;
+function test(name, fn) { fn(); tests++; console.log(`ok ${tests} - ${name}`); }
+const complete = (progress, level) => { progress.best[level.id] = { ...(progress.best[level.id] || {}), done: true }; };
+const empty = () => normalizeProgress(null);
+
+test('55 livelli totali: 50 nuovi e 5 originali', () => {
+  assert.equal(NEW_LEVEL_COUNT, 50);
+  assert.equal(NEW_LEVELS.length, 50);
+  assert.equal(LEGACY_LEVELS.length, 5);
+  assert.equal(LEVELS.length, 55);
+  assert.deepEqual(LEGACY_LEVELS.map((l) => l.id), ['gossolombolo', 'carpaneto', 'pittolo', 'rapanui', 'marte']);
+});
+
+test('10 blocchi da cinque livelli, id e nomi nuovi univoci', () => {
+  assert.equal(LEVEL_BLOCKS.length, 10);
+  for (const block of LEVEL_BLOCKS) assert.equal(block.levels.length, 5);
+  assert.equal(new Set(NEW_LEVELS.map((l) => l.id)).size, 50);
+  assert.equal(new Set(NEW_LEVELS.map((l) => l.name)).size, 50);
+  assert.equal(new Set(LEVELS.map((l) => l.id)).size, 55);
+});
+
+test('ogni livello nuovo ha dati completi e amici validi', () => {
+  for (const level of NEW_LEVELS) {
+    assert.ok(level.id && level.name && level.sub && level.intro && level.ruleName, level.id);
+    assert.ok(Number.isFinite(level.seed) && Number.isFinite(level.islands), level.id);
+    assert.ok(level.friends.length >= 1 && level.friends.every((f) => f?.name && f?.line), level.id);
+    assert.ok(level.enemy && level.boss && level.music, level.id);
+    assert.equal(typeof level.rules, 'object');
+  }
+});
+
+test('20 porte bonus solo nei livelli 2 e 4', () => {
+  const doors = NEW_LEVELS.filter((l) => l.minigame);
+  assert.equal(doors.length, 20);
+  assert.ok(doors.every((l) => l.levelInBlock === 2 || l.levelInBlock === 4));
+  assert.ok(NEW_LEVELS.filter((l) => !l.minigame).every((l) => l.levelInBlock !== 2 && l.levelInBlock !== 4));
+  for (const block of LEVEL_BLOCKS) {
+    assert.ok(block.levels[1].minigame && block.levels[3].minigame);
+    assert.equal(block.levels.filter((l) => l.minigame).length, 2);
+  }
+});
+
+test('rotazione Quick Draw/Bomb Rally/Air Grind = 7/7/6 e tier 1-7', () => {
+  const doors = NEW_LEVELS.filter((l) => l.minigame).map((l) => l.minigame);
+  const counts = { quick: 0, bomb: 0, air: 0 };
+  doors.forEach((door, index) => {
+    counts[door.type]++;
+    assert.equal(door.type, ['quick', 'bomb', 'air'][index % 3]);
+    assert.equal(door.tier, Math.floor(index / 3) + 1);
+    assert.ok(MINIGAMES[door.type]);
+  });
+  assert.deepEqual(counts, { quick: 7, bomb: 7, air: 6 });
+  assert.equal(doors.at(-1).tier, 7);
+});
+
+test('quinti livelli boss e meccaniche speciali presenti', () => {
+  for (const block of LEVEL_BLOCKS) assert.notEqual(block.levels[4].rules.skipBoss, true, block.id);
+  assert.equal(LEVEL_BLOCKS[5].levels[4].rules.bossCount, 3);
+  assert.ok(LEVEL_BLOCKS[6].levels.slice(0, 4).every((l) => l.rules.skipBoss && l.rules.gemGoal > 0));
+  assert.equal(LEVEL_BLOCKS[6].levels[4].rules.skipBoss, false);
+  assert.ok(LEVEL_BLOCKS[2].levels.every((l) => l.rules.movingPlatforms));
+  assert.ok(LEVEL_BLOCKS[4].levels.every((l) => l.rules.timeLimit > 0));
+  assert.ok(LEVEL_BLOCKS[7].levels.every((l) => l.rules.wind > 0));
+  assert.ok(LEVEL_BLOCKS[8].levels.every((l) => l.rules.crumblingPlatforms));
+});
+
+test('migrazione preserva il vecchio salvataggio e deduplica gli amici', () => {
+  const old = { best: { gossolombolo: { done: true, score: 123 } }, friends: ['Alex', 'Alex', 4], muted: true };
+  const progress = normalizeProgress(old);
+  assert.equal(progress.version, 2);
+  assert.equal(progress.best.gossolombolo.score, 123);
+  assert.deepEqual(progress.friends, ['Alex']);
+  assert.equal(progress.muted, true);
+  assert.deepEqual(progress.minigames, {});
+  assert.deepEqual(progress.bonus, {});
+  assert.deepEqual(normalizeProgress([]).friends, []);
+});
+
+test('primi quattro livelli apribili, quinto bloccato fino a quattro completamenti', () => {
+  const progress = empty();
+  for (let i = 0; i < 4; i++) assert.equal(levelLock(i, progress).locked, false);
+  assert.equal(levelLock(4, progress).locked, true);
+  assert.equal(levelLock(4, progress).missing, 4);
+  for (let i = 0; i < 3; i++) complete(progress, NEW_LEVELS[i]);
+  assert.equal(levelLock(4, progress).missing, 1);
+  complete(progress, NEW_LEVELS[3]);
+  assert.deepEqual(levelLock(4, progress), { locked: false, reason: '' });
+});
+
+test('blocco successivo richiede il quinto livello precedente', () => {
+  const progress = empty();
+  assert.equal(levelLock(5, progress).locked, true);
+  for (let i = 0; i < 4; i++) complete(progress, NEW_LEVELS[i]);
+  assert.equal(levelLock(5, progress).locked, true);
+  complete(progress, NEW_LEVELS[4]);
+  assert.equal(levelLock(5, progress).locked, false);
+  assert.equal(levelLock(9, progress).locked, true);
+});
+
+test('il requisito originale di Marte resta basato su cinque amici', () => {
+  const progress = empty();
+  const marte = LEVELS.length - 1;
+  assert.equal(LEVELS[marte].id, 'marte');
+  assert.equal(levelLock(marte, progress).locked, true);
+  progress.friends = ['A', 'B', 'C', 'D', 'E'];
+  assert.equal(levelLock(marte, progress).locked, false);
+});
+
+test('nextLevelIndex salta i bloccati e non mescola Archivio e avventura', () => {
+  const progress = empty();
+  assert.equal(nextLevelIndex(0, progress), 1);
+  assert.equal(nextLevelIndex(3, progress), -1);
+  for (let i = 0; i < 4; i++) complete(progress, NEW_LEVELS[i]);
+  assert.equal(nextLevelIndex(3, progress), 4);
+  complete(progress, NEW_LEVELS[4]);
+  assert.equal(nextLevelIndex(4, progress), 5);
+  assert.equal(nextLevelIndex(49, progress), -1);
+  assert.equal(nextLevelIndex(50, progress), 51);
+});
+
+test('contatori di progressione corretti', () => {
+  const progress = empty();
+  assert.equal(completedNewCount(progress), 0);
+  assert.equal(currentBlockIndex(progress), 0);
+  for (const level of NEW_LEVELS.slice(0, 5)) complete(progress, level);
+  assert.equal(completedNewCount(progress), 5);
+  assert.equal(currentBlockIndex(progress), 1);
+  for (const level of NEW_LEVELS) complete(progress, level);
+  assert.equal(completedNewCount(progress), 50);
+  assert.equal(currentBlockIndex(progress), 9);
+});
+
+test('Duello lampo: vittoria dopo due round e punteggio', () => {
+  const game = createMinigame('quick', 1, 42);
+  const winRound = () => {
+    let guard = 0;
+    while (game.phase === 'wait' && guard++ < 200) game.update(0.05, {});
+    assert.equal(game.phase, 'go');
+    game.update(0.016, { action: true });
+    assert.equal(game.phase, 'roundEnd');
+    game.update(1, {});
+  };
+  winRound();
+  assert.equal(game.playerWins, 1);
+  winRound();
+  assert.equal(game.done, true);
+  assert.equal(game.won, true);
+  assert.ok(game.score > 500);
+});
+
+test('Duello lampo: due partenze anticipate fanno perdere', () => {
+  const game = createMinigame('quick', 2, 7);
+  for (let round = 0; round < 2; round++) {
+    game.update(0.016, { action: true });
+    assert.equal(game.cpuWins, round + 1);
+    game.update(1.1, {});
+  }
+  assert.equal(game.done, true);
+  assert.equal(game.won, false);
+});
+
+test('Rally Sburro-bombe: respinta, punti e vittoria a cinque', () => {
+  const game = createMinigame('bomb', 1, 11);
+  game.serveTimer = 0;
+  game.ball = { x: game.playerX, y: 265, vx: 0, vy: 200, r: 11 };
+  game.update(0.016, { action: true });
+  assert.equal(game.rally, 1);
+  assert.ok(game.ball.vy < 0);
+  game.ball = { x: 320, y: 41, vx: 0, vy: -200, r: 11 };
+  game.update(0.016, {});
+  assert.equal(game.playerPoints, 1);
+  game.playerPoints = 4;
+  game.serveTimer = 0;
+  game.ball = { x: 320, y: 41, vx: 0, vy: -200, r: 11 };
+  game.update(0.016, {});
+  assert.equal(game.done, true);
+  assert.equal(game.won, true);
+});
+
+test('Rally Sburro-bombe: cinque errori fanno perdere', () => {
+  const game = createMinigame('bomb', 1, 11);
+  game.cpuPoints = 4;
+  game.serveTimer = 0;
+  game.ball = { x: game.playerX, y: 327, vx: 0, vy: 200, r: 11 };
+  game.update(0.016, {});
+  assert.equal(game.cpuPoints, 5);
+  assert.equal(game.done, true);
+  assert.equal(game.won, false);
+});
+
+test('Volo radente: salto, ostacolo basso e sbarramento da abbassarsi', () => {
+  const jump = createMinigame('air', 1, 5);
+  jump.spawnTimer = 999;
+  jump.update(0.016, { jump: true });
+  assert.equal(jump.onGround, false);
+  assert.ok(jump.vy < 0);
+
+  const duck = createMinigame('air', 1, 5);
+  duck.spawnTimer = 999;
+  duck.obstacles = [{ type: 'bar', x: 90, y: 190, w: 32, h: 58, dead: false }];
+  duck.update(0.001, { duck: true });
+  assert.equal(duck.lives, 3);
+  duck.obstacles = [{ type: 'bar', x: 90, y: 190, w: 32, h: 58, dead: false }];
+  duck.invuln = 0;
+  duck.update(0.001, {});
+  assert.equal(duck.lives, 2);
+});
+
+test('Volo radente: fette, traguardo e sconfitta', () => {
+  const game = createMinigame('air', 1, 5);
+  game.spawnTimer = 999;
+  game.obstacles = [{ type: 'gem', x: 90, y: 248, w: 22, h: 22, dead: false }];
+  game.update(0.001, {});
+  assert.equal(game.gems, 1);
+  game.distance = game.target;
+  game.update(0.016, {});
+  assert.equal(game.done, true);
+  assert.equal(game.won, true);
+
+  const loss = createMinigame('air', 1, 5);
+  loss.spawnTimer = 999;
+  loss.lives = 1;
+  loss.obstacles = [{ type: 'rock', x: 90, y: 244, w: 30, h: 36, dead: false }];
+  loss.update(0.001, {});
+  assert.equal(loss.done, true);
+  assert.equal(loss.won, false);
+});
+
+test('factory valida tipo e seed deterministico', () => {
+  assert.throws(() => createMinigame('unknown'), /sconosciuto/);
+  const a = createMinigame('quick', 1, 123);
+  const b = createMinigame('quick', 1, 123);
+  assert.equal(a.timer, b.timer);
+});
+
+test('portale: boss multipli, amici obbligatori e obiettivo fette', () => {
+  const def = { rules: { bossCount: 2, requireFriends: true, gemGoal: 35 } };
+  let status = portalStatus(def, { bossesLeft: 2, friendsLeft: 2, gemCount: 10, gemGoal: 35 });
+  assert.deepEqual(status, { ready: false, bossesLeft: 2, friendsLeft: 2, gemsLeft: 25, gemGoal: 35 });
+  assert.match(portalStatusText(status), /2 boss/);
+  status = portalStatus(def, { bossesLeft: 0, friendsLeft: 0, gemCount: 35, gemGoal: 35 });
+  assert.equal(status.ready, true);
+  assert.equal(portalStatusText(status), 'Portale aperto!');
+});
+
+test('portale: skipBoss esclude i boss ma non gli indizi', () => {
+  const def = { rules: { skipBoss: true, gemGoal: 20 } };
+  assert.equal(portalStatus(def, { bossesLeft: 4, friendsLeft: 0, gemCount: 19, gemGoal: 20 }).ready, false);
+  assert.equal(portalStatus(def, { bossesLeft: 4, friendsLeft: 0, gemCount: 20, gemGoal: 20 }).ready, true);
+});
+
+test('minigiochi: una sola ricompensa per porta e massimo cinque cuori', () => {
+  const progress = empty();
+  const first = NEW_LEVELS.find((l) => l.minigame).minigame;
+  const second = NEW_LEVELS.filter((l) => l.minigame)[1].minigame;
+  const third = NEW_LEVELS.filter((l) => l.minigame)[2].minigame;
+  assert.equal(recordMinigameStart(progress, first).plays, 1);
+  let reward = recordMinigameResult(progress, first, { won: true, score: 100 });
+  assert.equal(reward.firstWin, true);
+  assert.equal(reward.heartGained, true);
+  assert.equal(reward.pizza, 25 * first.tier);
+  assert.equal(progress.maxHearts, 4);
+  reward = recordMinigameResult(progress, first, { won: true, score: 200 });
+  assert.equal(reward.firstWin, false);
+  assert.equal(reward.pizza, 0);
+  assert.equal(progress.maxHearts, 4);
+  assert.equal(progress.minigames[first.id].best, 200);
+  recordMinigameResult(progress, second, { won: true, score: 100 });
+  assert.equal(progress.maxHearts, 5);
+  reward = recordMinigameResult(progress, third, { won: true, score: 100 });
+  assert.equal(reward.heartGained, false);
+  assert.equal(progress.maxHearts, 5);
+  assert.equal(reward.firstWin, true);
+});
+
+test('minigiochi: una sconfitta registra il punteggio senza ricompensa', () => {
+  const progress = empty();
+  const door = NEW_LEVELS.find((l) => l.minigame).minigame;
+  recordMinigameStart(progress, door);
+  const reward = recordMinigameResult(progress, door, { won: false, score: 90 });
+  assert.equal(reward.firstWin, false);
+  assert.equal(reward.pizza, 0);
+  assert.equal(progress.maxHearts, 3);
+  assert.equal(progress.minigames[door.id].best, 90);
+  assert.equal(progress.minigames[door.id].won, false);
+});
+
+test('testi nuovi brevi e istruzioni touch complete', () => {
+  for (const level of NEW_LEVELS) {
+    assert.ok(level.intro.length <= 140, `${level.id}: intro troppo lunga`);
+    assert.ok(level.sub.length <= 48, `${level.id}: sottotitolo troppo lungo`);
+    assert.ok(level.ruleName.length <= 40, `${level.id}: regola troppo lunga`);
+    for (const friend of level.friends) assert.ok(friend.line.length <= 90, `${level.id}: dialogo troppo lungo`);
+  }
+  for (const meta of Object.values(MINIGAMES)) {
+    assert.ok(meta.help.length <= 150);
+    assert.ok(meta.touchHelp.length <= 150);
+    assert.doesNotMatch(meta.touchHelp, /Spazio|A\/D|\bW\b|\bE\b/);
+  }
+});
+
+console.log(`\n${tests} test superati.`);
