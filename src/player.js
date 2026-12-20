@@ -10,7 +10,8 @@ export class Player {
     this.world = world;
     this.rules = options.rules || {};
     this.p = new THREE.Vector3(); this.v = new THREE.Vector3();
-    // Grisbino è il gatto nero con gli stivali: non usare il grigio neutro predefinito.\n    this.mesh = buildCat({ fur: 0x24232b }); this.mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // Grisbino è il gatto nero con gli stivali: non usare il grigio neutro predefinito.
+    this.mesh = buildCat({ fur: 0x24232b }); this.mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.spawn = new THREE.Vector3();
     this.hpMax = clamp(Math.floor(options.hpMax) || 3, 3, 5); this.hp = this.hpMax;
     this.facing = 0; this.reset(world.start);
@@ -60,7 +61,9 @@ export class Player {
     const move = input.movement();
     const ix = move.x, iz = move.y;
     const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
-    // La camera è dietro al personaggio: avanti deve seguire il suo asse locale +Z.\n    // La formula precedente invertiva il vettore in avanti e faceva ruotare Grisbino di 180°.\n    let mx = cy * ix + sy * iz, mz = -sy * ix + cy * iz;
+    // La camera è dietro al personaggio: avanti deve seguire il suo asse locale +Z.
+    // La formula precedente invertiva il vettore in avanti e faceva ruotare Grisbino di 180°.
+    let mx = cy * ix + sy * iz, mz = -sy * ix + cy * iz;
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
     const moving = ml > 0.1;
