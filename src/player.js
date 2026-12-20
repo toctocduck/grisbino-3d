@@ -5,6 +5,16 @@ import { angleLerp, clamp } from './util.js';
 const HW = 0.4, H = 1.1, STEP = 0.4, E = 0.001;
 const SPEED = 8, JUMP = 11, GRAV = 28, GLIDE_FALL = -2.4;
 
+/** Convert screen-relative input to world movement for a camera behind the player. */
+export function cameraRelativeMovement(move, camYaw) {
+  const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
+  // With the camera behind Grisbino, screen-right is the camera's local -X axis.
+  return {
+    x: -cy * move.x + sy * move.y,
+    z: sy * move.x + cy * move.y,
+  };
+}
+
 export class Player {
   constructor(world, options = {}) {
     this.world = world;
@@ -60,10 +70,10 @@ export class Player {
 
     const move = input.movement();
     const ix = move.x, iz = move.y;
-    const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
-    // La camera è dietro al personaggio: avanti deve seguire il suo asse locale +Z.
-    // La formula precedente invertiva il vettore in avanti e faceva ruotare Grisbino di 180°.
-    let mx = cy * ix + sy * iz, mz = -sy * ix + cy * iz;
+    // La trasformazione usa gli assi effettivi della vista: destra schermo è -X
+    // quando la camera guarda verso +Z; avanti resta +Z.
+    const relative = cameraRelativeMovement({ x: ix, y: iz }, camYaw);
+    let mx = relative.x, mz = relative.z;
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
     const moving = ml > 0.1;
