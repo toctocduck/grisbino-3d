@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildProp } from './models.js';
+import { MINIGAMES } from './minigame-core.js';
 
 const hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /* ---------- effetti ---------- */
 export class Fx {
-  constructor(scene) { this.scene = scene; this.items = []; }
+  constructor(scene, lowPower = false) { this.scene = scene; this.lowPower = lowPower; this.items = []; }
   burst(pos, color, n = 10, speed = 5) {
+    if (this.lowPower) n = Math.max(1, Math.ceil(n * 0.5));
     const m = new THREE.MeshBasicMaterial({ color });
     for (let i = 0; i < n; i++) {
       const s = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), m);
@@ -17,9 +19,14 @@ export class Fx {
     }
   }
   ring(pos, color, maxR = 4, dur = 0.4, onDone) {
-    const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+    const segments = this.lowPower ? 16 : 32;
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, segments), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
     m.rotation.x = -Math.PI / 2; m.position.copy(pos).y += 0.1; this.scene.add(m);
     this.items.push({ ring: true, mesh: m, t: 0, dur, maxR });
+  }
+  clear() {
+    for (const item of this.items) { this.scene.remove(item.mesh); item.mesh.geometry.dispose(); }
+    this.items = [];
   }
   update(dt) {
     for (const it of this.items) {
@@ -77,7 +84,7 @@ export class Checkpoint {
     if (hd(g.player.p, this.pos) < 1.8 && Math.abs(g.player.p.y - this.pos.y) < 2) {
       this.active = true; g.player.spawn.copy(this.pos).add(new THREE.Vector3(0, 0.1, 1.5)); g.player.hp = g.player.hpMax;
       this.scene.remove(this.mesh); this.mesh = buildAmp(true); this.mesh.position.copy(this.pos); this.scene.add(this.mesh);
-      g.ui.toast('Amplificatore acceso: checkpoint!'); g.audio.sfx('free'); g.fx.ring(this.pos, 0x44ff88, 3, 0.5);
+      g.ui.toast('Amplificatore acceso. Checkpoint salvato.'); g.audio.sfx('free'); g.fx.ring(this.pos, 0x44ff88, 3, 0.5);
     }
   }
   dispose() { this.scene.remove(this.mesh); }
@@ -131,7 +138,7 @@ export class Enemy {
   matches(kind) { return this.def.weak === 'both' || this.def.weak === kind; }
   hit(g, kind) {
     if (this.dead || this.stun > 0) return false;
-    if (!this.matches(kind)) { g.audio.sfx('clang'); this.stun = 0.4; g.hintOnce(kind === 'slap' ? 'Serve la Stivalata (Shift)!' : 'Serve lo Slap di basso (E)!'); return false; }
+    if (!this.matches(kind)) { g.audio.sfx('clang'); this.stun = 0.4; g.hintOnce(kind === 'slap' ? 'Serve la Stivalata!' : 'Serve lo Slap di basso!'); return false; }
     this.hp--; this.flash = 0.2; g.audio.sfx('hit');
     if (this.hp <= 0) this.die(g); else this.stun = 0.8;
     return true;
@@ -229,12 +236,42 @@ export class Boss extends Enemy {
 
 /* ---------- portale d'uscita ---------- */
 export class Portal {
-  constructor(g, pos) { this.pos = pos.clone(); this.mesh = buildPortal(); this.mesh.position.copy(pos); this.mesh.visible = false; this.active = false; this.t = 0; g.scene.add(this.mesh); this.scene = g.scene; }
+  constructor(g, pos) {
+    this.pos = pos.clone(); this.mesh = buildPortal(); this.mesh.position.copy(pos);
+    this.active = false; this.t = 0; this.hintCd = 0; g.scene.add(this.mesh); this.scene = g.scene;
+  }
   show() { this.active = true; this.mesh.visible = true; }
   update(dt, g) {
-    this.t += dt; if (!this.active) return;
-    this.mesh.userData.ring.rotation.z = this.t * 1.5; this.mesh.userData.disc.material.opacity = 0.45 + Math.sin(this.t * 4) * 0.15;
-    if (hd(g.player.p, this.pos) < 1.7 && Math.abs(g.player.p.y - this.pos.y) < 3) g.complete();
+    this.t += dt; this.hintCd -= dt;
+    this.mesh.userData.ring.rotation.z = this.t * (this.active ? 1.5 : 0.35);
+    this.mesh.userData.disc.material.opacity = this.active ? 0.45 + Math.sin(this.t * 4) * 0.15 : 0.1;
+    if (hd(g.player.p, this.pos) > 2.2 || Math.abs(g.player.p.y - this.pos.y) > 3) return;
+    if (this.active) g.complete();
+    else if (this.hintCd <= 0) { g.ui.toast(g.portalStatusText(), 3200); this.hintCd = 4; }
+  }
+  dispose() { this.scene.remove(this.mesh); }
+}
+
+/* ---------- porta opzionale per i minigiochi ---------- */
+export class BonusDoor {
+  constructor(g, def, pos) {
+    this.def = def; this.pos = pos.clone(); this.mesh = buildPortal(); this.mesh.position.copy(pos);
+    this.mesh.scale.setScalar(0.72); this.mesh.userData.disc.material.color.set(g.progress.minigames[def.id]?.won ? 0x44ff88 : 0x44ddff);
+    this.t = 0; this.cooldown = 1; this.hintCd = 0; g.scene.add(this.mesh); this.scene = g.scene;
+  }
+  update(dt, g) {
+    this.t += dt; this.cooldown -= dt; this.hintCd -= dt;
+    this.mesh.userData.ring.rotation.z = this.t * 0.8;
+    this.mesh.userData.disc.material.opacity = 0.28 + Math.sin(this.t * 3) * 0.1;
+    if (hd(g.player.p, this.pos) > 2.4 || Math.abs(g.player.p.y - this.pos.y) > 3) return;
+    if (this.cooldown <= 0 && g.input.hit('KeyE', 'KeyF', 'Mouse0')) {
+      this.cooldown = 2;
+      g.startMinigame(this.def, 'play');
+    } else if (this.hintCd <= 0) {
+      const action = g.touchDevice ? 'premi Slap' : 'premi E o clicca';
+      g.ui.toast(`${MINIGAMES[this.def.type].name} T${this.def.tier}: ${action} per entrare.`, 3000);
+      this.hintCd = 4;
+    }
   }
   dispose() { this.scene.remove(this.mesh); }
 }
@@ -242,39 +279,95 @@ export class Portal {
 /* ---------- popolamento del livello ---------- */
 export function populate(g, def, rng) {
   const w = g.world;
-  const tops = (p) => new THREE.Vector3(p.x, p.y, p.z);
-  // decorazioni
-  for (const p of w.platforms) for (const pr of p.props || []) { const o = buildProp(pr.kind, rng); o.position.set(pr.x, pr.y, pr.z); g.scene.add(o); g.decor.push(o); }
-  // gemme: anelli sulle isole + archi sui salti
-  const ringGems = (p, n, r, val = 1) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; g.gems.push(new Gem(g, new THREE.Vector3(p.x + Math.cos(a) * r, p.y + 0.9, p.z + Math.sin(a) * r), val)); } };
+  const rules = def.rules || {};
+  const attach = (entity, platform) => { entity.platform = platform; return entity; };
+  const platformAt = (pos) => w.platforms.find((p) => Math.abs(pos.y - p.y) < 0.25 && Math.abs(pos.x - p.x) <= p.w / 2 + 0.5 && Math.abs(pos.z - p.z) <= p.d / 2 + 0.5);
+
+  for (const p of w.platforms) {
+    for (const pr of p.props || []) {
+      const object = buildProp(pr.kind, rng);
+      object.position.set(pr.x, pr.y, pr.z);
+      object.userData.platform = p;
+      g.scene.add(object); g.decor.push(object);
+    }
+  }
+
+  const ringGems = (p, n, r, val = 1) => {
+    if (p.crumble) return;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const gem = new Gem(g, new THREE.Vector3(p.x + Math.cos(a) * r, p.y + 0.9, p.z + Math.sin(a) * r), val);
+      g.gems.push(attach(gem, p));
+    }
+  };
   w.platforms.forEach((p, i) => {
     if (p.role === 'start') { ringGems(p, 6, 4.5); return; }
     if (p.role === 'arena') { ringGems(p, 10, 9, 1); return; }
     if (p.role === 'branch') { ringGems(p, 6, 1.8, 5); return; }
-    const r = Math.min(p.w, p.d) * 0.28; ringGems(p, 5, r, i % 4 === 0 ? 5 : 1);
+    const r = Math.min(p.w, p.d) * 0.28;
+    ringGems(p, 5, r, i % 4 === 0 ? 5 : 1);
   });
   for (let i = 0; i + 1 < w.path.length; i++) {
     const a = w.path[i], b = w.path[i + 1];
-    for (let k = 1; k <= 3; k++) { const t = k / 4; g.gems.push(new Gem(g, new THREE.Vector3(a.x + (b.x - a.x) * t, Math.max(a.y, b.y) + 1.4 + Math.sin(t * Math.PI) * 1.0, a.z + (b.z - a.z) * t), 1)); }
+    for (let k = 1; k <= 3; k++) {
+      const t = k / 4;
+      g.gems.push(new Gem(g, new THREE.Vector3(a.x + (b.x - a.x) * t, Math.max(a.y, b.y) + 1.4 + Math.sin(t * Math.PI), a.z + (b.z - a.z) * t), 1));
+    }
   }
-  // casse
-  w.path.slice(1).forEach((p, i) => { if (i % 2 === 0) g.crates.push(new Crate(g, new THREE.Vector3(p.x + (rng() - 0.5) * p.w * 0.4, p.y, p.z + (rng() - 0.5) * p.d * 0.4 + 1.5))); });
-  // nemici
-  w.path.slice(2).forEach((p, i) => {
-    if (rng() > def.enemy.density) return;
-    const n = 1 + (rng() < 0.3 ? 1 : 0);
-    for (let k = 0; k < n; k++) g.enemies.push(new Enemy(g, def.enemy, new THREE.Vector3(p.x + (rng() - 0.5) * p.w * 0.5, p.y, p.z + (rng() - 0.5) * p.d * 0.5)));
+
+  w.path.slice(1).forEach((p, i) => {
+    if (p.crumble || i % 2 !== 0) return;
+    const crate = new Crate(g, new THREE.Vector3(p.x + (rng() - 0.5) * p.w * 0.4, p.y, p.z + (rng() - 0.5) * p.d * 0.4 + 1.5));
+    g.crates.push(attach(crate, p));
   });
-  // trampolini: su un'isola ogni 3
-  w.path.forEach((p, i) => { if (i > 0 && i % 3 === 0) g.springs.push(new Spring(g, new THREE.Vector3(p.x - p.w / 2 + 1.2, p.y, p.z - p.d / 2 + 1.2))); });
-  // amici
-  def.friends.forEach((f, i) => g.friends.push(new Friend(g, f, w.friendSpots[i])));
-  // checkpoint
-  g.checkpoints.push(new Checkpoint(g, w.checkpointSpot));
-  // boss + portale
-  const a = w.arena;
-  g.boss = new Boss(g, def.boss, new THREE.Vector3(a.x, a.y, a.z - 3));
-  g.enemies.push(g.boss);
-  g.portal = new Portal(g, new THREE.Vector3(a.x, a.y, a.z + a.d / 2 - 3));
-  g.gemTotal = g.gems.reduce((s, x) => s + 1, 0);
+
+  let enemySerial = 0;
+  w.path.slice(2).forEach((p) => {
+    if (p.crumble || rng() > def.enemy.density) return;
+    const n = 1 + (rng() < 0.3 ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      const enemyDef = { ...def.enemy };
+      if (rules.alternateWeak) enemyDef.weak = enemySerial++ % 2 === 0 ? 'slap' : 'charge';
+      const enemy = new Enemy(g, enemyDef, new THREE.Vector3(p.x + (rng() - 0.5) * p.w * 0.5, p.y, p.z + (rng() - 0.5) * p.d * 0.5));
+      g.enemies.push(attach(enemy, p));
+    }
+  });
+
+  w.path.forEach((p, i) => {
+    if (p.crumble || i === 0 || i % 3 !== 0) return;
+    const spring = new Spring(g, new THREE.Vector3(p.x - p.w / 2 + 1.2, p.y, p.z - p.d / 2 + 1.2));
+    g.springs.push(attach(spring, p));
+  });
+
+  def.friends.forEach((friend, i) => {
+    const pos = w.friendSpots[i];
+    const entity = new Friend(g, friend, pos);
+    g.friends.push(attach(entity, platformAt(pos)));
+  });
+  const checkpoint = new Checkpoint(g, w.checkpointSpot);
+  g.checkpoints.push(attach(checkpoint, platformAt(w.checkpointSpot)));
+
+  const arena = w.arena;
+  g.bosses = [];
+  if (!rules.skipBoss) {
+    const count = Math.max(1, Math.floor(rules.bossCount || 1));
+    for (let i = 0; i < count; i++) {
+      const angle = count === 1 ? Math.PI : (i / count) * Math.PI * 2;
+      const radius = count === 1 ? 3 : 5;
+      const bossDef = { ...def.boss, name: count > 1 ? `${def.boss.name} ${i + 1}/${count}` : def.boss.name };
+      const pos = new THREE.Vector3(arena.x + Math.sin(angle) * radius, arena.y, arena.z + Math.cos(angle) * radius);
+      const boss = new Boss(g, bossDef, pos);
+      g.bosses.push(boss); g.enemies.push(boss);
+    }
+  }
+  g.boss = g.bosses[0] || null;
+  g.portal = new Portal(g, new THREE.Vector3(arena.x, arena.y, arena.z + arena.d / 2 - 3));
+
+  if (def.minigame) {
+    const usable = w.path.filter((p) => !p.crumble);
+    const host = usable[Math.floor(usable.length * 0.6)] || w.path[0];
+    const pos = new THREE.Vector3(host.x - host.w / 2 + 1.4, host.y, host.z + host.d / 2 - 1.4);
+    g.doors.push(attach(new BonusDoor(g, def.minigame, pos), host));
+  }
+  g.gemTotal = g.gems.reduce((sum, gem) => sum + gem.value, 0);
 }

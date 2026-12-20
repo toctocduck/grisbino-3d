@@ -4,165 +4,314 @@ import { World } from './world.js';
 import { Player } from './player.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
-import { LEVELS } from './levels.js';
+import { LEVELS, NEW_LEVEL_COUNT } from './levels.js';
 import { Fx, Gem, populate } from './entities.js';
+import { MinigameUI } from './minigames.js';
+import { normalizeProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
 import { mulberry32, clamp } from './util.js';
 
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const hint = document.getElementById('hint');
+const touchControls = document.getElementById('touch-controls');
+const touchDevice = globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touchDevice, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchDevice ? 1.5 : 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = touchDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x6a5a4a, 1.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 2.0);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005;
+const shadowSize = touchDevice ? 1024 : 2048;
+sun.castShadow = true; sun.shadow.mapSize.set(shadowSize, shadowSize); sun.shadow.bias = -0.0005;
 Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 140 });
 scene.add(sun); scene.add(sun.target);
+const playerLight = new THREE.PointLight(0xffd23a, 0, 22, 2); scene.add(playerLight);
 
-const input = new Input(canvas), audio = new Sound(), ui = new UI(), fx = new Fx(scene);
+const input = new Input(canvas), audio = new Sound(), ui = new UI(), minigames = new MinigameUI(audio), fx = new Fx(scene, touchDevice);
 
 const SAVE = 'grisbino3d:v1';
-const loadSave = () => { try { return { best: {}, friends: [], ...JSON.parse(localStorage.getItem(SAVE) || '{}') }; } catch { return { best: {}, friends: [] }; } };
+const loadSave = () => {
+  try { return normalizeProgress(JSON.parse(localStorage.getItem(SAVE) || '{}')); }
+  catch { return normalizeProgress(null); }
+};
 const progress = loadSave();
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(progress)); } catch { /* storage non disponibile */ } };
 
 const g = {
-  scene, ui, audio, fx, input, state: 'menu', levelIndex: 0, world: null, player: null,
-  gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], portal: null, boss: null,
-  gemCount: 0, gemTotal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false,
-  collectGem(gem) { g.gemCount += gem.value; audio.sfx('gem'); },
-  hintOnce(t) { if (!g.hints.has(t)) { g.hints.add(t); ui.toast(t); } },
-  onFriendFreed(f) {
-    g.freedNow++; if (!progress.friends.includes(f.def.name)) progress.friends.push(f.def.name); persist();
-    ui.dialog(f.def.title, f.def.line); ui.toast(`${f.def.name} è libero!`);
-    for (let i = 0; i < 6; i++) g.gems.push(new Gem(g, f.pos.clone().setY(f.pos.y + 1.5), 5, true));
+  scene, ui, audio, fx, input, touchDevice, progress, state: 'menu', levelIndex: 0, world: null, player: null,
+  gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [],
+  portal: null, boss: null, bosses: [],
+  gemCount: 0, goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false,
+  collectGem(gem) { g.gemCount += gem.value; g.goalCount += gem.value; audio.sfx('gem'); g.tryOpenPortal(); },
+  hintOnce(text) { if (!g.hints.has(text)) { g.hints.add(text); ui.toast(text); } },
+  onFriendFreed(friend) {
+    g.freedNow++;
+    if (!progress.friends.includes(friend.def.name)) progress.friends.push(friend.def.name);
+    persist();
+    ui.dialog(friend.def.title, friend.def.line); ui.toast(`${friend.def.name} è libero!`);
+    for (let i = 0; i < 6; i++) g.gems.push(new Gem(g, friend.pos.clone().setY(friend.pos.y + 1.5), 5, true));
+    g.tryOpenPortal();
+  },
+  getPortalStatus() {
+    return portalStatus(LEVELS[g.levelIndex], {
+      bossesLeft: g.bosses.filter((boss) => !boss.dead).length,
+      friendsLeft: g.friends.filter((friend) => !friend.freed).length,
+      gemCount: g.goalCount, gemGoal: g.gemGoal,
+    });
+  },
+  portalStatusText() { return formatPortalStatus(g.getPortalStatus()); },
+  tryOpenPortal(announce = true) {
+    const status = g.getPortalStatus();
+    if (status.ready && g.portal && !g.portal.active) {
+      g.portal.show(); audio.sfx('win');
+      if (announce) ui.toast('Portale aperto. Entraci per finire il livello.', 4000);
+    }
+    return status;
   },
   onBossDefeated() {
-    g.bossDone = true; ui.setBoss(null); audio.sfx('win'); g.portal.show();
-    ui.toast('Portale aperto! Entraci per concludere il livello.', 4000);
+    const left = g.bosses.filter((boss) => !boss.dead).length;
+    if (left > 0) { audio.sfx('free'); ui.toast(`Boss sconfitto. ${left === 1 ? 'Ne resta' : 'Ne restano'} ${left}.`, 3000); return; }
+    g.bossDone = true;
+    const status = g.tryOpenPortal();
+    if (!status.ready) { audio.sfx('free'); ui.toast(formatPortalStatus(status), 4200); }
   },
+  startMinigame(def, returnTo) { launchMinigame(def, returnTo); },
   complete() {
-    if (g.state !== 'play') return; g.state = 'complete'; audio.sfx('win'); audio.stopMusic(); document.exitPointerLock?.();
+    if (g.state !== 'play' || !g.portal?.active) return;
+    g.state = 'complete'; input.reset(); audio.sfx('win'); audio.stopMusic(); document.exitPointerLock?.();
+    ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
     const def = LEVELS[g.levelIndex];
-    const prev = progress.best[def.id] || { gems: 0, friends: 0 };
-    progress.best[def.id] = { gems: Math.max(prev.gems, g.gemCount), friends: Math.max(prev.friends, g.freedNow), done: true }; persist();
-    const s = Math.floor(g.time), t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-    const next = g.levelIndex + 1 < LEVELS.length && !(LEVELS[g.levelIndex + 1].requires > progress.friends.length);
-    ui.renderComplete({ name: def.name, gems: g.gemCount, gemTotal: g.gemTotal, friends: g.freedNow, friendsTotal: def.friends.length, time: t }, next, () => { ui.show(ui.done, false); startLevel(g.levelIndex + 1); }, () => { ui.show(ui.done, false); toMenu(); });
+    const previous = progress.best[def.id] || { gems: 0, friends: 0 };
+    progress.best[def.id] = {
+      gems: Math.max(Number(previous.gems) || 0, g.gemCount),
+      friends: Math.max(Number(previous.friends) || 0, g.freedNow),
+      done: true,
+    };
+    persist();
+    const seconds = Math.floor(g.time), time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    const next = nextLevelIndex(g.levelIndex, progress);
+    ui.renderComplete({ name: def.name, gems: g.gemCount, gemTotal: g.gemTotal, friends: g.freedNow, friendsTotal: def.friends.length, time, ruleName: def.ruleName }, next >= 0,
+      () => { ui.show(ui.done, false); startLevel(next); },
+      () => { ui.show(ui.done, false); toMenu(); });
     ui.show(ui.done, true);
   },
 };
 
 let cam = { yaw: 0, pitch: 0.45, dist: 8.5, pos: new THREE.Vector3(), look: new THREE.Vector3() };
+let hintTimer = 0;
 
 function clearLevel() {
-  for (const k of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs']) { g[k].forEach((e) => e.dispose?.(g)); g[k] = []; }
-  g.decor.forEach((o) => scene.remove(o)); g.decor = [];
+  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors']) {
+    g[key].forEach((entity) => entity.dispose?.(g)); g[key] = [];
+  }
+  g.bosses = []; g.boss = null;
+  g.decor.forEach((object) => scene.remove(object)); g.decor = [];
   if (g.portal) { g.portal.dispose(); g.portal = null; }
   if (g.player) { scene.remove(g.player.mesh); g.player = null; }
   if (g.world) { g.world.dispose(); g.world = null; }
-  g.boss = null;
+  fx.clear();
 }
 
 function skyTexture(top, bottom) {
-  const c = document.createElement('canvas'); c.width = 2; c.height = 256;
-  const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, '#' + top.toString(16).padStart(6, '0')); gr.addColorStop(1, '#' + bottom.toString(16).padStart(6, '0'));
-  x.fillStyle = gr; x.fillRect(0, 0, 2, 256);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const canvas = document.createElement('canvas'); canvas.width = 2; canvas.height = 256;
+  const context = canvas.getContext('2d'), gradient = context.createLinearGradient(0, 0, 0, 256);
+  gradient.addColorStop(0, '#' + top.toString(16).padStart(6, '0'));
+  gradient.addColorStop(1, '#' + bottom.toString(16).padStart(6, '0'));
+  context.fillStyle = gradient; context.fillRect(0, 0, 2, 256);
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; return texture;
 }
 
-function startLevel(i) {
-  if (i >= LEVELS.length) { toMenu(); return; }
-  audio.init(); clearLevel();
-  const def = LEVELS[i];
-  g.levelIndex = i; g.gemCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false;
-  scene.background = skyTexture(def.sky[0], def.sky[1]); scene.fog = new THREE.Fog(def.fog, 50, 190);
-  g.world = new World(scene, def);
-  g.player = new Player(g.world); scene.add(g.player.mesh);
-  const rng = mulberry32(def.seed + 7);
-  populate(g, def, rng);
-  g.gemTotal = g.gems.reduce((s, x) => s + 1, 0);
-  cam.yaw = 0; cam.pitch = 0.45; cam.pos.copy(g.player.p).add(new THREE.Vector3(0, 6, 9));
-  ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.hud, true); ui.show(document.getElementById('hint'), true);
-  ui.setBoss(null); ui.toast(def.name, 2800); ui.dialog('Livello ' + (i + 1), def.intro, 6500);
-  audio.startMusic(def.music); g.state = 'play';
-  setTimeout(() => ui.show(document.getElementById('hint'), false), 9000);
+function startLevel(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length) { toMenu(); return; }
+  const lock = levelLock(index, progress);
+  if (lock.locked) { ui.toast(lock.reason, 3500); toMenu(); return; }
+  if (minigames.active) minigames.stop();
+  clearTimeout(hintTimer); audio.init(); input.reset(); clearLevel();
+  const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
+  g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set();
+  if (scene.background?.isTexture) scene.background.dispose();
+  scene.background = skyTexture(def.sky[0], def.sky[1]);
+  scene.fog = new THREE.Fog(def.fog, darkness ? 14 : 50, darkness ? 68 : 190);
+  hemi.intensity = darkness ? 0.32 : 1.1; sun.intensity = darkness ? 0.5 : 2.0;
+  playerLight.intensity = darkness ? 2.4 : 0;
+  g.world = new World(scene, def, { lowPower: touchDevice });
+  g.player = new Player(g.world, { rules, hpMax: progress.maxHearts }); scene.add(g.player.mesh);
+  populate(g, def, mulberry32(def.seed + 7));
+  g.gemTotal = g.gems.reduce((sum, gem) => sum + gem.value, 0);
+  g.gemGoal = Math.min(Math.max(0, Math.floor(rules.gemGoal || 0)), g.gemTotal);
+  g.bossDone = g.bosses.length === 0;
+  const bank = Math.max(0, Math.floor(Number(progress.bonus.pizzaBank) || 0));
+  if (bank > 0) { g.gemCount = bank; progress.bonus.pizzaBank = 0; persist(); }
+  cam.yaw = 0; cam.pitch = 0.45; cam.pos.copy(g.player.p).add(new THREE.Vector3(0, 6, 9)); cam.look.copy(g.player.p);
+  ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
+  ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, true);
+  ui.setBoss(null); ui.toast(def.name, 2800);
+  const label = def.legacy ? `Archivio · livello ${index - NEW_LEVEL_COUNT + 1}` : `Blocco ${def.blockIndex + 1} · livello ${def.levelInBlock}/5`;
+  ui.dialog(label, `${def.intro}${def.ruleName ? ` Regola: ${def.ruleName}.` : ''}`, 6500);
+  audio.startMusic(def.music); g.state = 'play'; g.tryOpenPortal(false);
+  hintTimer = setTimeout(() => ui.show(hint, false), 9000);
 }
 
 function toMenu() {
-  g.state = 'menu'; audio.stopMusic(); document.exitPointerLock?.();
-  ui.show(ui.hud, false); ui.setBoss(null); ui.show(ui.menu, true); ui.show(ui.pause, false);
-  ui.renderMenu(LEVELS, progress, startLevel);
+  clearTimeout(hintTimer);
+  if (minigames.active) minigames.stop();
+  g.state = 'menu'; input.reset(); audio.stopMusic(); document.exitPointerLock?.();
+  ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
+  ui.setBoss(null); ui.show(ui.menu, true);
+  ui.renderMenu(progress, startLevel, launchMinigame);
 }
+
 function setPause(on) {
   if (g.state !== 'play' && g.state !== 'paused') return;
-  g.state = on ? 'paused' : 'play'; ui.show(ui.pause, on);
-  if (on) { document.exitPointerLock?.(); audio.stopMusic(); } else audio.startMusic(LEVELS[g.levelIndex].music);
+  input.reset(); g.state = on ? 'paused' : 'play';
+  ui.show(ui.pause, on); ui.show(touchControls, !on);
+  if (on) { ui.show(hint, false); document.exitPointerLock?.(); audio.stopMusic(); }
+  else { audio.init(); audio.startMusic(LEVELS[g.levelIndex].music); }
 }
+
+function failLevel(reason) {
+  if (g.state !== 'play') return;
+  g.state = 'failed'; input.reset(); audio.stopMusic(); document.exitPointerLock?.();
+  ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
+  ui.renderFailure(reason, () => { ui.show(ui.done, false); startLevel(g.levelIndex); }, () => { ui.show(ui.done, false); toMenu(); });
+  ui.show(ui.done, true);
+}
+
+function launchMinigame(def, returnTo = 'play') {
+  if (!def?.id) return;
+  const returnState = returnTo === 'menu' ? 'menu' : 'play';
+  if (returnState === 'play' && (!g.world || !g.player || !['play', 'minigame'].includes(g.state))) return;
+  if (minigames.active) minigames.stop();
+  audio.init(); input.reset(); audio.stopMusic();
+  g.state = 'minigame'; document.exitPointerLock?.();
+  ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
+  ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
+  const record = recordMinigameStart(progress, def); persist();
+  minigames.start(def, {
+    plays: record.plays,
+    onFinish(result) {
+      const reward = recordMinigameResult(progress, def, result);
+      const messages = [];
+      if (reward.pizza > 0) {
+        if (returnState === 'play') { g.gemCount += reward.pizza; g.tryOpenPortal(false); messages.push(`+${reward.pizza} fette bonus`); }
+        else { progress.bonus.pizzaBank = (Number(progress.bonus.pizzaBank) || 0) + reward.pizza; messages.push(`+${reward.pizza} fette nel prossimo livello`); }
+      }
+      if (reward.heartGained) {
+        if (returnState === 'play' && g.player) { g.player.hpMax = progress.maxHearts; g.player.hp = Math.min(g.player.hpMax, g.player.hp + 1); }
+        messages.push(`Cuore massimo ${progress.maxHearts}/5`);
+      }
+      persist();
+      return messages.join(' · ');
+    },
+    onRetry() { launchMinigame(def, returnState); },
+    onExit() {
+      minigames.stop();
+      if (returnState === 'play' && g.world && g.player) {
+        g.state = 'play'; input.reset(); ui.show(ui.hud, true); ui.show(touchControls, true);
+        audio.init(); audio.startMusic(LEVELS[g.levelIndex].music);
+      } else toMenu();
+    },
+  });
+}
+
 document.getElementById('btn-resume').onclick = () => setPause(false);
 document.getElementById('btn-quit').onclick = toMenu;
 input.onUnlock = () => { if (g.state === 'play') setPause(true); };
 
+function toggleMute() {
+  audio.init();
+  const muted = audio.toggleMute();
+  document.getElementById('touch-mute').setAttribute('aria-pressed', String(muted));
+  ui.toast(muted ? 'Audio spento' : 'Audio acceso', 1200);
+}
+document.getElementById('touch-pause').addEventListener('click', (event) => { event.preventDefault(); if (g.state === 'play') setPause(true); });
+document.getElementById('touch-mute').addEventListener('click', (event) => { event.preventDefault(); toggleMute(); });
+document.addEventListener('pointerdown', () => audio.init(), { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden && g.state === 'play') setPause(true); });
+
 function slapEffect() {
-  const p = g.player, pos = p.p.clone(); audio.sfx('slap'); fx.ring(pos, 0xffd23a, 3.4, 0.3);
-  const near = (e, r, dy = 2.2) => Math.hypot(e.pos.x - p.p.x, e.pos.z - p.p.z) < r && Math.abs(e.pos.y - p.p.y) < dy;
-  g.enemies.forEach((e) => { if (!e.dead && near(e, 3.4 * (e.boss ? 1.5 : 1))) e.hit(g, 'slap'); });
-  g.crates.forEach((c) => { if (!c.dead && near(c, 3.2)) c.smash(g); });
-  g.friends.forEach((f) => { if (!f.freed && near(f, 3.4)) f.free(g); });
+  const player = g.player, pos = player.p.clone(); audio.sfx('slap'); fx.ring(pos, 0xffd23a, 3.4, 0.3);
+  const near = (entity, radius, dy = 2.2) => Math.hypot(entity.pos.x - player.p.x, entity.pos.z - player.p.z) < radius && Math.abs(entity.pos.y - player.p.y) < dy;
+  g.enemies.forEach((enemy) => { if (!enemy.dead && near(enemy, 3.4 * (enemy.boss ? 1.5 : 1))) enemy.hit(g, 'slap'); });
+  g.crates.forEach((crate) => { if (!crate.dead && near(crate, 3.2)) crate.smash(g); });
+  g.friends.forEach((friend) => { if (!friend.freed && near(friend, 3.4)) friend.free(g); });
 }
 function chargeCollisions() {
-  const p = g.player; if (p.charging <= 0) return;
-  const near = (e, r) => Math.hypot(e.pos.x - p.p.x, e.pos.z - p.p.z) < r && Math.abs(e.pos.y - p.p.y) < 2.2;
-  g.crates.forEach((c) => { if (!c.dead && near(c, 1.9)) c.smash(g); });
-  g.friends.forEach((f) => { if (!f.freed && near(f, 2.3)) f.free(g); });
+  const player = g.player; if (player.charging <= 0) return;
+  const near = (entity, radius) => Math.hypot(entity.pos.x - player.p.x, entity.pos.z - player.p.z) < radius && Math.abs(entity.pos.y - player.p.y) < 2.2;
+  g.crates.forEach((crate) => { if (!crate.dead && near(crate, 1.9)) crate.smash(g); });
+  g.friends.forEach((friend) => { if (!friend.freed && near(friend, 2.3)) friend.free(g); });
 }
 
 function updateCamera(dt) {
-  const p = g.player; if (!p) return;
+  const player = g.player; if (!player) return;
   cam.yaw += input.yaw + ((input.down('ArrowLeft') ? 1 : 0) - (input.down('ArrowRight') ? 1 : 0)) * dt * 2.2;
   cam.pitch = clamp(cam.pitch + input.pitch + ((input.down('ArrowUp') ? -1 : 0) + (input.down('ArrowDown') ? 1 : 0)) * dt * 1.5, 0.08, 1.2);
-  const tgt = new THREE.Vector3(p.p.x, p.p.y + 1.4, p.p.z);
-  const off = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)).multiplyScalar(cam.dist);
-  const want = tgt.clone().add(off);
-  cam.pos.lerp(want, 1 - Math.pow(0.0006, dt)); cam.look.lerp(tgt, 1 - Math.pow(0.0001, dt));
+  const target = new THREE.Vector3(player.p.x, player.p.y + 1.4, player.p.z);
+  const offset = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)).multiplyScalar(cam.dist);
+  const wanted = target.clone().add(offset);
+  cam.pos.lerp(wanted, 1 - Math.pow(0.0006, dt)); cam.look.lerp(target, 1 - Math.pow(0.0001, dt));
   camera.position.copy(cam.pos);
   if (ui.shakeT > 0) { ui.shakeT -= dt; camera.position.x += (Math.random() - 0.5) * ui.shakeT; camera.position.y += (Math.random() - 0.5) * ui.shakeT; }
   camera.lookAt(cam.look);
-  sun.position.set(p.p.x + 22, p.p.y + 40, p.p.z + 14); sun.target.position.copy(p.p);
+  sun.position.set(player.p.x + 22, player.p.y + 40, player.p.z + 14); sun.target.position.copy(player.p);
+  playerLight.position.copy(player.p).add(new THREE.Vector3(0, 3, 0));
 }
 
 function step(dt) {
-  const p = g.player; g.time += dt;
-  const ev = p.update(dt, input, cam.yaw);
-  if (ev.jumped) audio.sfx(ev.jumped === 'double' ? 'double' : 'jump');
-  if (ev.landed) audio.sfx('land');
-  if (ev.charge) audio.sfx('charge');
-  if (ev.slap) slapEffect();
+  const player = g.player, def = LEVELS[g.levelIndex], rules = def.rules || {};
+  g.time += dt;
+  if (rules.timeLimit && g.time >= rules.timeLimit) { failLevel('Tempo scaduto. Riprova.'); return; }
+  g.world.update(dt, g);
+  const events = player.update(dt, input, cam.yaw);
+  if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
+  if (events.landed) audio.sfx('land');
+  if (events.charge) audio.sfx('charge');
+  if (events.slap) slapEffect();
   chargeCollisions();
-  if (ev.fell) {
-    p.hp--; audio.sfx('hurt');
-    if (p.hp <= 0) { audio.sfx('die'); ui.toast('Ko! Si riparte dall’ultimo checkpoint.'); p.hp = p.hpMax; }
-    p.respawn();
+  if (events.fell) {
+    player.hp--; audio.sfx('hurt');
+    if (player.hp <= 0) { audio.sfx('die'); ui.toast('Ko! Riparti dall’ultimo checkpoint.'); player.hp = player.hpMax; }
+    player.respawn();
   }
-  if (p.hp <= 0) { audio.sfx('die'); ui.toast('Ko! Si riparte dall’ultimo checkpoint.'); p.hp = p.hpMax; p.respawn(); }
-  for (const k of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs']) {
-    g[k].forEach((e) => e.update?.(dt, g));
-    g[k] = g[k].filter((e) => { if (e.dead) { e.dispose?.(g); } return !e.dead; });
+  if (player.hp <= 0) { audio.sfx('die'); ui.toast('Ko! Riparti dall’ultimo checkpoint.'); player.hp = player.hpMax; player.respawn(); }
+  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs']) {
+    g[key].forEach((entity) => entity.update?.(dt, g));
+    g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
   }
-  g.portal.update(dt, g); fx.update(dt);
-  // il boss compare nella barra quando il giocatore si avvicina all'arena
-  const a = g.world.arena;
-  if (g.boss && !g.boss.dead && Math.abs(p.p.x - a.x) < a.w / 2 + 6 && Math.abs(p.p.z - a.z) < a.d / 2 + 6 && Math.abs(p.p.y - a.y) < 6) ui.setBoss(g.boss.name, g.boss.hp / g.boss.hpMax);
-  ui.setHud({ hp: p.hp, hpMax: p.hpMax, gems: g.gemCount, friends: g.freedNow, friendsTotal: LEVELS[g.levelIndex].friends.length, level: LEVELS[g.levelIndex].name });
+  fx.update(dt);
+  for (const door of g.doors) door.update(dt, g);
+  if (g.state !== 'play') return;
+  g.portal.update(dt, g);
+  if (g.state !== 'play') return;
+
+  const arena = g.world.arena;
+  const visibleBoss = g.bosses.filter((boss) => !boss.dead && Math.abs(player.p.x - arena.x) < arena.w / 2 + 6 && Math.abs(player.p.z - arena.z) < arena.d / 2 + 6 && Math.abs(player.p.y - arena.y) < 6)
+    .sort((a, b) => a.pos.distanceToSquared(player.p) - b.pos.distanceToSquared(player.p))[0];
+  if (visibleBoss) ui.setBoss(visibleBoss.name, visibleBoss.hp / visibleBoss.hpMax); else ui.setBoss(null);
+  ui.setHud({
+    hp: player.hp, hpMax: player.hpMax, gems: g.gemCount, friends: g.freedNow, friendsTotal: def.friends.length,
+    level: def.name, gemGoal: g.gemGoal, goalCount: g.goalCount, timeLeft: rules.timeLimit ? Math.max(0, rules.timeLimit - g.time) : undefined,
+    wind: events.wind, windEnabled: Boolean(rules.wind),
+  });
 }
 
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
-addEventListener('keydown', (e) => {
-  if (e.code === 'KeyM') ui.toast(audio.toggleMute() ? 'Audio spento' : 'Audio acceso', 1200);
-  if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) setPause(g.state === 'play');
+function resize() {
+  const width = Math.max(1, innerWidth), height = Math.max(1, innerHeight);
+  renderer.setSize(width, height, false); camera.aspect = width / height;
+  camera.fov = camera.aspect < 0.8 ? 74 : camera.aspect < 1.2 ? 66 : 60;
+  cam.dist = camera.aspect < 0.8 ? 11 : camera.aspect < 1.2 ? 9.5 : 8.5;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+addEventListener('orientationchange', resize);
+window.visualViewport?.addEventListener('resize', resize);
+resize();
+addEventListener('keydown', (event) => {
+  if (event.code === 'KeyM' && !event.repeat) toggleMute();
+  if (event.code === 'Escape' && minigames.active && !event.repeat) { minigames.requestExit(); return; }
+  if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) setPause(g.state === 'play');
 });
 
 let last = performance.now();
@@ -170,10 +319,9 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
   if (g.state === 'play') { step(dt); updateCamera(dt); }
-  else if (g.state === 'menu') { /* menu statico */ }
-  if (g.world) renderer.render(scene, camera);
-  else renderer.clear();
+  else if (g.state === 'minigame') minigames.update(dt, input);
+  if (g.world) renderer.render(scene, camera); else renderer.clear();
   input.endFrame();
 }
 toMenu(); requestAnimationFrame(loop);
-window.__grisbino = g; // utile per debug da console
+window.__grisbino = g;
