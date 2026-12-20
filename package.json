@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test-core.mjs && node test-input.mjs && node test-camera.mjs && node test-map.mjs"
+    "test": "node test-core.mjs && node test-input.mjs && node test-camera.mjs && node test-map.mjs && node test-movement.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"
