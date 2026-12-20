@@ -45,7 +45,7 @@ I nomi A/B/X sono quelli Xbox; su altri controller cambia la serigrafia, non la 
 
 Sui dispositivi touch i controlli stile Game Boy compaiono durante il gioco e nei minigiochi:
 
-- `D-pad` per muoversi; swipe sullo sfondo per inclinare leggermente la camera;
+- `Levetta analogica` per muoversi; swipe sullo sfondo per inclinare leggermente la camera;
 - `A`: salto, doppio salto e planata tenendo premuto; azione principale nei minigiochi;
 - `B` singolo: Colpo di basso dopo una finestra di 240 ms; secondo `B` entro 240 ms dal primo rilascio: Carica degli stivali immediato, senza Colpo singolo;
 - `Start`: pausa, anche nei minigiochi; `Select`: audio;
@@ -116,7 +116,7 @@ Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione c
 - **Rally Sburro-bombe** (Bomb Rally): muoviti con `A/D` o le frecce e premi `Spazio` o `E` vicino alla bomba per respingerla. Primo a cinque punti contro la CPU.
 - **Volo radente** (Air Grind): `Spazio`, `W` o `Su` per saltare, `S` o `Giù` per abbassarti. Schiva rocce e sbarre, raccogli fette e raggiungi il traguardo con tre vite.
 
-Su touch i minigiochi usano D-pad, A e B; Start sospende il gioco.
+Su touch i minigiochi usano levetta, A e B; Start sospende il gioco. La levetta controlla le direzioni e, in Volo radente, salto e abbassamento.
 
 Le porte hanno difficoltà crescente, dai tier 1 ai 7. Prima della scoperta la mappa mostra soltanto una porta nascosta, senza rivelare il minigioco. Dopo la prima visita puoi rigiocare dalla regione corrispondente. La prima vittoria dà `25 × tier` fette e un cuore massimo, fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano i premi. Le fette bonus non contano negli obiettivi «indizi».
 

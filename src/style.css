@@ -49,19 +49,6 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 #touch-system-buttons { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); transform: rotate(-18deg); display: flex; gap: 12px; pointer-events: auto; }
 .touch-system { min-width: 68px; min-height: 44px; padding: 6px 10px; border-width: 2px; border-radius: 999px; background: rgba(42, 26, 16, .9); color: var(--paper); text-align: center; font-size: 10px; font-weight: 800; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
 .touch-system:active { transform: translateY(2px); box-shadow: none; background: #5a4a3a; }
-#gameboy-dpad { position: absolute; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 2px; pointer-events: none; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .45)); }
-.dpad-button { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; min-width: 44px; min-height: 44px; padding: 0; border: 2px solid rgba(255, 244, 214, .62); border-radius: 7px; background: rgba(42, 26, 16, .9); color: var(--paper); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.dpad-button span { width: 0; height: 0; display: block; }
-.dpad-up { grid-column: 2; grid-row: 1; }
-.dpad-left { grid-column: 1; grid-row: 2; }
-.dpad-center { grid-column: 2; grid-row: 2; border: 2px solid rgba(255, 244, 214, .35); border-radius: 7px; background: rgba(42, 26, 16, .9); }
-.dpad-right { grid-column: 3; grid-row: 2; }
-.dpad-down { grid-column: 2; grid-row: 3; }
-.dpad-up span { border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 11px solid currentColor; }
-.dpad-down span { border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 11px solid currentColor; }
-.dpad-left span { border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-right: 11px solid currentColor; }
-.dpad-right span { border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 11px solid currentColor; }
-.dpad-button.active { transform: translateY(3px); background: var(--y); color: var(--ink); filter: none; }
 #gameboy-actions { position: absolute; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 184px; height: 142px; pointer-events: none; }
 .gameboy-action { position: absolute; width: 78px; height: 78px; padding: 0; border-radius: 50%; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); text-align: center; font-size: 28px; font-weight: 900; line-height: 1; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .gameboy-a { right: 0; top: 0; background: rgba(255, 210, 58, .95); }
@@ -93,8 +80,6 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 }
 
 @media (max-height: 500px) {
-  .touch-device #gameboy-dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
-  .touch-device .dpad-button { width: 44px; height: 44px; }
   .touch-device #gameboy-actions { width: 164px; height: 124px; }
   .touch-device .gameboy-action { width: 68px; height: 68px; font-size: 24px; }
   .touch-device #touch-system-buttons { top: calc(6px + env(safe-area-inset-top)); right: calc(6px + env(safe-area-inset-right)); }
@@ -205,8 +190,6 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 }
 
 /* Tablet alla fine del foglio, così le regole superano il layout touch generico. */
-.tablet-device #gameboy-dpad { grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); left: calc(24px + env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom)); }
-.tablet-device .dpad-button { width: 56px; height: 56px; }
 .tablet-device #gameboy-actions { width: 210px; height: 160px; right: calc(26px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
 .tablet-device .gameboy-action { width: 88px; height: 88px; font-size: 32px; }
 .tablet-device #hud { max-width: calc(100vw - 330px); gap: 8px; }
@@ -228,4 +211,62 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
   .tablet-device #minigame { padding: 16px 190px; }
   .tablet-device .minigame-panel { width: 100%; max-width: 760px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); margin: auto; }
   .tablet-device #dialog { bottom: calc(28px + env(safe-area-inset-bottom)); max-width: 52vw; }
+}
+
+
+/* Levetta analogica touch e pulsanti di sistema sempre dentro l'area visibile. */
+#touch-system-buttons {
+  top: max(14px, calc(env(safe-area-inset-top) + 12px));
+  right: max(14px, calc(env(safe-area-inset-right) + 12px));
+  transform: none;
+  gap: 10px;
+}
+.touch-system { min-width: 76px; min-height: 46px; font-size: 12px; }
+#gameboy-joystick {
+  position: absolute;
+  left: calc(22px + env(safe-area-inset-left));
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  width: 132px;
+  height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  pointer-events: none;
+}
+.joystick-ring {
+  position: relative;
+  width: 126px;
+  height: 126px;
+  border: 5px solid rgba(255,244,214,.9);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(92,75,56,.92), rgba(42,26,16,.96));
+  box-shadow: 0 5px 0 rgba(0,0,0,.48), inset 0 2px 8px rgba(0,0,0,.45);
+  pointer-events: auto;
+  touch-action: none;
+}
+#joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border: 3px solid rgba(255,244,214,.9);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #9a8063, #4a3424);
+  box-shadow: 0 4px 0 rgba(0,0,0,.5), inset 0 2px 5px rgba(255,255,255,.2);
+  transform: translate(0,0);
+}
+#gameboy-joystick.active #joystick-knob { background: linear-gradient(145deg, #c2a16d, #72502d); }
+.joystick-label { color: var(--paper); font-size: 10px; font-weight: 900; letter-spacing: 1.5px; text-shadow: 0 2px 2px #000; }
+.tablet-device #gameboy-joystick { width: 154px; height: 172px; left: calc(28px + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); }
+.tablet-device .joystick-ring { width: 148px; height: 148px; }
+@media (max-height: 500px) {
+  #gameboy-joystick { width: 112px; height: 118px; bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .joystick-ring { width: 100px; height: 100px; }
+  #joystick-knob { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+  .joystick-label { display: none; }
+  #touch-system-buttons { top: max(12px, calc(env(safe-area-inset-top) + 8px)); }
 }

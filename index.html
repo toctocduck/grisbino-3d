@@ -26,7 +26,7 @@
   <div id="dialog"></div>
   <div id="hint" class="hidden">
     <span class="desktop-only">Mouse/frecce per inclinare la camera · P pausa · M audio</span>
-    <span class="touch-only">D-pad per muoverti · swipe per inclinare la camera, che poi torna al centro</span>
+    <span class="touch-only">Levetta per muoverti · swipe per inclinare la camera, che poi torna al centro</span>
   </div>
 
   <div id="touch-controls" class="touch-only hidden" aria-label="Controlli stile Game Boy">
@@ -34,12 +34,9 @@
       <button id="touch-mute" class="touch-system" type="button" aria-label="Select: attiva o disattiva audio" aria-pressed="false">Select</button>
       <button id="touch-pause" class="touch-system" type="button" aria-label="Start: metti in pausa">Start</button>
     </div>
-    <div id="gameboy-dpad" role="group" aria-label="D-pad di movimento">
-      <button type="button" class="dpad-button dpad-up gameboy-key" data-code="KeyW" aria-label="Su"><span aria-hidden="true"></span></button>
-      <button type="button" class="dpad-button dpad-left gameboy-key" data-code="KeyA" aria-label="Sinistra"><span aria-hidden="true"></span></button>
-      <div class="dpad-center" aria-hidden="true"></div>
-      <button type="button" class="dpad-button dpad-right gameboy-key" data-code="KeyD" aria-label="Destra"><span aria-hidden="true"></span></button>
-      <button type="button" class="dpad-button dpad-down gameboy-key" data-code="KeyS" aria-label="Giù"><span aria-hidden="true"></span></button>
+    <div id="gameboy-joystick" role="group" aria-label="Levetta analogica per muoversi">
+      <div class="joystick-ring" aria-hidden="true"><div id="joystick-knob"></div></div>
+      <span class="joystick-label">MOVE</span>
     </div>
     <div id="gameboy-actions" role="group" aria-label="Pulsanti A e B">
       <button id="gameboy-b" class="gameboy-action gameboy-b" type="button" aria-label="B: tocco singolo per Colpo di basso, doppio tocco rapido per Carica degli stivali">B</button>
@@ -59,7 +56,7 @@
       </div>
       <div class="controls touch-only">
         <b>Comandi Game Boy</b><br />
-        <kbd>D-pad</kbd> muoviti · swipe sullo sfondo per inclinare la camera, che poi torna al centro<br />
+        <kbd>Levetta</kbd> muoviti · swipe sullo sfondo per inclinare la camera, che poi torna al centro<br />
         <kbd>A</kbd> salta; premi di nuovo per il doppio salto, tieni premuto per planare<br />
         <kbd>B</kbd> singolo per il Colpo di basso · doppio B rapido per la Carica degli stivali<br />
         <kbd>Start</kbd> pausa · <kbd>Select</kbd> audio. Nei minigiochi B è immediato.<br />
