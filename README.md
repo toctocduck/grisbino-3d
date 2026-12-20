@@ -1,4 +1,4 @@
-# Grisbino 3D
+# T-BOY's GRISBINO - ADVENTURES IN FURRYLAND
 
 > Progettino personale, molto ludico e per nulla serio: nasce per divertimento tra amici, senza alcuna pretesa.
 
