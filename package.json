@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test-core.mjs"
+    "test": "node test-core.mjs && node test-input.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"

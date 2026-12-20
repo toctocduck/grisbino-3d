@@ -268,7 +268,7 @@ export class BonusDoor {
       this.cooldown = 2;
       g.startMinigame(this.def, 'play');
     } else if (this.hintCd <= 0) {
-      const action = g.touchDevice ? 'premi Slap' : 'premi E o clicca';
+      const action = g.touchDevice ? 'tocca B' : 'premi E o clicca';
       g.ui.toast(`${MINIGAMES[this.def.type].name} T${this.def.tier}: ${action} per entrare.`, 3000);
       this.hintCd = 4;
     }

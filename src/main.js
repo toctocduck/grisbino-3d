@@ -9,26 +9,35 @@ import { Fx, Gem, populate } from './entities.js';
 import { MinigameUI } from './minigames.js';
 import { normalizeProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
 import { mulberry32, clamp } from './util.js';
+import { touchDevice, safari } from './device.js';
 
 const canvas = document.getElementById('c');
 const hint = document.getElementById('hint');
 const touchControls = document.getElementById('touch-controls');
-const touchDevice = globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false;
+document.documentElement?.classList.toggle('touch-device', touchDevice);
+document.documentElement?.classList.toggle('safari', safari);
+const pixelRatioCap = touchDevice ? (safari ? 1.25 : 1.5) : (safari ? 1.5 : 2);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touchDevice, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchDevice ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = touchDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x6a5a4a, 1.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 2.0);
-const shadowSize = touchDevice ? 1024 : 2048;
+const shadowSize = touchDevice ? (safari ? 512 : 1024) : (safari ? 1024 : 2048);
 sun.castShadow = true; sun.shadow.mapSize.set(shadowSize, shadowSize); sun.shadow.bias = -0.0005;
 Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 140 });
 scene.add(sun); scene.add(sun.target);
 const playerLight = new THREE.PointLight(0xffd23a, 0, 22, 2); scene.add(playerLight);
 
 const input = new Input(canvas), audio = new Sound(), ui = new UI(), minigames = new MinigameUI(audio), fx = new Fx(scene, touchDevice);
+
+if (touchDevice) {
+  for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
+    document.addEventListener(type, (event) => event.preventDefault(), { passive: false });
+  }
+}
 
 const SAVE = 'grisbino3d:v1';
 const loadSave = () => {
@@ -145,7 +154,7 @@ function startLevel(index) {
   if (bank > 0) { g.gemCount = bank; progress.bonus.pizzaBank = 0; persist(); }
   cam.yaw = 0; cam.pitch = 0.45; cam.pos.copy(g.player.p).add(new THREE.Vector3(0, 6, 9)); cam.look.copy(g.player.p);
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
-  ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, true);
+  ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, touchDevice);
   ui.setBoss(null); ui.toast(def.name, 2800);
   const label = def.legacy ? `Archivio · livello ${index - NEW_LEVEL_COUNT + 1}` : `Blocco ${def.blockIndex + 1} · livello ${def.levelInBlock}/5`;
   ui.dialog(label, `${def.intro}${def.ruleName ? ` Regola: ${def.ruleName}.` : ''}`, 6500);
@@ -163,9 +172,23 @@ function toMenu() {
 }
 
 function setPause(on) {
-  if (g.state !== 'play' && g.state !== 'paused') return;
-  input.reset(); g.state = on ? 'paused' : 'play';
-  ui.show(ui.pause, on); ui.show(touchControls, !on);
+  const minigamePause = g.state === 'minigame' || g.state === 'minigame-paused';
+  if (!minigamePause && g.state !== 'play' && g.state !== 'paused') return;
+  input.reset();
+  const quitButton = document.getElementById('btn-quit');
+  if (minigamePause) {
+    g.state = on ? 'minigame-paused' : 'minigame';
+    ui.show(ui.pause, on); ui.show(touchControls, !on && touchDevice);
+    if (on) {
+      ui.show(hint, false); audio.stopMusic();
+      quitButton.textContent = 'Esci dal minigioco';
+      quitButton.onclick = () => { setPause(false); minigames.requestExit(); };
+    } else audio.init();
+    return;
+  }
+  g.state = on ? 'paused' : 'play';
+  ui.show(ui.pause, on); ui.show(touchControls, !on && touchDevice);
+  quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
   if (on) { ui.show(hint, false); document.exitPointerLock?.(); audio.stopMusic(); }
   else { audio.init(); audio.startMusic(LEVELS[g.levelIndex].music); }
 }
@@ -186,7 +209,7 @@ function launchMinigame(def, returnTo = 'play') {
   audio.init(); input.reset(); audio.stopMusic();
   g.state = 'minigame'; document.exitPointerLock?.();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
-  ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
+  ui.show(ui.hud, false); ui.show(touchControls, touchDevice); ui.show(hint, false); ui.setBoss(null);
   const record = recordMinigameStart(progress, def); persist();
   minigames.start(def, {
     plays: record.plays,
@@ -208,7 +231,7 @@ function launchMinigame(def, returnTo = 'play') {
     onExit() {
       minigames.stop();
       if (returnState === 'play' && g.world && g.player) {
-        g.state = 'play'; input.reset(); ui.show(ui.hud, true); ui.show(touchControls, true);
+        g.state = 'play'; input.reset(); ui.show(ui.pause, false); ui.show(ui.hud, true); ui.show(touchControls, touchDevice);
         audio.init(); audio.startMusic(LEVELS[g.levelIndex].music);
       } else toMenu();
     },
@@ -225,10 +248,10 @@ function toggleMute() {
   document.getElementById('touch-mute').setAttribute('aria-pressed', String(muted));
   ui.toast(muted ? 'Audio spento' : 'Audio acceso', 1200);
 }
-document.getElementById('touch-pause').addEventListener('click', (event) => { event.preventDefault(); if (g.state === 'play') setPause(true); });
+document.getElementById('touch-pause').addEventListener('click', (event) => { event.preventDefault(); if (g.state === 'play' || g.state === 'minigame') setPause(true); });
 document.getElementById('touch-mute').addEventListener('click', (event) => { event.preventDefault(); toggleMute(); });
 document.addEventListener('pointerdown', () => audio.init(), { passive: true, capture: true });
-document.addEventListener('visibilitychange', () => { if (document.hidden && g.state === 'play') setPause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && (g.state === 'play' || g.state === 'minigame')) setPause(true); });
 
 function slapEffect() {
   const player = g.player, pos = player.p.clone(); audio.sfx('slap'); fx.ring(pos, 0xffd23a, 3.4, 0.3);
@@ -305,13 +328,16 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
-addEventListener('orientationchange', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 150));
 window.visualViewport?.addEventListener('resize', resize);
 resize();
 addEventListener('keydown', (event) => {
   if (event.code === 'KeyM' && !event.repeat) toggleMute();
-  if (event.code === 'Escape' && minigames.active && !event.repeat) { minigames.requestExit(); return; }
-  if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) setPause(g.state === 'play');
+  if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
+  if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) {
+    if (g.state === 'play' || g.state === 'minigame') setPause(true);
+    else if (g.state === 'paused' || g.state === 'minigame-paused') setPause(false);
+  }
 });
 
 let last = performance.now();

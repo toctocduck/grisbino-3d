@@ -8,11 +8,16 @@ const PATTERNS = [
 export class Sound {
   constructor() { this.ctx = null; this.muted = false; this.timer = null; this.music = null; }
   init() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
     if (!this.ctx) {
-      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.ctx = new AudioContextClass();
       this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.5; this.master.connect(this.ctx.destination);
     }
-    this.ctx.resume();
+    try {
+      const resuming = this.ctx.resume();
+      resuming?.catch?.(() => {});
+    } catch { /* il gesto utente potrebbe non essere disponibile */ }
   }
   toggleMute() { this.muted = !this.muted; if (this.master) this.master.gain.value = this.muted ? 0 : 0.5; return this.muted; }
   tone(f, dur, type = 'square', vol = 0.12, slide = 0, delay = 0) {

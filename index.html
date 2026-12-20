@@ -4,6 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#111111" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Grisbino 3D" />
   <title>T-BOY's GRISBINO - ADVENTURES IN FURRYLAND</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,21 +26,24 @@
   <div id="dialog"></div>
   <div id="hint" class="hidden">
     <span class="desktop-only">Clicca per il mouse · P pausa · M audio</span>
-    <span class="touch-only">Trascina per la camera · joystick per muoverti</span>
+    <span class="touch-only">D-pad per muoverti · trascina per la camera</span>
   </div>
 
-  <div id="touch-controls" class="touch-only hidden" aria-label="Controlli touch">
+  <div id="touch-controls" class="touch-only hidden" aria-label="Controlli stile Game Boy">
     <div id="touch-system-buttons">
-      <button id="touch-mute" class="touch-system" type="button" aria-label="Attiva o disattiva audio" aria-pressed="false">Audio</button>
-      <button id="touch-pause" class="touch-system" type="button" aria-label="Metti in pausa">Pausa</button>
+      <button id="touch-mute" class="touch-system" type="button" aria-label="Select: attiva o disattiva audio" aria-pressed="false">Select</button>
+      <button id="touch-pause" class="touch-system" type="button" aria-label="Start: metti in pausa">Start</button>
     </div>
-    <div id="joystick" role="group" aria-label="Joystick di movimento">
-      <div id="joystick-knob" aria-hidden="true"></div>
+    <div id="gameboy-dpad" role="group" aria-label="D-pad di movimento">
+      <button type="button" class="dpad-button dpad-up gameboy-key" data-code="KeyW" aria-label="Su"><span aria-hidden="true"></span></button>
+      <button type="button" class="dpad-button dpad-left gameboy-key" data-code="KeyA" aria-label="Sinistra"><span aria-hidden="true"></span></button>
+      <div class="dpad-center" aria-hidden="true"></div>
+      <button type="button" class="dpad-button dpad-right gameboy-key" data-code="KeyD" aria-label="Destra"><span aria-hidden="true"></span></button>
+      <button type="button" class="dpad-button dpad-down gameboy-key" data-code="KeyS" aria-label="Giù"><span aria-hidden="true"></span></button>
     </div>
-    <div id="touch-actions">
-      <button id="touch-slap" class="touch-action" data-code="KeyE" type="button" aria-label="Slap di basso">Slap</button>
-      <button id="touch-charge" class="touch-action" data-code="ShiftLeft" type="button" aria-label="Stivalata">Stivalata</button>
-      <button id="touch-jump" class="touch-action" data-code="Space" type="button" aria-label="Salta, doppio salto o planata">Salta</button>
+    <div id="gameboy-actions" role="group" aria-label="Pulsanti A e B">
+      <button id="gameboy-b" class="gameboy-action gameboy-b" type="button" aria-label="B: tocca e rilascia per Slap, tieni premuto per Stivalata">B</button>
+      <button id="gameboy-a" class="gameboy-action gameboy-a gameboy-key" data-code="Space" type="button" aria-label="A: salta, doppio salto, planata o azione nei minigiochi">A</button>
     </div>
   </div>
 
@@ -51,10 +58,11 @@
         <kbd>Shift</kbd> Stivalata · <kbd>E</kbd> o click Slap · <kbd>P</kbd> pausa · <kbd>M</kbd> audio
       </div>
       <div class="controls touch-only">
-        <b>Comandi touch</b><br />
-        Joystick per muoverti · trascina per la camera<br />
-        <kbd>Salta</kbd> tocca per saltare, di nuovo per il doppio salto, tieni premuto per planare<br />
-        <kbd>Stivalata</kbd> carica · <kbd>Slap</kbd> onda d'urto · <kbd>Pausa</kbd> e <kbd>Audio</kbd> in alto
+        <b>Comandi Game Boy</b><br />
+        <kbd>D-pad</kbd> muoviti · trascina sullo sfondo per la camera<br />
+        <kbd>A</kbd> salta; premi di nuovo per il doppio salto, tieni premuto per planare<br />
+        <kbd>B</kbd> tocca e rilascia per Slap · tieni premuto per Stivalata<br />
+        <kbd>Start</kbd> pausa · <kbd>Select</kbd> audio. Nei minigiochi usi D-pad, A e B.
       </div>
     </div>
   </div>
@@ -73,12 +81,6 @@
       <p id="minigame-help"></p>
       <canvas id="minigame-canvas" width="640" height="360" aria-label="Area del minigioco"></canvas>
       <div id="minigame-status" aria-live="polite"></div>
-      <div id="minigame-touch" class="touch-only" aria-label="Controlli touch del minigioco">
-        <button type="button" data-mg="left" aria-label="Sinistra">Sinistra</button>
-        <button type="button" data-mg="right" aria-label="Destra">Destra</button>
-        <button type="button" data-mg="duck" aria-label="Abbassati">Giù</button>
-        <button type="button" data-mg="action" aria-label="Azione">Azione</button>
-      </div>
       <div class="minigame-buttons">
         <button id="minigame-retry" class="hidden" type="button">Riprova</button>
         <button id="minigame-quit" type="button">Esci</button>

@@ -1,6 +1,7 @@
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVELS, NEW_LEVEL_COUNT } from './levels.js';
 import { levelLock, currentBlockIndex, completedNewCount } from './progression.js';
 import { MINIGAMES } from './minigame-core.js';
+import { touchDevice } from './device.js';
 
 const $ = (id) => document.getElementById(id);
 const element = (tag, className, text) => {
@@ -15,7 +16,7 @@ export class UI {
   constructor() {
     this.hud = $('hud'); this.toastEl = $('toast'); this.dialogEl = $('dialog'); this.bossEl = $('boss');
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');
-    this.touchDevice = globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false;
+    this.touchDevice = touchDevice;
     this.shakeT = 0; this._toast = 0; this._dlg = 0;
   }
   toast(text, ms = 2200) {
@@ -98,7 +99,7 @@ export class UI {
 
     const library = element('details', 'block-group minigame-library');
     library.appendChild(element('summary', '', `Minigiochi · ${discovered}/20`));
-    const doorAction = this.touchDevice ? 'Premi Slap' : 'Premi E o clicca';
+    const doorAction = this.touchDevice ? 'Tocca B' : 'Premi E o clicca';
     library.appendChild(element('p', 'block-rule', `Porte nei livelli 2 e 4. ${doorAction} per entrare. Dopo la prima visita puoi rigiocare qui. La prima vittoria dà fette e un cuore, fino a 5.`));
     const minigameGrid = element('div', 'level-grid');
     for (const level of NEW_LEVELS) {

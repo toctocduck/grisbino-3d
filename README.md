@@ -27,21 +27,26 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 | Salto / doppio salto / planata | `Spazio`, di nuovo `Spazio`, poi tieni premuto |
 | **Stivalata** (carica, rompe casse e gabbie) | `Shift` |
 | **Slap di basso** (onda d'urto) | `E`, `F` o click |
-| Entrare in una porta bonus | `E`, `F`, click o pulsante touch `Slap` vicino alla porta |
+| Entrare in una porta bonus | `E`, `F`, click o `B` tocato vicino alla porta |
 | Pausa / audio | `P` o `Esc` / `M` |
 
 ## Comandi mobile
 
-Sui dispositivi con puntatore touch i controlli compaiono automaticamente durante il gioco:
+Sui dispositivi touch i controlli stile Game Boy compaiono durante il gioco e nei minigiochi:
 
-- joystick analogico in basso a sinistra per muoversi;
-- trascinamento sullo sfondo per ruotare la camera;
-- `Salta`: due tocchi per salto e doppio salto, terza pressione mantenuta per planare;
-- `Stivalata` e `Slap` per le due mosse di combattimento;
-- `Pausa` e `Audio` in alto a destra;
-- pulsanti dedicati nei minigiochi, diversi in base al gioco.
+- `D-pad` per muoversi; trascinamento sullo sfondo per ruotare la camera;
+- `A`: salto, doppio salto e planata tenendo premuto; azione principale nei minigiochi;
+- `B`: tocco e rilascio entro 250 ms per lo Slap, pressione oltre 250 ms per la Stivalata;
+- `Start`: pausa, anche nei minigiochi; `Select`: audio;
+- nei minigiochi si usano gli stessi D-pad, A e B, senza pulsanti touch separati.
 
-Il layout rispetta le safe-area dei bordi e del notch. Su touch sono ridotti automaticamente pixel ratio, ombre, decorazioni ed effetti; camera e FOV si adattano anche all'orientamento verticale. Il gioco va in pausa quando l'app passa in background.
+Il layout rispetta le safe-area dei bordi e del notch. Su touch sono ridotti pixel ratio, ombre, decorazioni ed effetti; camera e FOV si adattano all'orientamento verticale. Il gioco va in pausa quando l'app passa in background.
+
+## Safari e wrapper Android
+
+Su Safari touch il rilevamento usa anche `navigator.maxTouchPoints`, così iPad con trackpad conservano i controlli touch. Sono gestiti viewport dinamico, safe-area, `webkitAudioContext` e ripresa dell'audio dopo un gesto. Su Safari touch il pixel ratio è limitato a 1.25 e le ombre a 512 pixel. Sono misure prudenziali, non benchmark: la resa sui dispositivi reali è ancora da verificare.
+
+Il wrapper nativo in [`android-wrapper/`](android-wrapper/) apre soltanto `https://toctocduck.github.io/grisbino-3d/`. Il workflow `.github/workflows/android-apk.yml` compila un APK debug e lo pubblica come artifact Actions. Richiede Android 6.0 o successivo e Android System WebView. I salvataggi del wrapper sono separati da quelli del browser e la pagina su GitHub Pages deve essere aggiornata per ricevere le nuove versioni web.
 
 Nemici diversi hanno punti deboli diversi: alcuni cedono solo alla Stivalata, altri solo allo Slap, e il gioco te lo ricorda con un suggerimento la prima volta.
 
@@ -80,6 +85,8 @@ Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione c
 - **Rally Sburro-bombe** (Bomb Rally): muoviti con `A/D` o le frecce e premi `Spazio` o `E` vicino alla bomba per respingerla. Primo a cinque punti contro la CPU.
 - **Volo radente** (Air Grind): `Spazio`, `W` o `Su` per saltare, `S` o `Giù` per abbassarti. Schiva rocce e sbarre, raccogli fette e raggiungi il traguardo con tre vite.
 
+Su touch i minigiochi usano D-pad, A e B; Start sospende il gioco.
+
 Le porte hanno difficoltà crescente, dai tier 1 ai 7. Dopo la prima visita puoi rigiocare dal menu. La prima vittoria dà `25 × tier` fette e un cuore massimo, fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano i premi. Le fette bonus non contano negli obiettivi «indizi».
 
 ## Salvataggi
@@ -98,10 +105,12 @@ src/
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
   minigame-core.js logica pura dei tre minigiochi
   minigames.js     rendering canvas 2D e input dei minigiochi
+  device.js        rilevamento touch e Safari
   models.js        modelli procedurali
   audio.js         effetti e musica sintetizzati con WebAudio
   ui.js, input.js, util.js, style.css
 test-core.mjs      test Node di dati, progressione, portale e minigiochi
+test-input.mjs     test dei controlli Game Boy e del rilevamento touch/Safari
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).
