@@ -150,7 +150,14 @@ function startLevel(index) {
   hemi.intensity = darkness ? 0.32 : 1.1; sun.intensity = darkness ? 0.5 : 2.0;
   playerLight.intensity = darkness ? 2.4 : 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
-  g.player = new Player(g.world, { rules, hpMax: progress.maxHearts }); scene.add(g.player.mesh);
+  g.player = new Player(g.world, { rules, hpMax: progress.maxHearts });
+  // Il primo tratto del percorso è la direzione iniziale, non un asse fisso.
+  const firstPath = g.world.path?.[1];
+  if (firstPath) {
+    g.player.facing = Math.atan2(firstPath.x - g.player.p.x, firstPath.z - g.player.p.z);
+    g.player.mesh.rotation.y = g.player.facing;
+  }
+  scene.add(g.player.mesh);
   populate(g, def, mulberry32(def.seed + 7));
   g.gemTotal = g.gems.reduce((sum, gem) => sum + gem.value, 0);
   g.gemGoal = Math.min(Math.max(0, Math.floor(rules.gemGoal || 0)), g.gemTotal);
