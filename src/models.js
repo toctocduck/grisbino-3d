@@ -62,7 +62,10 @@ export function buildCreature(kind, color, scale = 1) {
   const g = new THREE.Group();
   const inner = new THREE.Group(); g.add(inner);
   let hover = false;
-  if (kind === 'cat') {\n    // Brisé è un gatto con i guanti, non una creatura sferica generica.\n    inner.add(buildCat({ fur: 0x34343d, boots: 0x4a3024, gloves: 0xe8e8e8, hat: 0x333344, bass: false }));\n  } else if (kind === 'scooter') {
+  if (kind === 'cat') {
+    // Brisé è un gatto con i guanti, non una creatura sferica generica.
+    inner.add(buildCat({ fur: 0x34343d, boots: 0x4a3024, gloves: 0xe8e8e8, hat: 0x333344, bass: false }));
+  } else if (kind === 'scooter') {
     inner.add(at(box(0.9, 0.12, 0.35, 0x333840), 0, 0.22, 0));
     for (const z of [-0.35, 0.35]) inner.add(at(cyl(0.14, 0.14, 0.1, 0x111111, 12), 0, 0.14, z * 1.0)).rotation.z = 0;
     inner.add(at(cyl(0.04, 0.04, 0.9, 0x9aa0aa), 0, 0.7, 0.38));
@@ -90,7 +93,8 @@ export function buildCreature(kind, color, scale = 1) {
     case 'magic': top(cone(0.48, 0.75, 0x3a1a5a, 8), 0, 1.18); top(cyl(0.035, 0.035, 0.9, 0x8a5a2a), 0.55, 0.75); top(sph(0.11, 0xff7ae8, 1, 1, 1, { emissive: 0xff3bd1, emissiveIntensity: 0.7 }), 0.55, 1.22); break;
     case 'tree': part(cyl(0.18, 0.25, 0.8, 0x6a4a2a, 7), -0.35, 1.1, 0, -0.5); part(cyl(0.18, 0.25, 0.8, 0x6a4a2a, 7), 0.35, 1.1, 0, 0.5); top(cone(0.65, 0.8, 0x3f9a3a, 7), 0, 1.45); break;
     case 'detective': top(cyl(0.55, 0.55, 0.06, 0x6a4a2a, 12), 0, 1.0); top(cyl(0.3, 0.34, 0.28, 0x6a4a2a, 12), 0, 1.16); part(cyl(0.16, 0.16, 0.05, 0xcccccc, 14), 0.55, 0.65, 0.35, 0, Math.PI / 2); part(cyl(0.035, 0.035, 0.45, 0x6a4a2a), 0.72, 0.43, 0.35, -0.5); break;
-    case 'cat': break;\n    case 'spider': for (const side of [-1, 1]) for (let i = 0; i < 3; i++) part(cyl(0.045, 0.045, 0.75, color, 6), side * 0.55, 0.35 + i * 0.15, (i - 1) * 0.25, side * 0.9); for (const x of [-0.12, 0.12]) top(sph(0.07, 0xff3b6a), x, 0.85, 0.42); break;
+    case 'cat': break;
+    case 'spider': for (const side of [-1, 1]) for (let i = 0; i < 3; i++) part(cyl(0.045, 0.045, 0.75, color, 6), side * 0.55, 0.35 + i * 0.15, (i - 1) * 0.25, side * 0.9); for (const x of [-0.12, 0.12]) top(sph(0.07, 0xff3b6a), x, 0.85, 0.42); break;
     default: break;
   }
   g.userData = { inner, hover };
