@@ -44,6 +44,11 @@ export class Input {
     this.touch = touchDevice;
     this.cameraPointer = null;
     this.gameboyPointers = new Map();
+    this.virtualMove = { x: 0, y: 0 };
+    this.joystick = document.getElementById('gameboy-joystick');
+    this.joystickRing = this.joystick?.querySelector('.joystick-ring');
+    this.joystickKnob = document.getElementById('joystick-knob');
+    this.joystickPointer = null;
     this.gameboyButtons = [...document.querySelectorAll('.gameboy-key[data-code]')];
     this.gameboyB = document.getElementById('gameboy-b');
     this.pendingB = null;
@@ -110,6 +115,47 @@ export class Input {
     });
 
     this._setupGameboyButtons();
+    this._setupJoystick();
+  }
+
+  _setupJoystick() {
+    if (!this.joystickRing || !this.joystickKnob) return;
+    const update = (event) => {
+      const rect = this.joystickRing.getBoundingClientRect();
+      const radius = rect.width * 0.34;
+      let dx = event.clientX - (rect.left + rect.width / 2);
+      let dy = event.clientY - (rect.top + rect.height / 2);
+      const distance = Math.hypot(dx, dy);
+      if (distance > radius) { dx = dx / distance * radius; dy = dy / distance * radius; }
+      this.virtualMove.x = dx / radius;
+      this.virtualMove.y = -dy / radius;
+      this.joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    };
+    this.joystickRing.addEventListener('pointerdown', (event) => {
+      this._stopEvent(event);
+      if (this.joystickPointer !== null) return;
+      this.joystickPointer = event.pointerId;
+      this.joystickRing.setPointerCapture?.(event.pointerId);
+      this.joystick.classList.add('active');
+      update(event);
+    });
+    this.joystickRing.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== this.joystickPointer) return;
+      this._stopEvent(event);
+      update(event);
+    });
+    const release = (event) => {
+      if (event.pointerId !== this.joystickPointer) return;
+      this._stopEvent(event);
+      this.joystickPointer = null;
+      this.virtualMove.x = 0;
+      this.virtualMove.y = 0;
+      this.joystickKnob.style.transform = 'translate(0px, 0px)';
+      this.joystick.classList.remove('active');
+    };
+    this.joystickRing.addEventListener('pointerup', release);
+    this.joystickRing.addEventListener('pointercancel', release);
+    this.joystickRing.addEventListener('lostpointercapture', release);
   }
 
   _pressTouch(code) {
@@ -290,8 +336,8 @@ export class Input {
   movement() {
     let x = (this.down('KeyD') ? 1 : 0) - (this.down('KeyA') ? 1 : 0);
     let y = (this.down('KeyW') ? 1 : 0) - (this.down('KeyS') ? 1 : 0);
-    x += this.gamepadMove.x;
-    y += this.gamepadMove.y;
+    x += this.gamepadMove.x + this.virtualMove.x;
+    y += this.gamepadMove.y + this.virtualMove.y;
     const length = Math.hypot(x, y);
     if (length > 1) {
       x /= length;
@@ -327,6 +373,11 @@ export class Input {
     this.gamepadKeys.clear();
     this.gamepadMove.x = 0;
     this.gamepadMove.y = 0;
+    this.virtualMove.x = 0;
+    this.virtualMove.y = 0;
+    this.joystickPointer = null;
+    if (this.joystickKnob) this.joystickKnob.style.transform = 'translate(0px, 0px)';
+    this.joystick?.classList.remove('active');
     this.pressed.clear();
     this.yaw = 0;
     this.pitch = 0;
