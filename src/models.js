@@ -112,6 +112,24 @@ export function buildFriend(name, color) {
     case 'Majin Magi': b(box(1.2, 0.7, 0.8, 0xd23a8a), 0, 0.65, 0); b(box(0.5, 0.5, 0.78, 0xf0a0cc), 0.45, 1.1, 0); for (const x of [-0.4, 0.4]) for (const z of [-0.42, 0.42]) b(cyl(0.22, 0.22, 0.15, 0x111111, 12), x, 0.25, z).rotation.x = Math.PI / 2; addEyes(g, 1.15, 0.45, 0.15); break;
     case 'Didino': b(sph(0.5, 0xe6d6f2, 1, 1.15, 1), 0, 0.65, 0); b(cone(0.12, 0.5, 0x3aa84a, 5), -0.12, 1.5, 0); b(cone(0.12, 0.55, 0x3aa84a, 5), 0.12, 1.5, 0); b(cone(0.3, 0.45, 0x5a3a2a, 6), 0, 0.5, 0.35).rotation.x = Math.PI; for (const s of [-1, 1]) b(cyl(0.12, 0.12, 0.03, 0x222222, 10), s * 0.18, 0.85, 0.46).rotation.x = Math.PI / 2; break;
     case 'ChatGippitì': b(box(0.7, 0.7, 0.7, 0xf2f2f2), 0, 0.6, 0); b(box(0.12, 0.12, 0.05, 0x44ffd6), -0.15, 0.7, 0.36); b(box(0.12, 0.12, 0.05, 0x44ffd6), 0.15, 0.7, 0.36); b(cyl(0.03, 0.03, 0.3, 0xaaaaaa), 0, 1.1, 0); b(sph(0.07, 0xff4040), 0, 1.3, 0); b(cyl(0.3, 0.3, 0.1, 0x8a8a8a, 8), 0, 0.98, 0); break;
+    case 'Marie Antoine': {
+      b(cyl(0.32, 0.38, 0.8, color), 0, 0.55, 0);
+      b(sph(0.3, 0xf0c9a0), 0, 1.18, 0);
+      addEyes(g, 1.22, 0.25, 0.11, 0.06);
+      b(sph(0.055, 0xf0c9a0), 0, 1.14, 0.3);
+      const beard = cone(0.25, 0.42, 0xf4f4f4, 8);
+      beard.rotation.x = Math.PI;
+      b(beard, 0, 0.94, 0.18);
+      for (const side of [-1, 1]) {
+        const lens = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.018, 6, 16), mat(0x222222));
+        lens.position.set(side * 0.12, 1.22, 0.31);
+        g.add(lens);
+      }
+      b(box(0.12, 0.025, 0.025, 0x222222), 0, 1.22, 0.31);
+      b(cyl(0.025, 0.025, 1.0, 0x7a4a22), 0.48, 0.75, 0);
+      b(sph(0.09, 0xff7ae8, 1, 1, 1, { emissive: 0xff3bd1, emissiveIntensity: 0.7 }), 0.48, 1.28, 0);
+      break;
+    }
     default: b(sph(0.42, color, 1, 1.05, 1), 0, 0.55, 0); b(sph(0.32, color), 0, 1.08, 0.08); b(cone(0.11, 0.28, color, 4), -0.2, 1.36, 0.02); b(cone(0.11, 0.28, color, 4), 0.2, 1.36, 0.02); addEyes(g, 1.12, 0.34, 0.13, 0.07); b(sph(0.24, 0xf0c9a0, 1, 0.65, 0.35), 0, 0.55, 0.38); break;
   }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });

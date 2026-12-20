@@ -16,6 +16,8 @@ Fonte: *Il Ciclo di Grisbino* (T-Boy & ChatGippitì 2.0, Petites Maisons Books).
 | **Majin Magi** | camioncino gommoso lottatore | amico da liberare (Rapa Nui) |
 | **Didino** | rapa umanoide iraconda | amico da liberare (Rapa Nui) |
 | **ChatGippitì** | l'IA co-autrice | amico da liberare (Marte) |
+| **Marie Antoine** | uomo mago pelato, con barba bianca e occhiali | amico da liberare (La casa di Marie Antoine e Il bosco dei sogni); il modello 3D mostra testa pelata, barba bianca e occhiali |
+| **Balthazar** | strega, personaggio distinto da Marie Antoine | amica da liberare (La casa di Marie Antoine e Il bosco dei sogni) |
 
 ## Mondi e antagonisti
 
@@ -39,4 +41,4 @@ La **sburropizza** del bar di Paolone il Gattone è la valuta del gioco.
 
 I 50 livelli nuovi usano personaggi e situazioni del libro. Sono disposti in 10 regioni da 5 sulla mappa di Furryland. I 5 livelli originali restano nell'Archivio con gli stessi id.
 
-La cartografia, i sentieri che collegano le tappe e la deviazione verso l'Archivio sono aggiunte del gioco: non pretendono di riprodurre una mappa canonica del libro. Nomi e dialoghi sono adattamenti brevi e goliardici. Le regole delle regioni e i minigiochi sono aggiunte del gioco, non elementi del libro.
+La cartografia, i sentieri che collegano le tappe e la deviazione verso l'Archivio sono aggiunte del gioco: non pretendono di riprodurre una mappa canonica del libro. I nomi delle regioni sono etichette cartografiche riviste per indicare i luoghi delle tappe; non cambiano gli id dei livelli. Nomi e dialoghi sono adattamenti brevi e goliardici. Le regole delle regioni e i minigiochi sono aggiunte del gioco, non elementi del libro.

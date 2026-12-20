@@ -27,6 +27,7 @@ export class UI {
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');
     this.touchDevice = touchDevice;
     this.selectedRegionId = null;
+    this.mobileDetailOpen = false;
     this.shakeT = 0; this._toast = 0; this._dlg = 0;
   }
   toast(text, ms = 2200) {
@@ -67,6 +68,7 @@ export class UI {
     if (!container) return [];
     return [...container.querySelectorAll('button:not(:disabled), summary')].filter((el) => {
       if (el.classList.contains('hidden') || el.style.display === 'none' || el.closest('.hidden')) return false;
+      if (typeof el.getClientRects === 'function' && el.getClientRects().length === 0) return false;
       const closed = el.closest('details:not([open])');
       return !closed || (el.tagName === 'SUMMARY' && el.parentElement === closed);
     });
@@ -133,13 +135,13 @@ export class UI {
     const heading = element('div', 'map-section-heading');
     const title = element('h2', '', 'Mappa di Furryland'); title.id = 'world-map-title';
     heading.appendChild(title);
-    heading.appendChild(element('p', '', 'Segui la strada, scegli una regione e riprendi dalle sue cinque tappe.'));
+    heading.appendChild(element('p', '', 'Scegli una regione e riprendi dalle sue cinque tappe. Su phone il dettaglio si apre in una schermata separata.'));
     panel.appendChild(heading);
 
     const scroller = element('div', 'world-map-scroll');
     scroller.tabIndex = 0;
     scroller.setAttribute('role', 'region');
-    scroller.setAttribute('aria-label', 'Mappa delle regioni. Su schermi stretti scorri orizzontalmente.');
+    scroller.setAttribute('aria-label', 'Mappa delle regioni. Su phone tocca una regione per aprire le sue tappe.');
     const world = element('div', 'world-map');
     const svg = svgElement('svg', {
       class: 'world-map-svg', viewBox: `0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`,
@@ -240,6 +242,7 @@ export class UI {
 
   _selectMapRegion(regionId, progress, onPlay, onMinigame) {
     this.selectedRegionId = regionId;
+    this.mobileDetailOpen = true;
     this.renderMenu(progress, onPlay, onMinigame);
     const buttons = [...this.cards.querySelectorAll('button')];
     const target = buttons.find((button) => button.classList.contains('map-stop') && !button.disabled)
@@ -257,11 +260,13 @@ export class UI {
     this.cards.appendChild(element('p', 'menu-summary',
       `Avventura: ${completedNewCount(progress)}/50 · Cuori: ${progress.maxHearts}/5 · Porte scoperte: ${discovered}/20`));
 
-    const layout = element('div', 'map-layout');
+    const layout = element('div', 'map-layout' + (this.mobileDetailOpen ? ' mobile-detail-open' : ''));
     const world = this._buildWorldMap(progress, selectedId, currentId,
       (regionId) => this._selectMapRegion(regionId, progress, onPlay, onMinigame));
     const detail = this._buildRegionDetail(mapRegionState(selectedId, progress), progress, onPlay, onMinigame);
     detail.querySelector('.region-back').addEventListener('click', () => {
+      this.mobileDetailOpen = false;
+      this.renderMenu(progress, onPlay, onMinigame);
       const target = [...this.cards.querySelectorAll('button')].find((button) => button.dataset.region === selectedId);
       this._focus(target);
     });

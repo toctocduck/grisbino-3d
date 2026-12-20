@@ -229,3 +229,48 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
   .tablet-device .minigame-panel { width: 100%; max-width: 760px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); margin: auto; }
   .tablet-device #dialog { bottom: calc(28px + env(safe-area-inset-bottom)); max-width: 52vw; }
 }
+
+/* Phone e landscape compatto: griglia senza scrolling orizzontale. */
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+  .map-layout,
+  .tablet-device .map-layout { grid-template-columns: minmax(0, 1fr); }
+  .map-layout:not(.mobile-detail-open) .map-region-detail { display: none; }
+  .map-layout.mobile-detail-open .map-world-panel { display: none; }
+  .world-map-scroll { overflow-x: hidden; touch-action: pan-y; }
+  .world-map,
+  .tablet-device .world-map {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    min-width: 0 !important;
+    aspect-ratio: auto;
+    overflow: visible;
+    padding: 8px;
+  }
+  .world-map-svg { display: none; }
+  .map-region {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    min-width: 0;
+    min-height: 76px;
+    padding: 8px 6px;
+    box-shadow: 0 3px 0 rgba(42, 26, 16, .65);
+  }
+  .map-region[data-region="archive"] { grid-column: 1 / -1; }
+  .map-region-number { flex: 0 0 auto; }
+  .map-region-name { font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+  .map-region small { font-size: 10px; }
+  .region-back { position: sticky; top: 0; z-index: 3; min-height: 48px; }
+  .map-region-detail { width: 100%; }
+  .map-stop { min-height: 68px; }
+  .map-stop h3 { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 360px) {
+  .world-map,
+  .tablet-device .world-map { grid-template-columns: minmax(0, 1fr); }
+}

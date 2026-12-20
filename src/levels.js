@@ -104,7 +104,7 @@ const CHARACTERS = {
   paolone: { name: 'Paolone', title: 'Paolone il Gattone', color: 0xd9a21e, line: 'Il ristorante è salvo. La sburropizza era già dentro di noi.' },
   giorgio: { name: 'Giorgio', title: 'Giorgio Lodigiani', color: 0x8a6ab8, line: 'Ho donato i gioielli. Le chiavi no.' },
   gian: { name: 'Gian', title: 'Gian, coniglio contabile', color: 0xe8e0d8, line: 'Ho preventivato la fuga. Mancava il badile di Luca.' },
-  marie: { name: 'Marie Antoine', title: 'Marie Antoine, mago spaziale', color: 0x5a3a8a, line: 'Il razzo pupazzo è in riserva. Usiamo gli stivali.' },
+  marie: { name: 'Marie Antoine', title: 'Marie Antoine, mago spaziale, pelato con barba bianca e occhiali', color: 0x5a3a8a, line: 'Il razzo pupazzo è in riserva. Usiamo gli stivali.' },
   balthazar: { name: 'Balthazar', title: 'Balthazar, la strega', color: 0x3a8a5a, line: 'Le gemme erano un pretesto. Adesso fate colazione.' },
   susina: { name: 'Susina', title: 'Susina, la canarina', color: 0xffd84a, line: 'Joe può venire alla festa. Il lumino resta da me.' },
   jacopo: { name: 'Jacopo', title: 'Jacopo, il barbalbero', color: 0x7a5a32, line: 'Sono uscito dal bosco. Ho rotto solo qualche ramo.' },
@@ -125,7 +125,7 @@ const CHARACTERS = {
 
 const BLOCK_DEFS = [
   {
-    id: 'band', name: 'La band di Borgotrebbia', ruleName: 'Cambia arma a ogni nemico', rules: { alternateWeak: true },
+    id: 'band', name: 'Borgotrebbia e il Gattone', ruleName: 'Cambia arma a ogni nemico', rules: { alternateWeak: true },
     sky: [0x7fc8ff, 0xffe9b8], fog: 0xcfeaff, grass: 0x69c24a, earth: 0x8a5a3a, props: ['house', 'tree', 'lantern'], islands: 8,
     enemy: { kind: 'guard', name: 'Guardia della band', color: 0x3e6ab8, weak: 'both', speed: 2.5, hp: 1, density: 0.48 },
     boss: { kind: 'guard', name: 'Il Capobanda del Gattone', color: 0x8a3a3a, hp: 7 }, music: { root: 55, bpm: 112, pat: 0 },
@@ -151,7 +151,7 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'natale', name: 'Il Natale di Marie Antoine', ruleName: 'Piattaforme mobili e gravità bassa', rules: { movingPlatforms: true, gravityScale: 0.88 },
+    id: 'natale', name: 'La casa di Marie Antoine', ruleName: 'Piattaforme mobili e gravità bassa', rules: { movingPlatforms: true, gravityScale: 0.88 },
     sky: [0x8ac8ff, 0xf4f0ff], fog: 0xe8f0ff, grass: 0xd8ecd8, earth: 0x6a5a7a, props: ['lantern', 'tree', 'house'], islands: 9,
     enemy: { kind: 'croc', name: 'Coccodrillo in gonnella', color: 0x5a9a5a, weak: 'slap', speed: 2.5, hp: 1, density: 0.5 },
     boss: { kind: 'cultist', name: 'Il Fantasma glassato', color: 0x9ad8ff, hp: 8 }, music: { root: 60, bpm: 108, pat: 2 },
@@ -190,7 +190,7 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'torneo', name: 'Il Torneo delle Quattro Ganasce', ruleName: 'Boss multipli', rules: { bossCount: 2 },
+    id: 'torneo', name: 'La palestra del Re Gaio', ruleName: 'Boss multipli', rules: { bossCount: 2 },
     sky: [0xff7a5a, 0xffd86a], fog: 0xffc89a, grass: 0xc88a4a, earth: 0x6a3a2a, props: ['rock', 'lantern', 'antenna'], islands: 8,
     enemy: { kind: 'guard', name: 'Avversario del torneo', color: 0xa83a3a, weak: 'both', speed: 3.0, hp: 1, density: 0.55 },
     boss: { kind: 'guard', name: 'Il Campione delle Quattro Ganasce', color: 0xd23a3a, hp: 12 }, music: { root: 52, bpm: 132, pat: 0 },
@@ -203,7 +203,7 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'indagini', name: 'Le indagini di Stefano', ruleName: 'Raccogli le fette-indizio', rules: { gemGoal: 35, skipBoss: true },
+    id: 'indagini', name: 'I canali e il Luna Park', ruleName: 'Raccogli le fette-indizio', rules: { gemGoal: 35, skipBoss: true },
     sky: [0x3a4a7a, 0x9a7ab8], fog: 0x6a5a8a, grass: 0x4a7a6a, earth: 0x3a3a4a, props: ['house', 'lantern', 'antenna'], islands: 10,
     enemy: { kind: 'detective', name: 'Ombra del covo', color: 0x4a4a5a, weak: 'slap', speed: 2.8, hp: 1, density: 0.5 },
     boss: { kind: 'spider', name: 'Il Topo-Ragno', color: 0x8a3ab8, hp: 10 }, music: { root: 50, bpm: 104, pat: 1 },
@@ -216,7 +216,7 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'silicio', name: 'Silicio, coccodrilli e onde 5G', ruleName: 'Vento laterale', rules: { wind: 2.2 },
+    id: 'silicio', name: 'Il covo dei coccodrilli', ruleName: 'Vento laterale', rules: { wind: 2.2 },
     sky: [0x5a7a8a, 0xc86ab8], fog: 0x8a7a9a, grass: 0x5a9a7a, earth: 0x4a3a5a, props: ['antenna', 'rock', 'house'], islands: 11,
     enemy: { kind: 'croc', name: 'Coccodrillo del covo', color: 0x4a8a5a, weak: 'charge', speed: 3.0, hp: 1, density: 0.6 },
     boss: { kind: 'rapajoe', name: 'Rapa Joe, super-cultista', color: 0xeadcf5, hp: 11 }, music: { root: 52, bpm: 128, pat: 0 },
@@ -242,7 +242,7 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'finale', name: 'Marte, il Benaco e l’ultima corsa', ruleName: 'Ghiaccio e gravità bassa', rules: { gravityScale: 0.68, accelScale: 0.38, jumpScale: 1.04 },
+    id: 'finale', name: 'Marte e il Benaco', ruleName: 'Ghiaccio e gravità bassa', rules: { gravityScale: 0.68, accelScale: 0.38, jumpScale: 1.04 },
     sky: [0x2a1a3a, 0xff7a4a], fog: 0xc0583a, grass: 0xc8502e, earth: 0x6a2a1a, props: ['rock', 'antenna', 'tree'], islands: 12,
     enemy: { kind: 'drone', name: 'Drone della colonia', color: 0xb8bcc8, weak: 'slap', speed: 3.2, hp: 1, density: 0.62 },
     boss: { kind: 'magnate', name: 'L’AntiRazzoPupazzo', color: 0x8a5aff, hp: 14 }, music: { root: 46, bpm: 136, pat: 2 },

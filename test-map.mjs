@@ -125,4 +125,40 @@ test('UI e stili sostituiscono i vecchi blocchi con mappa e dettaglio accessibil
   assert.ok(css.includes('.tablet-device .map-layout'));
 });
 
+test('i nomi delle regioni indicano i luoghi e distinguono Marie Antoine da Balthazar', () => {
+  const expected = {
+    band: 'Borgotrebbia e il Gattone',
+    lodigiani: 'La magione dei Lodigiani',
+    natale: 'La casa di Marie Antoine',
+    sogni: 'Il bosco dei sogni',
+    west: 'Pittolo e il Dream Saloon',
+    torneo: 'La palestra del Re Gaio',
+    indagini: 'I canali e il Luna Park',
+    silicio: 'Il covo dei coccodrilli',
+    carpaneto: 'Gossolombolo e Carpaneto',
+    finale: 'Marte e il Benaco',
+  };
+  for (const [id, name] of Object.entries(expected)) {
+    assert.equal(LEVEL_BLOCKS.find((block) => block.id === id).name, name, id);
+  }
+  assert.equal(getMapRegion('natale').shortName, 'Casa del mago');
+  assert.match(getMapRegion('natale').description, /uomo mago pelato con barba bianca e occhiali/);
+  assert.match(getMapRegion('sogni').description, /Balthazar è la strega, distinta da Marie Antoine/);
+});
+
+test('il layout compatto usa una griglia e apre il dettaglio solo dopo la selezione', () => {
+  const ui = readFileSync(new URL('./src/ui.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
+  assert.ok(ui.includes('this.mobileDetailOpen = false'));
+  assert.ok(ui.includes('this.mobileDetailOpen = true'));
+  assert.ok(ui.includes('mobile-detail-open'));
+  assert.ok(ui.includes('getClientRects()'));
+  assert.match(css, /@media \(max-width: 700px\), \(max-height: 500px\) and \(pointer: coarse\)/);
+  assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.ok(css.includes('min-width: 0 !important'));
+  assert.ok(css.includes('.map-layout:not(.mobile-detail-open) .map-region-detail'));
+  assert.ok(css.includes('.map-layout.mobile-detail-open .map-world-panel'));
+  assert.ok(css.includes('min-height: 76px'));
+});
+
 console.log(`\n${tests} test mappa superati.`);
