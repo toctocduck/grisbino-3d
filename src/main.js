@@ -8,13 +8,15 @@ import { LEVELS, NEW_LEVEL_COUNT } from './levels.js';
 import { Fx, Gem, populate } from './entities.js';
 import { MinigameUI } from './minigames.js';
 import { normalizeProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
-import { mulberry32, clamp } from './util.js';
-import { touchDevice, safari } from './device.js';
+import { mulberry32 } from './util.js';
+import { touchDevice, tabletDevice, safari } from './device.js';
+import { ThirdPersonCamera } from './camera.js';
 
 const canvas = document.getElementById('c');
 const hint = document.getElementById('hint');
 const touchControls = document.getElementById('touch-controls');
 document.documentElement?.classList.toggle('touch-device', touchDevice);
+document.documentElement?.classList.toggle('tablet-device', tabletDevice);
 document.documentElement?.classList.toggle('safari', safari);
 const pixelRatioCap = touchDevice ? (safari ? 1.25 : 1.5) : (safari ? 1.5 : 2);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touchDevice, powerPreference: 'high-performance' });
@@ -48,7 +50,7 @@ const progress = loadSave();
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(progress)); } catch { /* storage non disponibile */ } };
 
 const g = {
-  scene, ui, audio, fx, input, touchDevice, progress, state: 'menu', levelIndex: 0, world: null, player: null,
+  scene, ui, audio, fx, input, touchDevice, tabletDevice, progress, state: 'menu', levelIndex: 0, world: null, player: null,
   gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [],
   portal: null, boss: null, bosses: [],
   gemCount: 0, goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false,
@@ -107,7 +109,9 @@ const g = {
   },
 };
 
-let cam = { yaw: 0, pitch: 0.45, dist: 8.5, pos: new THREE.Vector3(), look: new THREE.Vector3() };
+const cameraRig = new ThirdPersonCamera(camera);
+let camYaw = 0;
+let camDistance = cameraRig.options.distance;
 let hintTimer = 0;
 
 function clearLevel() {
@@ -152,7 +156,9 @@ function startLevel(index) {
   g.bossDone = g.bosses.length === 0;
   const bank = Math.max(0, Math.floor(Number(progress.bonus.pizzaBank) || 0));
   if (bank > 0) { g.gemCount = bank; progress.bonus.pizzaBank = 0; persist(); }
-  cam.yaw = 0; cam.pitch = 0.45; cam.pos.copy(g.player.p).add(new THREE.Vector3(0, 6, 9)); cam.look.copy(g.player.p);
+  cameraRig.options.distance = camDistance;
+  cameraRig.reset(g.player.p, g.player.facing);
+  camYaw = cameraRig.baseYaw;
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
   ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, touchDevice);
   ui.setBoss(null); ui.toast(def.name, 2800);
@@ -241,6 +247,18 @@ function launchMinigame(def, returnTo = 'play') {
 document.getElementById('btn-resume').onclick = () => setPause(false);
 document.getElementById('btn-quit').onclick = toMenu;
 input.onUnlock = () => { if (g.state === 'play') setPause(true); };
+const controllerStatus = document.getElementById('controller-status');
+const refreshControllerStatus = () => {
+  if (!controllerStatus) return;
+  if (!input.gamepadSupported) controllerStatus.textContent = 'Gamepad API non disponibile in questo browser o WebView: usa touch o tastiera.';
+  else if (input.gamepadConnected) controllerStatus.textContent = `Controller connesso: ${input.gamepadId}`;
+  else controllerStatus.textContent = 'Gamepad API disponibile. Premi un pulsante sul controller per renderlo visibile.';
+};
+refreshControllerStatus();
+input.onGamepadChange = (connected) => {
+  ui.toast(connected ? 'Controller connesso' : 'Controller disconnesso', 1800);
+  refreshControllerStatus();
+};
 
 function toggleMute() {
   audio.init();
@@ -252,6 +270,36 @@ document.getElementById('touch-pause').addEventListener('click', (event) => { ev
 document.getElementById('touch-mute').addEventListener('click', (event) => { event.preventDefault(); toggleMute(); });
 document.addEventListener('pointerdown', () => audio.init(), { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (g.state === 'play' || g.state === 'minigame')) setPause(true); });
+
+function handleSystemInput() {
+  if (input.hit('GamepadSelect')) {
+    input.consume('GamepadSelect');
+    toggleMute();
+  }
+  if (input.hit('GamepadStart')) {
+    input.consume('GamepadStart');
+    if (g.state === 'play' || g.state === 'minigame') { setPause(true); return; }
+    if (g.state === 'paused' || g.state === 'minigame-paused') { setPause(false); return; }
+  }
+
+  let overlay = null;
+  if (g.state === 'menu') overlay = ui.menu;
+  else if (g.state === 'paused' || g.state === 'minigame-paused') overlay = ui.pause;
+  else if (g.state === 'complete' || g.state === 'failed') overlay = ui.done;
+  else if (g.state === 'minigame' && minigames.finished) overlay = minigames.overlay;
+  if (!overlay) return;
+
+  const direction = (input.hit('KeyS', 'ArrowDown', 'KeyD', 'ArrowRight') ? 1 : 0)
+    - (input.hit('KeyW', 'ArrowUp', 'KeyA', 'ArrowLeft') ? 1 : 0);
+  if (direction) {
+    input.consume('KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight');
+    ui.focusStep(overlay, direction);
+  }
+  if (input.hit('Space')) {
+    input.consume('Space');
+    ui.activateFocus(overlay);
+  }
+}
 
 function slapEffect() {
   const player = g.player, pos = player.p.clone(); audio.sfx('slap'); fx.ring(pos, 0xffd23a, 3.4, 0.3);
@@ -269,15 +317,18 @@ function chargeCollisions() {
 
 function updateCamera(dt) {
   const player = g.player; if (!player) return;
-  cam.yaw += input.yaw + ((input.down('ArrowLeft') ? 1 : 0) - (input.down('ArrowRight') ? 1 : 0)) * dt * 2.2;
-  cam.pitch = clamp(cam.pitch + input.pitch + ((input.down('ArrowUp') ? -1 : 0) + (input.down('ArrowDown') ? 1 : 0)) * dt * 1.5, 0.08, 1.2);
-  const target = new THREE.Vector3(player.p.x, player.p.y + 1.4, player.p.z);
-  const offset = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)).multiplyScalar(cam.dist);
-  const wanted = target.clone().add(offset);
-  cam.pos.lerp(wanted, 1 - Math.pow(0.0006, dt)); cam.look.lerp(target, 1 - Math.pow(0.0001, dt));
-  camera.position.copy(cam.pos);
-  if (ui.shakeT > 0) { ui.shakeT -= dt; camera.position.x += (Math.random() - 0.5) * ui.shakeT; camera.position.y += (Math.random() - 0.5) * ui.shakeT; }
-  camera.lookAt(cam.look);
+  const swipe = {
+    yaw: input.yaw + ((input.down('ArrowLeft') ? 1 : 0) - (input.down('ArrowRight') ? 1 : 0)) * dt * 1.8,
+    pitch: input.pitch + ((input.down('ArrowUp') ? -1 : 0) + (input.down('ArrowDown') ? 1 : 0)) * dt * 1.2,
+  };
+  const view = cameraRig.update(player.p, player.facing, input.movement(), dt, swipe, player.charging > 0);
+  camYaw = view.yaw;
+  if (ui.shakeT > 0) {
+    ui.shakeT -= dt;
+    camera.position.x += (Math.random() - 0.5) * ui.shakeT;
+    camera.position.y += (Math.random() - 0.5) * ui.shakeT;
+    camera.lookAt(cameraRig.target);
+  }
   sun.position.set(player.p.x + 22, player.p.y + 40, player.p.z + 14); sun.target.position.copy(player.p);
   playerLight.position.copy(player.p).add(new THREE.Vector3(0, 3, 0));
 }
@@ -287,7 +338,10 @@ function step(dt) {
   g.time += dt;
   if (rules.timeLimit && g.time >= rules.timeLimit) { failLevel('Tempo scaduto. Riprova.'); return; }
   g.world.update(dt, g);
-  const events = player.update(dt, input, cam.yaw);
+  if (g.state !== 'play') return;
+  for (const door of g.doors) door.update(dt, g);
+  if (g.state !== 'play') return;
+  const events = player.update(dt, input, camYaw);
   if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
   if (events.landed) audio.sfx('land');
   if (events.charge) audio.sfx('charge');
@@ -304,7 +358,6 @@ function step(dt) {
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
   }
   fx.update(dt);
-  for (const door of g.doors) door.update(dt, g);
   if (g.state !== 'play') return;
   g.portal.update(dt, g);
   if (g.state !== 'play') return;
@@ -324,7 +377,8 @@ function resize() {
   const width = Math.max(1, innerWidth), height = Math.max(1, innerHeight);
   renderer.setSize(width, height, false); camera.aspect = width / height;
   camera.fov = camera.aspect < 0.8 ? 74 : camera.aspect < 1.2 ? 66 : 60;
-  cam.dist = camera.aspect < 0.8 ? 11 : camera.aspect < 1.2 ? 9.5 : 8.5;
+  camDistance = camera.aspect < 0.8 ? 8.2 : camera.aspect < 1.2 ? 7.2 : 6.2;
+  cameraRig.options.distance = camDistance;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -344,6 +398,9 @@ let last = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+  input.pollGamepads(dt);
+  input.setDoubleTapEnabled(g.state !== 'minigame' && g.state !== 'minigame-paused');
+  handleSystemInput();
   if (g.state === 'play') { step(dt); updateCamera(dt); }
   else if (g.state === 'minigame') minigames.update(dt, input);
   if (g.world) renderer.render(scene, camera); else renderer.clear();

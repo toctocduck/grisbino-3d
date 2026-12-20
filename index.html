@@ -25,8 +25,8 @@
   <div id="toast"></div>
   <div id="dialog"></div>
   <div id="hint" class="hidden">
-    <span class="desktop-only">Clicca per il mouse · P pausa · M audio</span>
-    <span class="touch-only">D-pad per muoverti · trascina per la camera</span>
+    <span class="desktop-only">Mouse/frecce per inclinare la camera · P pausa · M audio</span>
+    <span class="touch-only">D-pad per muoverti · swipe per inclinare la camera, che poi torna al centro</span>
   </div>
 
   <div id="touch-controls" class="touch-only hidden" aria-label="Controlli stile Game Boy">
@@ -42,7 +42,7 @@
       <button type="button" class="dpad-button dpad-down gameboy-key" data-code="KeyS" aria-label="Giù"><span aria-hidden="true"></span></button>
     </div>
     <div id="gameboy-actions" role="group" aria-label="Pulsanti A e B">
-      <button id="gameboy-b" class="gameboy-action gameboy-b" type="button" aria-label="B: tocca e rilascia per Slap, tieni premuto per Stivalata">B</button>
+      <button id="gameboy-b" class="gameboy-action gameboy-b" type="button" aria-label="B: tocco singolo per Colpo di basso, doppio tocco rapido per Carica degli stivali">B</button>
       <button id="gameboy-a" class="gameboy-action gameboy-a gameboy-key" data-code="Space" type="button" aria-label="A: salta, doppio salto, planata o azione nei minigiochi">A</button>
     </div>
   </div>
@@ -54,15 +54,19 @@
       <div id="cards"></div>
       <div class="controls desktop-only">
         <b>Comandi</b><br />
-        <kbd>WASD</kbd> muoviti · <kbd>Mouse</kbd>/<kbd>frecce</kbd> camera · <kbd>Spazio</kbd> salta; premi di nuovo per il doppio salto, tieni premuto per planare<br />
-        <kbd>Shift</kbd> Stivalata · <kbd>E</kbd> o click Slap · <kbd>P</kbd> pausa · <kbd>M</kbd> audio
+        <kbd>WASD</kbd> muoviti · <kbd>Mouse</kbd>/<kbd>frecce</kbd> inclina la camera · <kbd>Spazio</kbd> salta; premi di nuovo per il doppio salto, tieni premuto per planare<br />
+        <kbd>Shift</kbd> Carica degli stivali, scatto in avanti · <kbd>E</kbd> o click Colpo di basso, onda sonora ravvicinata · <kbd>P</kbd> pausa · <kbd>M</kbd> audio
       </div>
       <div class="controls touch-only">
         <b>Comandi Game Boy</b><br />
-        <kbd>D-pad</kbd> muoviti · trascina sullo sfondo per la camera<br />
+        <kbd>D-pad</kbd> muoviti · swipe sullo sfondo per inclinare la camera, che poi torna al centro<br />
         <kbd>A</kbd> salta; premi di nuovo per il doppio salto, tieni premuto per planare<br />
-        <kbd>B</kbd> tocca e rilascia per Slap · tieni premuto per Stivalata<br />
-        <kbd>Start</kbd> pausa · <kbd>Select</kbd> audio. Nei minigiochi usi D-pad, A e B.
+        <kbd>B</kbd> singolo per il Colpo di basso · doppio B rapido per la Carica degli stivali<br />
+        <kbd>Start</kbd> pausa · <kbd>Select</kbd> audio. Nei minigiochi B è immediato.
+      </div>
+      <div class="controls controller-help">
+        Controller standard: stick sinistro o D-pad per muoverti, stick destro per la camera, A/Cross per saltare, B/Cerchio per il colpo, X/Quadrato per la carica, Start pausa e Select audio. Nei menu usa D-pad e A.<br />
+        <span id="controller-status"></span>
       </div>
     </div>
   </div>

@@ -17,11 +17,20 @@ La pagina può ancora scorrere nei menu. Gli eventi pointer di D-pad, A, B e cam
 |---|---|
 | D-pad | Movimento e direzioni nei minigiochi |
 | A | Salto, doppio salto, planata e azione principale |
-| B tocato e rilasciato entro 250 ms | Slap e azione secondaria |
-| B tenuto oltre 250 ms | Stivalata |
+| B singolo | Colpo di basso dopo la finestra di 240 ms |
+| Doppio B entro 240 ms | Carica degli stivali, senza Colpo singolo |
 | Start | Pausa, anche nei minigiochi |
 | Select | Audio |
-| Swipe sullo sfondo | Camera |
+| Swipe sullo sfondo | Inclinazione limitata della camera e ritorno al centro |
+| Controller standard | Stick/D-pad, A/Cross salto, B/Cerchio colpo, X/Quadrato carica, Start/Select |
+
+Nei minigiochi B è immediato e il doppio B è disattivato. Il colpo touch singolo ha 240 ms di latenza per distinguerlo dal doppio B; i pulsanti del controller sono immediati.
+
+## Controller e versioni WebView
+
+L'Activity non intercetta gli eventi del controller: usa la Gamepad API della pagina nella WebView. Il menu mostra se `navigator.getGamepads()` è disponibile e se un controller viene rilevato. Se l'API manca, restano usabili touch e tastiera, ma non esiste un fallback nativo.
+
+I [dati MDN browser-compat-data](https://github.com/mdn/browser-compat-data/blob/main/api/Navigator.json) segnano `webview_android` come mirror di Chrome per questa API. minSdk 23 indica soltanto che l'app si installa da Android 6.0: non garantisce la versione della WebView, il riconoscimento del controller o una mappatura standard. Servono prove sull'hardware e, se necessario, aggiornare Android System WebView.
 
 ## Build con GitHub Actions
 

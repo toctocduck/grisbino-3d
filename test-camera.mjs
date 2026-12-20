@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { ThirdPersonCamera, CAMERA_DEFAULTS, shortestAngle } from './src/camera.js';
+
+let tests = 0;
+function test(name, callback) {
+  callback();
+  tests++;
+  console.log(`ok ${tests} - ${name}`);
+}
+
+const close = (actual, expected, tolerance = 1e-6) => {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} non è vicino a ${expected}`);
+};
+const makeRig = () => {
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
+  return { camera, rig: new ThirdPersonCamera(camera) };
+};
+const position = () => new THREE.Vector3(1, 2, 3);
+const noSwipe = { yaw: 0, pitch: 0 };
+const still = { x: 0, y: 0 };
+
+test('shortestAngle attraversa il confine -pi/pi dal lato più breve', () => {
+  const from = Math.PI * 170 / 180;
+  const to = -Math.PI * 170 / 180;
+  close(shortestAngle(from, to), Math.PI * 20 / 180);
+  close(shortestAngle(to, from), -Math.PI * 20 / 180);
+});
+
+test('reset colloca la camera dietro al player e guarda il suo busto', () => {
+  const { camera, rig } = makeRig();
+  const player = position();
+  rig.reset(player, 0);
+  assert.ok(camera.position.z > player.z, 'la camera deve essere sul lato opposto all’avanzamento');
+  close(camera.position.x, player.x);
+  assert.ok(camera.position.y > player.y + CAMERA_DEFAULTS.height);
+  close(rig.target.x, player.x);
+  close(rig.target.y, player.y + 1.25);
+  close(rig.target.z, player.z);
+  assert.equal(rig.manualYaw, 0);
+  assert.equal(rig.manualPitch, 0);
+});
+
+test('swipe limita yaw e pitch invece di accumulare una rotazione libera', () => {
+  const { rig } = makeRig();
+  rig.reset(position(), 0);
+  rig.update(position(), 0, still, 0.016, { yaw: 20, pitch: -20 }, false);
+  close(rig.manualYaw, CAMERA_DEFAULTS.yawLimit);
+  close(rig.manualPitch, CAMERA_DEFAULTS.pitchMin);
+  rig.update(position(), 0, still, 0.016, { yaw: -20, pitch: 20 }, false);
+  close(rig.manualYaw, -CAMERA_DEFAULTS.yawLimit);
+  close(rig.manualPitch, CAMERA_DEFAULTS.pitchMax);
+});
+
+test('offset manuale resta durante la pausa e poi torna gradualmente al centro', () => {
+  const { rig } = makeRig();
+  rig.reset(position(), 0);
+  rig.update(position(), 0, still, 0.016, { yaw: 0.4, pitch: 0.1 }, false);
+  rig.update(position(), 0, still, 0.5, noSwipe, false);
+  close(rig.manualYaw, 0.4);
+  close(rig.manualPitch, 0.1);
+  rig.update(position(), 0, still, CAMERA_DEFAULTS.manualPause + 0.1, noSwipe, false);
+  assert.ok(Math.abs(rig.manualYaw) < 0.001);
+  assert.ok(Math.abs(rig.manualPitch) < 0.001);
+});
+
+test('il ritorno dello swipe avviene anche durante l’avanzamento', () => {
+  const { rig } = makeRig();
+  rig.reset(position(), 0);
+  rig.update(position(), 0.5, { x: 0, y: 1 }, 0.016, { yaw: 0.4, pitch: 0.1 }, false);
+  rig.update(position(), 0.5, { x: 0, y: 1 }, CAMERA_DEFAULTS.manualPause + 0.1, noSwipe, false);
+  assert.ok(Math.abs(rig.manualYaw) < 0.001);
+  assert.ok(Math.abs(rig.manualPitch) < 0.001);
+});
+
+test('avanzamento allinea la base sull’angolo più breve', () => {
+  const { rig } = makeRig();
+  const from = Math.PI * 170 / 180;
+  const to = -Math.PI * 170 / 180;
+  rig.reset(position(), from);
+  const before = Math.abs(shortestAngle(rig.baseYaw, to));
+  rig.update(position(), to, { x: 0, y: 1 }, 0.1, noSwipe, false);
+  const after = Math.abs(shortestAngle(rig.baseYaw, to));
+  assert.ok(after < before);
+  assert.ok(after > 0, 'l’allineamento è graduale, non uno scatto');
+});
+
+test('movimento laterale non provoca una rotazione a spirale', () => {
+  const { rig } = makeRig();
+  rig.reset(position(), 0);
+  for (let i = 0; i < 120; i++) {
+    rig.update(position(), -Math.PI / 2, { x: -1, y: 0 }, 1 / 60, noSwipe, false);
+  }
+  close(rig.baseYaw, 0);
+});
+
+test('carica allinea anche senza input di movimento; swipe manuale ha priorità', () => {
+  const { rig } = makeRig();
+  rig.reset(position(), 0);
+  rig.update(position(), 1, still, 0.1, noSwipe, true);
+  assert.ok(rig.baseYaw > 0);
+  const base = rig.baseYaw;
+  rig.update(position(), 2, { x: 0, y: 1 }, 0.1, { yaw: 0.1, pitch: 0 }, true);
+  close(rig.baseYaw, base);
+  close(rig.manualYaw, 0.1);
+});
+
+test('update produce una posizione finita anche con dt nullo', () => {
+  const { camera, rig } = makeRig();
+  rig.reset(position(), 0);
+  const view = rig.update(position(), 0, still, 0, { yaw: 0.2, pitch: 0.1 }, false);
+  assert.ok(Number.isFinite(view.yaw) && Number.isFinite(view.pitch));
+  assert.ok(Number.isFinite(camera.position.x + camera.position.y + camera.position.z));
+});
+
+console.log(`\n${tests} test camera superati.`);

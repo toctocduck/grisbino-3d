@@ -53,6 +53,37 @@ export class UI {
   }
   show(el, on) { if (el) el.classList.toggle('hidden', !on); }
 
+  _focusables(container) {
+    if (!container) return [];
+    return [...container.querySelectorAll('button:not(:disabled), summary')].filter((el) => {
+      if (el.classList.contains('hidden') || el.style.display === 'none' || el.closest('.hidden')) return false;
+      const closed = el.closest('details:not([open])');
+      return !closed || (el.tagName === 'SUMMARY' && el.parentElement === closed);
+    });
+  }
+
+  _focus(el) {
+    if (!el) return;
+    try { el.focus({ preventScroll: true }); } catch { el.focus(); }
+    el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+
+  focusStep(container, direction) {
+    const items = this._focusables(container);
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement);
+    const next = current < 0 ? (direction < 0 ? items.length - 1 : 0) : (current + direction + items.length) % items.length;
+    this._focus(items[next]);
+  }
+
+  activateFocus(container) {
+    const items = this._focusables(container);
+    if (!items.length) return;
+    const target = items.includes(document.activeElement) ? document.activeElement : items[0];
+    this._focus(target);
+    target.click();
+  }
+
   _levelCard(level, index, label, progress, onPlay) {
     const lock = levelLock(index, progress);
     const best = progress.best[level.id];
@@ -99,7 +130,7 @@ export class UI {
 
     const library = element('details', 'block-group minigame-library');
     library.appendChild(element('summary', '', `Minigiochi · ${discovered}/20`));
-    const doorAction = this.touchDevice ? 'Tocca B' : 'Premi E o clicca';
+    const doorAction = this.touchDevice ? 'Tocca B' : 'Premi E, clicca o usa B sul controller';
     library.appendChild(element('p', 'block-rule', `Porte nei livelli 2 e 4. ${doorAction} per entrare. Dopo la prima visita puoi rigiocare qui. La prima vittoria dà fette e un cuore, fino a 5.`));
     const minigameGrid = element('div', 'level-grid');
     for (const level of NEW_LEVELS) {

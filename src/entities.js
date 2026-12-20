@@ -138,7 +138,7 @@ export class Enemy {
   matches(kind) { return this.def.weak === 'both' || this.def.weak === kind; }
   hit(g, kind) {
     if (this.dead || this.stun > 0) return false;
-    if (!this.matches(kind)) { g.audio.sfx('clang'); this.stun = 0.4; g.hintOnce(kind === 'slap' ? 'Serve la Stivalata!' : 'Serve lo Slap di basso!'); return false; }
+    if (!this.matches(kind)) { g.audio.sfx('clang'); this.stun = 0.4; g.hintOnce(kind === 'slap' ? 'Serve la carica degli stivali!' : 'Serve il colpo di basso!'); return false; }
     this.hp--; this.flash = 0.2; g.audio.sfx('hit');
     if (this.hp <= 0) this.die(g); else this.stun = 0.8;
     return true;
@@ -265,10 +265,11 @@ export class BonusDoor {
     this.mesh.userData.disc.material.opacity = 0.28 + Math.sin(this.t * 3) * 0.1;
     if (hd(g.player.p, this.pos) > 2.4 || Math.abs(g.player.p.y - this.pos.y) > 3) return;
     if (this.cooldown <= 0 && g.input.hit('KeyE', 'KeyF', 'Mouse0')) {
+      g.input.consume('KeyE', 'KeyF', 'Mouse0');
       this.cooldown = 2;
       g.startMinigame(this.def, 'play');
     } else if (this.hintCd <= 0) {
-      const action = g.touchDevice ? 'tocca B' : 'premi E o clicca';
+      const action = g.touchDevice ? 'tocca B' : 'premi E, clicca o usa B sul controller';
       g.ui.toast(`${MINIGAMES[this.def.type].name} T${this.def.tier}: ${action} per entrare.`, 3000);
       this.hintCd = 4;
     }

@@ -149,3 +149,29 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
   .minigame-buttons { flex-direction: column; }
   .menu-summary { font-size: 13px; }
 }
+
+/* Tablet alla fine del foglio, così le regole superano il layout touch generico. */
+.tablet-device #gameboy-dpad { grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); left: calc(24px + env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom)); }
+.tablet-device .dpad-button { width: 56px; height: 56px; }
+.tablet-device #gameboy-actions { width: 210px; height: 160px; right: calc(26px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
+.tablet-device .gameboy-action { width: 88px; height: 88px; font-size: 32px; }
+.tablet-device #hud { max-width: calc(100vw - 330px); gap: 8px; }
+.tablet-device #hud span { font-size: 14px; padding: 6px 10px; }
+.tablet-device #hud .lvl { max-width: 240px; }
+.tablet-device #dialog { bottom: calc(208px + env(safe-area-inset-bottom)); max-width: min(700px, 88vw); font-size: 15px; }
+.tablet-device .panel { width: min(920px, calc(100vw - 48px)); padding: 24px; margin: 20px auto; }
+.tablet-device .panel.small { width: min(480px, calc(100vw - 48px)); }
+.tablet-device .controls { font-size: 14px; }
+.tablet-device #toast { font-size: 15px; }
+.tablet-device .controller-help { display: block; }
+
+@media (orientation: portrait) {
+  .tablet-device #minigame { padding-bottom: calc(214px + env(safe-area-inset-bottom)); }
+  .tablet-device .minigame-panel { width: min(720px, calc(100vw - 40px)); max-height: calc(100vh - 234px); max-height: calc(100dvh - 234px); }
+}
+
+@media (orientation: landscape) {
+  .tablet-device #minigame { padding: 16px 190px; }
+  .tablet-device .minigame-panel { width: 100%; max-width: 760px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); margin: auto; }
+  .tablet-device #dialog { bottom: calc(28px + env(safe-area-inset-bottom)); max-width: 52vw; }
+}
