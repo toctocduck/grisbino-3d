@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { DREAM_FRAGMENT, DREAM_WAVE_VERTEX, dreamUniforms, dreamWaveUniforms } from './dream.js';
 
 export const RETRO_COLOR_LEVELS = 31;
+// Griglia di rasterizzazione: il lato corto in pixel interni. A 240 i nomi dei
+// personaggi diventavano macchie di quadretti; a 272 le lettere si leggono e i
+// bordi restano scalettati. Non salire ancora: sopra i 300 il filtro PS1 sparisce.
+export const RETRO_SHORT_SIDE = 272;
+export const RETRO_LONG_SIDE = 544;
 export const retroUniforms = {
   uRetroResolution: { value: new THREE.Vector2(320, 240) },
   uRetroColorLevels: { value: RETRO_COLOR_LEVELS },
@@ -19,7 +24,7 @@ export function clampPsychedelic(amount) {
   return Math.min(1, Math.max(0, value));
 }
 
-export function retroResolution(width, height, shortSide = 240, longSide = 480) {
+export function retroResolution(width, height, shortSide = RETRO_SHORT_SIDE, longSide = RETRO_LONG_SIDE) {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
     return { width: 1, height: 1 };
   }
@@ -134,7 +139,7 @@ void main() {
 ${POST_FRAGMENT_TAIL}`;
 
 export class RetroRenderer {
-  constructor(renderer, { shortSide = 240, longSide = 480 } = {}) {
+  constructor(renderer, { shortSide = RETRO_SHORT_SIDE, longSide = RETRO_LONG_SIDE } = {}) {
     this.renderer = renderer;
     this.shortSide = shortSide;
     this.longSide = longSide;

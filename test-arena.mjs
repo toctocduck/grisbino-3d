@@ -21,18 +21,48 @@ const fakeGame = (overrides = {}) => ({
   springs: [], doors: [], decor: [], audio: { sfx() {} }, hintOnce() {}, ...overrides,
 });
 
-test('i livelli con boss usano mappe-arena, non catene di isole', () => {
+test('i livelli con boss usano mappe-arena in altezza, non catene di isole', () => {
   assert.ok(bossLevels.length >= 15, `trovati ${bossLevels.length} livelli boss`);
   for (const def of bossLevels) {
     const world = build(def);
     assert.ok(world.arena, `${def.id} senza arena`);
     assert.ok(world.arena.w >= 24 && world.arena.d >= 24, `${def.id}: arena troppo piccola`);
     assert.equal(world.path[0].role, 'start', `${def.id}: il primo tratto non è la partenza`);
-    assert.equal(world.path.length, 2, `${def.id}: percorso lungo ${world.path.length}`);
-    assert.ok(world.platforms.length <= 7, `${def.id}: ${world.platforms.length} piattaforme`);
+    // Partenza, due o tre gradoni, piazza e terrazze: la mappa sale davvero.
+    assert.ok(world.path.length >= 4, `${def.id}: percorso lungo ${world.path.length}`);
+    assert.ok(world.arena.y >= 1.5, `${def.id}: piazza a quota ${world.arena.y}`);
+    assert.ok(world.platforms.length <= 18, `${def.id}: ${world.platforms.length} piattaforme`);
     assert.ok(world.friendSpots.length >= 1, `${def.id}: nessun posto per gli amici`);
+    // I prigionieri stanno su una terrazza, più in alto della piazza.
+    for (const spot of world.friendSpots) {
+      const host = world.platforms.find((p) => Math.abs(spot.x - p.x) < 0.01 && Math.abs(spot.z - p.z) < 0.01);
+      assert.ok(host, `${def.id}: posto amico senza piattaforma`);
+      assert.ok(host.y >= world.arena.y + 0.9, `${def.id}: terrazza a quota ${host.y}, piazza a ${world.arena.y}`);
+    }
     assert.equal(world.lifts.length, 0, `${def.id}: un boss non deve ballare sui lift`);
   }
+});
+
+test('le cinque tappe di una zona boss non sono la stessa mappa', () => {
+  const groups = new Map();
+  for (const def of LEVELS) {
+    if (def.bossMap !== true || def.tutorial) continue;
+    const key = def.blockIndex;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(def);
+  }
+  for (const [blockIndex, defs] of groups) {
+    if (defs.length < 2) continue;
+    const shapes = defs.map((def) => {
+      const world = build(def);
+      return world.platforms.map((p) => `${p.role}:${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`).join('|');
+    });
+    assert.equal(new Set(shapes).size, shapes.length, `zona ${blockIndex + 1}: mappe identiche`);
+  }
+  // Il torneo è il caso che l'utente ha segnalato: cinque tappe, cinque mappe.
+  const torneo = LEVELS.filter((level) => level.blockIndex === 5 && level.levelInBlock);
+  const shapes = torneo.map((def) => build(def).platforms.map((p) => `${p.y.toFixed(1)}`).join(','));
+  assert.equal(new Set(shapes).size, 5, 'torneo: mappe ancora uguali');
 });
 
 test('le mappe senza acqua hanno terreno solido, quelle con acqua restano sul pelo dell’acqua', () => {
@@ -45,20 +75,29 @@ test('le mappe senza acqua hanno terreno solido, quelle con acqua restano sul pe
     } else {
       assert.ok(ground, `${def.id}: nessun terreno sotto l’arena`);
       assert.ok(ground.y < world.arena.y, `${def.id}: terreno sopra l’arena`);
-      assert.ok(world.arena.y - ground.y <= 0.4, `${def.id}: gradino troppo alto`);
+      // La piazza è sopraelevata: il terreno resta il paracadute di sotto.
+      assert.ok(world.arena.y - ground.y <= 6, `${def.id}: piazza troppo alta sul terreno`);
       assert.equal(world.waterY, null);
     }
   }
 });
 
-test('l’ingresso delle arene è contiguo, senza salti ciechi', () => {
+test('la scalinata delle arene resta saltabile, gradone per gradone', () => {
   for (const def of bossLevels) {
     const world = build(def);
-    const [start, walk] = world.path;
-    const gapIn = (walk.z - walk.d / 2) - (start.z + start.d / 2);
-    const gapArena = (world.arena.z - world.arena.d / 2) - (walk.z + walk.d / 2);
-    assert.ok(gapIn <= 0.6, `${def.id}: buco di ${gapIn.toFixed(2)} tra partenza e corridoio`);
-    assert.ok(gapArena <= 0.6, `${def.id}: buco di ${gapArena.toFixed(2)} tra corridoio e arena`);
+    const chain = world.path.filter((p) => p.role === 'start' || p.role === 'path' || p.role === 'arena');
+    for (let i = 1; i < chain.length; i++) {
+      const a = chain[i - 1], b = chain[i];
+      // Distanza reale fra i bordi: se i due gradoni si sovrappongono su un asse
+      // basta il salto sull'altro.
+      const gapX = Math.abs(b.x - a.x) - (a.w + b.w) / 2;
+      const gapZ = Math.abs(b.z - a.z) - (a.d + b.d) / 2;
+      const gap = gapX <= 0 ? Math.max(0, gapZ) : gapZ <= 0 ? Math.max(0, gapX) : Math.hypot(gapX, gapZ);
+      const rise = b.y - a.y;
+      assert.ok(rise <= 1.7, `${def.id}: scalino di ${rise.toFixed(2)}`);
+      assert.ok(gap <= 4.2, `${def.id}: buco di ${gap.toFixed(2)} tra due gradoni`);
+    }
+    assert.ok(world.arena.y > world.path[0].y, `${def.id}: piazza non rialzata`);
   }
 });
 

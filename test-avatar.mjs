@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Player } from './src/player.js';
 import { buildFriend, buildFriendAvatar } from './src/models.js';
 import { findFriend } from './src/levels.js';
-import { pickReserve, deathOutcome, AVATAR_HEARTS } from './src/avatar.js';
+import { pickReserve, deathOutcome, AVATAR_HEARTS, GRISBINO_LIVES } from './src/avatar.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -42,32 +42,31 @@ test('chi è in gabbia in questa tappa non può essere la riserva di se stesso',
   assert.equal(pickReserve(['Joe', 'Alex'], [], ['Alex', 'Joe']), null);
   assert.equal(pickReserve(['Joe'], [], ['Joe']), null);
   assert.equal(pickReserve(['Joe'], [], null).name, 'Joe');
-  const locked = deathOutcome(['Joe'], [], 4, ['Joe']);
-  assert.equal(locked.reserve, null);
-  assert.equal(locked.grisbino, true);
-  assert.equal(locked.hearts, 4);
+  const locked = deathOutcome(['Joe'], [], ['Joe']);
+  assert.equal(locked.reserve, null, 'l’unico liberato è ancora in gabbia');
+  assert.equal(locked.hearts, 0);
   // il prigioniero liberato torna selezionabile appena esce dalla lista dei nomi in gabbia
   assert.equal(pickReserve(['Joe'], [], []).name, 'Joe');
 });
 
-test('la morte per danno sceglie la riserva con tre cuori, altrimenti riporta Grisbino', () => {
-  const withReserve = deathOutcome(['Joe'], [], 5);
+test('la morte per danno sceglie la riserva con tre cuori, altrimenti chiude la partita', () => {
+  const withReserve = deathOutcome(['Joe'], []);
   assert.equal(withReserve.reserve.name, 'Joe');
   assert.equal(withReserve.hearts, AVATAR_HEARTS);
   assert.equal(withReserve.hearts, 3);
-  assert.equal(withReserve.grisbino, false);
-  const alone = deathOutcome([], [], 5);
+  // Senza riserve non c’è ritorno del gatto: il comando non passa a nessuno.
+  const alone = deathOutcome([], []);
   assert.equal(alone.reserve, null);
-  assert.equal(alone.hearts, 5);
-  assert.equal(alone.grisbino, true);
-  assert.equal(deathOutcome([], [], 0).hearts, 3);
+  assert.equal(alone.hearts, 0);
+  assert.equal(deathOutcome([], [], ['Joe']).hearts, 0);
+  assert.equal(GRISBINO_LIVES, 7, 'Grisbino è un gatto');
 });
 
-test('quando tutti gli amici sono scesi in campo, in campo torna Grisbino', () => {
-  const outcome = deathOutcome(['Joe', 'Alex'], ['Joe', 'Alex'], 4);
+test('quando tutti gli amici sono scesi in campo non resta nessuno', () => {
+  const outcome = deathOutcome(['Joe', 'Alex'], ['Joe', 'Alex']);
   assert.equal(outcome.reserve, null);
-  assert.equal(outcome.grisbino, true);
-  assert.equal(outcome.hearts, 4);
+  assert.equal(outcome.hearts, 0);
+  assert.equal(outcome.grisbino, undefined, 'il vecchio ritorno del gatto non esiste più');
 });
 
 test('findFriend ritrova i personaggi liberabili per nome', () => {
@@ -213,23 +212,28 @@ test('l’animazione gira su un avatar senza zampe e senza coda reale', () => {
 
 test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { deathOutcome, teamWiped, zoneEntry, reserveCount, zoneFriendNames, zonePool } from './avatar.js';"));
+  assert.ok(main.includes("import { GRISBINO_LIVES, FRIEND_LIVES, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex } from './avatar.js';"));
   assert.ok(main.includes("import { buildFriendAvatar, buildCat } from './models.js';"));
   assert.ok(main.includes('if (player.hp <= 0) handleDeath();'));
-  // La caduta non passa da handleDeath: al massimo chiude la partita se la
-  // squadra è già a terra, altrimenti rifà i cuori al checkpoint.
-  assert.ok(main.includes('if (player.hp <= 0) { if (noTeamLeft()) gameOver(); else refillAtCheckpoint(); } else player.respawn();'));
-  const fallBlock = main.slice(main.indexOf('if (events.fell) {'), main.indexOf('if (player.hp <= 0) handleDeath();'));
+  // La caduta costa una vita ma non cambia avatar: se le vite sono finite si
+  // passa al compagno, come per un colpo subito.
+  const fallStart = main.indexOf('if (events.fell) {');
+  const fallEnd = main.indexOf('\n', main.indexOf('if (player.hp <= 0) handleDeath();', fallStart));
+  const fallBlock = main.slice(fallStart, fallEnd);
   assert.ok(fallBlock.length > 40, 'blocco della caduta non trovato');
-  assert.ok(!fallBlock.includes('swapToReserve') && !fallBlock.includes('deathOutcome'), 'la caduta non deve cambiare avatar');
+  assert.ok(fallBlock.includes('player.hp--; audio.sfx(\'hurt\');'), 'la caduta deve costare una vita');
+  assert.ok(fallBlock.includes('if (player.hp <= 0) handleDeath(); else player.respawn();'), 'la caduta non cambia avatar finché restano vite');
+  assert.ok(!fallBlock.includes('swapToReserve') && !fallBlock.includes('deathOutcome'), 'la caduta non deve cambiare avatar da sola');
   assert.ok(main.includes('function cagedFriends()'));
-  assert.ok(main.includes('const outcome = deathOutcome(availableFriends(), g.usedAvatars, progress.maxHearts, caged);'));
-  assert.ok(main.includes('if (g.player.avatar) { backToGrisbino(); return; }'));
-  assert.ok(main.includes('function backToGrisbino()'));
+  assert.ok(main.includes('const outcome = deathOutcome(availableFriends(), g.usedAvatars, cagedFriends());'));
+  assert.ok(!main.includes('backToGrisbino'), 'il gatto non torna in campo');
+  assert.ok(main.includes('swapToReserve(outcome.reserve, outcome.hearts, fallenNow || \'Grisbino\');'));
   assert.ok(main.includes('player.hpMax = hearts; player.hp = hearts;'));
   assert.ok(main.includes('player.respawn(); player.invuln = 2.2;'));
+  assert.ok(main.includes('g.zoneHp = hearts;'), 'le vite dell’amico devono avanzare alla tappa dopo');
   assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'));
-  assert.ok(main.includes('!g.player.avatar'));
+  assert.ok(main.includes('const inField = g.player.avatar;'));
+  assert.ok(!main.includes('grisbinoDown'), 'non deve restare stato morto del gatto');
 });
 
 console.log(`\n${passed} test avatar di riserva superati.`);

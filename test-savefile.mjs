@@ -47,7 +47,8 @@ test('round-trip: un salvataggio costruito si ricarica uguale', () => {
   assert.equal(parsed.ok, true);
   assert.deepEqual(parsed.progress.collectibles, progress.collectibles);
   assert.deepEqual(parsed.progress.friends, ['Alex']);
-  assert.equal(parsed.progress.maxHearts, 4);
+  // Le sette vite del gatto sono una regola fissa: il caricamento le riporta a 7.
+  assert.equal(parsed.progress.maxHearts, 7);
   assert.equal(parsed.meta.savedAt, '2026-12-21T09:30:00.000Z');
   assert.equal(parsed.progress.best[LEVELS[0].id].gems, 12);
 });
@@ -56,7 +57,7 @@ test('un file modificato a mano viene rifiutato', () => {
   const text = buildSaveFile(baseProgress());
   for (const tampered of [
     text.replace('"gems":12', '"gems":9999'),
-    text.replace('"maxHearts":4', '"maxHearts":5'),
+    text.replace('"maxHearts":7', '"maxHearts":2'),
     text.replace('"done":true', '"done":false'),
     text.replace(/#fnv1a64:[0-9a-f]{16}/, '#fnv1a64:0000000000000000'),
     text.replace('GRISBINO SAVE 1', 'GRISBINO SAVE 9'),
@@ -98,6 +99,18 @@ test('l’avanzamento incoerente viene bloccato anche con hash valido', () => {
   assert.match(parsed.error, /incoerente/i);
 });
 
+test('dentro una zona le tappe si aprono una alla volta', () => {
+  const block = 0;
+  const skip = { best: { [LEVELS[NEW_START + block * 5 + 1].id]: { gems: 1, friends: 0, done: true } } };
+  const errors = validateProgress(canonicalProgress(skip));
+  assert.ok(errors.some((error) => /tappa precedente/.test(error)), `atteso l’errore sulla tappa precedente, ricevuto: ${errors.join(' ')}`);
+  // Con la tappa prima fatta, la seconda passa.
+  const ok = { best: {} };
+  ok.best[LEVELS[NEW_START + block * 5].id] = { gems: 1, friends: 0, done: true };
+  ok.best[LEVELS[NEW_START + block * 5 + 1].id] = { gems: 1, friends: 0, done: true };
+  assert.deepEqual(validateProgress(canonicalProgress(ok)), []);
+});
+
 test('un finale di regione completato accetta l’inizio della successiva', () => {
   const block = 0;
   const best = {};
@@ -108,11 +121,13 @@ test('un finale di regione completato accetta l’inizio della successiva', () =
 
 test('campi fuori intervallo vengono limitati o segnalati', () => {
   const wild = canonicalProgress({ maxHearts: 99, best: { [LEVELS[0].id]: { gems: 1e9, friends: 50, done: true } } });
-  assert.equal(wild.maxHearts, 5);
+  assert.equal(wild.maxHearts, 7, 'le vite restano sette');
   assert.equal(wild.best[LEVELS[0].id].gems, 9999);
   assert.equal(wild.best[LEVELS[0].id].friends, 8);
   assert.deepEqual(validateProgress(wild), []);
   assert.ok(validateProgress({ maxHearts: 12 }).length >= 1);
+  assert.ok(validateProgress({ maxHearts: 2 }).length >= 1, 'meno di tre vite non è valido');
+  assert.ok(validateProgress({ maxHearts: 7 }).length === 0, 'sette vite sono valide');
   assert.ok(validateProgress({ best: { 'livello-finto': { done: true } } }).length >= 1);
   assert.ok(validateProgress({ collectibles: { 'band/finto': true } }).length >= 1);
 });

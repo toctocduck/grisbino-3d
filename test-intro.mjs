@@ -94,10 +94,11 @@ test('le lezioni si aprono una alla volta; la zona 1 aspetta la consegna', () =>
   }
   assert.equal(introComplete(progress), true);
   assert.equal(introDoneCount(progress), 4);
-  for (let index = NEW_START; index < NEW_START + 4; index++) {
-    assert.equal(levelLock(index, progress).locked, false, `zona 1 tappa ${index}`);
+  // Dopo la zona 0 si apre solo la tappa 1: le altre arrivano una alla volta.
+  assert.equal(levelLock(NEW_START, progress).locked, false);
+  for (let index = NEW_START + 1; index < NEW_START + 5; index++) {
+    assert.equal(levelLock(index, progress).locked, true, `zona 1 tappa ${index} aperta`);
   }
-  assert.equal(levelLock(NEW_START + 4, progress).locked, true);
 });
 
 test('un salvataggio vecchio non si trova la zona 1 chiusa', () => {

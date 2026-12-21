@@ -36,7 +36,7 @@ export class Player {
     // loro. Il colpo resta lo stesso evento `slap`, cambiano gittata e recupero.
     this.weapon = options.weapon || null;
     this.strikeAnim = 0;
-    this.hpMax = clamp(Math.floor(options.hpMax) || 3, 3, 5); this.hp = this.hpMax;
+    this.hpMax = clamp(Math.floor(options.hpMax) || 7, 1, 7); this.hp = this.hpMax;
     // Poteri temporanei: moltiplicatori di movimento e scudo, decisi da main a ogni frame.
     this.boost = { speed: 1, jump: 1 };
     this.shielded = false;

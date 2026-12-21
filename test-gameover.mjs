@@ -1,10 +1,11 @@
-// GAME OVER: la regola della squadra a terra, la schermata e il suo unico
-// pulsante. I test sulla catena di morte leggono il sorgente, perché main.js
-// richiede three, DOM e un canvas vero.
+// GAME OVER: la fine della catena (sette vite del gatto, poi gli amici della
+// zona), la schermata con i suoi due pulsanti e il riavvio della zona. I test
+// sulla catena di morte leggono il sorgente, perché main.js richiede three, DOM
+// e un canvas vero.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { teamWiped, pickReserve } from './src/avatar.js';
+import { deathOutcome, pickReserve } from './src/avatar.js';
 
 let passed = 0;
 const test = async (name, fn) => {
@@ -14,29 +15,24 @@ const test = async (name, fn) => {
 };
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-await test('teamWiped distingue la squadra a terra dall’assenza di squadra', () => {
-  // Nessun amico è ancora caduto: non è un game over ma un ritorno al checkpoint.
-  assert.equal(teamWiped({ used: [], freed: [], caged: [] }), false);
-  assert.equal(teamWiped({ used: [], freed: ['Joe', 'Alex'] }), false);
-  assert.equal(teamWiped({}), false, 'stato vuoto: nessuna squadra');
-  assert.equal(teamWiped(), false, 'nessun argomento');
-  // Un amico è caduto e nessuno può sostituirlo.
-  assert.equal(teamWiped({ used: ['Joe'], freed: ['Joe'] }), true);
-  assert.equal(teamWiped({ used: ['Joe', 'Alex'], freed: ['Joe', 'Alex'] }), true);
-  // Un amico è caduto ma ne resta un altro libero: si continua.
-  assert.equal(teamWiped({ used: ['Joe'], freed: ['Joe', 'Alex'] }), false);
+await test('la catena finisce quando non resta nessun amico da schierare', () => {
+  // Nessun amico liberato: dopo le sette vite del gatto non c’è sostituto.
+  assert.equal(deathOutcome([], []).reserve, null);
+  assert.equal(deathOutcome([], []).hearts, 0);
+  // Un amico liberato e non ancora sceso in campo prende il comando.
+  assert.equal(deathOutcome(['Joe'], []).reserve.name, 'Joe');
   assert.equal(pickReserve(['Joe', 'Alex'], ['Joe'])?.name, 'Alex');
   // Amici liberati ma rinchiusi in questa tappa: non sono riserve.
-  assert.equal(teamWiped({ used: ['Joe', 'Alex'], freed: ['Joe', 'Alex'], caged: ['Alex'] }), true);
-  // Un nome sconosciuto nell'elenco degli usati non brucia un amico disponibile.
-  assert.equal(teamWiped({ used: ['Nessuno'], freed: ['Joe'] }), false);
+  assert.equal(deathOutcome(['Joe', 'Alex'], ['Joe'], ['Alex']).reserve, null);
+  // Un nome sconosciuto nell’elenco degli usati non brucia un amico disponibile.
+  assert.equal(deathOutcome(['Joe'], ['Nessuno'], []).reserve.name, 'Joe');
   // Non tocca gli argomenti che riceve.
   const used = ['Joe'];
-  teamWiped({ used, freed: ['Joe'] });
+  deathOutcome(['Joe'], used, []);
   assert.deepEqual(used, ['Joe']);
 });
 
-await test('la schermata GAME OVER ha titolo, testo e un solo pulsante', () => {
+await test('la schermata GAME OVER ha titolo, testo e due pulsanti', () => {
   const html = read('./index.html');
   const start = html.indexOf('<div id="gameover"');
   assert.ok(start > 0, 'manca il contenitore #gameover');
@@ -46,64 +42,81 @@ await test('la schermata GAME OVER ha titolo, testo e un solo pulsante', () => {
   assert.ok(block.includes('aria-labelledby="gameover-title"'), 'il dialogo deve puntare al titolo');
   assert.ok(block.includes('GAME OVER!'), 'manca il titolo con il punto esclamativo');
   assert.ok(block.includes('id="gameover-body"'), 'manca il corpo con i dettagli');
-  assert.equal((block.match(/<button/g) || []).length, 1, 'un solo pulsante: niente «riprova»');
+  assert.equal((block.match(/<button/g) || []).length, 2, 'due pulsanti: ricomincia la zona o torna al menu');
+  assert.ok(block.includes('id="btn-gameover-retry"'), 'manca il pulsante che ricomincia la zona');
+  assert.ok(block.includes('>Ricomincia la zona</button>'), 'il pulsante deve dire «Ricomincia la zona»');
   assert.ok(block.includes('id="btn-gameover-menu"'), 'manca il pulsante del menu');
   assert.ok(block.includes('>Torna al menu</button>'), 'il pulsante deve dire «Torna al menu»');
+  assert.ok(block.includes('gameover-actions'), 'i due pulsanti devono stare in una riga sola');
 });
 
-await test('la UI sa disegnare la schermata e collegare il pulsante', () => {
+await test('la UI sa disegnare la schermata e collegare i due pulsanti', () => {
   const ui = read('./src/ui.js');
   assert.ok(ui.includes("this.gameover = $('gameover');"), 'la UI non aggancia #gameover');
-  assert.ok(ui.includes('renderGameOver(stats = {}, onMenu)'), 'manca renderGameOver');
-  assert.ok(ui.includes('btn-gameover-menu'), 'il pulsante non viene collegato');
-  assert.ok(ui.includes('la squadra è a terra'), 'manca la spiegazione della sconfitta');
+  assert.ok(ui.includes('renderGameOver(stats = {}, onRestart, onMenu)'), 'manca renderGameOver con il riavvio');
+  assert.ok(ui.includes('btn-gameover-retry'), 'il pulsante di riavvio non viene collegato');
+  assert.ok(ui.includes('btn-gameover-menu'), 'il pulsante del menu non viene collegato');
+  assert.ok(ui.includes('gameover-restart'), 'manca la riga che dice da dove si riparte');
   assert.ok(ui.includes('gameover-caged'), 'gli amici in gabbia non vengono spiegati');
   assert.ok(ui.includes("$('gameover-body')"), 'il corpo non viene riempito');
-  // Niente escamotage: la schermata non offre una via diversa dal menu.
+  // La schermata non riusa il pulsante di fine livello.
   const method = ui.slice(ui.indexOf('renderGameOver(stats'), ui.indexOf('renderFailure(reason'));
   assert.ok(method.length > 200, 'metodo renderGameOver non trovato');
   assert.ok(!method.includes('btn-next'), 'GAME OVER non deve riusare il pulsante «Prossimo livello»');
-  assert.ok(!method.includes('onRetry'), 'GAME OVER non offre un «Riprova»');
+  assert.ok(!method.includes('failLevel'), 'GAME OVER non deve passare dal livello fallito');
 });
 
-await test('main.js usa la regola e apre la schermata solo con la squadra a terra', () => {
+await test('main.js chiude la partita solo quando finisce la fila della zona', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { deathOutcome, teamWiped, zoneEntry, reserveCount, zoneFriendNames, zonePool } from './avatar.js';"));
-  assert.ok(main.includes('function noTeamLeft()'), 'manca il controllo della squadra');
+  assert.ok(main.includes("import { GRISBINO_LIVES, FRIEND_LIVES, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex } from './avatar.js';"));
+  assert.ok(!main.includes('function noTeamLeft()'), 'il vecchio controllo non deve restare');
   assert.ok(main.includes('function gameOver()'), 'manca la funzione del game over');
   assert.ok(main.includes("g.state = 'gameover';"), 'lo stato di gioco non cambia');
-  assert.ok(main.includes('ui.renderGameOver({ level: def?.name'), 'la schermata non riceve la tappa');
+  assert.ok(main.includes("level: def?.name || ''"), 'la schermata non riceve la tappa');
+  assert.ok(main.includes('zone: zoneLabel()'), 'la schermata non riceve la zona');
   assert.ok(main.includes('ui.show(ui.gameover, true);'), 'la schermata non viene mostrata');
   assert.ok(main.includes('ui.show(ui.gameover, false)'), 'la schermata non viene mai chiusa');
-  assert.ok(main.includes("else if (g.state === 'gameover') overlay = ui.gameover;"), 'tastiera e gamepad non raggiungono il pulsante');
+  assert.ok(main.includes("else if (g.state === 'gameover') overlay = ui.gameover;"), 'tastiera e gamepad non raggiungono i pulsanti');
   assert.ok(main.includes('stopMusic()'), 'la musica deve fermarsi');
 
-  // Dentro handleDeath il game over viene prima del ritorno al checkpoint.
-  const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('function backToGrisbino()'));
-  const wipeAt = death.indexOf('if (teamWiped({ used: g.usedAvatars, freed: availableFriends(), caged })) { gameOver(); return; }');
-  const refillAt = death.indexOf('refillAtCheckpoint();');
-  assert.ok(wipeAt > 0, 'handleDeath non controlla la squadra a terra');
-  assert.ok(refillAt > wipeAt, 'il checkpoint deve restare l’ultima risorsa');
-  assert.ok(death.indexOf('backToGrisbino(); return;') < wipeAt, 'chi è in campo torna Grisbino prima del game over');
+  // Dentro handleDeath: si registra il caduto, poi si cerca il sostituto, e solo
+  // se non c’è si chiude la partita.
+  const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('function applyPowerEffects()'));
+  const outcomeAt = death.indexOf('deathOutcome(availableFriends(), g.usedAvatars, cagedFriends())');
+  const overAt = death.indexOf('gameOver();');
+  assert.ok(outcomeAt > 0, 'handleDeath non chiede il sostituto');
+  assert.ok(overAt > outcomeAt, 'il game over deve arrivare solo dopo il fallimento della riserva');
+  assert.ok(death.indexOf('g.fallenAvatars.push(fallenNow)') < outcomeAt, 'il caduto va registrato prima');
+  assert.ok(!death.includes('refillAtCheckpoint'), 'il checkpoint non deve più resuscitare nessuno');
 
-  // La caduta nel vuoto non chiama riserve ma può chiudere la partita.
-  const fall = main.slice(main.indexOf('if (events.fell) {'), main.indexOf('if (player.hp <= 0) handleDeath();'));
-  assert.ok(fall.includes('if (noTeamLeft()) gameOver(); else refillAtCheckpoint();'), 'la caduta non chiude la partita con la squadra a terra');
+  // La caduta nel vuoto costa una vita e, se sono finite, passa al compagno.
+  const fallStart = main.indexOf('if (events.fell) {');
+  const fallEnd = main.indexOf('\n', main.indexOf('if (player.hp <= 0) handleDeath();', fallStart));
+  const fall = main.slice(fallStart, fallEnd);
+  assert.ok(fall.includes('if (player.hp <= 0) handleDeath(); else player.respawn();'), 'la caduta non chiude la partita da sola');
 
   // Dopo la morte il frame si ferma: niente collisioni o HUD di un gioco finito.
   assert.ok(main.includes('if (player.hp <= 0) handleDeath();\n  if (g.state !== \'play\') return;'));
 });
 
-await test('il game over non è un livello fallito e non cancella i progressi', () => {
+await test('il game over non è un livello fallito e lascia ripartire la zona', () => {
   const main = read('./src/main.js');
-  const fn = main.slice(main.indexOf('function gameOver()'), main.indexOf('function handleDeath()'));
+  const fn = main.slice(main.indexOf('function gameOver()'), main.indexOf('function restartZone()'));
   assert.ok(!fn.includes('failLevel'), 'il game over non passa dal livello fallito');
   assert.ok(!fn.includes('renderFailure'), 'il game over non riusa la schermata di sconfitta');
   assert.ok(!fn.includes('persist()'), 'il game over non deve riscrivere il salvataggio');
-  assert.ok(!fn.includes('startLevel'), 'il game over non deve riavviare la tappa');
+  assert.ok(!fn.includes('startLevel'), 'il game over non deve riavviare la tappa da solo');
   assert.ok(!fn.includes('progress.best'), 'il game over non registra record');
-  // Il pulsante chiude la schermata e torna al menu.
-  assert.ok(/ui\.renderGameOver\([\s\S]{0,200}toMenu\(\)/.test(fn), 'il pulsante non torna al menu');
+  assert.ok(/ui\.renderGameOver\([\s\S]{0,400}restartZone\(\)/.test(fn), 'il primo pulsante non ricomincia la zona');
+  assert.ok(/ui\.renderGameOver\([\s\S]{0,400}toMenu\(\)/.test(fn), 'il secondo pulsante non torna al menu');
+
+  // La ripartenza è un ricominciamento pulito della zona.
+  const again = main.slice(main.indexOf('function restartZone()'), main.indexOf('function handleDeath()'));
+  assert.ok(again.includes('zoneFirstLevelIndex(LEVELS, current)'), 'manca la prima tappa della zona');
+  assert.ok(again.includes('g.zoneHp = GRISBINO_LIVES'), 'il gatto deve ripartire con sette vite');
+  assert.ok(again.includes('g.zoneFreed = []; g.fallenAvatars = []; g.usedAvatars = []; g.zoneKey = \'\';'), 'la squadra deve ripartire vuota');
+  assert.ok(again.includes('{ force: true }'), 'il riavvio deve ignorare il blocco delle tappe');
+
   // La pausa non deve sovrapporsi alla schermata di sconfitta.
   const pause = main.slice(main.indexOf('function setPause(on)'), main.indexOf('/* ---------- console dei codici'));
   assert.ok(pause.includes("if (!minigamePause && g.state !== 'play' && g.state !== 'paused') return;"), 'la pausa deve ignorare lo stato di game over');
@@ -114,14 +127,15 @@ await test('la schermata è leggibile e raggiungibile senza mouse', () => {
   assert.ok(css.includes('#gameover {'), 'manca lo stile di #gameover');
   assert.ok(css.includes('.gameover-title'), 'manca lo stile del titolo');
   assert.ok(/#gameover[^{]*\{[^}]*z-index/.test(css), 'la schermata deve stare sopra il gioco');
-  assert.ok(css.includes('.gameover-panel button'), 'il pulsante deve avere una regola propria');
-  // Il pulsante è dentro il pannello: la navigazione da tastiera passa da ui.focusStep.
+  assert.ok(css.includes('.gameover-panel button'), 'i pulsanti devono avere una regola propria');
+  assert.ok(css.includes('.gameover-actions'), 'i due pulsanti devono stare in una riga');
+  // I pulsanti sono dentro il pannello: la navigazione da tastiera passa da ui.focusStep.
   const html = read('./index.html');
   const block = html.slice(html.indexOf('<div id="gameover"'));
-  assert.ok(block.indexOf('<button') < block.indexOf('</div>\n  </div>'), 'il pulsante deve stare nel pannello');
+  assert.ok(block.indexOf('<button') < block.indexOf('</div>\n  </div>'), 'i pulsanti devono stare nel pannello');
 });
 
-await test('renderGameOver scrive il pannello e collega il pulsante, su un DOM finto', async () => {
+await test('renderGameOver scrive il pannello e collega i pulsanti, su un DOM finto', async () => {
   // DOM minimo: basta per istanziare la UI e disegnare la schermata, senza browser.
   const nodes = new Map();
   class Node {
@@ -152,24 +166,34 @@ await test('renderGameOver scrive il pannello e collega il pulsante, su un DOM f
 
   const { UI } = await import('./src/ui.js');
   const ui = new UI();
-  let clicks = 0;
-  ui.renderGameOver({ level: 'Il basso di Grisbino', friends: 2, caged: 1 }, () => { clicks += 1; });
+  let restarts = 0;
+  let menus = 0;
+  ui.renderGameOver({ zone: 'Zona 1 · Le colline', level: 'Il basso di Grisbino', friends: 2, caged: 1, first: 'Primo passo' },
+    () => { restarts += 1; },
+    () => { menus += 1; });
 
   const body = document.getElementById('gameover-body');
-  assert.equal(body.children.length, 4, 'riga, tappa, caduti e gabbia');
+  assert.equal(body.children.length, 6, 'riga, zona, tappa, caduti, gabbia e ripartenza');
   assert.equal(body.children[0].className, 'gameover-line');
-  assert.ok(body.children[0].textContent.includes('la squadra è a terra'));
-  assert.equal(body.children[1].textContent, 'Tappa: Il basso di Grisbino');
-  assert.equal(body.children[2].textContent, 'Amici caduti in questa zona: 2');
-  assert.equal(body.children[3].textContent, 'Amici ancora in gabbia: 1, non possono entrare in campo.');
+  assert.ok(body.children[0].textContent.includes('sette vite'));
+  assert.equal(body.children[1].textContent, 'Zona 1 · Le colline');
+  assert.equal(body.children[2].textContent, 'Tappa: Il basso di Grisbino');
+  assert.equal(body.children[3].textContent, 'Amici caduti in questa zona: 2');
+  assert.equal(body.children[4].textContent, 'Amici ancora in gabbia: 1, non possono entrare in campo.');
+  assert.ok(body.children[5].textContent.includes('«Primo passo»'), 'manca la tappa da cui si riparte');
+
+  const retry = document.getElementById('btn-gameover-retry');
+  assert.equal(typeof retry.onclick, 'function', 'il pulsante di riavvio non ha un gestore');
+  retry.onclick();
+  assert.equal(restarts, 1, 'il pulsante non ricomincia la zona');
 
   const button = document.getElementById('btn-gameover-menu');
-  assert.equal(typeof button.onclick, 'function', 'il pulsante non ha un gestore');
+  assert.equal(typeof button.onclick, 'function', 'il pulsante del menu non ha un gestore');
   button.onclick();
-  assert.equal(clicks, 1, 'il pulsante non torna al menu');
+  assert.equal(menus, 1, 'il pulsante non torna al menu');
 
   // Senza gabbie e senza caduti il corpo resta corto, senza righe a zero.
-  ui.renderGameOver({ level: '', friends: 0, caged: 0 }, () => {});
+  ui.renderGameOver({ level: '', friends: 0, caged: 0 }, () => {}, () => {});
   assert.equal(document.getElementById('gameover-body').children.length, 1);
 });
 

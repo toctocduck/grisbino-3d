@@ -7,10 +7,9 @@ import { codexEntry, hiddenCodexEntry } from './codex.js';
 import { cinemaAt } from './cinema.js';
 import { sceneMarkup } from './cutscenes.js';
 import { PanelViewer } from './panel-viewer.js';
-import { levelLock, completedNewCount, resumeLevelIndex } from './progression.js';
+import { levelLock, resumeLevelIndex } from './progression.js';
 import { bootStageLabel, bootsShownFor } from './intro.js';
 import { MINIGAMES } from './minigame-core.js';
-import { unlockedCount } from './powerups.js';
 import { sliceLabel } from './slices.js';
 import { touchDevice } from './device.js';
 import {
@@ -61,6 +60,17 @@ const hudIcon = (name, modifier = '') => {
       d: 'M10.5 10 C4 10 4 22 10.5 22 C15.5 22 16.5 10 21.5 10 C28 10 28 22 21.5 22 C16.5 22 15.5 10 10.5 10 Z',
       fill: 'none', stroke: '#d98a3a', 'stroke-width': 3.4, 'stroke-linejoin': 'round',
     }));
+  } else if (name === 'relic') {
+    svg.appendChild(svgElement('path', {
+      class: 'relic-shape',
+      d: 'M16 3 L27 11 L23 27 L9 27 L5 11 Z',
+      fill: '#8ad0e8', ...outline,
+    }));
+    svg.appendChild(svgElement('path', { d: 'M16 3 L16 27 M5 11 L27 11', stroke: '#2a5a72', 'stroke-width': 1.6, fill: 'none' }));
+  } else if (name === 'door') {
+    svg.appendChild(svgElement('rect', { class: 'door-shape', x: 5, y: 4, width: 22, height: 24, fill: '#d98a3a', ...outline }));
+    svg.appendChild(svgElement('circle', { cx: 22, cy: 17, r: 2.2, fill: '#3a2a18' }));
+    svg.appendChild(svgElement('path', { d: 'M11 4 V10 H21 V4', fill: '#8ad0e8', ...outline }));
   } else if (name === 'wind') {
     for (const d of ['M3 11 H20 C24 11 24 5 20 5', 'M3 17 H24 C29 17 29 24 24 24', 'M6 23 H15']) {
       svg.appendChild(svgElement('path', { class: 'wind-line', d, fill: 'none', stroke: '#2a6ad2', 'stroke-width': 2.6, 'stroke-linecap': 'round' }));
@@ -163,6 +173,7 @@ export class UI {
       node.replaceChildren(hearts);
       this._heartsKey = key;
     }
+    node.classList.toggle('many', max > 5);
     node.setAttribute('role', 'img');
     node.setAttribute('aria-label', `Cuori rimanenti: ${current} su ${max}`);
   }
@@ -596,6 +607,52 @@ export class UI {
     return index;
   }
 
+  /**
+   * Report del menu: barra di completamento con la percentuale e tre contatori
+   * con l'icona davanti al numero (amici, cimeli, porte). Niente riga di testo
+   * unica: a colpo d'occhio si legge quanto manca.
+   */
+  _buildMenuStats(progress) {
+    const total = LEVELS.length;
+    const done = LEVELS.filter((level) => progress?.best?.[level.id]?.done === true).length;
+    const percent = total ? Math.round((done / total) * 100) : 0;
+    const friends = new Set(progress?.friends || []);
+    const friendsTotal = Object.keys(CHARACTERS).length;
+    const relics = COLLECTIBLES.filter((item) => progress?.collectibles?.[item.id] === true).length;
+    const doors = NEW_LEVELS.filter((level) => level.minigame && progress?.minigames?.[level.minigame.id]?.plays > 0).length;
+    const doorsTotal = NEW_LEVELS.filter((level) => level.minigame).length;
+    const wrap = element('div', 'menu-stats');
+    const bar = element('div', 'stat-bar');
+    bar.appendChild(element('span', 'stat-bar-label', 'Completamento'));
+    const track = element('div', 'stat-bar-track');
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-valuemin', '0');
+    track.setAttribute('aria-valuemax', '100');
+    track.setAttribute('aria-valuenow', String(percent));
+    track.setAttribute('aria-label', `Completamento: ${percent} per cento, ${done} tappe su ${total}`);
+    const fill = element('div', 'stat-bar-fill');
+    fill.style.width = `${percent}%`;
+    track.appendChild(fill);
+    bar.appendChild(track);
+    bar.appendChild(element('span', 'stat-bar-value', `${percent}%`));
+    wrap.appendChild(bar);
+    const chips = element('div', 'stat-chips');
+    const chip = (icon, value, label) => {
+      const node = element('span', 'stat-chip');
+      node.appendChild(hudIcon(icon));
+      node.appendChild(element('span', 'stat-chip-value', value));
+      node.setAttribute('role', 'img');
+      node.setAttribute('aria-label', label);
+      node.title = label;
+      return node;
+    };
+    chips.appendChild(chip('friends', `${friends.size}/${friendsTotal}`, `Amici liberati: ${friends.size} su ${friendsTotal}`));
+    chips.appendChild(chip('relic', `${relics}/${COLLECTIBLES.length}`, `Cimeli trovati: ${relics} su ${COLLECTIBLES.length}`));
+    chips.appendChild(chip('door', `${doors}/${doorsTotal}`, `Porte bonus scoperte: ${doors} su ${doorsTotal}`));
+    wrap.appendChild(chips);
+    return wrap;
+  }
+
   renderMenu(progress, onPlay, onMinigame) {
     const currentId = currentMapRegion(progress);
     this.updatePlayButton(progress);
@@ -616,9 +673,7 @@ export class UI {
     this.cards.className = `map-menu ${this.mapMode}-mode`;
     this.cards.setAttribute('data-map-mode', this.mapMode);
     this.cards.replaceChildren();
-    const discovered = NEW_LEVELS.filter((level) => level.minigame && progress.minigames[level.minigame.id]?.plays > 0).length;
-    this.cards.appendChild(element('p', 'menu-summary',
-      `Avventura: ${completedNewCount(progress)}/50 · Cuori: ${progress.maxHearts}/5 · Porte scoperte: ${discovered}/20 · Poteri: ${unlockedCount(progress)}/3`));
+    this.cards.appendChild(this._buildMenuStats(progress));
 
     const layout = element('div', `map-layout ${this.mapMode}-mode`);
     layout.setAttribute('data-map-mode', this.mapMode);
@@ -1118,20 +1173,25 @@ export class UI {
   }
 
   /**
-   * Schermata GAME OVER: Grisbino è ko e nessun amico può più prenderne il
-   * posto. Un solo pulsante, «Torna al menu»: la tappa riparte da capo.
+   * Schermata GAME OVER: le sette vite del gatto e tutti gli amici della zona
+   * sono a terra. Due vie: ricominciare la zona dalla sua prima tappa o tornare
+   * al menu. La zona non si riprende da dove si era rimasti.
    */
-  renderGameOver(stats = {}, onMenu) {
+  renderGameOver(stats = {}, onRestart, onMenu) {
     const body = $('gameover-body');
     if (body) {
       body.replaceChildren();
-      body.appendChild(element('p', 'gameover-line', 'Grisbino è ko e la squadra è a terra: nessun amico può più prenderne il posto.'));
+      body.appendChild(element('p', 'gameover-line', 'Le sette vite di Grisbino e la squadra della zona sono a terra: nessun amico può più prenderne il posto.'));
+      if (stats.zone) body.appendChild(element('p', 'gameover-zone', stats.zone));
       if (stats.level) body.appendChild(element('p', 'gameover-level', `Tappa: ${stats.level}`));
       const fallen = Math.max(0, Math.floor(Number(stats.friends) || 0));
       if (fallen > 0) body.appendChild(element('p', 'gameover-friends', `Amici caduti in questa zona: ${fallen}`));
       const caged = Math.max(0, Math.floor(Number(stats.caged) || 0));
       if (caged > 0) body.appendChild(element('p', 'gameover-caged', `Amici ancora in gabbia: ${caged}, non possono entrare in campo.`));
+      if (stats.first) body.appendChild(element('p', 'gameover-restart', `La zona riparte da «${stats.first}» con sette vite.`));
     }
+    const retry = $('btn-gameover-retry');
+    if (retry) retry.onclick = () => onRestart?.();
     const button = $('btn-gameover-menu');
     if (button) button.onclick = () => onMenu?.();
     return stats;

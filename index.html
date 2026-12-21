@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino. Build 0.25.0: squadre per zona, affinità fra amici e nemici, e la modalità a ondate «Grisbino ci hai rotto il C4220!»." />
+  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino. Build 0.26.0: sette vite per Grisbino, tappe una alla volta, mappe procedurali in altezza e report grafico nel menu." />
   <meta name="theme-color" content="#111111" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -243,7 +243,10 @@
     <div class="panel small gameover-panel">
       <h2 id="gameover-title" class="gameover-title">GAME OVER!</h2>
       <div id="gameover-body"></div>
-      <button id="btn-gameover-menu" type="button">Torna al menu</button>
+      <div class="gameover-actions">
+        <button id="btn-gameover-retry" type="button">Ricomincia la zona</button>
+        <button id="btn-gameover-menu" type="button">Torna al menu</button>
+      </div>
     </div>
   </div>
 

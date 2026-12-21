@@ -234,14 +234,14 @@ test('fette, dio, cuori e reset cambiano lo stato giusto', () => {
   assert.equal(runCheat('dio', ctx).ok, true);
   assert.equal(ctx.state.god, true);
   const hearts = runCheat('cuori', ctx);
-  assert.equal(hearts.save, true);
-  assert.equal(ctx.progress.maxHearts, 5);
-  assert.equal(player.hpMax, 5);
-  assert.equal(player.hp, 5);
+  assert.equal(hearts.save, false, 'le vite non si salvano: sono una regola della zona');
+  assert.equal(ctx.progress.maxHearts, 7, 'il massimo resta sette');
+  assert.equal(player.hpMax, 7, 'il pranzo non alza il massimo');
+  assert.equal(player.hp, 7, 'il pranzo riempie la barra');
   ctx.state.giant = true; ctx.state.moon = true; ctx.state.disco = true;
   assert.equal(runCheat('reset', ctx).ok, true);
   assert.ok(CHEAT_FLAGS.every((flag) => ctx.state[flag] === false));
-  assert.equal(ctx.progress.maxHearts, 5, 'reset non tocca gli sblocchi');
+  assert.equal(ctx.progress.maxHearts, 7, 'reset non tocca gli sblocchi');
 });
 
 test('gigante e piccolo si escludono a vicenda', () => {
@@ -262,7 +262,7 @@ test('i codici di fisica non scrivono nel salvataggio', () => {
     assert.equal(runCheat(line, ctx).save, false, line);
   }
   assert.ok(!JSON.stringify(ctx.progress).includes('giant'));
-  assert.deepEqual([...cheatSaveCommands()], ['grimaldello', 'gattone']);
+  assert.deepEqual([...cheatSaveCommands()], ['grimaldello']);
 });
 
 test('vai trova la tappa per numero e per nome e la forza', () => {
@@ -318,11 +318,11 @@ test('chiudi chiede la chiusura, miracolo ricarica', () => {
 });
 
 test('un comando che esplode diventa un messaggio, non un crash', () => {
-  // Senza salvataggio «gattone» non ha dove scrivere: l'errore deve restare
+  // Senza salvataggio «grimaldello» non ha dove scrivere: l'errore deve restare
   // dentro la console, con la riga che lo spiega.
-  const result = runCheat('gattone', { state: createCheatState(), progress: null });
+  const result = runCheat('grimaldello', { state: createCheatState(), progress: null });
   assert.equal(result.ok, false);
-  assert.ok(result.text.includes('gattone'));
+  assert.ok(result.text.includes('grimaldello'));
   assert.equal(result.close, false);
   assert.equal(result.save, false);
 });

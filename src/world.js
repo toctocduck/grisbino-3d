@@ -125,9 +125,17 @@ export class World {
     for (const gap of [4, 3.5, 3]) { a = place(cur, 24, 24, gap, 0, last); if (a) break; }
     if (!a) { a = { nx: cur.x + last[0] * 24, nz: cur.z + last[1] * 24 }; }
     this.arena = this.addPlatform(a.nx, cur.y, a.nz, 24, 24, 'arena');
+    // Dalla zona 9 una linea laterale, dalla zona 10 due: il sentiero non è più
+    // una fila unica di isole ma una catena con deviazioni che rientrano.
+    const blockIndex = Number.isInteger(def.blockIndex) ? def.blockIndex : -1;
+    const sideRoutes = blockIndex >= 9 ? 2 : blockIndex === 8 ? 1 : 0;
+    this.sideSpots = sideRoutes ? this.buildSideRoutes(rng, sideRoutes) : [];
     this.friendSpots = [];
+    const sidePool = [...this.sideSpots];
     const n = def.friends.length;
     for (let k = 0; k < n; k++) {
+      const detour = sidePool.shift();
+      if (detour) { this.friendSpots.push(new THREE.Vector3(detour.x, detour.y, detour.z)); continue; }
       const idx = Math.max(2, Math.floor(((k + 1) * (this.path.length - 1)) / (n + 1)));
       const base = this.path[Math.min(idx, this.path.length - 1)];
       let placed = null;
@@ -143,25 +151,134 @@ export class World {
     this.checkpointSpot = new THREE.Vector3(mid.x + mid.w / 2 - 1, mid.y, mid.z);
   }
 
-  // Mappa dei boss: ingresso, corridoio, piazza centrale e due terrazze,
-  // come un livello di Mario 64 ambientato nella zona, non una catena di isole.
+  /**
+   * Deviazioni laterali delle zone alte: un ramo di isole parallelo al tratto
+   * principale, spostato di lato di otto-dieci unità e rialzato di poco. Si
+   * stacca da un'isola e rientra qualche isola più avanti, perché i due capi
+   * restano a un salto dalla catena. Il seme decide lato, lunghezza del tratto,
+   * distanza e dosso di quota; se lo spazio è occupato il ramo si stringe e,
+   * se nemmeno così passa, viene ritirato per non lasciare isole orfane.
+   */
+  buildSideRoutes(rng, count = 1) {
+    const route = this.path;
+    const added = [];
+    for (let r = 0; r < count; r++) {
+      let placed = null;
+      // Quattro tentativi: se il lato scelto è occupato dalle isole vicine si
+      // cambia tratto di partenza, lato e distanza invece di rinunciare subito.
+      for (let attempt = 0; attempt < 4 && !placed; attempt++) {
+        const span = 2 + Math.floor(rng() * 2);
+        const last = route.length - 2;
+        if (last < span + 1) break;
+        const fromIndex = 1 + Math.floor(rng() * Math.max(1, last - span));
+        const toIndex = Math.min(last, fromIndex + span);
+        const from = route[fromIndex], to = route[toIndex];
+        if (!from || !to || from === to) continue;
+        const dx = to.x - from.x, dz = to.z - from.z;
+        const length = Math.hypot(dx, dz) || 1;
+        const side = rng() < 0.5 ? -1 : 1;
+        const px = (dz / length) * side, pz = (-dx / length) * side;
+        const distance = 7.5 + rng() * 3.5;
+        const bump = 0.6 + rng() * 0.9;
+        for (const shrink of [1, 0.78, 0.58]) {
+          const lane = [];
+          let blocked = false;
+          for (let index = fromIndex; index <= toIndex; index++) {
+            const base = route[index];
+            if (!base) { blocked = true; break; }
+            const t = (index - fromIndex) / Math.max(1, toIndex - fromIndex);
+            const w = Math.max(4.6, base.w * 0.82), d = Math.max(4.6, base.d * 0.82);
+            const x = base.x + px * distance * shrink;
+            const z = base.z + pz * distance * shrink;
+            const y = base.y + bump * (0.5 + 0.5 * Math.sin(Math.PI * t));
+            if (!this.free(x, z, w, d, 0.9)) { blocked = true; break; }
+            lane.push(this.addPlatform(x, y, z, w, d, 'branch'));
+          }
+          if (!blocked && lane.length) { placed = lane; break; }
+          for (const platform of lane) this.removePlatform(platform);
+        }
+      }
+      if (!placed) continue;
+      for (const platform of placed) { route.push(platform); added.push(platform); }
+    }
+    return added;
+  }
+
+  /** Toglie una piattaforma appena creata: serve ai rami laterali ritirati. */
+  removePlatform(platform) {
+    const index = this.platforms.indexOf(platform);
+    if (index >= 0) this.platforms.splice(index, 1);
+    const boxIndex = this.boxes.indexOf(platform.box);
+    if (boxIndex >= 0) this.boxes.splice(boxIndex, 1);
+    this.group.remove(platform.top);
+    this.group.remove(platform.under);
+  }
+
+  /**
+   * Mappa dei boss: ingresso, scalinata e piazza centrale con terrazze a quote
+   * diverse. Il seme della tappa decide quanti gradoni, quanto sale la piazza e
+   * dove finiscono le terrazze, così le cinque tappe di una zona non sono la
+   * stessa mappa ridipinta. Le quote restano sotto il metro e mezzo per salto:
+   * è il massimo che il gatto copre senza stivali.
+   */
   buildBossMap(rng) {
     const def = this.def;
     const start = this.addPlatform(0, 0, 0, 14, 14, 'start');
     this.start = new THREE.Vector3(0, 0.05, 0);
-    if (!def.water) this.addGround(0, -0.3, 22, 96, 96);
-    const walk = this.addPlatform(0, 0, 11, 10, 10, 'path');
-    this.path = [start, walk];
-    const arena = this.addPlatform(0, 0, 29, 26, 26, 'arena');
+    if (!def.water) this.addGround(0, -0.3, 26, 108, 108);
+    this.path = [start];
+    // Salita d'ingresso: due o tre gradoni fuori asse.
+    const steps = 2 + (rng() < 0.5 ? 1 : 0);
+    let prev = start;
+    for (let i = 0; i < steps; i++) {
+      const w = 9 + rng() * 3, d = 8 + rng() * 2;
+      const gap = 2.2 + rng() * 1.6;
+      const x = prev.x + (rng() - 0.5) * 4;
+      const z = prev.z + prev.d / 2 + gap + d / 2;
+      const y = prev.y + 0.9 + rng() * 0.6;
+      const step = this.addPlatform(x, y, z, w, d, 'path');
+      this.path.push(step);
+      prev = step;
+    }
+    // Piazza: più alta della scalinata, di misura variabile.
+    const arenaW = 24 + rng() * 5, arenaD = 24 + rng() * 5;
+    const arenaY = prev.y + (rng() < 0.5 ? 0 : 0.9);
+    const arena = this.addPlatform(0, arenaY, prev.z + prev.d / 2 + 3 + arenaD / 2, arenaW, arenaD, 'arena');
     this.arena = arena;
-    const left = this.addPlatform(-15, 1.6, 29, 6, 8, 'branch');
-    const right = this.addPlatform(15, 1.6, 29, 6, 8, 'branch');
+    this.path.push(arena);
+    // Terrazze: due o tre, ai lati e sul retro, ognuna con il suo gradino.
+    // Le distanze sono calcolate sull'ingombro della piazza: niente controlli di
+    // sovrapposizione, che con il terreno pieno sotto rifiuterebbero tutto.
+    const ledges = [];
+    const dirs = [[-1, 0], [1, 0], [-0.62, 1], [0.62, 1]];
+    const order = dirs.map((dir, index) => ({ dir, key: rng() + index * 0.001 })).sort((a, b) => a.key - b.key).map((entry) => entry.dir);
+    const wanted = 2 + (rng() < 0.5 ? 0 : 1);
+    for (const dir of order) {
+      if (ledges.length >= wanted * 2) break;
+      const len = Math.hypot(dir[0], dir[1]) || 1;
+      const ux = dir[0] / len, uz = dir[1] / len;
+      const half = (Math.abs(ux) * arenaW + Math.abs(uz) * arenaD) / 2;
+      const stairDist = half + 4.4;
+      const ledgeDist = stairDist + 8;
+      const w = 6 + rng() * 2, d = 6 + rng() * 2;
+      const stairY = arenaY + 0.55;
+      const stair = this.addPlatform(arena.x + ux * stairDist, stairY, arena.z + uz * stairDist, 5.4, 5.4, 'branch');
+      this.path.push(stair);
+      ledges.push(stair);
+      const tier = arenaY + 1.15 + rng() * 1.1;
+      const ledge = this.addPlatform(arena.x + ux * ledgeDist, tier, arena.z + uz * ledgeDist, w, d, 'branch');
+      this.path.push(ledge);
+      ledges.push(ledge);
+    }
+    // I prigionieri stanno sulle terrazze più alte: cambiano posto, quota e
+    // lato a ogni tappa, non sono più sempre i due balconi fissi di prima.
+    const high = [...ledges].filter((p) => p.role === 'branch').sort((a, b) => b.y - a.y || a.x - b.x);
+    const pool = high.length ? high : this.path;
     this.friendSpots = [];
-    const spots = [
-      new THREE.Vector3(left.x, left.y, left.z),
-      new THREE.Vector3(right.x, right.y, right.z),
-    ];
-    for (let i = 0; i < Math.max(1, def.friends.length); i++) this.friendSpots.push(spots[i % spots.length]);
+    for (let i = 0; i < Math.max(1, def.friends.length); i++) {
+      const spot = pool[i % pool.length];
+      this.friendSpots.push(new THREE.Vector3(spot.x, spot.y, spot.z));
+    }
     this.checkpointSpot = new THREE.Vector3(start.x + start.w / 2 - 2, start.y, start.z + 1);
     this.arenaDressing(rng);
   }

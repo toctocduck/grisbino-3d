@@ -89,7 +89,7 @@ export function canonicalProgress(progress) {
   return {
     version: 3,
     waves: { best: clamp(normalized.waves?.best, 0, MAX_WAVES) },
-    maxHearts: clamp(normalized.maxHearts || 3, 3, 5),
+    maxHearts: clamp(normalized.maxHearts || 7, 3, 7),
     boots: clamp(normalized.boots ?? 4, 0, 4),
     kit: { bass: normalized.kit?.bass === true, slices: normalized.kit?.slices === true },
     friends,
@@ -120,7 +120,7 @@ export function validateProgress(progress) {
   for (const name of source.friends || []) {
     if (!findFriend(name)) { errors.push(`Amico sconosciuto: ${name}.`); break; }
   }
-  if (int(source.maxHearts) < 3 || int(source.maxHearts) > 5) errors.push('Cuori massimi fuori intervallo (3-5).');
+  if (int(source.maxHearts) < 3 || int(source.maxHearts) > 7) errors.push('Vite di Grisbino fuori intervallo (3-7).');
   if (source.waves !== undefined) {
     const best = int(source.waves?.best);
     if (!source.waves || typeof source.waves !== 'object' || best < 0 || best > MAX_WAVES) errors.push('Record delle ondate fuori intervallo.');
@@ -162,11 +162,12 @@ export function validateProgress(progress) {
         break;
       }
     }
-    if (levelInBlock === 5) {
-      const blockFirst = NEW_START + blockIndex * 5;
-      const missing = LEVELS.slice(blockFirst, blockFirst + 4).filter((entry) => best[entry.id]?.done !== true);
-      if (missing.length) {
-        errors.push(`Avanzamento incoerente: ${level.name} richiede le quattro tappe precedenti.`);
+    // Una tappa alla volta: chi risulta completato senza la tappa precedente
+    // della stessa zona non ha giocato una partita vera.
+    if (levelInBlock > 1) {
+      const previousLevel = LEVELS[NEW_START + blockIndex * 5 + levelInBlock - 2];
+      if (!previousLevel || best[previousLevel.id]?.done !== true) {
+        errors.push(`Avanzamento incoerente: ${level.name} richiede la tappa precedente.`);
         break;
       }
     }

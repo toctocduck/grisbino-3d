@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  AVATAR_HEARTS, deathOutcome, pickReserve, reserveCount, teamWiped, zoneEntry, zoneKeyFor,
-  zoneFriendNames, zonePool,
+  FRIEND_LIVES, GRISBINO_LIVES, deathOutcome, pickReserve, reserveCount, zoneEntry, zoneKeyFor,
+  zoneFirstLevelIndex, zoneFriendNames, zonePool,
 } from './src/avatar.js';
 import { LEVELS, LEVEL_BLOCKS } from './src/levels.js';
 
@@ -75,8 +75,8 @@ await test('reserveCount conta solo chi può entrare davvero', () => {
   assert.equal(reserveCount(null), 0);
 });
 
-await test('una zona intera: l’amico che non cade resta, chi cade esce per sempre', () => {
-  // Due amici liberati prima della zona.
+await test('una zona intera: il gatto scende a sette vite, poi la fila si accorcia', () => {
+  // Due amici liberati in questa zona.
   const freed = ['Joe', 'Alex'];
   let fallen = [];
   let key = '';
@@ -84,83 +84,116 @@ await test('una zona intera: l’amico che non cade resta, chi cade esce per sem
     const zone = zoneEntry({ level, previousKey: key, fallen });
     key = zone.key; fallen = zone.fallen;
     let used = [...fallen];
-    return { used, get usedList() { return used; }, add(name) { used = [...used, name]; } };
+    return {
+      get usedList() { return used; },
+      add(name) { used = [...used, name]; },
+    };
   };
   const zone = LEVEL_BLOCKS[0];
 
-  // Tappa 1: Alex scende in campo e non cade. La tappa si chiude con Alex vivo.
+  // Tappa 1: la zona parte senza amici in panchina e con le sette vite del gatto.
+  assert.equal(GRISBINO_LIVES, 7, 'Grisbino è un gatto: sette vite');
   let level = enter(zone.levels[0]);
   assert.deepEqual(level.usedList, []);
   assert.equal(reserveCount(freed, level.usedList), 2);
-  const first = deathOutcome(freed, level.usedList, 4, []);
-  assert.equal(first.reserve.name, 'Alex');
-  assert.equal(first.hearts, AVATAR_HEARTS);
-  level.add(first.reserve.name);
-  assert.equal(reserveCount(freed, level.usedList), 1);
 
-  // Tappa 2: Grisbino riparte e Alex è ancora arruolabile, perché non è caduto.
+  // Le vite del gatto valgono per la zona intera: la tappa dopo non le ricarica.
   level = enter(zone.levels[1]);
-  assert.deepEqual(level.usedList, [], 'i cuori di Grisbino e l’amico tornano a inizio tappa');
-  assert.equal(reserveCount(freed, level.usedList), 2);
+  assert.deepEqual(level.usedList, [], 'la tappa eredita solo i caduti');
 
-  // Grisbino va ko, Alex entra e cade: Alex è ko per tutta la zona.
-  level.add('Alex'); fallen = ['Alex'];
-  assert.equal(pickReserve(freed, fallen)?.name, 'Joe', 'a Grisbino subentra Joe');
+  // Il gatto resta senza vite: il comando passa all’ultimo liberato (Alex).
+  let outcome = deathOutcome(freed, level.usedList, []);
+  assert.equal(outcome.reserve.name, 'Alex');
+  assert.equal(outcome.hearts, FRIEND_LIVES, 'l’amico entra con tre cuori');
+  level.add(outcome.reserve.name);
+  fallen = ['Alex'];
 
-  // Tappa 3: Alex non è più arruolabile, Joe sì.
+  // Alex cade: il gatto non torna, entra Joe.
   level = enter(zone.levels[2]);
   assert.deepEqual(level.usedList, ['Alex']);
   assert.equal(reserveCount(freed, level.usedList), 1);
-  const third = deathOutcome(freed, level.usedList, 4, []);
-  assert.equal(third.reserve.name, 'Joe');
-
-  // Joe cade: la squadra è a terra e la prossima morte di Grisbino chiude la zona.
+  assert.equal(pickReserve(freed, level.usedList)?.name, 'Joe');
+  outcome = deathOutcome(freed, level.usedList, []);
+  assert.equal(outcome.reserve.name, 'Joe');
+  level.add(outcome.reserve.name);
   fallen = ['Alex', 'Joe'];
+
+  // Joe cade: la fila è finita, non resta nessuno e la partita si chiude.
   level = enter(zone.levels[3]);
   assert.deepEqual(level.usedList, ['Alex', 'Joe']);
+  assert.equal(reserveCount(freed, level.usedList), 0);
   assert.equal(pickReserve(freed, level.usedList), null);
-  assert.equal(teamWiped({ used: level.usedList, freed }), true);
-  assert.equal(deathOutcome(freed, level.usedList, 4, []).grisbino, true);
+  outcome = deathOutcome(freed, level.usedList, []);
+  assert.equal(outcome.reserve, null, 'senza riserve non c’è sostituto');
+  assert.equal(outcome.hearts, 0);
 
-  // Zona dopo: tutti e due tornano disponibili.
+  // Zona nuova: i caduti tornano disponibili e il gatto riparte da sette.
   const next = enter(LEVEL_BLOCKS[1].levels[0]);
   assert.deepEqual(next.usedList, [], 'zona nuova, dotazione piena');
   assert.equal(reserveCount(freed, next.usedList), 2);
+});
+
+await test('il game over fa ripartire la zona dalla sua prima tappa', () => {
+  const second = LEVEL_BLOCKS[3].levels[1];
+  const firstOfZone = LEVEL_BLOCKS[3].levels[0];
+  assert.equal(zoneFirstLevelIndex(LEVELS, second), LEVELS.indexOf(firstOfZone));
+  const lesson = LEVELS[2];
+  assert.equal(zoneFirstLevelIndex(LEVELS, lesson), 0, 'la zona 0 torna alla prima lezione');
+  const legacy = LEVELS.find((level) => level.legacy);
+  assert.equal(zoneFirstLevelIndex(LEVELS, legacy), LEVELS.indexOf(legacy));
+  assert.equal(zoneFirstLevelIndex(LEVELS, null), -1);
 });
 
 await test('gli amici in gabbia non contano, nemmeno dopo un ko', () => {
   const freed = ['Joe', 'Alex'];
   const caged = ['Alex'];
   assert.equal(reserveCount(freed, [], caged), 1);
-  assert.equal(deathOutcome(freed, [], 4, caged).reserve.name, 'Joe');
-  assert.equal(deathOutcome(freed, ['Joe'], 4, caged).reserve, null);
-  assert.equal(teamWiped({ used: ['Joe'], freed, caged }), true);
+  assert.equal(deathOutcome(freed, [], caged).reserve.name, 'Joe');
+  assert.equal(deathOutcome(freed, ['Joe'], caged).reserve, null);
+  assert.equal(deathOutcome(freed, ['Joe'], caged).hearts, 0);
 });
 
-await test('main.js tiene i caduti nella zona e riparte dai cuori di Grisbino', () => {
+await test('main.js tiene i caduti nella zona e riparte dai sette cuori del gatto', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { deathOutcome, teamWiped, zoneEntry, reserveCount, zoneFriendNames, zonePool } from './avatar.js';"));
+  assert.ok(main.includes("import { GRISBINO_LIVES, FRIEND_LIVES, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex } from './avatar.js';"));
   assert.ok(main.includes('fallenAvatars: [], zoneKey: '), 'manca lo stato di zona');
   assert.ok(main.includes('const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });'));
   assert.ok(main.includes('g.zoneKey = zone.key; g.fallenAvatars = zone.fallen;'));
   assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'), 'la tappa deve ereditare i caduti della zona');
-  assert.ok(!main.includes('g.usedAvatars = [];'), 'il vecchio azzeramento per tappa non deve restare');
+  // Le vite del gatto viaggiano fra le tappe e non si ricaricano.
+  const start = main.slice(main.indexOf('function startLevel('), main.indexOf('function swapToReserve('));
+  assert.ok(!start.includes('g.usedAvatars = [];'), 'il vecchio azzeramento per tappa non deve restare');
+  assert.ok(start.includes('hpMax: GRISBINO_LIVES'), 'il gatto entra con sette vite');
+  assert.ok(start.includes('const carried = Math.max(1, Math.floor(Number(g.zoneHp) || GRISBINO_LIVES));'), 'le vite vanno trasportate');
+  assert.ok(!start.includes('hpMax: progress.maxHearts'), 'la tappa non deve leggere i cuori dal salvataggio');
+  assert.ok(start.includes('if (zone.reset) { g.zoneFreed = []; g.zoneAvatar = null; g.zoneHp = GRISBINO_LIVES; }'), 'la zona nuova azzera squadra e vite');
 
   // L'amico in campo che esaurisce i cuori finisce tra i caduti della zona.
-  const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('function backToGrisbino()'));
+  const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('function applyPowerEffects()'));
   const recordAt = death.indexOf('const fallenNow = inField && !g.fallenAvatars.includes(inField) ? inField : null;');
   const pushAt = death.indexOf('if (fallenNow) g.fallenAvatars.push(fallenNow);');
-  const outcomeAt = death.indexOf('deathOutcome(availableFriends()');
+  const outcomeAt = death.indexOf('deathOutcome(availableFriends(), g.usedAvatars, cagedFriends())');
   assert.ok(recordAt > 0 && pushAt > recordAt, 'il ko dell’amico non viene registrato');
   assert.ok(outcomeAt > pushAt, 'prima si registra il caduto, poi si sceglie il sostituto');
-  assert.ok(death.includes('swapToReserve(outcome.reserve, outcome.hearts, fallenNow);'), 'il sostituto deve sapere chi è caduto');
-  assert.ok(main.includes('fuori per il resto della zona'), 'manca l’avviso del ko');
+  assert.ok(death.includes('swapToReserve(outcome.reserve, outcome.hearts, fallenNow || \'Grisbino\');'), 'il sostituto deve sapere chi è caduto');
+  assert.ok(death.includes('gameOver();'), 'senza riserve la partita si chiude');
+  assert.ok(!death.includes('backToGrisbino'), 'il gatto non torna in campo');
   assert.ok(!death.includes('progress.friends.push'), 'il ko non deve toccare la raccolta');
+  assert.ok(main.includes('fuori per il resto della zona'), 'manca l’avviso del ko');
 
   // Il game over conta i caduti della zona, non della singola tappa.
   const over = main.slice(main.indexOf('function gameOver()'), main.indexOf('function handleDeath()'));
   assert.ok(over.includes('friends: g.fallenAvatars.length'));
-  // All'ingresso in una zona nuova si annuncia la dotazione.
+  assert.ok(over.includes('zoneFirstLevelIndex(LEVELS, def)'), 'il riepilogo dice da dove si riparte');
+  assert.ok(over.includes('restartZone()'), 'il pulsante deve far ripartire la zona');
+
+  // Ripartenza: sette vite, nessun amico, prima tappa della zona.
+  const again = main.slice(main.indexOf('function restartZone()'), main.indexOf('function handleDeath()'));
+  assert.ok(again.includes('g.zoneAvatar = null; g.zoneHp = GRISBINO_LIVES;'));
+  assert.ok(again.includes('g.zoneFreed = []; g.fallenAvatars = []; g.usedAvatars = []; g.zoneKey = \'\';'));
+  assert.ok(again.includes("startLevel(index >= 0 ? index : g.levelIndex, { force: true });"));
+
+  // All’ingresso in una zona nuova si annuncia la dotazione.
   assert.ok(main.includes('reserveCount(availableFriends(), g.usedAvatars, cagedFriends())'));
   assert.ok(main.includes('Chi va ko resta fuori per tutta la zona.'));
 });
@@ -181,7 +214,7 @@ await test('il codice amici svela per la sessione e non scrive nel salvataggio',
   assert.ok(!main.includes('progress.friends ='), 'main non deve riscrivere la lista degli amici');
 });
 
-test('la squadra di una zona è fatta solo dei suoi prigionieri', () => {
+await test('la squadra di una zona è fatta solo dei suoi prigionieri', () => {
   const zoneOne = LEVELS.filter((level) => level.blockIndex === 1);
   const roster = zoneFriendNames(LEVELS, zoneOne[0]);
   assert.ok(roster.length >= 4, `attesi almeno quattro amici in zona 1, ricevuti ${roster.length}`);

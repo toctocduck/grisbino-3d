@@ -30,11 +30,11 @@ class FakeRenderer {
   clear() { this.clears.push(this.renderTarget); }
 }
 
-test('risoluzione interna limitata a 240×480 con aspect ratio conservato', () => {
-  assert.deepEqual(retroResolution(1280, 720), { width: 427, height: 240 });
-  assert.deepEqual(retroResolution(3440, 1440), { width: 480, height: 201 });
-  assert.deepEqual(retroResolution(390, 844), { width: 222, height: 480 });
-  assert.deepEqual(retroResolution(1000, 1000), { width: 240, height: 240 });
+test('risoluzione interna limitata a 272×544 con aspect ratio conservato', () => {
+  assert.deepEqual(retroResolution(1280, 720), { width: 484, height: 272 });
+  assert.deepEqual(retroResolution(3440, 1440), { width: 544, height: 228 });
+  assert.deepEqual(retroResolution(390, 844), { width: 251, height: 544 });
+  assert.deepEqual(retroResolution(1000, 1000), { width: 272, height: 272 });
   assert.deepEqual(retroResolution(0, Number.NaN), { width: 1, height: 1 });
 });
 
@@ -86,9 +86,9 @@ test('render target Nearest, post-processing colore e doppia passata', () => {
   assert.ok(retro.postMaterial.fragmentShader.includes('uRetroColorLevels'));
 
   retro.setSize(1280, 720);
-  assert.equal(retro.target.width, 427); assert.equal(retro.target.height, 240);
-  assert.equal(retroUniforms.uRetroResolution.value.x, 427);
-  assert.equal(retroUniforms.uRetroResolution.value.y, 240);
+  assert.equal(retro.target.width, 484); assert.equal(retro.target.height, 272);
+  assert.equal(retroUniforms.uRetroResolution.value.x, 484);
+  assert.equal(retroUniforms.uRetroResolution.value.y, 272);
   assert.equal(renderer.pixelRatio, 1);
   assert.equal(renderer.canvas.width, 1280); assert.equal(renderer.canvas.height, 720);
   assert.equal(renderer.updateStyle, false);
@@ -105,7 +105,7 @@ test('render target Nearest, post-processing colore e doppia passata', () => {
   assert.deepEqual(renderer.clears, [retro.target, null]);
 
   retro.setSize(3440, 1440);
-  assert.equal(retro.target.width, 480); assert.equal(retro.target.height, 201);
+  assert.equal(retro.target.width, 544); assert.equal(retro.target.height, 228);
 });
 
 test('integrazione PSX, font SNES, canvas 320×180 e layout scorrevole', () => {

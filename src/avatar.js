@@ -1,14 +1,20 @@
-// Regola degli avatar: Grisbino gioca finché è in piedi. Quando esaurisce i
-// cuori per colpa dei nemici, un amico già liberato prende il suo posto con tre
-// cuori pieni. Se cadono tutti gli amici scesi in campo, Grisbino torna al
-// comando con i cuori massimi: gli amici caduti restano fuori per tutta la zona.
-// La caduta nel vuoto non attiva il cambio: lì si riparte dal checkpoint.
-// Chi è rinchiuso in gabbia nella tappa corrente non è una riserva valida:
-// liberarlo con sé stesso sarebbe un cortocircuito.
+// Regola degli avatar: Grisbino è un gatto, quindi ha sette vite per zona. Le
+// vite non si ricaricano a ogni tappa: si consumano fino all'ultima. Quando
+// finiscono, entra un amico già liberato in questa zona con tre cuori pieni e
+// il gatto non torna più: la fila scende soltanto. Quando cade anche l'ultimo
+// amico la partita è chiusa e la zona riparte dalla sua prima tappa.
+// La caduta nel vuoto non cambia avatar: lì si torna al checkpoint, al costo di
+// una vita. Chi è rinchiuso in gabbia nella tappa corrente non è una riserva
+// valida: liberarlo con sé stesso sarebbe un cortocircuito.
 
 import { findFriend } from './levels.js';
 
-export const AVATAR_HEARTS = 3;
+/** Le sette vite del gatto, una volta per zona. */
+export const GRISBINO_LIVES = 7;
+/** Cuori dell'amico che prende il comando. */
+export const FRIEND_LIVES = 3;
+/** Nome storico dei cuori di un amico, tenuto per i moduli che lo importano. */
+export const AVATAR_HEARTS = FRIEND_LIVES;
 
 /**
  * Ultimo amico liberato non ancora sceso in campo, esclusi i prigionieri della
@@ -111,25 +117,30 @@ export function reserveCount(freedNames, usedNames = [], cagedNames = []) {
 }
 
 /**
- * La squadra è a terra: nessuna riserva disponibile e almeno un amico già
- * caduto in questa tappa. Serve a distinguere «tutti gli amici sono ko» da
- * «non c'è ancora nessuno in squadra»: nel secondo caso la morte resta un
- * ritorno al checkpoint, non un game over.
- * @param {{used?:string[], freed?:string[], caged?:string[]}} state
+ * Decide la morte per danno: passa il comando all'ultimo amico liberato non
+ * ancora sceso in campo. Nessun ritorno del gatto: se non c'è più nessuno la
+ * partita si chiude.
+ * @returns {{reserve:object|null, hearts:number}}
  */
-export function teamWiped({ used = [], freed = [], caged = [] } = {}) {
-  const usedList = Array.isArray(used) ? used : [];
-  if (!usedList.length) return false;
-  return pickReserve(freed, usedList, caged) === null;
+export function deathOutcome(freedNames, usedNames, cagedNames = []) {
+  const reserve = pickReserve(freedNames, usedNames, cagedNames);
+  return { reserve, hearts: reserve ? FRIEND_LIVES : 0 };
 }
 
 /**
- * Decide la morte per danno: prima la riserva, poi il ritorno di Grisbino.
- * `grisbino: true` significa che in campo deve rientrare il gatto, non un amico.
- * @returns {{reserve:object|null, hearts:number, grisbino:boolean}}
+ * Prima tappa della zona a cui appartiene un livello: è lì che si riparte dopo
+ * un game over. La zona 0 torna alla prima lezione, l'Archivio alla sua tappa,
+ * le zone nuove alla tappa 1 del blocco.
+ * @param {object[]} levels elenco completo (LEVELS in src/levels.js)
+ * @param {object} level tappa corrente
+ * @returns {number} indice in `levels`, -1 se non trovato
  */
-export function deathOutcome(freedNames, usedNames, hpMax, cagedNames = []) {
-  const reserve = pickReserve(freedNames, usedNames, cagedNames);
-  if (reserve) return { reserve, hearts: AVATAR_HEARTS, grisbino: false };
-  return { reserve: null, hearts: Math.max(1, Math.floor(Number(hpMax) || AVATAR_HEARTS)), grisbino: true };
+export function zoneFirstLevelIndex(levels, level) {
+  const list = Array.isArray(levels) ? levels : [];
+  const key = zoneKeyFor(level);
+  if (!key) return -1;
+  for (let index = 0; index < list.length; index++) {
+    if (zoneKeyFor(list[index]) === key) return index;
+  }
+  return -1;
 }

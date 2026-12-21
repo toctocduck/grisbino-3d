@@ -204,12 +204,12 @@ export const CHEAT_COMMANDS = Object.freeze([
     },
   },
   {
-    id: 'gattone', aliases: ['cuori', 'hearts', 'vite'], usage: 'gattone', family: 'conti', saves: true,
-    summary: 'il pranzo di Paolone il Gattone: cinque cuori come massimo, e subito pieni',
+    id: 'gattone', aliases: ['cuori', 'hearts', 'vite'], usage: 'gattone', family: 'conti', saves: false,
+    summary: 'il pranzo di Paolone il Gattone: barra dei cuori piena, senza toccare le sette vite',
     run: (ctx) => {
-      ctx.progress.maxHearts = 5;
-      if (ctx.player) { ctx.player.hpMax = 5; ctx.player.hp = 5; }
-      return ok('Pranzo del Gattone: cinque cuori, massimo alzato e barra riempita. Se muori restano cinque.');
+      if (!ctx.player) return fail('Serve una tappa in corso: il pranzo si mangia in campo, non nel menu.');
+      ctx.player.hp = ctx.player.hpMax;
+      return ok(`Pranzo del Gattone: cuori pieni (${ctx.player.hp}/${ctx.player.hpMax}). Le sette vite di Grisbino restano una regola della zona, non un premio.`);
     },
   },
   {

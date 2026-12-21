@@ -1,6 +1,7 @@
 import { LEVELS, LEVEL_BLOCKS, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_START, ARCHIVE_START } from './levels.js';
 import { normalizePowers } from './powerups.js';
 import { COLLECTIBLES } from './collectibles.js';
+import { GRISBINO_LIVES } from './avatar.js';
 
 const FRIEND_NAME_ALIASES = new Map([['Sburzia', 'Sbvrzia'], ['Majin Magi', 'Brisé']]);
 const normalizeFriendNames = (names) => [...new Set(names
@@ -66,7 +67,9 @@ export function normalizeProgress(raw) {
     minigames: value.minigames && typeof value.minigames === 'object' && !Array.isArray(value.minigames) ? value.minigames : {},
     bonus: value.bonus && typeof value.bonus === 'object' && !Array.isArray(value.bonus) ? value.bonus : {},
     powers: normalizePowers(value.powers),
-    maxHearts: Math.max(3, Math.min(5, Math.floor(Number(value.maxHearts)) || 3)),
+    // Le sette vite del gatto sono una regola fissa, non un premio: il campo
+    // resta nei salvataggi per compatibilità ma vale sempre GRISBINO_LIVES.
+    maxHearts: GRISBINO_LIVES,
     boots,
     kit: full,
   };
@@ -111,10 +114,16 @@ export function levelLock(index, progress) {
       return { locked: true, reason: `Completa prima «${previous.levels[4].name}».` };
     }
   }
-  if (levelInBlock === 5) {
-    const missing = block.levels.slice(0, 4).filter((entry) => !done(progress, entry.id)).length;
-    if (missing > 0) {
-      return { locked: true, reason: `Completa i quattro livelli precedenti. Ne mancano ${missing}.`, missing };
+  // Una tappa alla volta: la zona apre solo la prima, poi ogni tappa sblocca
+  // quella dopo, e la quinta si apre come le altre quando la quarta è chiusa.
+  if (levelInBlock > 1) {
+    const previous = block.levels[levelInBlock - 2];
+    // I salvataggi vecchi hanno tappe avanti senza quelle dietro (prima si
+    // aprivano in quattro): chi ha già fatto questa tappa o una successiva non
+    // resta chiuso fuori, gli altri salgono una tappa alla volta.
+    const legacy = done(progress, level.id) || block.levels.slice(levelInBlock).some((entry) => done(progress, entry.id));
+    if (!done(progress, previous.id) && !legacy) {
+      return { locked: true, reason: `Prima «${previous.name}», tappa ${levelInBlock - 1} della zona.`, previous: previous.id };
     }
   }
   return { locked: false, reason: '' };
@@ -205,10 +214,8 @@ export function recordMinigameResult(progress, door, result) {
     lastScore: Math.floor(Number(result.score) || 0),
   };
   progress.minigames[door.id] = record;
-  let heartGained = false;
-  if (firstWin) {
-    progress.bonus[door.id] = true;
-    if (progress.maxHearts < 5) { progress.maxHearts++; heartGained = true; }
-  }
-  return { firstWin, heartGained, pizza: firstWin ? 25 * door.tier : 0, record: { ...record } };
+  // Il primo successo paga in fette, non in cuori: le sette vite del gatto non
+  // si comprano con un minigioco.
+  if (firstWin) progress.bonus[door.id] = true;
+  return { firstWin, heartGained: false, pizza: firstWin ? 25 * door.tier : 0, record: { ...record } };
 }

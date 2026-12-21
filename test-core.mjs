@@ -139,15 +139,21 @@ test('il vecchio Majin Magi diventa Brisé nei salvataggi, senza doppioni', () =
   assert.deepEqual(normalizeProgress({ friends: ['Majin Magi', 'Majin Magi', 'Brisé'] }).friends, ['Brisé']);
 });
 
-test('dopo la zona 0 i primi quattro livelli sono apribili, il quinto no', () => {
+test('dopo la zona 0 si apre una tappa alla volta, non quattro su cinque', () => {
   const progress = empty();
   for (const level of INTRO_LEVELS) complete(progress, level);
-  for (let i = 0; i < 4; i++) assert.equal(levelLock(NEW_START + i, progress).locked, false);
-  assert.equal(levelLock(NEW_START + 4, progress).locked, true);
-  assert.equal(levelLock(NEW_START + 4, progress).missing, 4);
-  for (let i = 0; i < 3; i++) complete(progress, NEW_LEVELS[i]);
-  assert.equal(levelLock(NEW_START + 4, progress).missing, 1);
-  complete(progress, NEW_LEVELS[3]);
+  assert.equal(levelLock(NEW_START, progress).locked, false);
+  for (let i = 1; i < 5; i++) {
+    const lock = levelLock(NEW_START + i, progress);
+    assert.equal(lock.locked, true, `tappa ${i + 1} già aperta`);
+    assert.match(lock.reason, /tappa precedente|Prima/);
+  }
+  // Ogni tappa chiusa apre soltanto quella dopo.
+  for (let i = 0; i < 4; i++) {
+    complete(progress, NEW_LEVELS[i]);
+    assert.equal(levelLock(NEW_START + i + 1, progress).locked, false, `tappa ${i + 2} non aperta`);
+    if (i < 3) assert.equal(levelLock(NEW_START + i + 2, progress).locked, true, `tappa ${i + 3} aperta troppo presto`);
+  }
   assert.deepEqual(levelLock(NEW_START + 4, progress), { locked: false, reason: '' });
 });
 
@@ -334,27 +340,27 @@ test('portale: skipBoss esclude i boss ma non gli indizi', () => {
   assert.equal(portalStatus(def, { bossesLeft: 4, friendsLeft: 0, collected: 20, gemGoal: 20 }).ready, true);
 });
 
-test('minigiochi: una sola ricompensa per porta e massimo cinque cuori', () => {
+test('minigiochi: una sola ricompensa per porta, in fette e non in cuori', () => {
   const progress = empty();
   const first = NEW_LEVELS.find((l) => l.minigame).minigame;
   const second = NEW_LEVELS.filter((l) => l.minigame)[1].minigame;
   const third = NEW_LEVELS.filter((l) => l.minigame)[2].minigame;
+  assert.equal(progress.maxHearts, 7, 'le sette vite del gatto');
   assert.equal(recordMinigameStart(progress, first).plays, 1);
   let reward = recordMinigameResult(progress, first, { won: true, score: 100 });
   assert.equal(reward.firstWin, true);
-  assert.equal(reward.heartGained, true);
+  assert.equal(reward.heartGained, false);
   assert.equal(reward.pizza, 25 * first.tier);
-  assert.equal(progress.maxHearts, 4);
+  assert.equal(progress.maxHearts, 7, 'il minigioco non allunga la vita');
   reward = recordMinigameResult(progress, first, { won: true, score: 200 });
   assert.equal(reward.firstWin, false);
   assert.equal(reward.pizza, 0);
-  assert.equal(progress.maxHearts, 4);
   assert.equal(progress.minigames[first.id].best, 200);
   recordMinigameResult(progress, second, { won: true, score: 100 });
-  assert.equal(progress.maxHearts, 5);
+  assert.equal(progress.maxHearts, 7);
   reward = recordMinigameResult(progress, third, { won: true, score: 100 });
   assert.equal(reward.heartGained, false);
-  assert.equal(progress.maxHearts, 5);
+  assert.equal(progress.maxHearts, 7);
   assert.equal(reward.firstWin, true);
 });
 
@@ -365,7 +371,7 @@ test('minigiochi: una sconfitta registra il punteggio senza ricompensa', () => {
   const reward = recordMinigameResult(progress, door, { won: false, score: 90 });
   assert.equal(reward.firstWin, false);
   assert.equal(reward.pizza, 0);
-  assert.equal(progress.maxHearts, 3);
+  assert.equal(progress.maxHearts, 7);
   assert.equal(progress.minigames[door.id].best, 90);
   assert.equal(progress.minigames[door.id].won, false);
 });

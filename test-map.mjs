@@ -86,9 +86,12 @@ test('stato iniziale: zona 1 chiusa dalla zona 0, Archivio parziale', () => {
   assert.equal(currentMapRegion(progress), 'band');
   for (const level of INTRO_LEVELS) progress.best[level.id] = { gems: 0, friends: 0, done: true };
   const after = mapRegionState('band', progress);
-  assert.equal(after.available, 4);
+  // Una tappa alla volta: la zona apre solo la prima, le altre quattro no.
+  assert.equal(after.available, 1);
   assert.equal(after.locked, false);
   assert.equal(after.currentIndex, INTRO_LEVEL_COUNT);
+  assert.equal(after.entries[1].lock.locked, true);
+  assert.match(after.entries[1].lock.reason, /tappa 1/);
 });
 
 test('la mappa usa levelLock senza cambiarne le regole di progressione', () => {

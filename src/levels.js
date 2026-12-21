@@ -338,7 +338,12 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
     enemy: {
       ...block.enemy,
       ...enemyOverride,
-      weak: level.weak || enemyOverride.weak || block.enemy.weak,
+      // La debolezza alternata è un mestiere di una zona sola: fuori da lì i
+      // nemici incassano sia il Colpo di basso sia il TURBO, quindi il combattimento
+      // non diventa un quiz sull'attacco giusto in tutti e dieci i blocchi.
+      weak: block.rules?.alternateWeak === true || level.rules?.alternateWeak === true
+        ? (level.weak || enemyOverride.weak || block.enemy.weak)
+        : 'both',
       speed: Number(((enemyOverride.speed ?? block.enemy.speed) + blockIndex * 0.08 + levelIndex * 0.06).toFixed(2)),
       density: Math.min(0.88, (enemyOverride.density ?? block.enemy.density) + levelIndex * 0.025),
     },

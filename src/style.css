@@ -136,6 +136,17 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 #menu .panel { width: min(1180px, calc(100vw - 40px)); }
 #cards.map-menu { display: block; }
 .menu-summary { margin: 0 0 12px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #ffe9b0; font-weight: 800; text-align: center; }
+.menu-stats { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #ffe9b0; }
+.stat-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; }
+.stat-bar-track { height: 14px; border: 2px solid var(--ink); background: #fff4d6; overflow: hidden; }
+.stat-bar-fill { height: 100%; width: 0; background: linear-gradient(#8ad06a, #55a83a); transition: width .3s; }
+.stat-bar-value { min-width: 4ch; text-align: right; }
+.stat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.stat-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 2px solid var(--ink); background: var(--paper); font-weight: 800; font-size: 14px; }
+.stat-chip .hud-icon { display: block; width: 22px; height: 22px; }
+#hud .hp.many .hud-icon { width: 17px; height: 17px; }
+#hud .hp.many .hearts { gap: 1px; }
+.gameover-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
 .map-world-panel, .map-region-detail { min-width: 0; padding: 12px; border: 3px solid var(--ink); border-radius: 16px; background: rgba(255, 255, 255, .58); }
 .map-section-heading h2, .region-detail-heading h2 { margin: 0; font-size: 21px; line-height: 1.25; }
