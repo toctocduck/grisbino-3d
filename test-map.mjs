@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './src/levels.js';
 import { normalizeProgress, levelLock } from './src/progression.js';
 import {
-  MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, routePath,
-  getMapRegion, regionIdForLevel, mapRegionState, currentMapRegion,
+  MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, ZONE_VIEWBOX, routePath,
+  getMapRegion, regionIdForLevel, mapRegionState, currentMapRegion, zoneStopPoints, zoneRoutePath,
 } from './src/map.js';
 
 let tests = 0;
@@ -44,6 +44,21 @@ test('i path collegano le regioni nell’ordine e la deviazione porta all’Arch
   assert.equal(routePath([{ x: 1, y: 2 }, { x: 3, y: 4 }]), 'M 1 2 L 3 4');
   for (const region of MAP_REGIONS.slice(0, 10)) assert.ok(MAP_ROUTE.includes(`${region.x} ${region.y}`), region.id);
   assert.ok(ARCHIVE_ROUTE.startsWith('M 90 430 L 90 580'));
+});
+
+test('ogni sotto-mappa ha cinque nodi nel viewBox e un path che li collega', () => {
+  for (const region of MAP_REGIONS) {
+    const points = zoneStopPoints(region.id);
+    assert.equal(points.length, 5, region.id);
+    assert.equal(new Set(points.map((point) => `${point.x},${point.y}`)).size, 5, region.id);
+    for (const point of points) {
+      assert.ok(point.x >= 0 && point.x <= ZONE_VIEWBOX.width, region.id);
+      assert.ok(point.y >= 0 && point.y <= ZONE_VIEWBOX.height, region.id);
+      assert.ok(zoneRoutePath(region.id).includes(`${point.x} ${point.y}`), region.id);
+    }
+  }
+  assert.notEqual(zoneRoutePath('band'), zoneRoutePath('lodigiani'));
+  assert.throws(() => zoneStopPoints('missing'), /sconosciuta/);
 });
 
 test('stato iniziale: prima regione aperta, successiva bloccata e Archivio parziale', () => {
@@ -131,6 +146,18 @@ test('UI e stili sostituiscono i vecchi blocchi con mappa e dettaglio accessibil
   assert.ok(!ui.includes('block-group') && !ui.includes('minigame-library'));
   assert.ok(css.includes('.world-map-scroll') && css.includes('.map-region') && css.includes('.region-stop-item'));
   assert.ok(css.includes('.tablet-device .map-layout'));
+});
+
+test('la navigazione globale e di zona è collegata a pulsanti, focus e stili responsive', () => {
+  const ui = readFileSync(new URL('./src/ui.js', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('./src/main.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
+  assert.ok(ui.includes("this.mapMode = 'world'") && ui.includes("this.mapMode = 'zone'"));
+  assert.ok(ui.includes('showWorldMap') && ui.includes('zone-map-scroll') && ui.includes('zone-stop-card'));
+  assert.ok(ui.includes('zoneRoutePath') && ui.includes('data-map-mode'));
+  assert.ok(main.includes("ui.mapMode = 'zone'") && main.includes('ui.showWorldMap'));
+  assert.ok(css.includes('.zone-map-scroll') && css.includes('.zone-stop-item') && css.includes('.zone-stop-card'));
+  assert.ok(css.includes('.tablet-device .zone-map'));
 });
 
 console.log(`\n${tests} test mappa superati.`);

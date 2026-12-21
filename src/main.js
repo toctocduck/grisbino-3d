@@ -149,6 +149,7 @@ function startLevel(index) {
   clearTimeout(hintTimer); audio.init(); input.reset(); clearLevel();
   const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
   ui.selectedRegionId = def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
+  ui.mapMode = 'zone';
   g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set();
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
@@ -401,6 +402,9 @@ window.visualViewport?.addEventListener('resize', resize);
 resize();
 addEventListener('keydown', (event) => {
   if (event.code === 'KeyM' && !event.repeat) toggleMute();
+  if (event.code === 'Escape' && g.state === 'menu' && ui.mapMode === 'zone' && !event.repeat) {
+    event.preventDefault(); ui.showWorldMap(progress, startLevel, launchMinigame); return;
+  }
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
   if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) {
     if (g.state === 'play' || g.state === 'minigame') setPause(true);

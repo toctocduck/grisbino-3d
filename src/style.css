@@ -101,7 +101,7 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
   * { transition: none !important; }
 }
 
-/* Mappa dell'avventura, sentieri delle regioni e porte bonus. */
+/* Mappa globale e sotto-mappe illustrate, con nodi HTML accessibili. */
 #menu .panel { width: min(1180px, calc(100vw - 40px)); }
 #cards.map-menu { display: block; }
 .menu-summary { margin: 0 0 12px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #ffe9b0; font-weight: 800; text-align: center; }
@@ -109,11 +109,17 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .map-world-panel, .map-region-detail { min-width: 0; padding: 12px; border: 3px solid var(--ink); border-radius: 16px; background: rgba(255, 255, 255, .58); }
 .map-section-heading h2, .region-detail-heading h2 { margin: 0; font-size: 21px; line-height: 1.25; }
 .map-section-heading p, .region-detail-heading p { margin: 4px 0 0; font-size: 12px; line-height: 1.45; }
-.world-map-scroll { max-width: 100%; margin-top: 10px; padding: 3px 2px 10px; overflow-x: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; border-radius: 12px; }
-.world-map-scroll:focus-visible { outline: 3px solid #44ddff; outline-offset: 2px; }
+.world-map-scroll, .zone-map-scroll { max-width: 100%; margin-top: 10px; padding: 3px 2px 10px; overflow-x: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; border-radius: 12px; }
+.world-map-scroll:focus-visible, .zone-map-scroll:focus-visible { outline: 3px solid #44ddff; outline-offset: 2px; }
 .world-map { position: relative; width: 100%; min-width: 640px; aspect-ratio: 1000 / 650; overflow: hidden; border: 3px solid var(--ink); border-radius: 14px; background: radial-gradient(circle at 20% 20%, #fff4d6 0 18%, transparent 19%), radial-gradient(circle at 80% 75%, #d8ecd8 0 22%, transparent 23%), #b9d8c8; }
-.world-map-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.map-contour { fill: none; stroke: rgba(42, 26, 16, .14); stroke-width: 3; stroke-dasharray: 8 12; }
+.world-map-svg, .zone-map-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.map-landmass { stroke: rgba(42, 26, 16, .45); stroke-width: 3; stroke-linejoin: round; }
+.map-landmass.land-0 { fill: #8fc77a; }
+.map-landmass.land-1 { fill: #a8d58a; }
+.map-landmass.land-2 { fill: #7dbb78; }
+.map-contour { fill: none; stroke: rgba(42, 26, 16, .18); stroke-width: 3; stroke-dasharray: 8 12; }
+.map-tree { fill: #3d7a32; stroke: rgba(24, 16, 24, .55); stroke-width: 2; }
+.map-mountain { fill: #8a9a7a; stroke: rgba(24, 16, 24, .5); stroke-width: 2; }
 .map-route-shadow, .map-route { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .map-route-shadow { stroke: var(--ink); stroke-width: 17; }
 .map-route { stroke: #fff4d6; stroke-width: 9; stroke-dasharray: 4 15; }
@@ -132,10 +138,17 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .region-kicker { color: #6a4a3a; font-weight: 800; }
 .region-description, .region-rule { margin: 9px 0 0; font-size: 13px; line-height: 1.45; }
 .region-rule { padding: 8px 10px; border-left: 4px solid var(--y); background: rgba(255, 233, 176, .65); }
-.region-stops { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; padding: 0; list-style: none; }
-.region-stop-item { position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; align-items: start; }
-.region-stop-item:not(:last-child)::after { content: ""; position: absolute; z-index: 0; left: 17px; top: 40px; bottom: -12px; width: 4px; border-radius: 4px; background: var(--ink); }
-.stop-marker { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-top: 12px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; font-weight: 900; }
+.zone-map { position: relative; width: 100%; min-width: 760px; aspect-ratio: 1000 / 460; overflow: hidden; border: 3px solid var(--ink); border-radius: 14px; background: repeating-linear-gradient(to bottom, #b9d8c8 0 8px, #b2d2c2 8px 16px); }
+.zone-landmass { stroke: rgba(24, 16, 24, .5); stroke-width: 3; stroke-linejoin: round; }
+.zone-contour { fill: none; stroke: rgba(24, 16, 24, .2); stroke-width: 3; stroke-dasharray: 7 10; }
+.zone-tree { stroke: rgba(24, 16, 24, .55); stroke-width: 2; fill-opacity: .65; }
+.zone-route-shadow, .zone-route { fill: none; stroke-linecap: butt; stroke-linejoin: miter; }
+.zone-route-shadow { stroke: var(--ink); stroke-width: 16; }
+.zone-route { stroke-width: 8; stroke-dasharray: 5 12; }
+.region-stops.zone-stops { position: absolute; inset: 0; display: block; margin: 0; padding: 0; list-style: none; }
+.region-stop-item.zone-stop-item { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 176px; transform: translate(-50%, -50%); text-align: center; }
+.region-stop-item.zone-stop-item::after { content: none; }
+.zone-stop-item .stop-marker { position: relative; z-index: 1; display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 34px; height: 34px; margin: 0; border: 3px solid var(--ink); border-radius: 50%; background: #fff; font-weight: 900; }
 .region-stop-item.done .stop-marker { background: #69c24a; }
 .region-stop-item.current .stop-marker { background: var(--y); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); }
 .region-stop-item.locked .stop-marker { background: #d8d0c8; color: #6a5a4a; }
@@ -145,6 +158,12 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .map-stop h3 { font-size: 15px; line-height: 1.25; }
 .map-stop.done { border-color: #3d7a32; background: #f0fff0; }
 .map-stop[aria-current="step"] { outline: 3px solid var(--r); outline-offset: 2px; }
+.zone-stop-card { min-height: 0; padding: 7px 6px; text-align: center; background: var(--paper); }
+.zone-stop-card h3 { margin: 0 0 4px; font-size: 12px; line-height: 1.2; }
+.zone-stop-card small { font-size: 9px; line-height: 1.25; }
+.zone-stop-card.locked small { font-size: 8px; line-height: 1.2; }
+.zone-stop-card:disabled { opacity: .58; }
+.zone-map-help { margin: 8px 2px 12px; font-size: 11px; line-height: 1.45; }
 .region-doors { padding-top: 10px; border-top: 2px dashed var(--ink); }
 .region-doors h3 { margin: 0; font-size: 16px; }
 .region-doors > p { margin: 6px 0; font-size: 12px; line-height: 1.45; }
@@ -152,24 +171,28 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .door-undiscovered { padding: 8px 10px; border: 2px dashed #8a7a6a; border-radius: 10px; color: #5a4a3a; }
 @media (hover: hover) {
   button.map-region:hover { transform: translate(-50%, -50%) translateY(-2px); background: #ffe9b0; }
+  button.zone-stop-card:hover:not(:disabled) { transform: translateY(-2px); background: #ffe9b0; }
 }
 @media (min-width: 1000px) {
-  .map-layout { grid-template-columns: minmax(0, 1.25fr) minmax(320px, .75fr); }
+  .map-layout { grid-template-columns: minmax(0, 1fr); }
   .world-map { min-width: 600px; }
+  .zone-map { min-width: 700px; }
 }
 .touch-device #menu .panel { width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)); max-width: 1180px; margin: 12px auto; }
-.tablet-device .map-layout { grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); }
+.tablet-device .map-layout { grid-template-columns: minmax(0, 1fr); }
 .tablet-device .world-map { min-width: 600px; }
+.tablet-device .zone-map { min-width: 700px; }
 .tablet-device #menu .panel { width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)); max-width: 1180px; }
 @media (max-width: 700px) {
   .touch-device #menu .panel { width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
   .map-world-panel, .map-region-detail { padding: 9px; }
   .world-map { min-width: 720px; }
+  .zone-map { min-width: 760px; }
   .map-region { width: 106px; min-height: 80px; }
   .map-section-heading h2, .region-detail-heading h2 { font-size: 19px; }
-  .region-stop-item { grid-template-columns: 34px minmax(0, 1fr); gap: 7px; }
-  .region-stop-item:not(:last-child)::after { left: 15px; }
-  .stop-marker { width: 34px; height: 34px; }
+  .region-stop-item.zone-stop-item { width: 156px; }
+  .zone-stop-card h3 { font-size: 11px; }
+  .zone-stop-item .stop-marker { width: 32px; height: 32px; }
   .menu-summary { font-size: 13px; }
 }
 #hud .goal { background: rgba(154, 216, 255, .94); }
@@ -253,16 +276,16 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .card, button { border-radius: 0; box-shadow: 3px 3px 0 var(--ink); }
 .card { background: #fffdf0; }
 kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; }
-.menu-summary, .map-world-panel, .map-region-detail, .world-map-scroll,
-.world-map, .map-region, .door-undiscovered { border-radius: 0; }
+.menu-summary, .map-world-panel, .map-region-detail, .world-map-scroll, .zone-map-scroll,
+.world-map, .zone-map, .map-region, .zone-stop-card, .door-undiscovered { border-radius: 0; }
 .menu-summary { box-shadow: 3px 3px 0 var(--ink); }
 .map-world-panel, .map-region-detail { box-shadow: 4px 4px 0 rgba(24, 16, 24, .35); }
-.world-map { background: repeating-linear-gradient(to bottom, #b9d8c8 0 8px, #b2d2c2 8px 16px); }
+.world-map, .zone-map { background: repeating-linear-gradient(to bottom, #b9d8c8 0 8px, #b2d2c2 8px 16px); }
 .map-region { box-shadow: 4px 4px 0 rgba(24, 16, 24, .65); }
 .map-region.current { box-shadow: 0 0 0 4px var(--y), 4px 4px 0 rgba(24, 16, 24, .65); }
 .map-region-number, .stop-marker { border-radius: 0; text-shadow: 2px 2px 0 #000; }
-.map-route-shadow, .map-route { stroke-linecap: butt; stroke-linejoin: miter; }
-.region-stop-item:not(:last-child)::after { border-radius: 0; }
+.map-route-shadow, .map-route, .zone-route-shadow, .zone-route { stroke-linecap: butt; stroke-linejoin: miter; }
+.zone-stop-card { box-shadow: 3px 3px 0 var(--ink); }
 .region-rule { border-left-width: 6px; }
 #minigame-canvas { border-radius: 0; box-shadow: 4px 4px 0 #000; }
 .touch-system, .gameboy-action, .joystick-ring, #joystick-knob { border-radius: 50%; }

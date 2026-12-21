@@ -89,9 +89,9 @@ Nemici diversi hanno punti deboli diversi: alcuni cedono solo al TURBO degli sti
 
 ## Progressione e livelli
 
-L'avventura contiene **50 tappe**, disposte in **10 regioni da 5** sulla mappa di Furryland. Selezioni una regione per aprire il suo sentiero; le regioni bloccate restano consultabili, ma i livelli disabilitati rispettano ancora `levelLock()`. Nelle prime quattro tappe puoi scegliere l'ordine. La quinta richiede tutte e quattro. La regione successiva richiede la quinta tappa precedente.
+L'avventura contiene **50 tappe**, disposte in **10 regioni da 5** sulla mappa di Furryland. La mappa globale mostra isole, sentieri e regioni; selezionando una regione si apre la sua sotto-mappa con cinque nodi lungo un percorso illustrato. Le regioni bloccate restano consultabili, ma i livelli disabilitati rispettano ancora `levelLock()`. Nelle prime quattro tappe puoi scegliere l'ordine. La quinta richiede tutte e quattro. La regione successiva richiede la quinta tappa precedente.
 
-Su phone la mappa mondiale scorre orizzontalmente e la selezione porta al dettaglio della regione. Su tablet e desktop mappa e dettaglio sono affiancati. Avviare una tappa seleziona la sua regione al ritorno al menu. I nodi sono pulsanti HTML accessibili, con focus da controller; il path SVG è decorativo. L'Archivio è una deviazione separata con cinque tappe.
+La navigazione ha due livelli distinti: `Torna alla mappa globale` riporta alla vista delle regioni, mentre `Esc` fa la stessa operazione da tastiera. Su phone e tablet entrambe le mappe scorrono orizzontalmente; su desktop occupa tutta la larghezza disponibile senza una seconda colonna. Avviare una tappa ricorda la sua zona al ritorno al menu. I nodi sono pulsanti HTML accessibili, con focus da controller e stati di blocco, completamento e tappa corrente; i path e le decorazioni SVG sono solo decorativi. L'Archivio è una deviazione separata con cinque tappe. Le mappe usano forme vettoriali originali, non gli asset dei giochi citati come riferimento visivo.
 
 1. **La band di Borgotrebbia**: debolezze dei nemici alternate tra Colpo di basso e il TURBO degli stivali.
 2. **La magione dei Lodigiani**: il portale richiede tutti gli amici del livello.
@@ -142,7 +142,7 @@ src/
   world.js         generatore procedurale, piattaforme mobili e che crollano
   entities.js      gemme, casse, nemici, boss, amici, checkpoint, portali, porte
   levels.js        50 livelli nuovi, 10 regioni e 5 livelli legacy
-  map.js           cartografia, coordinate, path e stato delle regioni
+  map.js           cartografia globale, coordinate delle sotto-map, path e stato delle regioni
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
   minigame-core.js logica pura dei tre minigiochi
   minigames.js     rendering canvas 2D e input dei minigiochi
@@ -154,7 +154,7 @@ src/
 test-core.mjs      test Node di dati, progressione, portale e minigiochi
 test-input.mjs     test dei tre pulsanti touch, levetta, tablet e gamepad mock
 test-camera.mjs    test del rig e dei limiti della camera
-test-map.mjs       test di regioni, path, sblocchi e porte sulla mappa
+test-map.mjs       test di regioni, sotto-map, path, navigazione, sblocchi e porte
 test-movement.mjs  test di movimento e collisioni
 test-retro.mjs     test di risoluzione, shader e sequenza di rendering
 test-features.mjs  test di pelo, pancia, deltaplano, puzzetta e etichetta TURBO

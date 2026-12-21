@@ -2,6 +2,7 @@ import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
 import { levelLock } from './progression.js';
 
 export const MAP_VIEWBOX = Object.freeze({ width: 1000, height: 650 });
+export const ZONE_VIEWBOX = Object.freeze({ width: 1000, height: 460 });
 
 // La cartografia è un'aggiunta del gioco: collega luoghi e personaggi già presenti
 // nei dati dei livelli senza modificare id, regole di sblocco o salvataggi.
@@ -22,6 +23,29 @@ export const MAP_REGIONS = Object.freeze([
 export const routePath = (points) => points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
 export const MAP_ROUTE = routePath(MAP_REGIONS.filter((region) => !region.legacy));
 export const ARCHIVE_ROUTE = routePath([MAP_REGIONS.find((region) => region.id === 'finale'), MAP_REGIONS.find((region) => region.id === 'archive')]);
+
+// Ogni zona ha una sotto-mappa autonoma. Le coordinate alternate evitano una
+// griglia statica e lasciano spazio ai nodi HTML sopra il path decorativo SVG.
+const ZONE_BASE_POINTS = Object.freeze([
+  Object.freeze({ x: 120, y: 320 }),
+  Object.freeze({ x: 310, y: 130 }),
+  Object.freeze({ x: 500, y: 300 }),
+  Object.freeze({ x: 690, y: 120 }),
+  Object.freeze({ x: 880, y: 280 }),
+]);
+
+export function zoneStopPoints(regionId) {
+  const region = getMapRegion(regionId);
+  const flip = MAP_REGIONS.indexOf(region) % 2 === 1;
+  return ZONE_BASE_POINTS.map((point) => Object.freeze({
+    x: point.x,
+    y: flip ? ZONE_VIEWBOX.height - point.y : point.y,
+  }));
+}
+
+export function zoneRoutePath(regionId) {
+  return routePath(zoneStopPoints(regionId));
+}
 
 export function getMapRegion(regionId) {
   const region = MAP_REGIONS.find((entry) => entry.id === regionId);
