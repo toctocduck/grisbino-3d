@@ -378,11 +378,15 @@ export function buildWeaponProp(kind = 'orb', color = 0xffd23a) {
  * in un gruppo con il rig minimo che Player._animate si aspetta di trovare.
  * Con un'arma personale il modello tiene in mano il prop corrispondente.
  */
+// Questi cinque amici hanno già lo strumento nel modello da gabbia: un secondo
+// prop in mano sarebbe un doppione, quindi l'arma resta quella disegnata.
+const HOLDS_INSTRUMENT = new Set(['Joe', 'Luca', 'Tom', 'Alex', 'Ciriaco']);
+
 export function buildFriendAvatar(name, color, weapon = null) {
   const g = new THREE.Group();
   const body = buildFriend(name, color);
   g.add(body);
-  const weaponProp = weapon ? buildWeaponProp(weapon.prop, weapon.color ?? color) : null;
+  const weaponProp = weapon && !HOLDS_INSTRUMENT.has(name) ? buildWeaponProp(weapon.prop, weapon.color ?? color) : null;
   if (weaponProp) {
     weaponProp.position.set(0.46, 0.55, 0.28);
     weaponProp.rotation.set(-0.25, 0, -0.4);

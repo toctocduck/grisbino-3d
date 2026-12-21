@@ -122,19 +122,30 @@ test('con un’arma lenta il secondo colpo arriva più tardi rispetto a Grisbino
 });
 
 test('l’avatar impugna il prop dell’arma e lo anima nel colpo', () => {
-  const luca = weaponFor('Luca');
-  const mesh = buildFriendAvatar('Luca', 0x1b1b24, luca);
+  const archetto = weaponFor('Elena');
+  const mesh = buildFriendAvatar('Elena', 0xc85a7a, archetto);
   assert.equal(mesh.children.length, 1);
   assert.ok(mesh.userData.weaponProp);
-  assert.equal(mesh.userData.weapon, 'luca');
+  assert.equal(mesh.userData.weapon, 'elena');
   assert.ok(mesh.children[0].children.includes(mesh.userData.weaponProp));
-  const player = new Player(makeWorld(), { weapon: luca });
-  player.setAvatar(mesh, 'Luca');
+  const player = new Player(makeWorld(), { weapon: archetto });
+  player.setAvatar(mesh, 'Elena');
   player.grounded = true;
   const before = mesh.userData.weaponProp.rotation.x;
   player.update(1 / 60, idleInput(true), 0);
   player.update(1 / 30, idleInput(false), 0);
   assert.notEqual(mesh.userData.weaponProp.rotation.x, before);
+});
+
+test('chi ha già lo strumento nel modello non riceve un doppione in mano', () => {
+  for (const name of ['Joe', 'Luca', 'Tom', 'Alex', 'Ciriaco']) {
+    const weapon = weaponFor(name);
+    const mesh = buildFriendAvatar(name, weapon.color, weapon);
+    assert.equal(mesh.userData.weaponProp, null, `${name}: prop doppio`);
+    assert.equal(mesh.userData.weapon, weapon.id, `${name}: arma persa`);
+  }
+  const didino = buildFriendAvatar('Didino', 0xe6d6f2, weaponFor('Didino'));
+  assert.ok(didino.userData.weaponProp, 'gli altri amici devono avere il prop');
 });
 
 test('senza arma l’avatar resta senza prop, come prima', () => {

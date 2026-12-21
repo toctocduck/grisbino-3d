@@ -105,6 +105,8 @@ Le regole di ingaggio restano quelle del Colpo di basso: l'arma colpisce nemici,
 | Susina | Trillo sopra tutti | canarino solista | 2.9 | 360° | 0.60 s |
 | Tom | Colpo di timpano | percussioni | 2.9 | 80° | 0.95 s |
 
+Chi ha già lo strumento nel modello da gabbia (Joe col flauto, Luca col badile, Tom col timpano, Alex con la chitarra, Ciriaco col pianoforte) lo usa direttamente; gli altri ricevono il prop in mano, nella forma dell'arma e nel suo colore.
+
 Le aperture vanno da 57° del colpo d'archetto di Elena ai 360° della cacofonia, quindi il cambio avatar cambia davvero il modo di stare vicino ai nemici: le armi larghe e veloci hanno gittata corta, le armi lunghe hanno coni stretti e recuperi più lenti. Il nome dell'arma compare nel dialogo e nell'avviso quando l'amico entra in campo, e aggiorna l'etichetta del pulsante `ATTACCA`.
 
 ## Le tre armi
