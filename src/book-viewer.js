@@ -65,6 +65,16 @@ export class BookViewer {
     try {
       this.reducedMotion = Boolean(matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     } catch { this.reducedMotion = false; }
+    // Il font pixel arriva da Google Fonts: finché non è pronto le righe sono
+    // più strette e la paginazione sbaglia. Quando arriva si rimisura tutto.
+    const fontsReady = globalThis.document?.fonts?.ready;
+    if (fontsReady?.then) {
+      fontsReady.then(() => {
+        if (!this.entries.length) return;
+        this.cache.clear();
+        this.render();
+      }).catch(() => {});
+    }
     // Se cambia la finestra cambiano le righe per pagina: si rimisura tutto.
     if (typeof ResizeObserver === 'function') {
       let pending = 0;

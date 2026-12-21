@@ -225,6 +225,12 @@ test('il menu ha il pulsante del libro e il pannello del lettore', () => {
   assert.ok(main.includes("'btn-library-close'"));
 });
 
+test('la paginazione si rifà quando il font pixel è pronto', () => {
+  const viewer = read('./src/book-viewer.js');
+  assert.ok(viewer.includes('document?.fonts?.ready'));
+  assert.ok(viewer.includes('this.cache.clear()'));
+});
+
 test('il lettore ha due facciate, uno sfoglio e una sola facciata sul telefono', () => {
   assert.ok(css.includes('.book-page'));
   assert.ok(css.includes('@keyframes book-flip-next'));
