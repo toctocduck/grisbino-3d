@@ -26,10 +26,16 @@ function addEyes(g, y, z, spread, size = 0.09, iris = 0x111111) {
 }
 
 /** Grisbino: gatto con gli stivali, cappello piumato e basso sulle spalle. */
-export function buildCat({ fur = 0x8d939c, boots = 0x7a4a22, gloves = null, hat = 0x6b2d8a, bass = true } = {}) {
+export function buildCat({ fur = 0x8d939c, boots = 0x7a4a22, gloves = null, hat = 0x6b2d8a, bass = true, belly = null } = {}) {
   const g = new THREE.Group();
   const body = new THREE.Group(); g.add(body);
   body.add(at(sph(0.38, fur, 1, 0.95, 1.2), 0, 0.58, 0));
+  let bellyPatch = null;
+  if (belly !== null) {
+    // Una chiazza chiara sul davanti, senza cambiare il pelo degli altri gatti.
+    bellyPatch = at(sph(0.25, belly, 0.82, 1.05, 0.18), 0, 0.52, 0.415);
+    body.add(bellyPatch);
+  }
   const head = new THREE.Group(); head.position.set(0, 0.98, 0.3); body.add(head);
   head.add(sph(0.3, fur));
   for (const s of [-1, 1]) {
@@ -59,7 +65,28 @@ export function buildCat({ fur = 0x8d939c, boots = 0x7a4a22, gloves = null, hat 
     b.add(at(box(0.07, 0.62, 0.05, 0x4a2a12), 0, 0.42, 0));
     b.add(at(box(0.12, 0.1, 0.05, 0x4a2a12), 0, 0.76, 0));
   }
-  g.userData = { body, legs, tail, head };
+  g.userData = { body, legs, tail, head, belly: bellyPatch };
+  return g;
+}
+
+/** Deltaplano a bassa complessità: compare soltanto durante la planata. */
+export function buildHangGlider() {
+  const g = new THREE.Group();
+  const wing = new THREE.Group(); wing.position.set(0, 1.72, -0.08); g.add(wing);
+  const sail = at(cone(1.28, 0.08, 0xe85d3a, 3), 0, 0, 0);
+  sail.scale.z = 1.35; sail.rotation.y = Math.PI / 6; wing.add(sail);
+  wing.add(at(box(0.08, 0.1, 1.55, 0xffd23a), 0, 0.07, 0.08));
+  const spine = at(cyl(0.035, 0.035, 1.8, 0x293038, 6), 0, 0.02, 0.08);
+  spine.rotation.x = Math.PI / 2; wing.add(spine);
+  for (const side of [-1, 1]) {
+    const edge = at(box(0.06, 0.06, 1.55, 0x293038), side * 0.48, 0.02, 0.05);
+    edge.rotation.y = side * 0.55; wing.add(edge);
+    const strap = at(cyl(0.025, 0.025, 0.95, 0x293038, 6), side * 0.24, 1.18, 0.03);
+    strap.rotation.z = side * 0.35; g.add(strap);
+  }
+  g.add(at(box(0.52, 0.08, 0.12, 0x293038), 0, 0.78, 0.28));
+  g.userData = { wing };
+  g.visible = false;
   return g;
 }
 

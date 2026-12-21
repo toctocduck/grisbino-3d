@@ -358,7 +358,7 @@ function step(dt) {
   const events = player.update(dt, input, camYaw);
   if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
   if (events.landed) audio.sfx('land');
-  if (events.charge) audio.sfx('charge');
+  if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); }
   if (events.slap) slapEffect();
   chargeCollisions();
   if (events.fell) {

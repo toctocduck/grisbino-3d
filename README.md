@@ -26,7 +26,7 @@ L’APK è una build debug, non pubblicata su Play Store. Richiede Android 6.0 o
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # output statico in dist/
-npm test         # test Node di progressione, input, camera, mappa, minigiochi e rendering retro
+npm test         # test Node di progressione, input, camera, mappa, minigiochi, rendering retro e caratteristiche di Grisbino
 ```
 
 Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/pages.yml`: in Settings → Pages serve *Source: GitHub Actions*.
@@ -38,14 +38,16 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 | Muoversi | `W A S D` | stick sinistro o D-pad |
 | Inclinare la camera | mouse, dopo il click che lo cattura, o frecce | stick destro |
 | Salto / doppio salto / planata | `Spazio`, di nuovo `Spazio`, poi tieni premuto | pulsante inferiore, A/Cross |
-| **Carica degli stivali**: scatto in avanti che rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
+| **TURBO degli stivali**: scatto in avanti con puzzetta che rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
 | **Colpo di basso**: onda sonora ravvicinata | `E`, `F` o click | pulsante destro, B/Cerchio |
 | Entrare in una porta bonus | `E`, `F` o click | B/Cerchio vicino alla porta |
 | Pausa | `P` o `Esc` | Start |
 | Audio | `M` | Select |
 | Menu e dialoghi | Tab, Invio o click | D-pad per il focus e A/Cross per attivare |
 
-I nomi A/B/X sono quelli Xbox; su altri controller cambia la serigrafia, non la posizione nella mappatura standard. Il colpo e la carica da controller sono immediati.
+Grisbino è grigio con la pancia bianca. Il deltaplano compare soltanto mentre la planata è attiva e scompare quando tocca terra, interrompe la planata o attiva il TURBO. Il TURBO emette una nuvoletta verde e una puzzetta sintetizzata a ogni scatto.
+
+I nomi A/B/X sono quelli Xbox; su altri controller cambia la serigrafia, non la posizione nella mappatura standard. Il colpo e il TURBO da controller sono immediati.
 
 ## Comandi mobile
 
@@ -53,13 +55,13 @@ Sui dispositivi touch i controlli compaiono durante il gioco e nei minigiochi:
 
 - `Levetta analogica` per muoversi; swipe sullo sfondo per inclinare leggermente la camera;
 - `SALTO/PLANA`: salto, doppio salto e planata tenendo premuto; azione principale nei minigiochi;
-- `CARICA`: Carica degli stivali immediata, senza doppio tocco; nascosta nei minigiochi;
+- `TURBO`: scatto in avanti immediato, con nuvoletta e suono di puzzetta; nascosto nei minigiochi;
 - `ATTACCA`: Colpo di basso immediato e azione nei minigiochi;
 - `Start`: pausa, anche nei minigiochi; `Select`: audio.
 
 I tre pulsanti usano pointer event e multitouch, senza gesture a doppio tocco o ritardi artificiali. Nei minigiochi restano levetta, `SALTO/PLANA` e `ATTACCA`.
 
-La camera segue dietro al player e si riallinea in avanzo o durante la carica. Swipe, frecce e stick destro applicano un offset limitato; dopo circa 2,2 secondi senza input manuale l'offset torna al centro. Il movimento laterale non forza l'allineamento, per evitare rotazioni a spirale con il movimento relativo alla camera.
+La camera segue dietro al player e si riallinea in avanzo o durante il TURBO. Swipe, frecce e stick destro applicano un offset limitato; dopo circa 2,2 secondi senza input manuale l'offset torna al centro. Il movimento laterale non forza l'allineamento, per evitare rotazioni a spirale con il movimento relativo alla camera.
 
 Il layout rispetta le safe-area dei bordi e del notch. Su touch sono ridotte decorazioni ed effetti; la risoluzione 3D interna resta limitata su ogni dispositivo, mentre camera e FOV si adattano all'orientamento verticale. Il gioco va in pausa quando l'app passa in background.
 
@@ -83,7 +85,7 @@ Su Safari touch il rilevamento usa anche `navigator.maxTouchPoints`, così iPad 
 
 Il wrapper nativo in [`android-wrapper/`](android-wrapper/) apre soltanto `https://toctocduck.github.io/grisbino-3d/`. Il workflow `.github/workflows/android-apk.yml` compila un APK debug e lo pubblica come artifact Actions. Richiede Android 6.0 o successivo e Android System WebView. I salvataggi del wrapper sono separati da quelli del browser e la pagina su GitHub Pages deve essere aggiornata per ricevere le nuove versioni web.
 
-Nemici diversi hanno punti deboli diversi: alcuni cedono solo alla Carica degli stivali, altri solo al Colpo di basso, e il gioco lo ricorda con un suggerimento la prima volta.
+Nemici diversi hanno punti deboli diversi: alcuni cedono solo al TURBO degli stivali, altri solo al Colpo di basso, e il gioco lo ricorda con un suggerimento la prima volta.
 
 ## Progressione e livelli
 
@@ -91,7 +93,7 @@ L'avventura contiene **50 tappe**, disposte in **10 regioni da 5** sulla mappa d
 
 Su phone la mappa mondiale scorre orizzontalmente e la selezione porta al dettaglio della regione. Su tablet e desktop mappa e dettaglio sono affiancati. Avviare una tappa seleziona la sua regione al ritorno al menu. I nodi sono pulsanti HTML accessibili, con focus da controller; il path SVG è decorativo. L'Archivio è una deviazione separata con cinque tappe.
 
-1. **La band di Borgotrebbia**: debolezze dei nemici alternate tra Colpo di basso e Carica degli stivali.
+1. **La band di Borgotrebbia**: debolezze dei nemici alternate tra Colpo di basso e il TURBO degli stivali.
 2. **La magione dei Lodigiani**: il portale richiede tutti gli amici del livello.
 3. **Il Natale di Marie Antoine**: piattaforme mobili e gravità ridotta.
 4. **Il bosco dei sogni**: oscurità, lanterna intorno a Grisbino e salti lunari.
@@ -136,7 +138,7 @@ La chiave resta `grisbino3d:v1` per non perdere i dati esistenti; il contenuto v
 src/
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
   camera.js        rig in terza persona, offset manuale e riallineamento
-  player.js        movimento, collisioni AABB, salto/planata/carica/colpo
+  player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo
   world.js         generatore procedurale, piattaforme mobili e che crollano
   entities.js      gemme, casse, nemici, boss, amici, checkpoint, portali, porte
   levels.js        50 livelli nuovi, 10 regioni e 5 livelli legacy
@@ -155,6 +157,7 @@ test-camera.mjs    test del rig e dei limiti della camera
 test-map.mjs       test di regioni, path, sblocchi e porte sulla mappa
 test-movement.mjs  test di movimento e collisioni
 test-retro.mjs     test di risoluzione, shader e sequenza di rendering
+test-features.mjs  test di pelo, pancia, deltaplano, puzzetta e etichetta TURBO
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

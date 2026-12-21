@@ -181,7 +181,7 @@ test('HTML e CSS contengono levetta, tre pulsanti etichettati e safe area', () =
   assert.ok(html.includes('class="joystick-ring"'));
   assert.ok(!html.includes('id="gameboy-dpad"'));
   assert.ok(html.includes('<span>SALTO/<br>PLANA</span>'));
-  assert.ok(html.includes('>CARICA</button>'));
+  assert.ok(html.includes('>TURBO</button>'));
   assert.ok(html.includes('>ATTACCA</button>'));
   assert.ok(html.includes('data-code="Space"'));
   assert.ok(html.includes('data-code="ShiftLeft"'));
@@ -189,7 +189,9 @@ test('HTML e CSS contengono levetta, tre pulsanti etichettati e safe area', () =
   assert.ok(!html.includes('doppio B rapido'));
   assert.ok(html.includes('Controller standard'));
   assert.ok(html.includes('Colpo di basso'));
-  assert.ok(html.includes('Carica degli stivali'));
+  assert.ok(html.includes('TURBO degli stivali'));
+  assert.ok(!html.includes('>SCATTA</button>'));
+  assert.ok(!html.includes('>CARICA</button>'));
   assert.ok(css.includes('.gameboy-charge'));
   assert.ok(css.includes('.touch-device .touch-only'));
   assert.ok(css.includes('.tablet-device #gameboy-joystick'));
@@ -286,14 +288,14 @@ test('ATTACCA emette il colpo immediatamente senza timer', () => {
   b.emit('pointerup', { pointerId: 6 });
 });
 
-test('CARICA emette uno scatto separato senza attaccare', () => {
+test('TURBO emette uno scatto separato senza attaccare', () => {
   charge.emit('pointerdown', { pointerId: 7 });
   assert.equal(input.hit('ShiftLeft'), true);
   assert.equal(input.hit('KeyE'), false);
   assert.equal(input.down('ShiftLeft'), true);
   assert.equal(timers.size, 0);
   input.endFrame();
-  assert.equal(input.hit('ShiftLeft'), false, 'nessuna carica ripetuta mentre resta premuta');
+  assert.equal(input.hit('ShiftLeft'), false, 'nessun TURBO ripetuto mentre resta premuto');
   assert.equal(input.down('ShiftLeft'), true);
   charge.emit('pointerup', { pointerId: 7 });
   assert.equal(input.down('ShiftLeft'), false);
@@ -307,7 +309,7 @@ test('ATTACCA annullato non emette comandi', () => {
   assert.equal(timers.size, 0);
 });
 
-test('CARICA annullata non emette comandi', () => {
+test('TURBO annullato non emette comandi', () => {
   charge.emit('pointerdown', { pointerId: 9 });
   charge.emit('pointercancel', { pointerId: 9 });
   assert.equal(input.hit('KeyE', 'ShiftLeft'), false);
@@ -328,7 +330,7 @@ test('nei minigiochi ATTACCA resta immediato a ogni pressione', () => {
   assert.equal(input.hit('ShiftLeft'), false);
 });
 
-test('i minigiochi nascondono CARICA e la ripristinano alla chiusura', () => {
+test('i minigiochi nascondono TURBO e lo ripristinano alla chiusura', () => {
   const ui = makeMinigameUI();
   ui.chargeButton = new Element('gameboy-charge');
   ui.overlay = new Element('minigame');

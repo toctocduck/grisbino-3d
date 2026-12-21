@@ -6,7 +6,7 @@ Fonte: *Il Ciclo di Grisbino* (T-Boy & ChatGippitì 2.0, Petites Maisons Books).
 
 | Personaggio | Nel libro | Nel gioco |
 |---|---|---|
-| **Grisbino** | gatto con gli stivali, ladro gentiluomo, bassista | giocabile: basso sulle spalle, Carica degli stivali e Colpo di basso |
+| **Grisbino** | gatto con gli stivali, ladro gentiluomo, bassista | giocabile: pelo grigio e pancia bianca, basso sulle spalle, deltaplano durante la planata, TURBO degli stivali con puzzetta e Colpo di basso |
 | **Alex** | genio informatico cinico, chitarra elettrica | amico da liberare (Gossolombolo) |
 | **Joe** | papera col flauto dolce | amico da liberare (Gossolombolo) |
 | **Tom** | paladino, percussioni | amico da liberare (Carpaneto) |

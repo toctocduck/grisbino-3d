@@ -18,6 +18,33 @@ export class Fx {
       this.items.push({ mesh: s, v: new THREE.Vector3(Math.cos(a) * speed * u, 2 + Math.random() * speed, Math.sin(a) * speed * u), life: 0.7 });
     }
   }
+  fart(pos, facing = 0) {
+    const count = this.lowPower ? 4 : 7;
+    const backX = -Math.sin(facing), backZ = -Math.cos(facing);
+    const sideX = Math.cos(facing), sideZ = -Math.sin(facing);
+    for (let i = 0; i < count; i++) {
+      const size = 0.13 + (i % 3) * 0.05;
+      const material = new THREE.MeshBasicMaterial({ color: i % 2 ? 0xa4b85a : 0x7f9148, transparent: true, opacity: 0.72 });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), material);
+      const lateral = (i - (count - 1) / 2) * 0.07;
+      const distance = 0.42 + (i % 3) * 0.12;
+      mesh.position.set(
+        pos.x + backX * distance + sideX * lateral,
+        pos.y + 0.35 + (i % 2) * 0.1,
+        pos.z + backZ * distance + sideZ * lateral,
+      );
+      this.scene.add(mesh);
+      const life = 0.55 + i * 0.05;
+      this.items.push({
+        fart: true, mesh, life, maxLife: life,
+        v: new THREE.Vector3(
+          backX * (1.2 + i * 0.12) + sideX * lateral * 2,
+          0.65 + (i % 3) * 0.2,
+          backZ * (1.2 + i * 0.12) + sideZ * lateral * 2,
+        ),
+      });
+    }
+  }
   ring(pos, color, maxR = 4, dur = 0.4, onDone) {
     const segments = this.lowPower ? 16 : 32;
     const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, segments), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
@@ -25,15 +52,29 @@ export class Fx {
     this.items.push({ ring: true, mesh: m, t: 0, dur, maxR });
   }
   clear() {
-    for (const item of this.items) { this.scene.remove(item.mesh); item.mesh.geometry.dispose(); }
+    for (const item of this.items) {
+      this.scene.remove(item.mesh); item.mesh.geometry.dispose();
+      if (item.fart) item.mesh.material.dispose();
+    }
     this.items = [];
   }
   update(dt) {
     for (const it of this.items) {
       if (it.ring) { it.t += dt; const k = it.t / it.dur; it.mesh.scale.setScalar(Math.max(0.01, k * it.maxR)); it.mesh.material.opacity = 0.8 * (1 - k); if (k >= 1) it.dead = true; }
-      else { it.life -= dt; it.v.y -= 20 * dt; it.mesh.position.addScaledVector(it.v, dt); it.mesh.scale.setScalar(Math.max(0.01, it.life / 0.7)); if (it.life <= 0) it.dead = true; }
+      else if (it.fart) {
+        it.life -= dt; it.mesh.position.addScaledVector(it.v, dt); it.mesh.rotation.y += dt * 4;
+        const k = Math.max(0, it.life / it.maxLife);
+        it.mesh.material.opacity = 0.72 * k; it.mesh.scale.setScalar(0.75 + (1 - k) * 1.1);
+        if (it.life <= 0) it.dead = true;
+      } else { it.life -= dt; it.v.y -= 20 * dt; it.mesh.position.addScaledVector(it.v, dt); it.mesh.scale.setScalar(Math.max(0.01, it.life / 0.7)); if (it.life <= 0) it.dead = true; }
     }
-    this.items = this.items.filter((it) => { if (it.dead) { this.scene.remove(it.mesh); it.mesh.geometry.dispose(); } return !it.dead; });
+    this.items = this.items.filter((it) => {
+      if (it.dead) {
+        this.scene.remove(it.mesh); it.mesh.geometry.dispose();
+        if (it.fart) it.mesh.material.dispose();
+      }
+      return !it.dead;
+    });
   }
 }
 
@@ -138,7 +179,7 @@ export class Enemy {
   matches(kind) { return this.def.weak === 'both' || this.def.weak === kind; }
   hit(g, kind) {
     if (this.dead || this.stun > 0) return false;
-    if (!this.matches(kind)) { g.audio.sfx('clang'); this.stun = 0.4; g.hintOnce(kind === 'slap' ? 'Serve la carica degli stivali!' : 'Serve il colpo di basso!'); return false; }
+    if (!this.matches(kind)) { g.audio.sfx('clang'); this.stun = 0.4; g.hintOnce(kind === 'slap' ? 'Serve il TURBO degli stivali!' : 'Serve il colpo di basso!'); return false; }
     this.hp--; this.flash = 0.2; g.audio.sfx('hit');
     if (this.hp <= 0) this.die(g); else this.stun = 0.8;
     return true;

@@ -40,6 +40,7 @@ export class Sound {
       case 'land': this.noise(0.08, 0.06); break;
       case 'gem': this.tone(880, 0.08, 'sine', 0.12); this.tone(1320, 0.1, 'sine', 0.1, 0, 0.05); break;
       case 'charge': this.noise(0.35, 0.12); this.tone(180, 0.3, 'sawtooth', 0.08, 200); break;
+      case 'fart': this.tone(105, 0.3, 'sawtooth', 0.16, -75); this.tone(72, 0.24, 'square', 0.08, -38, 0.035); this.noise(0.26, 0.09, 0.02); break;
       case 'slap': this.tone(110, 0.3, 'sawtooth', 0.2, -60); this.noise(0.12, 0.08); break;
       case 'hit': this.tone(260, 0.12, 'square', 0.12, -150); break;
       case 'clang': this.tone(700, 0.12, 'triangle', 0.12, -400); break;

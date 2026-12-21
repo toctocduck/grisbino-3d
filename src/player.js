@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildCat } from './models.js';
+import { buildCat, buildHangGlider } from './models.js';
 import { angleLerp, clamp } from './util.js';
 
 const HW = 0.4, H = 1.1, STEP = 0.4, E = 0.001;
@@ -20,8 +20,10 @@ export class Player {
     this.world = world;
     this.rules = options.rules || {};
     this.p = new THREE.Vector3(); this.v = new THREE.Vector3();
-    // Grisbino è il gatto nero con gli stivali: non usare il grigio neutro predefinito.
-    this.mesh = buildCat({ fur: 0x24232b }); this.mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // Grisbino è grigio con la pancia bianca; il deltaplano è un accessorio separato.
+    this.mesh = buildCat({ fur: 0x8d939c, belly: 0xf4f0e8 });
+    this.mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    this.glider = buildHangGlider(); this.mesh.add(this.glider); this.mesh.userData.glider = this.glider;
     this.spawn = new THREE.Vector3();
     this.hpMax = clamp(Math.floor(options.hpMax) || 3, 3, 5); this.hp = this.hpMax;
     this.facing = 0; this.reset(world.start);
@@ -31,9 +33,11 @@ export class Player {
     this.p.copy(pos); this.v.set(0, 0, 0); this.spawn.copy(pos);
     this.grounded = false; this.coyote = 0; this.airJump = true; this.gliding = false; this.wasGrounded = false;
     this.charging = 0; this.chargeCd = 0; this.slapCd = 0; this.invuln = 0; this.hp = this.hpMax;
+    if (this.glider) this.glider.visible = false;
   }
   respawn() {
     this.p.copy(this.spawn); this.v.set(0, 0, 0); this.invuln = 1.5; this.charging = 0; this.gliding = false;
+    if (this.glider) this.glider.visible = false;
   }
   hurt(fromX, fromZ) {
     if (this.invuln > 0) return false;
@@ -130,6 +134,10 @@ export class Player {
   _animate(dt, moving) {
     const m = this.mesh, u = m.userData;
     m.position.copy(this.p); m.rotation.y = this.facing;
+    const gliderActive = this.gliding && !this.grounded && this.charging <= 0;
+    this.glider.visible = gliderActive;
+    this.glider.position.y = gliderActive ? Math.sin(this.t * 7) * 0.05 : 0;
+    this.glider.rotation.z = gliderActive ? Math.sin(this.t * 9) * 0.08 : 0;
     const hv = Math.hypot(this.v.x, this.v.z);
     const ph = this.t * (6 + hv);
     u.legs.forEach((l, i) => { l.rotation.x = this.grounded && hv > 0.5 ? Math.sin(ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.7 : this.grounded ? 0 : -0.5; });

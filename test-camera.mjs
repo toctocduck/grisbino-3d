@@ -94,7 +94,7 @@ test('movimento laterale non provoca una rotazione a spirale', () => {
   close(rig.baseYaw, 0);
 });
 
-test('carica allinea anche senza input di movimento; swipe manuale ha priorità', () => {
+test('TURBO allinea anche senza input di movimento; swipe manuale ha priorità', () => {
   const { rig } = makeRig();
   rig.reset(position(), 0);
   rig.update(position(), 1, still, 0.1, noSwipe, true);
