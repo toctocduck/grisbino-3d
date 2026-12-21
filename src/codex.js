@@ -89,7 +89,7 @@ export const FRIEND_LORE = {
   alexa: {
     world: 'Bosco dei sogni',
     instrument: 'arpa di foglie',
-    lore: 'Alexa è l\'arbusto di capperi della band, occhiali spessi e allergia ai riflettori. Nel libro sogna a occhi aperti e non distingue bene il sogno dal bosco. I sogni di Sindacopo la confondono finché Grisbino non la tira fuori. Il suo commento ricorrente riguarda gli occhiali, che nei sogni non si appannano mai.',
+    lore: 'Alexa è un arbusto di capperi con occhiali spessi: foglie, bacche e nessun ruolo nella band, perché di mestiere fa la pianta. Nel libro sogna a occhi aperti e non distingue bene il sogno dal bosco. I sogni di Sindacopo la confondono finché Grisbino non la tira fuori. Il suo commento ricorrente riguarda gli occhiali, che nei sogni non si appannano mai. Quando si muove, il vento tra le foglie suona da solo: è tutto quello che le serve per l\'arpeggio.',
   },
   matteo: {
     world: 'Pittolo',

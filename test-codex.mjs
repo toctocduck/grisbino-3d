@@ -52,6 +52,15 @@ test('Luca è archeologo per passione e la sua battuta parla di scavi', () => {
   assert.ok(entry.line.length <= 90, `battuta troppo lunga per il fumetto: ${entry.line.length}`);
 });
 
+test('Alexa è un arbusto di capperi e basta, non un ruolo nella band', () => {
+  const entry = codexEntry(CHARACTERS.alexa, 'alexa');
+  assert.ok(entry.lore.includes('arbusto di capperi'), 'Alexa è un arbusto di capperi');
+  assert.ok(!/arbusto di capperi della band/.test(entry.lore), 'non è l’arbusto di capperi della band');
+  assert.ok(/nessun ruolo nella band/.test(entry.lore), 'il testo deve escludere il ruolo');
+  assert.ok(!/musicista|chitarrista|percussionista|corista/.test(entry.lore), 'non suona in un ruolo da band');
+  assert.ok(entry.line.length <= 90, `battuta troppo lunga per il fumetto: ${entry.line.length}`);
+});
+
 test('Brisé è il gatto coi guanti del capitolo LX, non un gatto con gli stivali', () => {
   const entry = codexEntry(CHARACTERS.brise, 'brise');
   assert.ok(entry.lore.includes('gatto coi guanti'), 'il canone è il gatto coi guanti');
