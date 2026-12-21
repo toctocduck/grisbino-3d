@@ -128,6 +128,13 @@ test('i contenuti usano sbvr e il vecchio nome nei salvataggi viene migrato', ()
   assert.deepEqual(progress.friends, ['Sbvrzia', 'Alex']);
 });
 
+test('il vecchio Majin Magi diventa Brisé nei salvataggi, senza doppioni', () => {
+  assert.ok(!/Majin/i.test(JSON.stringify(LEVELS)));
+  const progress = normalizeProgress({ friends: ['Majin Magi', 'Alex'] });
+  assert.deepEqual(progress.friends, ['Brisé', 'Alex']);
+  assert.deepEqual(normalizeProgress({ friends: ['Majin Magi', 'Majin Magi', 'Brisé'] }).friends, ['Brisé']);
+});
+
 test('primi quattro livelli apribili, quinto bloccato fino a quattro completamenti', () => {
   const progress = empty();
   for (let i = 0; i < 4; i++) assert.equal(levelLock(i, progress).locked, false);

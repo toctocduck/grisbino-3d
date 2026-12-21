@@ -138,7 +138,7 @@ test('l’avatar impugna il prop dell’arma e lo anima nel colpo', () => {
 });
 
 test('chi ha già lo strumento nel modello non riceve un doppione in mano', () => {
-  for (const name of ['Joe', 'Luca', 'Tom', 'Alex', 'Ciriaco']) {
+  for (const name of ['Joe', 'Luca', 'Tom', 'Alex', 'Ciriaco', 'Brisé']) {
     const weapon = weaponFor(name);
     const mesh = buildFriendAvatar(name, weapon.color, weapon);
     assert.equal(mesh.userData.weaponProp, null, `${name}: prop doppio`);

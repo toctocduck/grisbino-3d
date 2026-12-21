@@ -189,7 +189,7 @@ test('il menu rimanda al progetto GitHub con un link sicuro e accessibile', () =
 
 test('gli amici restano verticali e le rotazioni stanno sui singoli dettagli', () => {
   const names = [...new Set(LEVELS.flatMap((level) => (level.friends || []).map((friend) => friend.name)))];
-  for (const name of ['Joe', 'Luca', 'Alex', 'Majin Magi', 'Didino']) assert.ok(names.includes(name), `${name} deve essere presente nei livelli`);
+  for (const name of ['Joe', 'Luca', 'Alex', 'Brisé', 'Didino']) assert.ok(names.includes(name), `${name} deve essere presente nei livelli`);
   for (const name of names) {
     const friend = buildFriend(name, 0x8d939c);
     assert.equal(friend.rotation.x, 0, `${name} non deve essere ruotato sull’asse X`);

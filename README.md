@@ -71,7 +71,7 @@ I nomi A/B/X sono quelli Xbox; su altri controller cambia la serigrafia, non la 
 
 Quando un amico prende il posto di Grisbino non eredita il Colpo di basso: porta la sua arma personale, quella che nel libro è strumento, mestiere o difetto. Luca cala la **Badilata**, Joe apre la **Cacofonia** col flauto, Tom batte il **Colpo di timpano**, Gian usa la **Contrabbassata**. Grisbino, quando rientra in campo, riprende il basso.
 
-Le regole di ingaggio restano quelle del Colpo di basso: l'arma colpisce nemici, casse e gabbie, non consuma fette-shuriken e usa la debolezza «Colpo di basso» dei nemici, quindi un livello con nemici deboli solo all'onda sonora resta giocabile con qualunque avatar. Cambiano invece nome, suono sintetizzato, colore, gittata, apertura del cono e recupero tra due colpi, e ogni arma si vede in mano al personaggio con un arco colorato a ogni attacco. I boss restano bersagli larghi: la gittata viene moltiplicata per 1,5 come per Grisbino. Le armi a 360° prendono anche alle spalle (Joe, Majin, Susina, Stefano, Rosa, Balthazar, Pierre, Lucinda), le altre sono colpi direzionali e mancano chi è fuori dal cono.
+Le regole di ingaggio restano quelle del Colpo di basso: l'arma colpisce nemici, casse e gabbie, non consuma fette-shuriken e usa la debolezza «Colpo di basso» dei nemici, quindi un livello con nemici deboli solo all'onda sonora resta giocabile con qualunque avatar. Cambiano invece nome, suono sintetizzato, colore, gittata, apertura del cono e recupero tra due colpi, e ogni arma si vede in mano al personaggio con un arco colorato a ogni attacco. I boss restano bersagli larghi: la gittata viene moltiplicata per 1,5 come per Grisbino. Le armi a 360° prendono anche alle spalle (Joe, Brisé, Susina, Stefano, Rosa, Balthazar, Pierre, Lucinda), le altre sono colpi direzionali e mancano chi è fuori dal cono.
 
 | Amico | Arma | Strumento o tratto | Gittata | Apertura | Recupero |
 |---|---|---|---|---|---|
@@ -92,7 +92,7 @@ Le regole di ingaggio restano quelle del Colpo di basso: l'arma colpisce nemici,
 | Joe | Cacofonia | flauto dolce | 3.0 | 360° | 0.55 s |
 | Luca | Badilata | badile | 3.8 | 115° | 0.85 s |
 | Lucinda | Voce di gala | nessuno: canta | 3.4 | 360° | 0.85 s |
-| Majin Magi | Sgommata gommosa | impianto stereo | 3.2 | 360° | 1.00 s |
+| Brisé | Stivalata | stivali | 3.2 | 360° | 1.00 s |
 | Marie Antoine | Razzo pupazzo | tastiere e razzo pupazzo | 3.6 | 126° | 0.90 s |
 | Matteo | Clacson intonato | clacson intonato | 3.4 | 69° | 0.80 s |
 | Padre Picchio | Beccata | tamburo del monastero | 2.8 | 69° | 0.60 s |
@@ -105,7 +105,7 @@ Le regole di ingaggio restano quelle del Colpo di basso: l'arma colpisce nemici,
 | Susina | Trillo sopra tutti | canarino solista | 2.9 | 360° | 0.60 s |
 | Tom | Colpo di timpano | percussioni | 2.9 | 80° | 0.95 s |
 
-Chi ha già lo strumento nel modello da gabbia (Joe col flauto, Luca col badile, Tom col timpano, Alex con la chitarra, Ciriaco col pianoforte) lo usa direttamente; gli altri ricevono il prop in mano, nella forma dell'arma e nel suo colore.
+Chi ha già lo strumento nel modello da gabbia (Joe col flauto, Luca col badile, Tom col timpano, Alex con la chitarra, Ciriaco col pianoforte, Brisé con gli stivali ai piedi) lo usa direttamente; gli altri ricevono il prop in mano, nella forma dell'arma e nel suo colore.
 
 Le aperture vanno da 57° del colpo d'archetto di Elena ai 360° della cacofonia, quindi il cambio avatar cambia davvero il modo di stare vicino ai nemici: le armi larghe e veloci hanno gittata corta, le armi lunghe hanno coni stretti e recuperi più lenti. Il nome dell'arma compare nel dialogo e nell'avviso quando l'amico entra in campo, e aggiorna l'etichetta del pulsante `ATTACCA`.
 

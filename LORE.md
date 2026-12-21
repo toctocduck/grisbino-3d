@@ -13,7 +13,7 @@ Fonte: *Il Ciclo di Grisbino* (T-Boy & ChatGippitì 2.0, Petites Maisons Books).
 | **Frate Ivan** | monaco della scuola di Carpaneto | amico da liberare (Carpaneto) |
 | **Ciriaco** | lumachino, re dei sogni, pianoforte | amico da liberare (Pittolo) |
 | **Luca** | corvo col badile | amico da liberare (Pittolo) |
-| **Majin Magi** | camioncino gommoso lottatore | amico da liberare (Rapa Nui) |
+| **Brisé** | gatto con gli stivali, buffone di corte nell'inferno di Rapa Nui | amico da liberare (Rapa Nui) |
 | **Didino** | rapa umanoide iraconda | amico da liberare (Rapa Nui) |
 | **ChatGippitì** | l'IA co-autrice | amico da liberare (Marte) |
 
