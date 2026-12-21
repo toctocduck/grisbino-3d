@@ -11,8 +11,8 @@
 import { buildSampleBank } from './audio-samples.js';
 import {
   LEGACY_PATTERNS,
+  homeTheme,
   legacyPatternToEvents,
-  liquidDnbLoop,
   midiToEvents,
 } from './audio-arranger.js';
 
@@ -261,9 +261,12 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
       return state.started;
     },
 
-    /** Musica della home: otto battute di liquid drum and bass procedurale. */
-    playMenuMusic({ bars = 8, bpm = 174, root = 45 } = {}) {
-      const loop = liquidDnbLoop({ bars, bpm, root });
+    /**
+     * Musica della home: trentadue battute di drum and bass procedurale, con
+     * intro, due giri, break, build e drop. Il loop chiude sul fill finale.
+     */
+    playMenuMusic({ bars = 32, bpm = 174, root = 45 } = {}) {
+      const loop = homeTheme({ bars, bpm, root });
       return scheduleTrack(loop, 'menu');
     },
 

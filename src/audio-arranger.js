@@ -3,6 +3,7 @@
 // audio. L'engine si limita a schedare questi eventi sul Transport.
 
 import { DRUM_MAP } from './audio-samples.js';
+import { breakHits } from './dnb-break.js';
 
 const BEAT = (bpm) => 60 / Math.max(20, Number(bpm) || 174);
 
@@ -61,22 +62,65 @@ export function midiToEvents(midi, { transpose = 0 } = {}) {
   return { bpm, duration, events, routes: [...usedRoutes.values()] };
 }
 
-/** Accordi della traccia liquida: minore con nona, poi le altre posizioni. */
-const PROGRESSION = [
-  { bass: 0, chord: [0, 7, 14, 17] },
-  { bass: -4, chord: [-4, 3, 10, 14] },
-  { bass: 3, chord: [3, 10, 15, 19] },
-  { bass: -2, chord: [-2, 5, 12, 15] },
+/**
+ * Accordi della home, uno per battuta su un giro di quattro: la minore con
+ * nona, fa maggiore con nona, do con nona, sol sei-nove. Il basso suona la
+ * fondamentale un'ottava sotto; il pad prende le voci del accordo.
+ */
+const HOME_CHORDS = [
+  { bass: 0, notes: [0, 3, 7, 10, 14] },
+  { bass: -4, notes: [-4, 0, 3, 7, 10] },
+  { bass: 3, notes: [3, 7, 10, 14, 17] },
+  { bass: -2, notes: [-2, 2, 5, 7, 9] },
 ];
 
+/** Motivo di due battute: [battito, grado, durata in battiti, velocity]. */
+const MOTIF = [
+  [0.5, 0, 0.75, 0.34],
+  [1.5, 3, 0.5, 0.3],
+  [2.5, 7, 0.9, 0.33],
+  [3.5, 10, 0.5, 0.28],
+  [4.5, 7, 0.75, 0.3],
+  [5.5, 12, 1.5, 0.34],
+  [7, 10, 0.5, 0.26],
+];
+
+/** Piano della home: intro, salita, giro roller, giro amen, break, build, drop. */
+const HOME_SECTIONS = [
+  { until: 2, kind: 'intro' },
+  { until: 4, kind: 'lift' },
+  { until: 12, kind: 'a' },
+  { until: 16, kind: 'b' },
+  { until: 18, kind: 'break' },
+  { until: 20, kind: 'build' },
+  { until: Infinity, kind: 'drop' },
+];
+
+/** Nome della sezione della home per una battuta, esposto per i test. */
+export function homeSectionAt(bar) {
+  const index = Math.max(0, Math.floor(Number(bar) || 0));
+  for (const section of HOME_SECTIONS) if (index < section.until) return section.kind;
+  return 'drop';
+}
+
+/** Break usato dal drop: quattro battute di roller, quattro di steppa. */
+function dropBreakName(bar) {
+  return Math.floor((bar - 20) / 4) % 2 === 0 ? 'roller' : 'steppa';
+}
+
 /**
- * Traccia liquid drum and bass procedurale per la home: 174 BPM, break con
- * fantasmi, sub che segue la progressione, pad con settime e nona, melodia
- * rada. Struttura fissa, quindi due partite suonano lo stesso giro di otto
- * battute: la variazione sta nel numero di battute, non nel caso.
+ * Tema drum and bass della home. Sedici battute di giro? No: trentadue, con
+ * intro, salita, due giri armonici, break, build e drop, così il loop non
+ * ripete lo stesso identico giro per tutto il menu.
+ *
+ * I tamburi vengono dai break scritti a mano in `dnb-break.js`, il basso è un
+ * rolling che cambia figura a ogni sezione, pad e motivo seguono gli accordi.
+ *
+ * @param {{bars?:number, bpm?:number, root?:number}} [options]
  */
-export function liquidDnbLoop({ bars = 8, bpm = 174, root = 45 } = {}) {
+export function homeTheme({ bars = 32, bpm = 174, root = 45 } = {}) {
   const beat = BEAT(bpm);
+  const total = Math.max(4, Math.floor(Number(bars) || 32));
   const events = [];
   const push = (instrument, midi, timeBeats, durationBeats, velocity) => {
     events.push({
@@ -84,44 +128,126 @@ export function liquidDnbLoop({ bars = 8, bpm = 174, root = 45 } = {}) {
       midi: Math.round(midi),
       time: Number((timeBeats * beat).toFixed(6)),
       duration: Math.max(0.02, Number((durationBeats * beat).toFixed(6))),
-      velocity,
+      velocity: Math.min(1, Math.max(0.05, Number(velocity))),
     });
   };
-  const hats = [DRUM_MAP.hatClosed, DRUM_MAP.hatPedal];
-  for (let bar = 0; bar < bars; bar++) {
-    const base = bar * 4;
-    const second = bar % 2 === 1;
-    const last = bar === bars - 1;
-    // Break: cassa in levare, rullante su due e quattro, fantasma in coda.
-    push('drums', DRUM_MAP.kick, base + 0, 0.25, 1);
-    push('drums', DRUM_MAP.kick, base + 1.75, 0.25, 0.72);
-    if (!last) push('drums', DRUM_MAP.kick, base + 2.5, 0.25, 0.85);
-    push('drums', DRUM_MAP.snare, base + 1, 0.25, 0.95);
-    push('drums', DRUM_MAP.snare, base + 3, 0.25, 1);
-    if (second) push('drums', DRUM_MAP.snareGhost, base + 3.75, 0.2, 0.35);
-    for (let step = 0; step < 16; step += 1) {
-      const accent = step % 4 === 2 ? 0.55 : step % 2 === 0 ? 0.32 : 0.2;
-      push('drums', hats[step % 4 === 3 ? 1 : 0], base + step * 0.25, 0.1, accent);
+  const drums = (bar, name, beatOffset = 0) => {
+    for (const hit of breakHits(name, bar)) {
+      push('drums', DRUM_MAP[hit.drum] ?? DRUM_MAP.snare, bar * 4 + beatOffset + hit.step * 0.25, 0.08, hit.velocity);
     }
-    if (second) push('drums', DRUM_MAP.hatOpen, base + 3.5, 0.4, 0.42);
-    // Basso: fondamentale lunga, poi la quinta in levare che riporta al giro.
-    const step = PROGRESSION[bar % PROGRESSION.length];
-    const bassRoot = root - 12 + step.bass;
-    push('bass', bassRoot, base, 1.6, 0.95);
-    push('bass', bassRoot + 7, base + 1.75, 0.9, 0.6);
-    push('bass', bassRoot, base + 2.5, 1.2, 0.8);
-    // Pad: accordo tenuto per metà battuta, secondo attacco a metà giro.
-    for (const interval of step.chord) push('keys', root + interval, base, 1.9, 0.5);
-    for (const interval of step.chord) push('keys', root + interval, base + 2.5, 1.4, 0.32);
-    // Melodia rada: solo nelle battute pari, con note lunghe.
-    if (bar % 2 === 0) {
-      const degree = [0, 3, 7, 10, 14][(bar / 2) % 5];
-      push('lead', root + 12 + step.bass + degree, base + 2.75, 1.1, 0.38);
+  };
+
+  for (let bar = 0; bar < total; bar++) {
+    const kind = homeSectionAt(bar);
+    const base = bar * 4;
+    let chord = HOME_CHORDS[bar % HOME_CHORDS.length];
+    if (kind === 'break') chord = HOME_CHORDS[(bar + 2) % HOME_CHORDS.length];
+    const bassRoot = root - 12 + chord.bass;
+
+    /* ---------- batteria ---------- */
+    if (kind === 'intro') {
+      // Nessun tamburo: solo un ride lontano ogni due battute, per non lasciare il vuoto.
+      if (bar % 2 === 0) push('drums', DRUM_MAP.ride, base, 0.08, 0.16);
+    } else if (kind === 'lift') {
+      for (let step = 0; step < 16; step += 2) {
+        push('drums', DRUM_MAP.hatClosed, base + step * 0.25, 0.08, step % 4 === 0 ? 0.28 : 0.2);
+      }
+      if (bar % 2 === 1) {
+        push('drums', DRUM_MAP.snareGhost, base + 7 * 0.25, 0.08, 0.26);
+        push('drums', DRUM_MAP.kick, base, 0.08, 0.8);
+      }
+    } else if (kind === 'a') {
+      drums(bar, 'roller');
+    } else if (kind === 'b') {
+      drums(bar, 'amen');
+    } else if (kind === 'break') {
+      if (bar % 2 === 1) push('drums', DRUM_MAP.ride, base + 2, 0.08, 0.24);
+    } else if (kind === 'build') {
+      // Rullante in sedicesimi che sale, cassa ferma sul battito.
+      push('drums', DRUM_MAP.kick, base, 0.08, 1);
+      push('drums', DRUM_MAP.kick, base + 2, 0.08, 0.9);
+      for (let step = 0; step < 16; step++) {
+        const rise = 0.18 + step * 0.05;
+        push('drums', step % 4 === 0 ? DRUM_MAP.snare : DRUM_MAP.snareGhost, base + step * 0.25, 0.08, rise);
+      }
+    } else {
+      drums(bar, dropBreakName(bar));
+    }
+
+    // Fill di chiusura del giro amen, per non entrare nel break a taglio netto.
+    if (kind === 'b' && bar % 4 === 3) {
+      push('drums', DRUM_MAP.snare, base + 3.5, 0.08, 0.72);
+      push('drums', DRUM_MAP.snare, base + 3.75, 0.08, 0.88);
+    }
+
+    /* ---------- basso ---------- */
+    if (kind === 'intro') {
+      if (bar % 2 === 0) push('bass', bassRoot, base, 7.6, 0.8);
+    } else if (kind === 'lift') {
+      push('bass', bassRoot, base, 3.5, 0.85);
+      push('bass', bassRoot + 12, base + 3.5, 0.3, 0.5);
+    } else if (kind === 'a') {
+      push('bass', bassRoot, base, 1.6, 0.95);
+      push('bass', bassRoot, base + 2.5, 0.5, 0.62);
+      push('bass', bassRoot + 7, base + 3, 0.8, 0.72);
+      push('bass', bassRoot + 12, base + 3.75, 0.25, 0.55);
+    } else if (kind === 'b') {
+      push('bass', bassRoot, base + 0.5, 0.35, 0.8);
+      push('bass', bassRoot + 12, base + 1.5, 0.35, 0.7);
+      push('bass', bassRoot, base + 2.5, 0.9, 0.9);
+      push('bass', bassRoot + 7, base + 3.5, 0.35, 0.66);
+    } else if (kind === 'break') {
+      push('bass', bassRoot, base, 3.9, 0.7);
+    } else if (kind === 'build') {
+      push('bass', bassRoot, base, 1.9, 0.8);
+      push('bass', bassRoot, base + 2.5, 1.4, 0.9);
+    } else {
+      push('bass', bassRoot, base, 0.9, 0.98);
+      push('bass', bassRoot + 12, base + 1.5, 0.4, 0.7);
+      push('bass', bassRoot, base + 2, 0.9, 0.92);
+      push('bass', bassRoot + 7, base + 3.5, 0.4, 0.72);
+      push('bass', bassRoot + 12, base + 3.75, 0.2, 0.6);
+    }
+
+    /* ---------- pad e tastiera ---------- */
+    const voicing = kind === 'drop' ? chord.notes : chord.notes.slice(0, 4);
+    if (kind === 'intro') {
+      if (bar % 2 === 0) for (const n of chord.notes) push('keys', root + n, base, 7.6, 0.3);
+    } else if (kind === 'lift') {
+      for (const n of voicing) push('keys', root + n, base, 3.6, 0.24);
+    } else if (kind === 'a') {
+      for (const n of voicing) push('keys', root + n, base, 2.4, 0.3);
+      for (const n of voicing) push('keys', root + n, base + 2.5, 1.3, 0.22);
+    } else if (kind === 'b') {
+      for (const n of voicing) push('keys', root + n, base + 0.5, 0.5, 0.26);
+      for (const n of voicing) push('keys', root + n, base + 2.5, 0.9, 0.24);
+    } else if (kind === 'break') {
+      for (const n of chord.notes) push('keys', root + n, base, 3.9, 0.38);
+    } else if (kind === 'build') {
+      for (const n of voicing) push('keys', root + n, base, 1.9, 0.3);
+      for (const n of voicing) push('keys', root + n, base + 2.5, 1.4, 0.24);
+    } else {
+      for (const n of voicing) push('keys', root + n, base, 1.4, 0.34);
+      for (const n of voicing) push('keys', root + n, base + 2.5, 0.9, 0.26);
+    }
+
+    /* ---------- motivo melodico ---------- */
+    const melodic = kind === 'a' || kind === 'drop' || kind === 'break';
+    if (melodic && bar % 2 === 0) {
+      const octave = kind === 'break' ? 12 : kind === 'a' ? 12 : 24;
+      const slow = kind === 'break' ? 2 : 1;
+      for (const [offset, degree, duration, velocity] of MOTIF) {
+        if (kind === 'break' && offset % 2 === 1) continue;
+        push('lead', root + octave + chord.bass + degree, base + offset, duration * slow, Math.min(0.42, velocity));
+      }
     }
   }
   events.sort((a, b) => a.time - b.time);
-  return { bpm, bars, duration: bars * 4 * beat, events };
+  return { bpm, bars: total, duration: total * 4 * beat, events };
 }
+
+/** Alias storico: l'engine chiamava così il tema della home. */
+export const liquidDnbLoop = homeTheme;
 
 /** Le tre griglie melodiche a sedici passi usate dai livelli. */
 export const LEGACY_PATTERNS = [

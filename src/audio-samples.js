@@ -85,6 +85,43 @@ export function renderHat(sampleRate = 44100, { decay = 0.035, cutoff = 6800, se
   return data;
 }
 
+/** Clap drum and bass: tre colpi di rumore ravvicinati, non un rullante più forte. */
+export function renderClap(sampleRate = 44100, { decay = 0.11, seed = 31 } = {}) {
+  const length = Math.floor(sampleRate * (decay * 4));
+  const data = new Float32Array(length);
+  const noise = seededRandom(seed);
+  const bursts = [0, 0.011, 0.023];
+  for (let i = 0; i < length; i++) {
+    const t = i / sampleRate;
+    let env = 0;
+    for (const offset of bursts) {
+      if (t >= offset) env += Math.exp(-(t - offset) / (decay * 0.5));
+    }
+    data[i] = (noise() * 2 - 1) * env * 0.5 * fade(i, length, 0.05);
+  }
+  onePole(data, sampleRate, 1500);
+  onePole(data, sampleRate, 5200, true);
+  return data;
+}
+
+/** Ride: parziali inarmonici più rumore alto, coda lunga per il flow del drop. */
+export function renderRide(sampleRate = 44100, { decay = 0.26, seed = 37 } = {}) {
+  const length = Math.floor(sampleRate * (decay * 4.4));
+  const data = new Float32Array(length);
+  const noise = seededRandom(seed);
+  const partials = [[1, 1], [1.73, 0.62], [2.41, 0.45], [3.17, 0.3], [4.09, 0.2]];
+  const base = 520;
+  for (let i = 0; i < length; i++) {
+    const t = i / sampleRate;
+    let metal = 0;
+    for (const [ratio, amp] of partials) metal += Math.sin(TAU * base * ratio * t) * amp;
+    const env = Math.exp(-t / decay) + 0.3 * Math.exp(-t / (decay * 0.25));
+    data[i] = (metal * 0.16 + (noise() * 2 - 1) * 0.35) * env * fade(i, length, 0.05);
+  }
+  onePole(data, sampleRate, 4200, true);
+  return data;
+}
+
 /**
  * Pad campionato per il banco tastiere: accordo additivo con attacco lento e
  * leggera desafinazione, così il campione suona come un preset di console
@@ -162,10 +199,12 @@ export function renderImpact(sampleRate = 44100, { duration = 0.28, seed = 23 } 
 export const DRUM_MAP = {
   kick: 36,
   snare: 38,
+  clap: 39,
   snareGhost: 40,
   hatClosed: 42,
   hatPedal: 44,
   hatOpen: 46,
+  ride: 51,
 };
 
 /**
@@ -185,6 +224,8 @@ export function buildSampleBank(sampleRate = 44100) {
       [DRUM_MAP.hatClosed]: renderHat(sampleRate, { decay: 0.03 }),
       [DRUM_MAP.hatPedal]: renderHat(sampleRate, { decay: 0.018, seed: 19 }),
       [DRUM_MAP.hatOpen]: renderHat(sampleRate, { decay: 0.13, seed: 29 }),
+      [DRUM_MAP.clap]: renderClap(sampleRate),
+      [DRUM_MAP.ride]: renderRide(sampleRate),
     },
     keys,
     sfx: {
