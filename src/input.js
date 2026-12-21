@@ -1,4 +1,4 @@
-import { touchDevice } from './device.js';
+import { touchUi } from './device.js';
 
 export const GAMEPAD_DEADZONE = 0.18;
 
@@ -44,7 +44,7 @@ export class Input {
     this.locked = false;
     this.wasLocked = false;
     this.onUnlock = () => {};
-    this.touch = touchDevice;
+    this.touch = touchUi;
     this.freeMouseLook = !this.touch;
     this.cameraPointer = null;
     this.gameboyPointers = new Map();

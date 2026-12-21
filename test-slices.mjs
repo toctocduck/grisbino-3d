@@ -117,7 +117,7 @@ test('raccogliere e lanciare usano lo stesso contatore, senza riserve separate',
   assert.ok(main.includes("ui.toast('Nessuna fetta in mano: raccoglile in giro.', 1800);"));
   assert.ok(main.includes('slices: g.slices, slicesInfinite: powers.infiniteAmmo || cheats.infiniteAmmo'));
   assert.ok(main.includes('hintThrowOnce();'));
-  assert.ok(main.includes("touchDevice ? 'FETTA lancia una fetta che hai raccolto: ogni tiro ne consuma una.' : 'Q lancia una fetta di sbvrropizza raccolta: ogni tiro ne consuma una.'"));
+  assert.ok(main.includes("touchUi ? 'FETTA lancia una fetta che hai raccolto: ogni tiro ne consuma una.' : 'Q lancia una fetta di sbvrropizza raccolta: ogni tiro ne consuma una.'"));
   assert.ok(slices.includes('export function addSlices'));
   assert.ok(slices.includes('export function spendSlice'));
   assert.ok(!main.includes('gemCount'), 'il doppio contatore non esiste più');
@@ -125,9 +125,9 @@ test('raccogliere e lanciare usano lo stesso contatore, senza riserve separate',
   assert.ok(!main.includes('Shuriken'), 'nessuno shuriken nel gioco');
   assert.equal(html.includes('class="ammo hud-stat"'), false, 'un solo contatore nell’HUD');
   assert.ok(html.includes('class="gems hud-stat"'));
-  assert.ok(html.includes('data-code="KeyQ"'));
-  assert.ok(html.includes('>FETTA</button>'));
-  assert.ok(html.includes('Lancia una fetta di sbvrropizza raccolta'), 'il pulsante dice cosa lancia');
+  assert.equal(html.includes('data-code="KeyQ"'), false, 'il pulsante FETTA touch è uscito dal sito web');
+  assert.equal(html.includes('>FETTA</button>'), false, 'il pulsante FETTA touch è uscito dal sito web');
+  assert.ok(html.includes('lancia una fetta di sbvrropizza raccolta'), 'il menu dice cosa lancia Q');
   assert.ok(!html.includes('shuriken'), 'la parola shuriken esce dall’interfaccia');
   assert.ok(css.includes('.gameboy-fetta'));
   assert.ok(read('./src/input.js').includes("[3, 'KeyQ']"));

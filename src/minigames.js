@@ -1,5 +1,5 @@
 import { createMinigame, MINIGAMES } from './minigame-core.js';
-import { touchDevice } from './device.js';
+import { touchUi } from './device.js';
 
 const $ = (id) => document.getElementById(id);
 const hash = (text) => {
@@ -34,7 +34,7 @@ export class MinigameUI {
     this.game = null;
     this.def = null;
     this.callbacks = {};
-    this.touchDevice = touchDevice;
+    this.touchDevice = touchUi;
     this.reward = '';
     this.jumpAxisHeld = false;
     this.retryButton.addEventListener('click', () => { if (this.def) this.callbacks.onRetry?.(this.def); });

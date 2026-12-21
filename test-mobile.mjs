@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+import { GATE_CLASS, isMobileOs } from './src/mobile-gate.js';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+let passed = 0;
+async function test(name, fn) {
+  await fn();
+  passed += 1;
+  console.log(`ok ${passed} - ${name}`);
+}
+
+// User agent veri, presi dai browser che girano su quei sistemi.
+const ANDROID_PHONE = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Mobile Safari/537.36';
+const ANDROID_TABLET = 'Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1';
+const IPAD_AS_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15';
+const WINDOWS_CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36';
+const WINDOWS_TOUCH = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36 Edg/121.0.0.0';
+const LINUX_FIREFOX = 'Mozilla/5.0 (X11; Linux x86_64; rv:122.0) Gecko/20100101 Firefox/122.0';
+const ANDROID_DESKTOP_MODE = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36';
+
+await test('telefoni e tablet Android o iOS restano fuori dal gioco', () => {
+  assert.equal(isMobileOs(ANDROID_PHONE, 5, 'Android'), true);
+  assert.equal(isMobileOs(ANDROID_TABLET, 10, 'Android'), true);
+  assert.equal(isMobileOs(IPHONE, 5, 'iPhone'), true);
+  assert.equal(isMobileOs(IPAD_AS_MAC, 5, 'MacIntel'), true);
+});
+
+await test('un PC resta un PC, anche con il touch', () => {
+  assert.equal(isMobileOs(WINDOWS_CHROME, 0, 'Win32'), false);
+  assert.equal(isMobileOs(LINUX_FIREFOX, 0, 'Linux x86_64'), false);
+  // Portatile touch o all-in-one: schermo tattile ma tastiera e mouse ci sono.
+  assert.equal(isMobileOs(WINDOWS_TOUCH, 10, 'Win32'), false);
+});
+
+await test('lo user agent desktop non salva Android: comanda la piattaforma', () => {
+  assert.equal(isMobileOs(ANDROID_DESKTOP_MODE, 5, 'Android'), true);
+  assert.equal(isMobileOs(ANDROID_DESKTOP_MODE, 5, 'Linux x86_64'), false);
+});
+
+await test('Mac con touch è iPadOS, ma un browser iOS dichiarato non inganna', () => {
+  assert.equal(isMobileOs(IPAD_AS_MAC, 5, 'MacIntel'), true);
+  // Un solo punto di contatto non basta: è un Mac con trackpad.
+  assert.equal(isMobileOs(IPAD_AS_MAC, 1, 'MacIntel'), false);
+  const crios = IPAD_AS_MAC.replace('Version/17.2 ', 'CriOS/121.0.0.0 ');
+  assert.equal(isMobileOs(crios, 5, 'MacIntel'), false);
+});
+
+await test('senza dati il controllo non blocca nessuno', () => {
+  assert.equal(isMobileOs(), false);
+  assert.equal(isMobileOs('', 0, ''), false);
+  assert.equal(GATE_CLASS, 'mobile-gate');
+});
+
+await test('la pagina ha la scheda per telefono e non il pad touch', () => {
+  const html = read('./index.html');
+  assert.ok(html.includes('id="mobile-gate"'), 'manca la scheda per telefono');
+  assert.ok(html.includes('class="overlay hidden"'), 'la scheda deve partire nascosta');
+  assert.ok(html.includes('Da telefono non si gioca'), 'manca il titolo della scheda');
+  assert.ok(html.includes('Serve un PC con un browser recente'), 'la scheda deve dire che serve un PC');
+  assert.ok(html.includes('branch <code>apk</code>'), 'la scheda deve citare il branch apk');
+  for (const gone of ['id="touch-controls"', 'gameboy-joystick', 'touch-only', 'desktop-only', 'mobile-web-app-capable', 'apple-mobile-web-app-capable']) {
+    assert.equal(html.includes(gone), false, `riferimento mobile ancora in pagina: ${gone}`);
+  }
+  assert.ok(html.includes('Controller standard'), 'i comandi del controller restano');
+});
+
+await test('il sito carica il doorman, non direttamente il gioco', () => {
+  const html = read('./index.html');
+  assert.ok(html.includes('src="/src/boot.js"'), 'index.html deve puntare a boot.js');
+  assert.equal(html.includes('/src/main.js'), false, 'main.js non si importa più da index.html');
+  const boot = read('./src/boot.js');
+  assert.ok(boot.includes("import { GATE_CLASS, isMobileOs } from './mobile-gate.js';"));
+  assert.ok(boot.includes("import('./main.js')"), 'su PC il gioco parte come prima');
+  assert.ok(boot.includes('classList.add(GATE_CLASS)'), 'su telefono si marca <html>');
+  assert.ok(boot.includes("getElementById('mobile-gate')"), 'su telefono si scopre la scheda');
+});
+
+await test('il foglio di stile spegne menu, raccolte e canvas sotto la scheda', () => {
+  const css = read('./src/style.css');
+  assert.ok(css.includes('html.mobile-gate .overlay:not(#mobile-gate)'), 'il menu resterebbe visibile');
+  assert.ok(css.includes('html.mobile-gate #c'), 'il canvas resterebbe visibile');
+  assert.ok(css.includes('html.mobile-gate #hud'), 'l’HUD resterebbe visibile');
+  assert.ok(css.includes('#mobile-gate .mobile-gate-panel'), 'manca il pannello della scheda');
+  assert.equal(css.includes('.touch-only {'), false, 'la classe touch-only è rimasta nel CSS');
+});
+
+await await test('le interfacce touch leggono un flag spento, l’hardware resta rilevato', async () => {
+  const device = await import('./src/device.js');
+  assert.equal(device.touchUi, false, 'il sito web non deve accendere i comandi touch');
+  const deviceSource = read('./src/device.js');
+  assert.ok(deviceSource.includes('export const touchDevice = detectTouchDevice();'), 'il rilevamento hardware resta');
+  for (const path of ['./src/input.js', './src/ui.js', './src/minigames.js']) {
+    const source = read(path);
+    assert.ok(source.includes("import { touchUi } from './device.js';"), `${path} deve leggere touchUi`);
+    assert.equal(source.includes('this.touch = touchDevice;'), false, `${path} usa ancora l’hardware`);
+  }
+  const main = read('./src/main.js');
+  assert.ok(main.includes("ui.show(ui.hud, true); ui.show(hint, true);"), 'l’HUD si accende senza pad touch');
+  assert.equal(main.includes('touchControls'), false, 'main.js non conosce più il pad touch');
+  assert.equal(main.includes("getElementById('touch-pause')"), false, 'i pulsanti Start e Select touch sono usciti dal sito');
+});
+
+test('il doorman marca la pagina quando il sistema è un telefono', async () => {
+  // Documento finto: serve solo a vedere se boot.js aggiunge la classe e scopre
+  // la scheda senza importare main.js (che su telefono non deve nemmeno partire).
+  const classes = new Set();
+  const gate = { classList: { removed: false, remove(name) { if (name === 'hidden') this.removed = true; } } };
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', {
+    value: { userAgent: ANDROID_PHONE, platform: 'Linux armv8l', userAgentData: { platform: 'Android' }, maxTouchPoints: 5 },
+    configurable: true,
+  });
+  globalThis.document = {
+    documentElement: { classList: { add: (name) => classes.add(name) } },
+    getElementById: (id) => (id === 'mobile-gate' ? gate : null),
+  };
+  const booted = await import('./src/boot.js?mobile=1');
+  assert.equal(booted.mobile, true, 'boot.js deve riconoscere il telefono');
+  assert.ok(classes.has('mobile-gate'), 'manca la classe su <html>');
+  assert.equal(gate.classList.removed, true, 'la scheda è rimasta nascosta');
+  delete globalThis.document;
+  if (previous) Object.defineProperty(globalThis, 'navigator', previous);
+});
+
+console.log(`\n${passed} test sul blocco da telefono superati.`);

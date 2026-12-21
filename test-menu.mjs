@@ -120,14 +120,17 @@ test('la tagline del menu non c’è più, con le sue regole CSS', () => {
 test('i comandi sono richiusi in un details, non un muro di testo', () => {
   const details = html.match(/<details class="help">([\s\S]*?)<\/details>/);
   assert.ok(details, 'manca il details dei comandi');
-  assert.ok(details[1].includes('<summary>Comandi, touch e controller</summary>'), 'summary assente');
-  assert.ok(details[1].includes('class="controls desktop-only"'), 'manca il blocco desktop');
-  assert.ok(details[1].includes('class="controls touch-only"'), 'manca il blocco touch');
+  assert.ok(details[1].includes('<summary>Comandi e controller</summary>'), 'summary assente');
+  assert.ok(details[1].includes('class="controls"'), 'manca il blocco desktop');
   assert.ok(details[1].includes('class="controls controller-help"'), 'manca il blocco controller');
+  assert.equal(details[1].includes('touch'), false, 'il blocco dei comandi touch è ancora nel menu');
+  assert.equal(details[1].includes('desktop-only'), false, 'la classe desktop-only è rimasta nel menu');
   assert.ok(details[1].includes('id="controller-status"'), 'manca lo stato del controller');
   assert.equal((html.match(/<details/g) || []).length, 1, 'un solo details nel menu');
-  // Il link al progetto resta fuori dal pannello richiudibile.
-  assert.ok(html.indexOf('class="project-link"') > html.indexOf('</details>'), 'link progetto fuori dal details');
+  // Il link al progetto del menu resta fuori dal pannello richiudibile (la
+  // pagina per telefono ha i suoi, prima del menu: si guarda solo dentro #menu).
+  const menu = html.slice(html.indexOf('id="menu"'));
+  assert.ok(menu.indexOf('class="project-link"') > menu.indexOf('</details>'), 'link progetto fuori dal details');
 });
 
 test('il pulsante chiama la ripresa, non un indice fisso', () => {

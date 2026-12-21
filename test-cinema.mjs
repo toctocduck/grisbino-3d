@@ -300,8 +300,9 @@ test('main.js apre una regia sola e riporta la camera dietro Grisbino', () => {
   assert.match(source, /startCinema\(def, beginPlay\);/);
   assert.match(source, /ui\.renderCinema\(script, \{ onNext: \(\) => advanceCinema\(\), onSkip: \(\) => finishCinema\(\) \}\)/);
   assert.match(source, /ui\.show\(hint, true\);\n  \/\/ Camera di nuovo dietro Grisbino[^\n]*\n  if \(g\.player\) \{ cameraRig\.reset\(g\.player\.p, g\.player\.facing\); camYaw = cameraRig\.baseYaw; \}/);
-  // Sul telefono i comandi a schermo tornano con il gioco.
-  assert.match(source, /ui\.show\(ui\.hud, true\); ui\.show\(touchControls, touchDevice\); ui\.show\(hint, true\);/);
+  // Alla fine del filmato tornano HUD e suggerimento, senza pad touch.
+  assert.match(source, /ui\.show\(ui\.hud, true\); ui\.show\(hint, true\);/);
+  assert.equal(source.includes('touchControls'), false, 'il sito web non ha più il pad touch');
   // La nebbia dei livelli si allarga per la ripresa aerea e poi torna com'era.
   assert.match(source, /scene\.fog\.near = aerial \? Math\.max\(active\.fog\.near, 45\) : active\.fog\.near;/);
   // L'ultimo fotogramma chiude la regia: niente nebbia né comparse dopo la fine.
