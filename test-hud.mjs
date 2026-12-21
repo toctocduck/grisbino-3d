@@ -84,7 +84,7 @@ const { UI } = await import('./src/ui.js');
 const ui = new UI();
 const baseState = {
   hp: 3, hpMax: 3, gems: 0, friends: 0, friendsTotal: 2,
-  level: 'Il furto dei Lodigiani', gemGoal: 0, goalCount: 0,
+  level: 'Furto a palazzo Lodigiani', gemGoal: 0, goalCount: 0,
   timeLeft: undefined, wind: 0, windEnabled: false,
 };
 
@@ -126,9 +126,9 @@ test('fette e amici usano icone SVG, numeri visibili ed etichette accessibili', 
 test('il nome del livello e gli indicatori secondari seguono lo stato', () => {
   ui.setHud({ ...baseState, gemGoal: 20, goalCount: 7, timeLeft: 25, windEnabled: true, wind: -1.2 });
   const title = hud.querySelector('.lvl');
-  assert.equal(title.textContent, 'Il furto dei Lodigiani');
-  assert.equal(title.title, 'Il furto dei Lodigiani');
-  assert.equal(title.getAttribute('aria-label'), 'Livello: Il furto dei Lodigiani');
+  assert.equal(title.textContent, 'Furto a palazzo Lodigiani');
+  assert.equal(title.title, 'Furto a palazzo Lodigiani');
+  assert.equal(title.getAttribute('aria-label'), 'Livello: Furto a palazzo Lodigiani');
   assert.equal(hud.querySelector('.goal').textContent, 'Indizi 7/20');
   assert.equal(hud.querySelector('.goal').classList.contains('hidden'), false);
   assert.equal(hud.querySelector('.timer').textContent, 'Tempo 0:25');

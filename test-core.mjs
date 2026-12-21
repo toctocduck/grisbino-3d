@@ -24,6 +24,15 @@ test('10 blocchi da cinque livelli, id e nomi nuovi univoci', () => {
   assert.equal(new Set(LEVELS.map((l) => l.id)).size, 55);
 });
 
+test('il blocco band usa il titolo e il nome delle guardie corretti', () => {
+  const levels = LEVEL_BLOCKS[0].levels;
+  assert.equal(levels[1].name, 'Furto a palazzo Lodigiani');
+  for (const level of levels) {
+    assert.equal(level.enemy.name, 'Guardia');
+    assert.ok(!level.boss.name.includes('della band'));
+  }
+});
+
 test('ogni livello nuovo ha dati completi e amici validi', () => {
   for (const level of NEW_LEVELS) {
     assert.ok(level.id && level.name && level.sub && level.intro && level.ruleName, level.id);

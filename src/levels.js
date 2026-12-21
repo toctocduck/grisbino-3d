@@ -127,11 +127,11 @@ const BLOCK_DEFS = [
   {
     id: 'band', name: 'La band di Borgotrebbia', ruleName: 'Cambia arma a ogni nemico', rules: { alternateWeak: true },
     sky: [0x7fc8ff, 0xffe9b8], fog: 0xcfeaff, grass: 0x69c24a, earth: 0x8a5a3a, props: ['house', 'tree', 'lantern'], islands: 8,
-    enemy: { kind: 'guard', name: 'Guardia della band', color: 0x3e6ab8, weak: 'both', speed: 2.5, hp: 1, density: 0.48 },
+    enemy: { kind: 'guard', name: 'Guardia', color: 0x3e6ab8, weak: 'both', speed: 2.5, hp: 1, density: 0.48 },
     boss: { kind: 'guard', name: 'Il Capobanda del Gattone', color: 0x8a3a3a, hp: 7 }, music: { root: 55, bpm: 112, pat: 0 },
     levels: [
       { name: 'Il basso di Grisbino', sub: 'Piazza e prime prove', chapter: 'I', friend: 'alex', intro: 'Grisbino riunisce Alex, Ciriaco e Tom. Libera gli amici e rimetti in piedi la band.' },
-      { name: 'Il furto dei Lodigiani', sub: 'Tetti, gioielli e allarmi', chapter: 'II', friend: 'joe', weak: 'slap', intro: 'Il furto è finito male. Grisbino deve scappare sui tetti e liberare Joe.' },
+      { name: 'Furto a palazzo Lodigiani', sub: 'Tetti, gioielli e allarmi', chapter: 'II', friend: 'joe', weak: 'slap', intro: 'Il furto è finito male. Grisbino deve scappare sui tetti e liberare Joe.' },
       { name: 'Il mega hamburger di Paolone', sub: 'Il ristorante di Paolone', chapter: 'XI', friend: 'paolone', weak: 'charge', intro: 'Paolone ha preparato un panino gigantesco. Libera gli amici e sconfiggi i suoi avversari.' },
       { name: 'Il sogno del preside', sub: 'La scuola dei ladri', chapter: 'XVII', friend: 'ciriaco', weak: 'both', intro: 'Grisbino sogna di diventare preside. Ciriaco lo aiuta a superare l’esame.' },
       { name: 'La specialità del Gattone', sub: 'Il Capobanda del Gattone', chapter: 'XXI', friend: 'tom', friend2: 'paolone', weak: 'slap', intro: 'La banda vuole portar via il mega hamburger. Ferma il capobanda e libera Paolone e Tom.' },
