@@ -21,6 +21,10 @@ I modelli degli amici mantengono il gruppo principale in verticale. Becchi, occh
 
 Il menu principale usa `src/assets/grisbino-sfondo-menu.svg`, che incorpora la JPEG originale generata per il progetto. L'illustrazione ha un aspetto da gouache e matita colorata, colori pastello e nessun testo o logo; non è pixel art e non riproduce personaggi o copertine di terze parti. Il CSS la ritaglia in modo responsive e mantiene il pannello leggermente traslucido per leggibilità. Pausa, minigiochi e scena 3D conservano i loro sfondi precedenti.
 
+## Ritratto di Grisbino
+
+`src/assets/grisbino-ritratto.svg` e' un ritratto a figura intera dello stesso personaggio, disegnato nello stile pastello dell'illustrazione del menu: pelliccia grigia con petto chiaro, occhi verdi, naso rosa, stivali, cintura e tracolla marroni, chitarra acustica arancione. Lo sfondo e' trasparente, quindi l'immagine si sovrappone al corpo crema del sito senza riquadri. Il file e' un SVG con il PNG RGBA incorporato in base64 (320x402), perche' il repository pubblica testo: il PNG da solo non verrebbe conservato intatto dal push. Nessun altro elemento e' stato aggiunto alla pagina, l'asset e' disponibile per un uso futuro.
+
 ## Page e APK
 
 - [Gioca alla page GitHub Pages](https://toctocduck.github.io/grisbino-3d/). La page pubblica il ramo `main`: le modifiche di `versione-android` compaiono solo dopo merge e deploy.
@@ -196,6 +200,7 @@ La chiave resta `grisbino3d:v1` per non perdere i dati esistenti; il contenuto v
 ```
 src/
   assets/grisbino-sfondo-menu.svg  illustrazione pastello del menu, JPEG incorporata
+  assets/grisbino-ritratto.svg     ritratto di Grisbino su fondo trasparente, PNG incorporato
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
   camera.js        rig in terza persona, mouse libero a 360° e assistente touch/gamepad
   ammo.js          munizioni delle fette-shuriken, tetto e costo del lancio
