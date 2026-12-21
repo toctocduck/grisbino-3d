@@ -33,6 +33,20 @@ export class Sound {
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(this.master); s.start(t);
   }
+  retroFart() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    // Attacco corto e discesa rapida: un "prut" secco, ancora sintetizzato in stile retro.
+    o.type = 'square';
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(65, t + 0.045);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.16);
+    g.gain.setValueAtTime(0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.2);
+    this.tone(80, 0.14, 'sawtooth', 0.07, -42, 0.018);
+    this.noise(0.12, 0.06, 0.012);
+  }
   sfx(name) {
     switch (name) {
       case 'jump': this.tone(300, 0.15, 'square', 0.1, 300); break;
@@ -40,7 +54,7 @@ export class Sound {
       case 'land': this.noise(0.08, 0.06); break;
       case 'gem': this.tone(880, 0.08, 'sine', 0.12); this.tone(1320, 0.1, 'sine', 0.1, 0, 0.05); break;
       case 'charge': this.noise(0.35, 0.12); this.tone(180, 0.3, 'sawtooth', 0.08, 200); break;
-      case 'fart': this.tone(105, 0.3, 'sawtooth', 0.16, -75); this.tone(72, 0.24, 'square', 0.08, -38, 0.035); this.noise(0.26, 0.09, 0.02); break;
+      case 'fart': this.retroFart(); break;
       case 'slap': this.tone(110, 0.3, 'sawtooth', 0.2, -60); this.noise(0.12, 0.08); break;
       case 'hit': this.tone(260, 0.12, 'square', 0.12, -150); break;
       case 'clang': this.tone(700, 0.12, 'triangle', 0.12, -400); break;

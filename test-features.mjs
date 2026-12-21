@@ -7,6 +7,7 @@ import { buildCreature, buildFriend, buildPortal, buildProp } from './src/models
 import { LEVELS } from './src/levels.js';
 import { World } from './src/world.js';
 import { mulberry32 } from './src/util.js';
+import { Sound } from './src/audio.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -63,6 +64,38 @@ test('TURBO è etichettato e collega il scatto a audio e nuvoletta', () => {
   assert.ok(html.includes('>TURBO</button>'));
   assert.ok(!html.includes('>SCATTA</button>'));
   assert.ok(!html.includes('>CARICA</button>'));
+});
+
+test('la retropuzzetta ha attacco breve, discesa rapida e timbri retro', () => {
+  const param = () => ({
+    value: 0, events: [],
+    setValueAtTime(value, time) { this.value = value; this.events.push(['set', value, time]); },
+    exponentialRampToValueAtTime(value, time) { this.value = value; this.events.push(['ramp', value, time]); },
+  });
+  const oscillators = [], sources = [];
+  const sound = new Sound();
+  sound.master = {};
+  sound.ctx = {
+    currentTime: 4,
+    sampleRate: 8000,
+    createOscillator() {
+      const oscillator = { frequency: param(), connect() {}, start(time) { this.started = time; }, stop(time) { this.stopped = time; } };
+      oscillators.push(oscillator);
+      return oscillator;
+    },
+    createGain() { return { gain: param(), connect() {} }; },
+    createBuffer(channels, length) { return { getChannelData: () => new Float32Array(length) }; },
+    createBufferSource() { const source = { connect() {}, start(time) { this.started = time; } }; sources.push(source); return source; },
+  };
+  sound.sfx('fart');
+  assert.equal(oscillators.length, 2);
+  assert.deepEqual(oscillators.map((oscillator) => oscillator.type), ['square', 'sawtooth']);
+  assert.equal(sources.length, 1);
+  const attack = oscillators[0], events = attack.frequency.events;
+  assert.equal(events.length, 3);
+  assert.ok(events[0][1] > events[events.length - 1][1]);
+  assert.ok(events[1][2] - attack.started <= 0.05);
+  assert.ok(attack.stopped - attack.started <= 0.21);
 });
 
 test('l’illustrazione del menu è locale, integra e non pixelata', () => {
