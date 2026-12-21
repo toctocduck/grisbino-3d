@@ -201,6 +201,16 @@ I tetti non sono più coni ruotati a caso: c'è un tetto a due falde (prisma tri
 
 Il vecchio codice applicava la rotazione di 45° al gruppo intero del prop invece che al solo tetto: la casa finiva con la porta su uno spigolo. Ora la rotazione sta sul tetto o su un gruppo separato, e i test verificano quota della base, gronda in larghezza e profondità, orientamento del colmo e assenza di rotazioni arbitrarie sugli edifici.
 
+## Collider degli edifici e piazzamento dei prop
+
+Gli edifici erano decorazione pura: il gatto ci passava dentro e una casa poteva nascondere l'amplificatore. Ora ogni edificio chiuso ha un collider vero, registrato in `world.boxes` come le isole, quindi vale per la fisica del giocatore: i muri si urtano da tutti e quattro i lati e i tetti restano calpestabili, perché il collider è alto quanto il modello e la faccia superiore è un piano d'appoggio. Sono solidi casa, magione, scuola, convento, monastero, ristorante, libreria, saloon, bar e locale notturno. Alberi, lanterne, cactus, rocce, statue, palchi, camion e il resto restano attraversabili: sono arredi, non muri.
+
+Gli ingombri stanno in `src/props.js`, con un solo elenco usato dal mondo e dai test: larghezza, profondità e altezza in unità di modello, prese dalle misure dei modelli in `models.js` e scalate caso per caso. `propBox()` costruisce il rettangolo a terra, `colliderFor()` lo trasforma in collider e il quarto di giro scambia larghezza e profondità, così la rotazione del modello e quella del collider coincidono sempre. Gli edifici ruotano solo a quarti di giro, anche i landmark del titolo: l'angolo libero resta ai decori piccoli, che non hanno collider.
+
+Il piazzamento non è più casuale e basta. Prima di decorare, `planProps()` calcola dove finiscono amplificatore, trampolini, porta bonus, amici in gabbia, portale, boss e trappole e ne fa altrettante zone riservate. `placeProp()` pesca una posizione, controlla che l'ingombro stia dentro l'isola con 0,6 unità di margine, che non tocchi una zona riservata, che non si sovrapponga a un altro edificio con 0,6 unità di rispetto, e che i decori non finiscano sopra l'anello delle gemme; se non ci sta prova due scale più piccole, altrimenti rinuncia al prop invece di piantarlo fuori dall'isola. Un edificio non viene mai messo su una piattaforma mobile o che crolla, dove resterebbe indietro. Se un edificio copre comunque una gemma, una cassa, un cimelio o un nemico, `clearOfProps()` sposta l'entità verso la faccia libera più vicina, poi verso il centro, e in ultima istanza cerca a griglia il punto libero più vicino sull'isola.
+
+`auditProps()` in `src/props.js` rifà tutti questi controlli su un mondo già costruito e restituisce l'elenco dei problemi. `test-props.mjs` lo esegue su tutti i 63 livelli e su due semi alternativi per i primi diciotto, e poi verifica a parte che il gatto non entri in una casa, che il tetto regga, che l'amplificatore non abbia niente intorno, che i decori non coprano amplificatore, trampolini, porta e portale, e che il margine di gemme non scenda sotto l'obiettivo. Nel sandbox non c'è un browser né una GPU, quindi la resa visiva non è verificata: sono verificati i dati, la geometria e la fisica.
+
 ## Comandi mobile
 
 Sui dispositivi touch i controlli compaiono durante il gioco e nei minigiochi:
@@ -568,6 +578,7 @@ src/
   book-data.js     il testo del libro: 146 capitoli, cinque epiloghi, due introduzioni
   book.js          sblocchi per zona, citazioni delle tappe e divisione in pagine
   book-viewer.js   lettore a due facciate: misura del testo, sfoglio e indice
+  props.js         ingombri dei prop, zone riservate, piazzamento e audit dei collider
   weapons.js       armi personali dei 30 amici: nome, suono, gittata, cono, recupero
   models.js        modelli procedurali Lambert: 30 amici, nemici, tetti con gronda
   retro.js         vertex snapping, render target PSX, dithering e psichedelia
@@ -626,6 +637,7 @@ test-kits.mjs     test dei kit di zona: parametri, mappatura, livelli e campioni
 test-midi.mjs     test del file MIDI esportato: header, tracce, note e coerenza col tema
 test-voices.mjs   test dei versi: specie, generi, registri e sintesi su un contesto finto
 test-book.mjs     test del libro: capitoli, sblocchi, impaginazione e lettore su un DOM finto
+test-props.mjs    test dei collider dei prop, delle zone riservate e del piazzamento su tutti i livelli
 ```
 
 Il tema della home si esporta anche in MIDI: `npm run midi` (cioè `node scripts/export-midi.mjs`) scrive `src/assets/home-theme.mid` dai dati di `homeTheme()`, quindi il file non può divergere dalla traccia che suona il gioco. Il binario non è versionato: si rigenera dal codice, che resta l'unica fonte. `test-midi.mjs` rilegge i byte prodotti e ne verifica header, numero di tracce, note on e off appaiati, fine del giro e determinismo. Il file è tipo 1, cinque tracce, 480 tick per battito: batteria sul canale 10, basso, tastiera e melodia con i program change di base, leggibile in qualsiasi DAW.

@@ -6,6 +6,7 @@ import { BonusDoor, Enemy, Fx, fartAttack, populate } from './src/entities.js';
 import { buildCreature, buildFriend, buildPortal, buildProp } from './src/models.js';
 import { LEVELS } from './src/levels.js';
 import { World } from './src/world.js';
+import { quarterOf } from './src/props.js';
 import { mulberry32 } from './src/util.js';
 import { Sound } from './src/audio.js';
 
@@ -249,7 +250,12 @@ test('ogni landmark dichiarato viene costruito e popolato anche in modalità low
     assert.ok(meshes.every((object) => object.children.length > 0), def.id);
     meshes.forEach((object, index) => {
       const prop = placed[index];
-      assert.equal(object.rotation.y, Math.atan2(host.x - prop.x, host.z - prop.z), def.id);
+      // La rotazione è un quarto di giro e guarda verso il centro dell'isola.
+      const quarter = object.rotation.y / (Math.PI / 2);
+      assert.equal(quarter, Math.round(quarter), `${def.id}: rotazione fuori griglia`);
+      const facing = Math.atan2(host.x - prop.x, host.z - prop.z);
+      assert.equal(prop.rot, quarterOf(facing), def.id);
+      assert.equal(object.rotation.y, prop.rot * Math.PI / 2, def.id);
     });
   }
 });
