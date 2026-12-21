@@ -311,6 +311,39 @@ await test('il bridge non lancia mai e lascia il fallback al vecchio motore', as
   }
 });
 
+await test('un bridge pronto riprende il contesto e avvia la musica voluta', () => {
+  const calls = [];
+  const fakeEngine = {
+    started: 0,
+    playing: false,
+    async initAudio() { this.started += 1; return true; },
+    playMenuMusic() { calls.push('menu'); this.playing = true; return { track: 'menu' }; },
+    playPatternLevel(music) { calls.push(`level:${music.bpm}`); this.playing = true; return { track: 'level' }; },
+    stopMusic() { this.playing = false; calls.push('stop'); },
+    isPlayingMusic() { return this.playing; },
+    playSfx(type) { calls.push(`sfx:${type}`); return true; },
+    setMuted(value) { calls.push(`muted:${value}`); },
+  };
+  audioBridge.status = 'ready';
+  audioBridge.engine = fakeEngine;
+  audioBridge.wantMenu = true;
+  assert.equal(audioBridge.isReady(), true);
+  assert.equal(audioBridge.resume(), true);
+  assert.deepEqual(calls, ['menu']);
+  assert.equal(fakeEngine.started, 1);
+  calls.length = 0;
+  // Con la musica già in corso non si riavvia il giro a ogni clic.
+  audioBridge.resume();
+  assert.deepEqual(calls, []);
+  assert.equal(audioBridge.sfxName('gem'), true);
+  assert.equal(audioBridge.sfxName('sconosciuto'), false);
+  assert.deepEqual(calls, ['sfx:collect']);
+  audioBridge.menuMusic(false);
+  assert.equal(calls.includes('stop'), true);
+  audioBridge.status = 'idle';
+  audioBridge.engine = null;
+});
+
 /* ---------- vincoli di sorgente ---------- */
 
 await test('nessun import diretto di Tone e nessun file audio nel repository', () => {
@@ -323,7 +356,7 @@ await test('nessun import diretto di Tone e nessun file audio nel repository', (
   assert.ok(bridge.includes('@tonejs/midi@2'), 'manca la CDN di @tonejs/midi');
   assert.ok(bridge.includes('createAudioEngine'), 'il bridge deve costruire il motore');
   const main = read('./src/main.js');
-  for (const hook of ['audioBridge.warmUp()', 'audioBridge.menuMusic(true)', 'audioBridge.pauseMuffle(on)', 'audioBridge.setMuted(muted)', 'audio.toneSfx']) {
+  for (const hook of ['audioBridge.warmUp()', 'audioBridge.resume()', 'audioBridge.menuMusic(true)', 'audioBridge.pauseMuffle(on)', 'audioBridge.setMuted(muted)', 'audio.toneSfx']) {
     assert.ok(main.includes(hook), `main.js non collega ${hook}`);
   }
   assert.ok(read('./src/audio.js').includes('this.toneSfx?.(name)'), 'audio.js non lascia spazio al banco retro');

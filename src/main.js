@@ -49,7 +49,7 @@ const input = new Input(canvas), audio = new Sound(), ui = new UI(), minigames =
 // effetti, il sintetizzatore WebAudio di audio.js resta come riserva immediata.
 // Se il motore retro arriva dopo l'inizio del livello, prende il sopravvento e
 // il vecchio motore viene zittito.
-const primeAudio = () => { audio.init(); audioBridge.warmUp(); };
+const primeAudio = () => { audio.init(); audioBridge.warmUp(); audioBridge.resume(); };
 audio.toneSfx = (name) => audioBridge.sfxName(name);
 audioBridge.onEngineReady = () => { audio.stopMusic(); };
 function startMusic(music) {
@@ -312,9 +312,9 @@ function toMenu() {
   ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
   ui.setBoss(null); ui.show(ui.menu, true);
   ui.renderMenu(progress, startLevel, launchMinigame);
-  // Musica procedurale della home: parte al primo gesto utente, quando il
-  // contesto audio può essere sbloccato.
-  if (!audioBridge.menuMusic(true)) primeAudio();
+  // Musica procedurale della home: parte al primo gesto utente, che sblocca
+  // il contesto audio. Fino a quel momento resta il menu silenzioso.
+  audioBridge.menuMusic(true);
 }
 
 function setPause(on) {

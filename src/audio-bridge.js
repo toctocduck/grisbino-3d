@@ -47,7 +47,9 @@ export const audioBridge = {
         const [Tone, Midi] = await Promise.all([importTone(), importMidi().catch(() => null)]);
         if (!Tone) throw new Error('Tone non caricato');
         this.engine = createAudioEngine({ Tone, Midi });
-        if (typeof this.engine.initAudio === 'function') await this.engine.initAudio();
+        // Il contesto si sblocca dentro un gesto: qui si tenta, senza aspettare,
+        // perché una promessa mai risolta lascerebbe il bridge in caricamento.
+        this.engine.initAudio?.().catch?.(() => {});
         this.engine.setMuted?.(this.muted);
         this.status = 'ready';
         // La prima richiesta arrivata durante il caricamento va eseguita ora.
@@ -72,6 +74,24 @@ export const audioBridge = {
 
   isReady() {
     return this.status === 'ready' && Boolean(this.engine);
+  },
+
+  /**
+   * Da chiamare a ogni gesto utente: sblocca il contesto e, se la musica
+   * desiderata non sta suonando (primo avvio o autoplay bloccato), la avvia.
+   */
+  resume() {
+    if (!this.isReady()) return false;
+    this.engine.initAudio?.().catch?.(() => {});
+    if (this.engine.isPlayingMusic?.()) return true;
+    const pending = this.pending;
+    if (pending?.kind === 'level' && pending.music) {
+      this.engine.playPatternLevel?.(pending.music);
+      this.onEngineReady?.(pending);
+    } else if (this.wantMenu) {
+      this.engine.playMenuMusic?.();
+    }
+    return true;
   },
 
   /**
