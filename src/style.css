@@ -15,7 +15,6 @@ button:focus-visible, summary:focus-visible, .card:focus-visible { outline: 3px 
 #damage-indicator .damage-bottom { bottom: 0; background: linear-gradient(to top, rgba(255, 92, 92, .34), rgba(255, 92, 92, .10) 45%, rgba(255, 92, 92, 0)); }
 #damage-indicator .damage-left { left: 0; background: linear-gradient(to right, rgba(255, 92, 92, .34), rgba(255, 92, 92, .10) 45%, rgba(255, 92, 92, 0)); }
 .touch-device body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.touch-only { display: none; }
 .hidden { display: none !important; }
 #hud { position: fixed; top: 14px; left: 14px; display: flex; gap: 10px; z-index: 5; }
 #hud .hud-stat, #hud .hud-extra, #hud .lvl { background: rgba(255, 244, 214, .92); border: 3px solid var(--ink); border-radius: 14px; padding: 6px 12px; font-weight: 800; font-size: 18px; }
@@ -83,9 +82,8 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .gameboy-fetta { left: 0; top: 0; width: 64px; height: 64px; background: rgba(255, 208, 120, .95); font-size: 11px; }
 .gameboy-action.active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); filter: brightness(1.12); }
 
-.touch-device .desktop-only { display: none !important; }
-.touch-device .touch-only { display: block; }
-.touch-device span.touch-only { display: inline; }
+/* Il layout touch qui sotto serve alla build apk: il sito web è solo PC e non
+   mostra più il pad touch, quindi su questa pagina non si applica a niente. */
 .touch-device #hud { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); gap: 6px; max-width: calc(100vw - 180px); flex-wrap: wrap; }
 .touch-device #hud .hud-stat, .touch-device #hud .hud-extra, .touch-device #hud .lvl { border-width: 2px; border-radius: 10px; padding: 4px 8px; font-size: 12px; }
 .touch-device #hud .lvl { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -903,3 +901,28 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 @media (prefers-reduced-motion: reduce) {
   .flip-next, .flip-prev { animation: none; }
 }
+
+/* ---------- telefono e tablet: la pagina resta informativa ----------
+   La classe la mette src/boot.js prima di importare il gioco: su Android e iOS
+   main.js non parte affatto, quindi qui non c'è nessuna partita da mostrare.
+   Menu, pulsante Gioca, raccolte, canvas e HUD spariscono e resta #mobile-gate. */
+html.mobile-gate { background: #14101a; }
+html.mobile-gate .overlay:not(#mobile-gate),
+html.mobile-gate #c,
+html.mobile-gate #backdrop,
+html.mobile-gate #hud,
+html.mobile-gate #damage-indicator,
+html.mobile-gate #boss,
+html.mobile-gate #toast,
+html.mobile-gate #dialog { display: none !important; }
+#mobile-gate .mobile-gate-panel { width: min(560px, 92vw); border-color: var(--y); }
+#mobile-gate h2 { margin: 0 0 12px; font-size: clamp(20px, 5.4vw, 28px); line-height: 1.2; color: var(--r); text-shadow: 2px 2px 0 var(--y); }
+#mobile-gate p { margin: 0 0 12px; font-size: 13px; line-height: 1.7; }
+#mobile-gate .mobile-gate-lead { font-size: 16px; font-weight: 800; line-height: 1.45; color: var(--r); }
+#mobile-gate .mobile-gate-list { margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.7; }
+#mobile-gate .mobile-gate-list li { margin-bottom: 6px; }
+#mobile-gate .mobile-gate-controls { padding: 10px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; }
+#mobile-gate code { padding: 0 4px; background: #fff; border: 2px solid var(--ink); border-radius: 6px; font-weight: 800; }
+#mobile-gate .project-link { margin: 14px 0 0; text-align: center; font-size: 13px; line-height: 1.6; }
+#mobile-gate .project-link a { display: inline-block; padding: 6px 4px; color: var(--ink); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+#mobile-gate .project-link a:focus-visible { outline: 3px solid #44ddff; outline-offset: 3px; }

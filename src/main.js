@@ -30,7 +30,7 @@ import {
 import { MinigameUI } from './minigames.js';
 import { normalizeProgress, newGameProgress, levelLock, nextLevelIndex, resumeLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
 import { mulberry32 } from './util.js';
-import { touchDevice, tabletDevice, safari } from './device.js';
+import { touchDevice, touchUi, tabletDevice, safari } from './device.js';
 import { ThirdPersonCamera } from './camera.js';
 import { RetroRenderer } from './retro.js';
 import { setDreamTime } from './dream.js';
@@ -43,7 +43,6 @@ import { allFriendNames, applyCheatMods, cheatTimeScale, createCheatState, runCh
 
 const canvas = document.getElementById('c');
 const hint = document.getElementById('hint');
-const touchControls = document.getElementById('touch-controls');
 document.documentElement?.classList.toggle('touch-device', touchDevice);
 document.documentElement?.classList.toggle('tablet-device', tabletDevice);
 document.documentElement?.classList.toggle('safari', safari);
@@ -195,7 +194,7 @@ const g = {
     if (!gate.ready) { ui.toast(formatPortalStatus(gate), 4200); return; }
     g.state = 'complete'; input.reset(); audio.sfx('win'); stopMusic(); document.exitPointerLock?.();
     ui.clearDamage();
-    ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
+    ui.show(hint, false); ui.setBoss(null);
     const def = LEVELS[g.levelIndex];
     const previous = progress.best[def.id] || { gems: 0, friends: 0 };
     progress.best[def.id] = {
@@ -271,7 +270,7 @@ let throwHintShown = false;
 function hintThrowOnce() {
   if (throwHintShown) return;
   throwHintShown = true;
-  ui.toast(touchDevice ? 'FETTA lancia una fetta che hai raccolto: ogni tiro ne consuma una.' : 'Q lancia una fetta di sbvrropizza raccolta: ogni tiro ne consuma una.', 2800);
+  ui.toast(touchUi ? 'FETTA lancia una fetta che hai raccolto: ogni tiro ne consuma una.' : 'Q lancia una fetta di sbvrropizza raccolta: ogni tiro ne consuma una.', 2800);
 }
 
 const cameraRig = new ThirdPersonCamera(camera);
@@ -419,7 +418,7 @@ function startLevel(index, options = {}) {
   camYaw = cameraRig.baseYaw;
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
   ui.setRule(def.ruleName);
-  ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, touchDevice);
+  ui.show(ui.hud, true); ui.show(hint, true);
   ui.setBoss(null); ui.toast(def.name, 2800);
   const label = def.tutorial
     ? `${INTRO_BLOCK.name} · lezione ${def.levelInBlock}/${INTRO_LEVEL_COUNT}`
@@ -515,7 +514,7 @@ function startCinema(def, onDone) {
   cinema = { script, onDone, targets, runner, fog };
   g.state = 'cinema'; input.reset();
   document.exitPointerLock?.();
-  ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.hud, false); ui.setBoss(null);
+  ui.show(hint, false); ui.show(ui.hud, false); ui.setBoss(null);
   ui.renderCinema(script, { onNext: () => advanceCinema(), onSkip: () => finishCinema() });
   ui.show(ui.cinema, true);
   cinema.runner.update(0);
@@ -534,7 +533,7 @@ function finishCinema() {
   input.reset();
   // Comandi a schermo e suggerimento erano stati spenti per il filmato: tornano
   // con il gioco, altrimenti sul telefono si resta senza pulsanti.
-  ui.show(ui.hud, true); ui.show(touchControls, touchDevice); ui.show(hint, true);
+  ui.show(ui.hud, true); ui.show(hint, true);
   // Camera di nuovo dietro Grisbino: la regia finisce dove comincia il gioco.
   if (g.player) { cameraRig.reset(g.player.p, g.player.facing); camYaw = cameraRig.baseYaw; }
   onDone?.();
@@ -582,7 +581,7 @@ function advanceCinema() {
 function openCredits(credits, stats = {}) {
   g.state = 'credits'; input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
-  ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.hud, false);
+  ui.show(hint, false); ui.show(ui.hud, false);
   ui.show(ui.done, false); ui.setBoss(null);
   audio.sfx('win');
   ui.renderCredits(credits, { ...stats, travelled: completedCount() }, () => {
@@ -598,7 +597,7 @@ function toMenu() {
   if (minigames.active) minigames.stop();
   g.state = 'menu'; input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
-  ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
+  ui.show(ui.hud, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
   ui.show(ui.gameover, false); ui.show(ui.wavesover, false); ui.show(ui.waves, false);
   ui.closeCinema(); ui.show(ui.credits, false); ui.show(ui.library, false);
   ui.setBoss(null); ui.show(ui.menu, true);
@@ -616,7 +615,7 @@ function setPause(on) {
   const quitButton = document.getElementById('btn-quit');
   if (minigamePause) {
     g.state = on ? 'minigame-paused' : 'minigame';
-    ui.show(ui.pause, on); ui.show(touchControls, !on && touchDevice);
+    ui.show(ui.pause, on);
     audioBridge.pauseMuffle(on);
     if (on) {
       ui.show(hint, false); stopMusic();
@@ -627,7 +626,7 @@ function setPause(on) {
   }
   g.state = on ? 'paused' : 'play';
   if (on) ui.renderPauseCommands();
-  ui.show(ui.pause, on); ui.show(touchControls, !on && touchDevice);
+  ui.show(ui.pause, on);
   quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
   audioBridge.pauseMuffle(on);
   if (on) { ui.show(hint, false); document.exitPointerLock?.(); stopMusic(); }
@@ -755,7 +754,7 @@ function failLevel(reason) {
   if (g.state !== 'play') return;
   g.state = 'failed'; input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
-  ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
+  ui.show(hint, false); ui.setBoss(null);
   ui.renderFailure(reason, () => { ui.show(ui.done, false); startLevel(g.levelIndex); }, () => { ui.show(ui.done, false); toMenu(); });
   ui.show(ui.done, true);
 }
@@ -768,7 +767,7 @@ function launchMinigame(def, returnTo = 'play') {
   primeAudio(); input.reset(); stopMusic(); ui.clearDamage();
   g.state = 'minigame'; document.exitPointerLock?.();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
-  ui.show(ui.hud, false); ui.show(touchControls, touchDevice); ui.show(hint, false); ui.setBoss(null);
+  ui.show(ui.hud, false); ui.show(hint, false); ui.setBoss(null);
   const record = recordMinigameStart(progress, def); persist();
   minigames.start(def, {
     plays: record.plays,
@@ -794,11 +793,11 @@ function launchMinigame(def, returnTo = 'play') {
       minigames.stop();
       const hintPower = g.powerHint; g.powerHint = null;
       if (returnState === 'play' && g.world && g.player) {
-        g.state = 'play'; input.reset(); ui.show(ui.pause, false); ui.show(ui.hud, true); ui.show(touchControls, touchDevice);
+        g.state = 'play'; input.reset(); ui.show(ui.pause, false); ui.show(ui.hud, true);
         primeAudio(); startMusic(LEVELS[g.levelIndex].music);
         if (hintPower) {
           const def = POWERUPS[hintPower];
-          const how = touchDevice ? 'Tocca la sua icona nel HUD per attivarlo.' : `Tasto ${def.keyLabel} per attivarlo.`;
+          const how = touchUi ? 'Tocca la sua icona nel HUD per attivarlo.' : `Tasto ${def.keyLabel} per attivarlo.`;
           ui.dialog(def.name, `${def.line} ${how} Le cariche restano anche tra un livello e l'altro.`, 7000);
         }
       } else toMenu();
@@ -905,7 +904,7 @@ input.onUnlock = () => { if (g.state === 'play') setPause(true); };
 const controllerStatus = document.getElementById('controller-status');
 const refreshControllerStatus = () => {
   if (!controllerStatus) return;
-  if (!input.gamepadSupported) controllerStatus.textContent = 'Gamepad API non disponibile in questo browser o WebView: usa touch o tastiera.';
+  if (!input.gamepadSupported) controllerStatus.textContent = 'Gamepad API non disponibile in questo browser: usa la tastiera.';
   else if (input.gamepadConnected) controllerStatus.textContent = `Controller connesso: ${input.gamepadId}`;
   else controllerStatus.textContent = 'Gamepad API disponibile. Premi un pulsante sul controller per renderlo visibile.';
 };
@@ -919,11 +918,8 @@ function toggleMute() {
   primeAudio();
   const muted = audio.toggleMute();
   audioBridge.setMuted(muted);
-  document.getElementById('touch-mute').setAttribute('aria-pressed', String(muted));
   ui.toast(muted ? 'Audio spento' : 'Audio acceso', 1200);
 }
-document.getElementById('touch-pause').addEventListener('click', (event) => { event.preventDefault(); if (g.state === 'play' || g.state === 'minigame') setPause(true); });
-document.getElementById('touch-mute').addEventListener('click', (event) => { event.preventDefault(); toggleMute(); });
 document.addEventListener('pointerdown', () => primeAudio(), { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (g.state === 'play' || g.state === 'minigame')) setPause(true); });
 
@@ -1163,7 +1159,7 @@ function gameOver() {
   if (g.state !== 'play') return;
   g.state = 'gameover'; input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
-  ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.pause, false);
+  ui.show(ui.hud, false); ui.show(hint, false); ui.show(ui.pause, false);
   ui.setBoss(null);
   const def = LEVELS[g.levelIndex];
   const caged = g.friends.filter((friend) => !friend.freed).length;
@@ -1326,7 +1322,7 @@ function startWaves(squadNames = []) {
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
   ui.show(ui.wavesover, false); ui.show(ui.waves, false);
   ui.setRule('Sopravvivi alle ondate');
-  ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, touchDevice);
+  ui.show(ui.hud, true); ui.show(hint, true);
   ui.setBoss(null);
   ui.toast(WAVES_TITLE, 3200);
   // Entrare soli è concesso: la squadra è un vantaggio, non un pedaggio.
@@ -1446,7 +1442,7 @@ function endWaves() {
   g.state = 'wavesover';
   input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
-  ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false);
+  ui.show(ui.hud, false); ui.show(hint, false);
   ui.setBoss(null);
   const best = Math.max(wavesBest(), reached);
   progress.waves = { best };
