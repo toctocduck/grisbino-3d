@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DREAM_FRAGMENT, DREAM_WAVE_VERTEX, dreamUniforms, dreamWaveUniforms } from './dream.js';
 
 export const RETRO_COLOR_LEVELS = 31;
 export const retroUniforms = {
@@ -39,10 +40,15 @@ export function applyVertexSnap(material) {
   material.onBeforeCompile = (shader, renderer) => {
     previousCompile?.call(material, shader, renderer);
     shader.uniforms.uRetroResolution = retroUniforms.uRetroResolution;
-    shader.vertexShader = `uniform vec2 uRetroResolution;\n${shader.vertexShader}`;
+    shader.uniforms.uDreamWaveAmp = dreamWaveUniforms.uDreamWaveAmp;
+    shader.uniforms.uDreamWaveTime = dreamWaveUniforms.uDreamWaveTime;
+    shader.vertexShader = `uniform vec2 uRetroResolution;\nuniform float uDreamWaveAmp;\nuniform float uDreamWaveTime;\n${shader.vertexShader}`;
     shader.vertexShader = shader.vertexShader.replace(
       '#include <project_vertex>',
+      // Prima l'onda del sogno, poi lo snap: il sogno sposta, lo snap arrotonda
+      // alla griglia, quindi la PS1 resta l'ultima parola sulla posizione.
       `#include <project_vertex>
+      ${DREAM_WAVE_VERTEX}
       if (gl_Position.w > 0.0) {
         vec2 retroGrid = max(uRetroResolution * 0.5, vec2(1.0));
         vec2 retroNdc = gl_Position.xy / gl_Position.w;
@@ -50,7 +56,7 @@ export function applyVertexSnap(material) {
       }`,
     );
   };
-  material.customProgramCacheKey = () => 'grisbino-retro-vertex-v1';
+  material.customProgramCacheKey = () => 'grisbino-retro-vertex-v2';
   material.needsUpdate = true;
   return material;
 }
@@ -63,7 +69,11 @@ void main() {
 }
 `;
 
-const POST_FRAGMENT_SHADER = `
+// Il frammento del post è montato da tre pezzi: prelude comune, sogno (che è
+// il solo a cambiare fra le due versioni) e corpo finale. Tenerli separati
+// vuol dire che lo shader senza sogno resta disponibile come ripiego, senza
+// copiare a mano la metà che non c'entra.
+const POST_FRAGMENT_PRELUDE = `
 uniform sampler2D tDiffuse;
 uniform vec2 uRetroResolution;
 uniform float uRetroColorLevels;
@@ -99,9 +109,9 @@ vec3 psychedelic(vec2 uv) {
   color *= 1.0 + 0.14 * uPsyAmount * sin(uPsyTime * 3.3 + (uv.x + uv.y) * 9.0);
   return color;
 }
+`;
 
-void main() {
-  vec3 color = uPsyAmount > 0.001 ? psychedelic(vUv) : texture2D(tDiffuse, vUv).rgb;
+const POST_FRAGMENT_TAIL = `
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
   gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0.0, 1.0);
@@ -109,6 +119,19 @@ void main() {
   gl_FragColor.rgb = floor(gl_FragColor.rgb * uRetroColorLevels + dither) / uRetroColorLevels;
 }
 `;
+
+/** Post senza sogno: la scena com'era prima della zona 0. */
+export const POST_FRAGMENT_PLAIN = `${POST_FRAGMENT_PRELUDE}
+void main() {
+  vec3 color = uPsyAmount > 0.001 ? psychedelic(vUv) : texture2D(tDiffuse, vUv).rgb;
+${POST_FRAGMENT_TAIL}`;
+
+const POST_FRAGMENT_SHADER = `${POST_FRAGMENT_PRELUDE}${DREAM_FRAGMENT}
+void main() {
+  // Il sogno passa dalla stessa strada della psico: prima si colora, poi si
+  // quantizza, così la tavolozza resta quella della PS1 anche dentro la zona 0.
+  vec3 color = uPsyAmount > 0.001 ? psychedelic(vUv) : dreamLook(vUv);
+${POST_FRAGMENT_TAIL}`;
 
 export class RetroRenderer {
   constructor(renderer, { shortSide = 240, longSide = 480 } = {}) {
@@ -134,6 +157,7 @@ export class RetroRenderer {
         uRetroColorLevels: retroUniforms.uRetroColorLevels,
         uPsyAmount: psychedelicUniforms.uPsyAmount,
         uPsyTime: psychedelicUniforms.uPsyTime,
+        ...dreamUniforms,
       },
       vertexShader: POST_VERTEX_SHADER,
       fragmentShader: POST_FRAGMENT_SHADER,
@@ -154,6 +178,19 @@ export class RetroRenderer {
     retroUniforms.uRetroResolution.value.set(this.size.width, this.size.height);
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height, false);
+  }
+
+  /**
+   * Toglie o rimette il sogno dal frammento (default: rimesso). È il ripiego a
+   * mano: se il sogno desse problemi su una macchina, `setDreamShader(false)`
+   * riporta il post a prima senza ricaricare la pagina.
+   */
+  setDreamShader(enabled = true) {
+    const next = enabled ? POST_FRAGMENT_SHADER : POST_FRAGMENT_PLAIN;
+    if (this.postMaterial.fragmentShader === next) return enabled === true;
+    this.postMaterial.fragmentShader = next;
+    this.postMaterial.needsUpdate = true;
+    return enabled === true;
   }
 
   /** Imposta l'intensità dell'effetto psichedelico (0 = spento). */

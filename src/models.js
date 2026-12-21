@@ -78,6 +78,33 @@ function addEyes(g, y, z, spread, size = 0.09, iris = 0x111111) {
 }
 
 /** Grisbino: gatto con gli stivali, cappello piumato e basso sulle spalle. */
+/* ---------- stivali ---------- */
+// Uno stivale fatto di cinque pezzi invece di due: gambale, risvolto, tomaia,
+// suola e fibbia. A due metri di distanza, cioè alla camera del gioco, i due
+// pezzi di prima si leggevano come un blocco marrone; con la suola scura e il
+// risvolto chiaro la sagoma dice "stivale" anche in controluce. Il pezzo è
+// condiviso da Grisbino e dallo stivale raccoglibile, che così sono lo stesso
+// oggetto visto da vicino e da lontano.
+
+export const BOOT_PIECES = 5;
+export const BOOT_SOLE = 0x3a2412;
+export const BOOT_METAL = 0xffd23a;
+
+/**
+ * Gruppo di uno stivale, con l'origine sul collo del piede e la punta verso +Z.
+ * `scale` serve allo stivale raccoglibile, che è più grande di quello indossato.
+ */
+export function buildBoot({ leather = 0x7a4a22, sole = BOOT_SOLE, metal = BOOT_METAL, scale = 1 } = {}) {
+  const boot = new THREE.Group();
+  boot.add(at(cyl(0.135, 0.105, 0.26, leather), 0, -0.2, 0));      // gambale
+  boot.add(at(cyl(0.152, 0.152, 0.05, leather), 0, -0.085, 0));     // risvolto
+  boot.add(at(box(0.2, 0.095, 0.3, leather), 0, -0.33, 0.05));      // tomaia
+  boot.add(at(box(0.215, 0.04, 0.33, sole), 0, -0.39, 0.05));       // suola
+  boot.add(at(box(0.07, 0.055, 0.04, metal), 0, -0.165, 0.15));     // fibbia
+  if (scale !== 1) boot.scale.setScalar(scale);
+  return boot;
+}
+
 export function buildCat({ fur = 0x8d939c, boots = 0x7a4a22, gloves = null, hat = 0x6b2d8a, bass = true, belly = null, bootCount = 4, paws = null } = {}) {
   const g = new THREE.Group();
   const body = new THREE.Group(); g.add(body);
@@ -110,9 +137,7 @@ export function buildCat({ fur = 0x8d939c, boots = 0x7a4a22, gloves = null, hat 
     const leg = new THREE.Group(); leg.position.set(x, 0.38, z);
     leg.add(at(cyl(0.09, 0.09, 0.2, gloves && z > 0 ? gloves : fur), 0, -0.02, 0));
     const shod = i < wanted;
-    const bootGroup = new THREE.Group();
-    bootGroup.add(at(cyl(0.13, 0.1, 0.26, boots), 0, -0.2, 0));
-    bootGroup.add(at(box(0.2, 0.08, 0.3, boots), 0, -0.34, 0.05));
+    const bootGroup = buildBoot({ leather: boots });
     bootGroup.visible = shod;
     leg.add(bootGroup);
     const pawGroup = new THREE.Group();

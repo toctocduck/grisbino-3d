@@ -17,6 +17,9 @@ import { buildCat, setCatBoots, setCatBass } from './src/models.js';
 import { Player } from './src/player.js';
 import { World } from './src/world.js';
 import { populate } from './src/entities.js';
+import { bootSlotFor, bootsShownFor, bootsAfterPickup, bootStageLabel, applyDreamMood } from './src/intro.js';
+import { dreamUniforms, dreamWaveUniforms, DREAM_FRAGMENT, DREAM_WAVE_VERTEX, setDreamStyle } from './src/dream.js';
+import { buildBoot, BOOT_PIECES } from './src/models.js';
 
 let tests = 0;
 function test(name, callback) { callback(); tests++; console.log(`ok ${tests} - ${name}`); }
@@ -40,7 +43,9 @@ test('quattro lezioni in fila, uno stivale ciascuna, senza amici né porte', () 
     assert.deepEqual(level.friends, []);
     assert.equal(level.minigame, null);
     assert.ok(level.chapter.startsWith('Lezione'));
-    assert.ok(level.rules.bootAt > 0 && level.rules.bootAt <= 1, level.id);
+    // Lo stivale sta sull'ultima piattaforma prima del portale, non a meta strada.
+    assert.equal(level.rules.bootAt, 'last', `${level.id}: stivale non sull'ultima piattaforma`);
+    assert.ok(level.dream && level.dream.mode === INTRO_LEVELS.indexOf(level), `${level.id}: sogno mancante`);
     assert.ok(level.music.kit, level.id);
     assert.ok(level.atmosphere.weather, level.id);
     assert.ok(level.name && level.sub && level.intro && level.ruleName, level.id);
@@ -119,13 +124,8 @@ test('nextLevelIndex cuce zona 0 e zona 1 senza saltare la consegna', () => {
 });
 
 
-/** Stessa formula di spawnBoot in main.js: serve a controllare dove finisce lo stivale. */
-function spawnSlotOf(def, world) {
-  const order = Math.max(0, Math.floor(Number(def.rules.boot) || 0));
-  if (!order) return -1;
-  const at = Math.min(1, Math.max(0, Number(def.rules.bootAt) || 0.8));
-  return Math.min(world.path.length - 1, Math.max(0, Math.round(at * (world.path.length - 1))));
-}
+/** Dove finisce lo stivale: l'ultima piattaforma del sentiero, prima dell'arena. */
+const spawnSlotOf = (def, world) => bootSlotFor(def.rules, world.path.length);
 
 test('il portale della lezione resta chiuso finché lo stivale non è raccolto', () => {
   const def = INTRO_LEVELS[0];
@@ -240,7 +240,11 @@ test('main.js aggancia stivale, portale, fondina e consegna', () => {
   assert.match(main, /collectBoot\(pickup\)/);
   assert.match(main, /progress\.boots = order;/);
   assert.match(main, /bootLeft: wanted > 0 && progress\.boots < wanted \? 1 : 0/);
-  assert.match(main, /boots: progress\.boots, bass: progress\.kit\.bass/);
+  assert.match(main, /boots: bootsShownFor\(def, progress\), bass: progress\.kit\.bass/);
+  assert.match(main, /g\.player\?\.setBootCount\(bootsAfterPickup\(def, progress, order\)\)/);
+  assert.match(main, /const gate = g\.getPortalStatus\(\);/);
+  assert.match(main, /const slot = bootSlotFor\(rules, path\.length\);/);
+  assert.match(main, /applyDreamMood\(def\);/);
   assert.match(main, /progress\.kit\.slices !== true/);
   assert.match(main, /const gift = def\.tutorial === true && Number\(def\.levelInBlock\) === INTRO_LEVEL_COUNT/);
   assert.match(main, /progress\.kit = \{ bass: true, slices: true \};/);
@@ -264,7 +268,8 @@ test('i quattro livelli si costruiscono davvero e restano facili', () => {
   });
   INTRO_LEVELS.forEach((def) => {
     const world = new World(new THREE.Scene(), def, { lowPower: true });
-    assert.equal(world.waterY, null, `${def.id}: acqua non prevista`);
+    if (def.water) assert.ok(world.waterY !== null, `${def.id}: acqua annunciata ma assente`);
+    else assert.equal(world.waterY, null, `${def.id}: acqua non prevista`);
     assert.ok(world.path.length >= 3, `${def.id}: percorso troppo corto`);
     const g = buildGame();
     g.world = world;
@@ -276,8 +281,9 @@ test('i quattro livelli si costruiscono davvero e restano facili', () => {
     // La prima lezione non ha guardiano: senza TURBO nessuno potrebbe batterlo.
     assert.equal(g.bosses.length, def.rules.skipBoss ? 0 : 1, `${def.id}: guardiano del portale inatteso`);
     if (!def.rules.noEnemies) assert.equal(def.enemy.weak, 'charge', `${def.id}: guardie non sensibili al TURBO`);
-    // Lezione II: il TURBO arriva con il secondo stivale, prima dell'arena.
-    if (def.rules.boot >= 2) assert.ok(def.rules.bootAt < 0.9, `${def.id}: stivale troppo tardi per il guardiano`);
+    // Lo stivale e' sempre sull'ultimo tratto, cioe' dopo le guardie e prima
+    // dell'arena: il TURBO serve a battere il guardiano, quindi arriva prima.
+    assert.equal(spawnSlotOf(def, world), world.path.length - 1, `${def.id}: stivale non sull'ultimo tratto`);
     assert.ok(g.crates.length >= 1, `${def.id}: nessuna cassa da aprire`);
     assert.equal(g.friends.length, 0, `${def.id}: amici in una lezione`);
     assert.ok(g.gemTotal !== undefined);
@@ -289,6 +295,95 @@ test('i quattro livelli si costruiscono davvero e restano facili', () => {
     const boot = spawnSlotOf(def, world);
     assert.ok(boot >= 0 && boot < world.path.length, `${def.id}: stivale fuori percorso`);
   });
+});
+
+test('all’inizio di ogni lezione gli stivali addosso sono N-1', () => {
+  const fresh = newGameProgress();
+  // Partita appena cominciata: nessuna lezione fatta, nessuno stivale addosso.
+  assert.deepEqual(INTRO_LEVELS.map((def) => bootsShownFor(def, fresh)), [0, 0, 0, 0]);
+  // Percorso normale: chi ha finito le lezioni precedenti ne porta N-1.
+  const walked = { boots: 3 };
+  assert.deepEqual(INTRO_LEVELS.map((def) => bootsShownFor(def, walked)), [0, 1, 2, 3]);
+  // Profilo vecchio o codice che dà tutti gli stivali: la lezione resta scalza.
+  assert.deepEqual(INTRO_LEVELS.map((def) => bootsShownFor(def, { boots: 4 })), [0, 1, 2, 3]);
+  // Dopo la raccolta la lezione N ne mostra N.
+  assert.deepEqual(INTRO_LEVELS.map((def) => bootsAfterPickup(def, fresh, def.rules.boot)), [1, 2, 3, 4]);
+  assert.deepEqual(INTRO_LEVELS.map((def) => bootsAfterPickup(def, { boots: 4 }, def.rules.boot)), [1, 2, 3, 4]);
+  // Fuori dalla zona 0 il conteggio resta quello del salvataggio.
+  const normal = { rules: {}, levelInBlock: 3 };
+  assert.equal(bootsShownFor(normal, { boots: 2 }), 2);
+  assert.equal(bootsAfterPickup(normal, { boots: 2 }, 1), 2);
+  assert.deepEqual([0, 1, 2, 3, 4].map(bootStageLabel), [
+    'Scalzo',
+    'Uno stivale: per ora è solo moda',
+    'Due stivali: TURBO attivo',
+    'Tre stivali: manca un piede',
+    'Quattro stivali: completo',
+  ]);
+});
+
+test('quattro lezioni, quattro ambientazioni diverse', () => {
+  const keys = (def) => [def.sky.join('-'), def.fog, def.grass, def.earth, def.props.join('+'), def.atmosphere.weather, def.atmosphere.hemi].join('|');
+  const seen = new Set();
+  for (const def of INTRO_LEVELS) {
+    const key = keys(def);
+    assert.equal(seen.has(key), false, `${def.id} ha la stessa ambientazione di un’altra lezione`);
+    seen.add(key);
+    assert.ok(def.dream.name && def.dream.id, `${def.id}: sogno senza nome`);
+    assert.ok(def.dream.amount > 0 && def.dream.amount <= 1, `${def.id}: intensità del sogno fuori scala`);
+    assert.ok(def.dream.wave > 0, `${def.id}: nessuna onda`);
+    assert.ok(Number.isInteger(def.dream.tint), `${def.id}: tinta mancante`);
+  }
+  assert.deepEqual(INTRO_LEVELS.map((def) => def.dream.mode), [0, 1, 2, 3]);
+  assert.deepEqual(INTRO_LEVELS.map((def) => def.dream.id), ['cortile-pastello', 'giardino-mezzanotte', 'serra-zucchero', 'cielo-sogno']);
+  // Le prime tre restano asciutte, la quarta ha il mare di lavanda sotto le isole.
+  assert.deepEqual(INTRO_LEVELS.map((def) => def.water !== null), [false, false, false, true]);
+});
+
+test('il sogno si accende sulla lezione e si spegne fuori dalla zona 0', () => {
+  const normal = { id: 'band-1', tutorial: false };
+  assert.equal(applyDreamMood(normal).amount, 0);
+  assert.equal(dreamUniforms.uDreamAmount.value, 0);
+  assert.equal(dreamWaveUniforms.uDreamWaveAmp.value, 0);
+  for (const def of INTRO_LEVELS) {
+    const applied = applyDreamMood(def);
+    assert.equal(applied.mode, def.dream.mode, def.id);
+    assert.equal(dreamUniforms.uDreamAmount.value, def.dream.amount, def.id);
+    assert.equal(dreamUniforms.uDreamWave.value, def.dream.wave, def.id);
+    assert.deepEqual(
+      [dreamUniforms.uDreamTint.value.x, dreamUniforms.uDreamTint.value.y, dreamUniforms.uDreamTint.value.z],
+      [((def.dream.tint >> 16) & 255) / 255, ((def.dream.tint >> 8) & 255) / 255, (def.dream.tint & 255) / 255],
+      def.id,
+    );
+    // L'onda dei vertici cresce con la lente, non è un numero a caso.
+    assert.ok(dreamWaveUniforms.uDreamWaveAmp.value > 0, def.id);
+  }
+  setDreamStyle(null);
+  assert.equal(dreamUniforms.uDreamAmount.value, 0);
+});
+
+test('lo stivale è lo stesso modello addosso e a terra', () => {
+  const boot = buildBoot();
+  assert.equal(boot.children.length, BOOT_PIECES);
+  assert.equal(boot.isGroup, true);
+  // Un pezzo con la suola di colore diverso: la sagoma non è un blocco unico.
+  const materials = boot.children.map((piece) => piece.material);
+  assert.ok(new Set(materials).size >= 3, 'stivale troppo monocromo');
+  const cat = buildCat({ bootCount: 2 });
+  const worn = cat.userData.feet[0].bootGroup;
+  assert.equal(worn.children.length, BOOT_PIECES);
+  // Quattro modelli: scalzo, uno, due, tre stivali visibili.
+  const counts = [0, 1, 2, 3, 4].map((n) => buildCat({ bootCount: n }).userData.feet.filter((foot) => foot.bootGroup.visible).length);
+  assert.deepEqual(counts, [0, 1, 2, 3, 4]);
+});
+
+test('il posizionamento dello stivale accetta anche una frazione', () => {
+  assert.equal(bootSlotFor({ bootAt: 'last' }, 6), 5);
+  assert.equal(bootSlotFor({}, 6), 5);
+  assert.equal(bootSlotFor({ bootAt: 0.5 }, 6), 3);
+  assert.equal(bootSlotFor({ bootAt: 0.05 }, 6), 0);
+  assert.equal(bootSlotFor({ bootAt: 'last' }, 0), -1);
+  assert.equal(bootSlotFor({ bootAt: 9 }, 6), 5);
 });
 
 console.log(`${tests} test sulla zona 0 superati.`);

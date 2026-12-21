@@ -171,6 +171,16 @@ Le gabbie degli amici e il portale hanno un secondo materiale, additivo e traspa
 
 L'aura non cambia la fisica: l'oggetto resta la gabbia con la sua collisione. Quando l'amico viene liberato aura, anelli e gabbia spariscono insieme.
 
+## Il sogno della zona 0
+
+Le quattro lezioni sono anche un campione di stili: cortile pastello all'alba, giardino di mezzanotte con le lucciole, serra di zucchero, cielo di sogno con il mare di lavanda sotto le isole. Cielo, nebbia, erba, terra, props, clima e luce sono diversi per lezione (`INTRO_STYLES` in `src/levels.js`), e la scheda di ogni lezione nel menu dice il nome dello stile e con quanti stivali si comincia.
+
+Il carattere onirico non è solo colore: c'è uno shader apposito, `src/dream.js`, che agisce in due punti. Nel post-processing, `dreamLook()` fa respirare l'immagine, gonfia i bordi con una lente, aggiunge un alone a quattro campioni, abbassa il contrasto, tinta di pastello e sparge un pulviscolo deterministico; il tutto prima della quantizzazione a 31 livelli, quindi la tavolozza resta quella della PS1. Nel vertex shader di ogni materiale, `DREAM_WAVE_VERTEX` sposta i vertici di pochi pixel con due sinusoidi: è quello che fa sembrare sogno anche la geometria e non solo il colore.
+
+I quattro modi (`uDreamMode` da 0 a 3) cambiano il carattere: alone e vignetta nel cortile, lucciole e vignetta chiusa di notte, zucchero e lente più forte nella serra, stelle e schiarita in alto nel cielo cosmico. Tutto è pilotato da cinque uniform condivisi, `setDreamStyle()` li riempie dalla lezione e `setDreamTime()` li fa avanzare dal loop principale. Fuori dalla zona 0 l'intensità è zero: `dreamLook()` esce alla prima riga e l'onda dei vertici sta dietro una guardia, quindi le altre 55 tappe pagano una comparazione.
+
+Il post senza sogno resta in `POST_FRAGMENT_PLAIN`, e `retro.setDreamShader(false)` lo rimette a caldo: se il sogno desse problemi su una macchina, si torna alla scena di prima senza ricaricare la pagina. Nessuna verifica con una GPU vera è stata fatta: i test controllano struttura, uniformi, limiti e agganci, non la resa a schermo.
+
 ## Effetto psichedelico di fine livello
 
 Quando compare la conferma di fine livello, il gioco sotto il pannello passa per un effetto di aberrazione cromatica: i canali R e B vengono campionati con uno scostamento radiale che cresce verso i bordi, la coordinata UV riceve un'onda sinusoidale e la tinta ruota nel tempo. L'effetto vive nel post-processing che già applicava dithering e quantizzazione a 32 livelli, quindi non aggiunge un passaggio di rendering: a intensità zero il ramo psichedelico non viene eseguito e il costo resta quello di prima.
@@ -275,7 +285,13 @@ Prima delle dieci zone c'è una zona 0 di quattro lezioni, una per volta. Non è
 
 La difficoltà cresce da sola: tre, cinque, sei e sette isole, nessuna trappola nelle prime due, poi chiazza di latte e trappola per topi, guardie in addestramento da 0,4 a 0,55 di densità, tutte deboli al TURBO. La prima lezione non ha né guardie né boss (`rules.noEnemies` e `rules.skipBoss`): c'è solo il cortile, il primo stivale e il portale. La seconda non ha guardie ma ha il guardiano davanti al portale, e si può battere solo dopo aver raccolto il secondo stivale, perché senza due stivali il TURBO non esiste.
 
-Grisbino comincia scalzo, con `progress.boots` a zero, e ogni lezione nasconde uno stivale sul sentiero: `rules.bootAt` decide il punto del percorso, lo stivale fluttua con un alone giallo ed è un `BootPickup` in `src/entities.js`, che si raccoglie a contatto. Il modello ha quattro zampe, quindi quattro stivali: `buildCat({ bootCount })` costruisce sia lo stivale sia la zampa nuda per ogni piede, e `setCatBoots()` accende i primi *n*. Il primo stivale è solo estetica e lo dice Marie Antoine; dal secondo si accende il TURBO (`player.turbo`, evento `chargeBlocked` quando manca); dal terzo e dal quarto il modello è completo. Il portale resta chiuso finché lo stivale della lezione non è raccolto: `portalStatus()` restituisce `bootLeft` e il messaggio dice «ancora lo stivale della lezione».
+Grisbino comincia scalzo e ogni lezione ha il suo stivale sull'ultima piattaforma del sentiero, cioè quella subito prima dell'arena del portale: `rules.bootAt: 'last'` lo dice, `bootSlotFor()` in `src/intro.js` lo traduce in un indice di `world.path`, e un numero fra 0 e 1 resta accettato per chi vorrà un punto diverso. Lo stivale fluttua con un alone giallo ed è un `BootPickup` in `src/entities.js`, che si raccoglie a contatto.
+
+Il modello ha quattro zampe, quindi quattro stivali. `buildBoot()` in `src/models.js` costruisce uno stivale di cinque pezzi (gambale, risvolto, tomaia, suola scura e fibbia dorata): con due pezzi, a due metri di camera, lo stivale si leggeva come un blocco marrone, mentre la suola scura e il risvolto chiaro tengono la sagoma anche in controluce. Lo stesso gruppo è usato addosso a Grisbino e come oggetto da raccogliere, solo più grande. `buildCat({ bootCount })` monta per ogni piede sia lo stivale sia la zampa nuda con le dita, e `setCatBoots()` accende i primi *n*.
+
+Quanti stivali si vedono dipende dalla lezione, non dal salvataggio: `bootsShownFor()` restituisce N-1 all'inizio della lezione N e `bootsAfterPickup()` restituisce N dopo la raccolta, quindi la prima lezione è scalza anche per chi arriva con un profilo vecchio (o con `grimaldello`, che assegna quattro stivali). Il primo stivale è solo estetica e lo dice Marie Antoine; dal secondo si accende il TURBO (`player.turbo`, evento `chargeBlocked` quando manca); dal terzo e dal quarto il modello è completo.
+
+Il portale non lascia passare senza stivale, e non solo per l'aspetto: `portalStatus()` restituisce `bootLeft` e tiene il portale inerte, poi `complete()` ricontrolla lo stato prima di consumare il livello, così nemmeno un codice o un futuro cambio di flusso possono saltare la lezione. Il messaggio è «Portale chiuso: ancora lo stivale della lezione!».
 
 Alla fine della quarta lezione Marie Antoine consegna basso e fondina: `progress.kit` diventa `{ bass: true, slices: true }`, il Colpo di basso smette di rispondere con `slapBlocked` e il lancio della fetta smette di essere bloccato. Fino a quel momento `Q` ed `E` non fanno nulla e il gioco lo spiega con un avviso, una volta sola. La zona 1 si apre solo con `introComplete(progress)`, cioè con `intro-4` completata o con qualsiasi tappa non tutorial già fatta: un salvataggio vecchio non si ritrova l'avventura chiusa, e per lo stesso motivo non vede mai la zona 0 se non per scelta.
 
@@ -494,6 +510,8 @@ src/
   cheats.js        console dei codici: registro con nomi dalla saga, bignamino, moltiplicatori e sblocchi
   commands.js      elenco unico dei comandi, usato dal riepilogo in pausa
   codex.js         schede dei 30 amici, derivate dalla lore del libro
+  intro.js         regole della zona 0: stivali per lezione, posto dello stivale, sogno
+  dream.js         shader del sogno: lente, onde, alone, pulviscolo e onda dei vertici
   panel-viewer.js  visore WebGL condiviso fra la scheda amico e la scheda cimelio
   collectibles.js  cimeli per regione, assegnazione ai livelli, riepilogo
   relic-models.js  modelli 3D dei sessanta cimeli e misura comune degli ingombri
@@ -535,6 +553,7 @@ test-avatar.mjs   test della riserva, del cambio avatar e della morte per danno
 test-gameover.mjs test della squadra a terra e della schermata GAME OVER
 test-zone.mjs     test della persistenza degli amici per zona e del codice «amici»
 test-intro.mjs    test della zona 0: lezioni, stivali, TURBO, portale e consegna
+test-dream.mjs    test dello shader del sogno: GLSL, uniformi, limiti e ripiego
 test-chat.mjs     test dell'aspetto di ChatGippitì: modello, sagoma, ritratto e verso
 test-menu.mjs     test del menu: emblema, pulsante di ripresa, tagline e comandi richiusi
 test-cinema.mjs   test della regia: timeline, durate, inquadrature, aerea e ritorno al gioco

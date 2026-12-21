@@ -6,6 +6,7 @@ import { cinemaAt } from './cinema.js';
 import { sceneMarkup } from './cutscenes.js';
 import { PanelViewer } from './panel-viewer.js';
 import { levelLock, completedNewCount, resumeLevelIndex } from './progression.js';
+import { bootStageLabel, bootsShownFor } from './intro.js';
 import { MINIGAMES } from './minigame-core.js';
 import { unlockedCount } from './powerups.js';
 import { sliceLabel } from './slices.js';
@@ -556,7 +557,15 @@ export class UI {
       const level = LEVELS[index];
       const item = element('li', 'intro-lesson');
       item.appendChild(element('span', 'intro-lesson-number', String(level.levelInBlock)));
-      item.appendChild(this._levelCard(level, index, '', progress, onPlay, true));
+      const card = this._levelCard(level, index, '', progress, onPlay, true);
+      // Ogni lezione è un campione di stile: il sogno e gli stivali addosso
+      // stanno sulla scheda, così si sa cosa si sta per vedere e con quanti
+      // piedi ferrati si comincia.
+      if (level.dream) {
+        const boots = bootsShownFor(level, progress);
+        card.appendChild(element('p', 'intro-mood', `${level.dream.name} · ${bootStageLabel(boots)}`));
+      }
+      item.appendChild(card);
       list.appendChild(item);
     });
     section.appendChild(list);

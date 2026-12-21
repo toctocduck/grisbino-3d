@@ -25,6 +25,8 @@ import { mulberry32 } from './util.js';
 import { touchDevice, tabletDevice, safari } from './device.js';
 import { ThirdPersonCamera } from './camera.js';
 import { RetroRenderer } from './retro.js';
+import { setDreamTime } from './dream.js';
+import { applyDreamMood, bootSlotFor, bootsAfterPickup, bootsShownFor } from './intro.js';
 import { damageDirection } from './damage.js';
 import { Nameplates } from './labels.js';
 import { tickShimmer } from './shimmer.js';
@@ -140,7 +142,9 @@ const g = {
     progress.boots = order;
     persist();
     const def = LEVELS[g.levelIndex];
-    g.player?.setBootCount(order);
+    // In zona 0 il modello conta gli stivali della lezione: chi arriva con un
+    // salvataggio vecchio pieno non deve saltare da zero a quattro in un colpo.
+    g.player?.setBootCount(bootsAfterPickup(def, progress, order));
     audio.sfx('powerup');
     if (g.player) {
       fx.ring(g.player.p.clone().setY(g.player.p.y + 0.9), 0xffd23a, 2.6, 0.34);
@@ -169,6 +173,11 @@ const g = {
   startMinigame(def, returnTo) { launchMinigame(def, returnTo); },
   complete() {
     if (g.state !== 'play' || !g.portal?.active) return;
+    // Doppia serratura: il portale si apre solo con lo stivale raccolto, ma se
+    // qualcuno lo aprisse lo stesso (codice, bug, futuro cambio) il passaggio
+    // resta chiuso qui, dove si consuma il livello.
+    const gate = g.getPortalStatus();
+    if (!gate.ready) { ui.toast(formatPortalStatus(gate), 4200); return; }
     g.state = 'complete'; input.reset(); audio.sfx('win'); stopMusic(); document.exitPointerLock?.();
     ui.clearDamage();
     ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
@@ -259,8 +268,9 @@ function playerHurt(fromX, fromZ) {
 }
 
 /**
- * Lo stivale di una lezione finisce su una tappa del sentiero, mai nell'arena:
- * `rules.boot` dice quale stivale e `rules.bootAt` a che punto del percorso.
+ * Lo stivale di una lezione sta sull'ultima piattaforma prima del portale, mai
+ * dentro l'arena: `rules.boot` dice quale stivale, `bootAt: 'last'` dice dove
+ * (`bootSlotFor` in src/intro.js).
  */
 function spawnBoot(def, rules) {
   g.boot = null;
@@ -268,8 +278,8 @@ function spawnBoot(def, rules) {
   if (!order) return;
   const path = Array.isArray(g.world?.path) ? g.world.path : [];
   if (!path.length) return;
-  const at = Math.min(1, Math.max(0, Number(rules.bootAt) || 0.8));
-  const slot = Math.min(path.length - 1, Math.max(0, Math.round(at * (path.length - 1))));
+  const slot = bootSlotFor(rules, path.length);
+  if (slot < 0) return;
   const platform = path[slot];
   g.boot = new BootPickup(g, new THREE.Vector3(platform.x, platform.y, platform.z), order);
 }
@@ -330,6 +340,9 @@ function startLevel(index, options = {}) {
   // Ogni zona ha la sua aria: colore della luce e distanza della nebbia.
   const mood = def.atmosphere || {};
   scene.fog = new THREE.Fog(def.fog, darkness ? 10 : (mood.fogNear ?? 36), darkness ? 52 : (mood.fogFar ?? 130));
+  // Zona 0: la lezione accende il suo sogno (src/dream.js). Tutte le altre
+  // tappe lo spengono, quindi lo shader resta un ramo mai preso.
+  applyDreamMood(def);
   g.levelHemi = mood.hemi ?? 0xffffff;
   hemi.color.setHex(g.levelHemi);
   hemi.intensity = darkness ? 0.28 : 0.75; sun.intensity = darkness ? 0.35 : 1.15;
@@ -337,7 +350,7 @@ function startLevel(index, options = {}) {
   g.world = new World(scene, def, { lowPower: touchDevice });
   g.player = new Player(g.world, {
     rules, hpMax: progress.maxHearts, onHurt: playerHurt, onShield: shieldBlock,
-    boots: progress.boots, bass: progress.kit.bass,
+    boots: bootsShownFor(def, progress), bass: progress.kit.bass,
   });
   g.player.weapon = BASS_WEAPON;
   applyCheatMods(g.player, cheats);
@@ -1308,7 +1321,7 @@ document.getElementById('cheat-input')?.addEventListener('keydown', (event) => {
 });
 
 let last = performance.now();
-let psyche = 0, psycheTime = 0;
+let psyche = 0, psycheTime = 0, dreamClock = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
@@ -1333,6 +1346,7 @@ function loop(now) {
   psyche += ((closing ? 1 : 0) - psyche) * Math.min(1, dt * 2.4);
   if (!closing && psyche < 0.01) psyche = 0;
   psycheTime += dt;
+  dreamClock += dt; setDreamTime(dreamClock);
   if (g.world) {
     plates.update(camera, g.state === 'play');
     retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });

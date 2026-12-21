@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildProp, buildThrownSlice } from './models.js';
+import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildBoot, buildProp, buildThrownSlice } from './models.js';
 import { cageShimmer, portalShimmer, disposeShimmer } from './shimmer.js';
 import { MINIGAMES } from './minigame-core.js';
 import { collectiblesForLevel } from './collectibles.js';
@@ -182,17 +182,9 @@ export class BootPickup {
   constructor(g, pos, order = 1) {
     this.order = order; this.pos = pos.clone(); this.baseY = pos.y; this.t = 0; this.dead = false;
     const group = new THREE.Group();
-    const leather = new THREE.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.75, metalness: 0.1 });
-    const cuff = new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.6 });
-    const boot = new THREE.Group();
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.34, 10), leather);
-    shaft.position.y = 0.18; boot.add(shaft);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.11, 0.42), leather);
-    foot.position.set(0, -0.02, 0.09); boot.add(foot);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 6, 12), cuff);
-    rim.rotation.x = Math.PI / 2; rim.position.y = 0.35; boot.add(rim);
-    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.03), new THREE.MeshStandardMaterial({ color: 0xe8c23a, roughness: 0.3, metalness: 0.6 }));
-    buckle.position.set(0, 0.16, 0.17); boot.add(buckle);
+    // Lo stesso stivale che Grisbino si mette addosso, solo più grande: chi lo
+    // raccoglie vede la propria scarpa appesa sopra il piedistallo.
+    const boot = buildBoot({ leather: 0x8a5a2a, scale: 1.25 });
     boot.position.y = 1; group.add(boot);
     const halo = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 18), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
     halo.rotation.x = -Math.PI / 2; halo.position.y = 0.05; group.add(halo);

@@ -380,15 +380,51 @@ export const LEVEL_BLOCKS = BLOCK_DEFS.map((block, blockIndex) => ({
 // un accessorio, il secondo accende il TURBO, il terzo e il quarto completano
 // il modello. Alla fine Marie Antoine consegna basso e fondina per le fette, quindi il
 // Colpo di basso e il lancio arrivano soltanto nella zona 1.
-const INTRO_THEME = {
-  sky: [0xffe2b8, 0x9ad4ff], fog: 0xffe8c8, grass: 0x7ac85a, earth: 0x8a5a3a,
-  props: ['tree', 'house'], landmarks: ['stage'], islands: 4,
-  water: null,
+// Zona 0 come campione di stili: quattro lezioni, quattro ambientazioni, un
+// solo shader del sogno (src/dream.js) che cambia carattere per lezione. Il
+// cortile pastello dell'alba, il giardino di mezzanotte, la serra di zucchero,
+// il cielo cosmico: la stessa geometria di tutorial, letta in quattro modi.
+const INTRO_FOE = {
   enemy: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, weak: 'charge', speed: 2.1, hp: 1, density: 0.4 },
   boss: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, hp: 2 },
-  atmosphere: { weather: 'petali', hemi: 0xfff4de, fogNear: 40, fogFar: 130 },
-  music: { root: 55, bpm: 104, pat: 0 },
 };
+
+const INTRO_STYLES = [
+  {
+    // I. Cortile pastello: alba rosa, case basse, petali che scendono.
+    sky: [0xffe2c8, 0xc8e8ff], fog: 0xfff0f4, grass: 0xa8e8a0, earth: 0x9a6a4a,
+    props: ['tree', 'house'], water: null, landmarks: ['stage'],
+    atmosphere: { weather: 'petali', hemi: 0xfff4de, fogNear: 46, fogFar: 150 },
+    dream: { id: 'cortile-pastello', name: 'Cortile pastello', mode: 0, amount: 0.5, wave: 0.8, tint: 0xffd8ec },
+    islands: 3,
+  },
+  {
+    // II. Giardino di mezzanotte: blu profondo, lanterne, lucciole che salgono.
+    sky: [0x1a1836, 0x3a2e60], fog: 0x3a3260, grass: 0x4a6a94, earth: 0x2a2a4a,
+    props: ['tree', 'lantern'], water: null, landmarks: ['stage'],
+    atmosphere: { weather: 'scintille', hemi: 0x8a8ad0, fogNear: 34, fogFar: 118 },
+    dream: { id: 'giardino-mezzanotte', name: 'Giardino di mezzanotte', mode: 1, amount: 0.62, wave: 1.05, tint: 0x7a9ae0 },
+    islands: 5,
+  },
+  {
+    // III. Serra di zucchero: rosa e menta, torte al posto degli alberi, neve
+    // che è zucchero a velo.
+    sky: [0xffd6f2, 0xd6fff2], fog: 0xffe4f6, grass: 0xf2b8d8, earth: 0xc98ab0,
+    props: ['cake', 'house'], water: null, landmarks: ['stage'],
+    atmosphere: { weather: 'neve', hemi: 0xffe8f8, fogNear: 38, fogFar: 128 },
+    dream: { id: 'serra-zucchero', name: 'Serra di zucchero', mode: 2, amount: 0.66, wave: 1.35, tint: 0xffc8e8 },
+    islands: 6,
+  },
+  {
+    // IV. Cielo di sogno: violetto, isole sospese sopra un mare color lavanda,
+    // spore che salgono come stelle vicine.
+    sky: [0x2a1a4a, 0x7a5ac8], fog: 0x5a4a9a, grass: 0x8a7ad8, earth: 0x4a3a7a,
+    props: ['rock', 'lantern'], water: 0x6a5ac0, landmarks: ['stage'],
+    atmosphere: { weather: 'spore', hemi: 0xd8c8ff, fogNear: 30, fogFar: 104 },
+    dream: { id: 'cielo-sogno', name: 'Cielo di sogno', mode: 3, amount: 0.7, wave: 1.6, tint: 0xc8b0ff },
+    islands: 7,
+  },
+];
 
 const INTRO_DEFS = [
   {
@@ -397,15 +433,15 @@ const INTRO_DEFS = [
     intro: 'Grisbino si è svegliato scalzo: gli stivali sono spariti. Marie Antoine lo aspetta nel cortile. Muoviti, gira la camera e salta fino al primo stivale.',
     ruleName: 'Impara a muoverti e a saltare',
     bootLine: 'Primo stivale: per ora è solo moda. Un gatto con uno stivale solo cammina uguale, ma sta molto meglio.',
-    islands: 3, traps: [], rules: { boot: 1, bootAt: 0.85, noEnemies: true, skipBoss: true },
+    traps: [], rules: { boot: 1, bootAt: 'last', noEnemies: true, skipBoss: true },
   },
   {
     name: 'Il secondo stivale',
     sub: 'Con due stivali si può tirare calci, cioè TURBO',
-    intro: 'Marie Antoine ha nascosto il secondo stivale a metà sentiero. Con due stivali il TURBO funziona: rompi le casse e non fermarti.',
+    intro: 'Marie Antoine ha nascosto il secondo stivale sull’ultima piattaforma prima del portale. Con due stivali il TURBO funziona: rompi le casse e non fermarti.',
     ruleName: 'Con due stivali si accende il TURBO',
     bootLine: 'Secondo stivale: adesso il TURBO ha senso. Calcia le casse e guarda cosa succede dietro.',
-    islands: 5, traps: [], rules: { boot: 2, bootAt: 0.55, noEnemies: true },
+    traps: [], rules: { boot: 2, bootAt: 'last', noEnemies: true },
   },
   {
     name: 'Il terzo stivale',
@@ -413,7 +449,7 @@ const INTRO_DEFS = [
     intro: 'Il terzo stivale è oltre una guardia in addestramento. Cede solo al TURBO: il basso non c’è ancora, quindi niente Colpo di basso.',
     ruleName: 'Le guardie in addestramento cedono al TURBO',
     bootLine: 'Terzo stivale: manca ancora un piede. La guardia, intanto, ha smesso di fare domande.',
-    islands: 6, traps: ['latte'], rules: { boot: 3, bootAt: 0.7 },
+    traps: ['latte'], rules: { boot: 3, bootAt: 'last' },
     enemy: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, weak: 'charge', speed: 2.4, hp: 1, density: 0.5 },
   },
   {
@@ -422,47 +458,52 @@ const INTRO_DEFS = [
     intro: 'Ultima lezione: due guardie e l’ultimo stivale in fondo al cortile. Marie Antoine aspetta vicino al portale con la custodia del basso.',
     ruleName: 'Quattro stivali, poi la consegna',
     bootLine: 'Quarto stivale: ora sei tu. Marie Antoine ha ancora una cosa da darti.',
-    islands: 7, traps: ['latte', 'topo'], rules: { boot: 4, bootAt: 0.75 },
+    traps: ['latte', 'topo'], rules: { boot: 4, bootAt: 'last' },
     enemy: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, weak: 'charge', speed: 2.6, hp: 1, density: 0.55 },
   },
 ];
 
-export const INTRO_LEVELS = INTRO_DEFS.map((level, index) => ({
-  id: `intro-${index + 1}`,
-  name: level.name,
-  sub: level.sub,
-  intro: level.intro,
-  chapter: `Lezione ${['I', 'II', 'III', 'IV'][index]}`,
-  ruleName: level.ruleName,
-  rules: { ...level.rules },
-  tutorial: true,
-  bootLine: level.bootLine,
-  blockIndex: -1,
-  levelInBlock: index + 1,
-  legacy: false,
-  seed: 7 + index * 13,
-  islands: level.islands,
-  sky: INTRO_THEME.sky,
-  fog: INTRO_THEME.fog,
-  grass: INTRO_THEME.grass,
-  earth: INTRO_THEME.earth,
-  props: INTRO_THEME.props,
-  water: INTRO_THEME.water,
-  landmarks: INTRO_THEME.landmarks,
-  enemy: { ...INTRO_THEME.enemy, ...(level.enemy || {}) },
-  boss: { ...INTRO_THEME.boss, ...(level.boss || {}) },
-  atmosphere: { ...INTRO_THEME.atmosphere },
-  traps: level.traps,
-  bossMap: false,
-  friends: [],
-  minigame: null,
-  music: {
-    root: INTRO_THEME.music.root + index,
-    bpm: INTRO_THEME.music.bpm + index * 2,
-    pat: index % 3,
-    kit: kitFor('band').id,
-  },
-}));
+export const INTRO_LEVELS = INTRO_DEFS.map((level, index) => {
+  const style = INTRO_STYLES[index];
+  return {
+    id: `intro-${index + 1}`,
+    name: level.name,
+    sub: level.sub,
+    intro: level.intro,
+    chapter: `Lezione ${['I', 'II', 'III', 'IV'][index]}`,
+    ruleName: level.ruleName,
+    rules: { ...level.rules },
+    tutorial: true,
+    bootLine: level.bootLine,
+    blockIndex: -1,
+    levelInBlock: index + 1,
+    legacy: false,
+    seed: 7 + index * 13,
+    islands: style.islands,
+    sky: style.sky,
+    fog: style.fog,
+    grass: style.grass,
+    earth: style.earth,
+    props: style.props,
+    water: style.water,
+    landmarks: style.landmarks,
+    enemy: { ...INTRO_FOE.enemy, ...(level.enemy || {}) },
+    boss: { ...INTRO_FOE.boss, ...(level.boss || {}) },
+    atmosphere: { ...style.atmosphere },
+    // Il carattere del sogno: modo, intensità, lente e tinta dello shader.
+    dream: { ...style.dream },
+    traps: level.traps,
+    bossMap: false,
+    friends: [],
+    minigame: null,
+    music: {
+      root: 55 + index * 2,
+      bpm: 104 + index * 2,
+      pat: index % 3,
+      kit: kitFor('band').id,
+    },
+  };
+});
 
 export const INTRO_BLOCK = {
   id: 'intro',
