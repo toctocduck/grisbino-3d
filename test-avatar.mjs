@@ -213,10 +213,15 @@ test('l’animazione gira su un avatar senza zampe e senza coda reale', () => {
 
 test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { deathOutcome } from './avatar.js';"));
+  assert.ok(main.includes("import { deathOutcome, teamWiped } from './avatar.js';"));
   assert.ok(main.includes("import { buildFriendAvatar, buildCat } from './models.js';"));
   assert.ok(main.includes('if (player.hp <= 0) handleDeath();'));
-  assert.ok(main.includes('if (player.hp <= 0) refillAtCheckpoint(); else player.respawn();'));
+  // La caduta non passa da handleDeath: al massimo chiude la partita se la
+  // squadra è già a terra, altrimenti rifà i cuori al checkpoint.
+  assert.ok(main.includes('if (player.hp <= 0) { if (noTeamLeft()) gameOver(); else refillAtCheckpoint(); } else player.respawn();'));
+  const fallBlock = main.slice(main.indexOf('if (events.fell) {'), main.indexOf('if (player.hp <= 0) handleDeath();'));
+  assert.ok(fallBlock.length > 40, 'blocco della caduta non trovato');
+  assert.ok(!fallBlock.includes('swapToReserve') && !fallBlock.includes('deathOutcome'), 'la caduta non deve cambiare avatar');
   assert.ok(main.includes('const caged = g.friends.filter((friend) => !friend.freed).map((friend) => friend.def.name);'));
   assert.ok(main.includes('const outcome = deathOutcome(progress.friends, g.usedAvatars, progress.maxHearts, caged);'));
   assert.ok(main.includes('if (g.player.avatar) { backToGrisbino(); return; }'));

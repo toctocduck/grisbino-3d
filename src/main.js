@@ -15,7 +15,7 @@ import { BASS_WEAPON, weaponFor, withinWeapon } from './weapons.js';
 import { recordCollectible } from './collectibles.js';
 import { cutsceneFor } from './cutscenes.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
-import { deathOutcome } from './avatar.js';
+import { deathOutcome, teamWiped } from './avatar.js';
 import { MinigameUI } from './minigames.js';
 import { normalizeProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
 import { mulberry32 } from './util.js';
@@ -288,7 +288,7 @@ function startLevel(index, options = {}) {
   cameraRig.options.distance = camDistance;
   cameraRig.reset(g.player.p, g.player.facing);
   camYaw = cameraRig.baseYaw;
-  ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
+  ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
   ui.setRule(def.ruleName);
   ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, touchDevice);
   ui.setBoss(null); ui.toast(def.name, 2800);
@@ -318,6 +318,7 @@ function toMenu() {
   g.state = 'menu'; input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
   ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
+  ui.show(ui.gameover, false);
   ui.setBoss(null); ui.show(ui.menu, true);
   ui.renderMenu(progress, startLevel, launchMinigame);
   // Musica procedurale della home: parte al primo gesto utente, che sblocca
@@ -645,6 +646,7 @@ function handleSystemInput() {
   if (g.state === 'menu') overlay = ui.menu;
   else if (g.state === 'paused' || g.state === 'minigame-paused') overlay = ui.pause;
   else if (g.state === 'complete' || g.state === 'failed') overlay = ui.done;
+  else if (g.state === 'gameover') overlay = ui.gameover;
   else if (g.state === 'minigame' && minigames.finished) overlay = minigames.overlay;
   else if (g.state === 'codex') overlay = ui.codex;
   else if (g.state === 'collection') overlay = ui.collection;
@@ -767,6 +769,32 @@ function swapToReserve(reserve, hearts) {
   ui.toast(`${reserve.name} in campo con 3 cuori. Attacco: ${weapon.name}.`, 3800);
 }
 
+/**
+ * Squadra a terra: Grisbino in campo, nessuna riserva e almeno un amico già
+ * caduto in questa tappa. Senza amici liberati non è un game over ma un
+ * normale ritorno al checkpoint, altrimenti la prima tappa sarebbe permadeath.
+ */
+function noTeamLeft() {
+  if (!g.player || g.player.avatar) return false;
+  const caged = g.friends.filter((friend) => !friend.freed).map((friend) => friend.def.name);
+  return teamWiped({ used: g.usedAvatars, freed: progress.friends, caged });
+}
+
+/** GAME OVER: Grisbino e tutti gli amici sono ko. Si torna al menu. */
+function gameOver() {
+  if (g.state !== 'play') return;
+  g.state = 'gameover'; input.reset(); stopMusic(); document.exitPointerLock?.();
+  ui.clearDamage();
+  ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.pause, false);
+  ui.setBoss(null);
+  const def = LEVELS[g.levelIndex];
+  const caged = g.friends.filter((friend) => !friend.freed).length;
+  ui.renderGameOver({ level: def?.name || '', friends: g.usedAvatars.length, caged },
+    () => { ui.show(ui.gameover, false); toMenu(); });
+  ui.show(ui.gameover, true);
+  audio.sfx('die');
+}
+
 function handleDeath() {
   if (!g.player) return;
   // Chi è ancora in gabbia in questa tappa non può entrare in campo: sarebbe
@@ -780,6 +808,8 @@ function handleDeath() {
   }
   // Nessun amico disponibile: se in campo c'era un amico, rientra Grisbino.
   if (g.player.avatar) { backToGrisbino(); return; }
+  // Grisbino in campo e nessuna riserva: se la squadra è già a terra è game over.
+  if (teamWiped({ used: g.usedAvatars, freed: progress.friends, caged })) { gameOver(); return; }
   refillAtCheckpoint();
 }
 
@@ -877,10 +907,13 @@ function step(dt) {
     else {
       ui.showDamage('bottom');
       player.hp--; audio.sfx('hurt');
-      if (player.hp <= 0) refillAtCheckpoint(); else player.respawn();
+      // La caduta non chiama riserve, ma con la squadra già a terra chiude la partita.
+      if (player.hp <= 0) { if (noTeamLeft()) gameOver(); else refillAtCheckpoint(); } else player.respawn();
     }
   }
+  if (g.state !== 'play') return;
   if (player.hp <= 0) handleDeath();
+  if (g.state !== 'play') return;
   for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'thrown', 'relics']) {
     // «Congelati» ferma solo i nemici: le fette e i portali devono continuare.
     g[key].forEach((entity) => { if (cheats.freeze && key === 'enemies') return; entity.update?.(dt, g); });

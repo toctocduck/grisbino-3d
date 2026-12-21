@@ -30,6 +30,19 @@ export function pickReserve(freedNames, usedNames = [], cagedNames = []) {
 }
 
 /**
+ * La squadra è a terra: nessuna riserva disponibile e almeno un amico già
+ * caduto in questa tappa. Serve a distinguere «tutti gli amici sono ko» da
+ * «non c'è ancora nessuno in squadra»: nel secondo caso la morte resta un
+ * ritorno al checkpoint, non un game over.
+ * @param {{used?:string[], freed?:string[], caged?:string[]}} state
+ */
+export function teamWiped({ used = [], freed = [], caged = [] } = {}) {
+  const usedList = Array.isArray(used) ? used : [];
+  if (!usedList.length) return false;
+  return pickReserve(freed, usedList, caged) === null;
+}
+
+/**
  * Decide la morte per danno: prima la riserva, poi il ritorno di Grisbino.
  * `grisbino: true` significa che in campo deve rientrare il gatto, non un amico.
  * @returns {{reserve:object|null, hearts:number, grisbino:boolean}}

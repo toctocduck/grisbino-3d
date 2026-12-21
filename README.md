@@ -217,6 +217,8 @@ Nemici diversi hanno punti deboli diversi: alcuni cedono solo al TURBO degli sti
 
 Se i cuori finiscono per colpa di un nemico, e non per una caduta nel vuoto, Grisbino lascia il posto a un amico già liberato: entra in campo l'ultimo liberato non ancora usato in quella tappa, con tre cuori pieni. L'avatar riparte dall'ultimo checkpoint con il modello dell'amico, la sua arma personale e il deltaplano al seguito; fette raccolte, obiettivi del livello e stato del portale non cambiano. Con Joe e Alex liberi entra prima Alex, poi Joe; quando le riserve finiscono si torna al recupero dei cuori di Grisbino.
 
+Quando anche Grisbino cade e non resta nessun amico in grado di prenderne il posto, la partita finisce: compare la schermata GAME OVER!, con la tappa appena persa e il numero di amici caduti, e un unico pulsante, «Torna al menu». Il salvataggio non viene toccato: gli amici liberati, i cuori massimi e i record dei livelli restano, si riparte dalla tappa da capo. La regola sta in `teamWiped()` in `src/avatar.js` e scatta solo se almeno un amico è già caduto in quella tappa: senza nessuno in squadra la morte resta un ritorno al checkpoint, altrimenti la prima tappa sarebbe permadeath. La schermata è `#gameover` in `index.html`, disegnata da `renderGameOver()` in `src/ui.js` e aperta da `gameOver()` in `src/main.js`, che mette il gioco in stato `gameover`, ferma la musica e nasconde HUD e controlli touch. Il fotogramma resta congelato sotto il pannello: niente shader psichedelico, niente «Riprova», un solo modo per uscire. Anche la caduta nel vuoto può chiudere la partita se la squadra è già a terra, ma continua a non consumare riserve.
+
 La caduta nel vuoto consuma un cuore e riporta al checkpoint con lo stesso personaggio, anche se era l'ultimo cuore. Le riserve usate si azzerano a ogni livello, mentre l'elenco degli amici liberati resta nel salvataggio. Se l'amico scelto è libero in quel livello, il suo modello in gabbia non resta a mezz'aria. Il cuore massimo guadagnato nei minigiochi vale solo per Grisbino: l'amico di riserva resta a tre cuori.
 
 Chi in quel momento è ancora rinchiuso in gabbia nella tappa non è una riserva valida, anche se risulta liberato in una partita precedente: liberare un prigioniero con sé stesso sarebbe un cortocircuito logico. `handleDeath()` in `src/main.js` passa a `deathOutcome()` l'elenco dei nomi non ancora liberati nella scena, e la scelta li salta; se il pool resta vuoto si torna al recupero dei cuori di Grisbino. Appena la gabbia si apre, il nome esce dall'elenco e l'amico torna selezionabile.
@@ -424,7 +426,7 @@ src/
   entities.js      gemme, casse, nemici, boss, amici, checkpoint, portali, porte
   levels.js        50 livelli nuovi, 10 regioni e 5 livelli legacy
   map.js           cartografia globale, coordinate delle sotto-map, path e stato delle regioni
-  avatar.js        scelta dell'amico di riserva e cuori del cambio avatar
+  avatar.js        scelta dell'amico di riserva, cuori del cambio avatar, squadra a terra
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
   cheats.js        console dei codici: registro con nomi dalla saga, bignamino, moltiplicatori e sblocchi
   commands.js      elenco unico dei comandi, usato dal riepilogo in pausa
@@ -462,6 +464,7 @@ test-retro.mjs     test di risoluzione, shader e sequenza di rendering
 test-features.mjs  test di Grisbino, TURBO, menu, portali, amici, landmark e acque
 test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HUD
 test-avatar.mjs   test della riserva, del cambio avatar e della morte per danno
+test-gameover.mjs test della squadra a terra e della schermata GAME OVER
 test-slices.mjs   test del contatore unico, del volo della fetta, dei bersagli e dell'HUD
 test-powerups.mjs test di sblocco, cariche, cronometri, effetti, HUD e scudo
 test-savefile.mjs test di hash, round-trip, rifiuto delle manomissioni, limiti e nomi file

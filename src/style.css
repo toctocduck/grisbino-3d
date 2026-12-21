@@ -32,7 +32,7 @@ button:focus-visible, summary:focus-visible, .card:focus-visible { outline: 3px 
 #hint { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; color: #fff; font-size: 13px; line-height: 1.4; text-align: center; opacity: .8; z-index: 4; text-shadow: 0 1px 2px #000; }
 /* I pannelli più alti del viewport devono iniziare in alto e restare scorrevoli. */
 .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-start; align-items: safe center; justify-content: center; background: radial-gradient(circle at 50% 30%, #ffe9b0, #e88a3a 70%); overflow: auto; -webkit-overflow-scrolling: touch; }
-#pause, #complete { z-index: 50; background: rgba(20, 10, 0, .55); }
+#pause, #complete, #gameover { z-index: 50; background: rgba(20, 10, 0, .55); }
 .panel { background: var(--paper); border: 4px solid var(--ink); border-radius: 22px; padding: 22px 26px; width: min(760px, 94vw); box-shadow: 0 8px 0 var(--ink); margin: 20px; }
 .panel.small { width: min(420px, 92vw); text-align: center; }
 h1 { margin: 0; font-size: clamp(34px, 7vw, 58px); color: var(--r); text-shadow: 3px 3px 0 var(--y); letter-spacing: 1px; }
@@ -574,6 +574,17 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .cutscene-dots .dot.on { background: var(--r); }
 .cutscene-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .cutscene-buttons button { flex: 1 1 140px; text-align: center; font-weight: 800; min-height: 44px; }
+
+/* GAME OVER: pannello nero, titolo rosso e un solo pulsante. Il fotogramma
+   resta congelato sotto, senza shader psichedelico: qui non si festeggia. */
+#gameover { z-index: 60; background: rgba(8, 4, 10, .82); align-items: center; }
+#gameover .gameover-panel { width: min(460px, 92vw); background: #14101a; border-color: #ff4a4a; box-shadow: 0 8px 0 #000; }
+.gameover-title { margin: 2px 0 12px; font-size: clamp(30px, 9vw, 48px); letter-spacing: 3px; color: #ff4a4a; text-shadow: 3px 3px 0 #000; }
+#gameover-body p { margin: 6px 0; font-size: 14px; line-height: 1.6; color: #f4f0e8; }
+#gameover-body .gameover-level { color: var(--y); font-weight: 800; }
+#gameover-body .gameover-friends { color: #a8c8a0; }
+#gameover-body .gameover-caged { color: #9ab4d8; }
+.gameover-panel button { display: block; width: 100%; margin-top: 16px; min-height: 48px; text-align: center; font-weight: 800; font-size: 17px; }
 
 /* La conferma di fine livello lascia trasparire lo shader psichedelico sotto. */
 #complete { background: rgba(24, 16, 24, .38); }

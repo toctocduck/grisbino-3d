@@ -78,6 +78,7 @@ export class UI {
     this.hud = $('hud'); this.toastEl = $('toast'); this.dialogEl = $('dialog'); this.bossEl = $('boss');
     this.damageEl = $('damage-indicator');
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');
+    this.gameover = $('gameover');
     this.codex = $('codex'); this.collection = $('collection'); this.saves = $('saves'); this.cutscene = $('cutscene');
     this.console = $('cheat-console'); this.consoleLog = $('cheat-log'); this.consoleInput = $('cheat-input');
     this.consoleHistory = []; this.consoleIndex = -1;
@@ -774,6 +775,26 @@ export class UI {
     if (stats.ruleName) body.appendChild(element('p', 'complete-rule', `Regola: ${stats.ruleName}`));
     const next = $('btn-next'); next.textContent = 'Prossimo livello'; next.style.display = hasNext ? '' : 'none'; next.onclick = onNext;
     $('btn-menu').onclick = onMenu;
+  }
+
+  /**
+   * Schermata GAME OVER: Grisbino è ko e nessun amico può più prenderne il
+   * posto. Un solo pulsante, «Torna al menu»: la tappa riparte da capo.
+   */
+  renderGameOver(stats = {}, onMenu) {
+    const body = $('gameover-body');
+    if (body) {
+      body.replaceChildren();
+      body.appendChild(element('p', 'gameover-line', 'Grisbino è ko e la squadra è a terra: nessun amico può più prenderne il posto.'));
+      if (stats.level) body.appendChild(element('p', 'gameover-level', `Tappa: ${stats.level}`));
+      const fallen = Math.max(0, Math.floor(Number(stats.friends) || 0));
+      if (fallen > 0) body.appendChild(element('p', 'gameover-friends', `Amici caduti in questa tappa: ${fallen}`));
+      const caged = Math.max(0, Math.floor(Number(stats.caged) || 0));
+      if (caged > 0) body.appendChild(element('p', 'gameover-caged', `Amici ancora in gabbia: ${caged}, non possono entrare in campo.`));
+    }
+    const button = $('btn-gameover-menu');
+    if (button) button.onclick = () => onMenu?.();
+    return stats;
   }
 
   renderFailure(reason, onRetry, onMenu) {
