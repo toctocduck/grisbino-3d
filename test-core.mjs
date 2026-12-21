@@ -30,7 +30,8 @@ test('titoli, sottotitoli e landmark corrispondono alle ambientazioni', () => {
   assert.equal(band[1].name, 'Furto a Borgotrebbia');
   assert.ok(band[1].intro.includes('Borgotrebbia'));
   assert.ok(band.every((level) => !level.name.includes('Lodigiani')));
-  assert.equal(lodigiani[1].name, 'Furto a palazzo Lodigiani');
+  assert.equal(lodigiani[1].name, 'Il colpo a palazzo Lodigiani');
+  assert.ok(!lodigiani[1].name.startsWith('Furto a '));
   assert.ok(lodigiani[1].sub.includes('magione'));
   assert.ok(lodigiani[1].intro.includes('palazzo Lodigiani'));
   assert.deepEqual(band[2].landmarks, ['hamburger', 'restaurant']);

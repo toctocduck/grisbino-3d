@@ -111,16 +111,16 @@ L'avventura contiene **50 tappe**, disposte in **10 regioni da 5** sulla mappa d
 
 La navigazione ha due livelli distinti: `Torna alla mappa globale` riporta alla vista delle regioni, mentre `Esc` fa la stessa operazione da tastiera. Su phone e tablet entrambe le mappe scorrono orizzontalmente; su desktop occupa tutta la larghezza disponibile senza una seconda colonna. Avviare una tappa ricorda la sua zona al ritorno al menu. I nodi sono pulsanti HTML accessibili, con focus da controller e stati di blocco, completamento e tappa corrente; i path e le decorazioni SVG sono solo decorativi. L'Archivio è una deviazione separata con cinque tappe. Le mappe usano forme vettoriali originali, non gli asset dei giochi citati come riferimento visivo.
 
-1. **La band di Borgotrebbia**: debolezze dei nemici alternate tra Colpo di basso e il TURBO degli stivali.
+1. **La band di Borgotrebbia**: le debolezze cambiano a ogni nemico; alterna Colpo di basso e TURBO.
 2. **La magione dei Lodigiani**: il portale richiede tutti gli amici del livello.
-3. **Il Natale di Marie Antoine**: piattaforme mobili e gravità ridotta.
-4. **Il bosco dei sogni**: oscurità, lanterna intorno a Grisbino e salti lunari.
-5. **Pittolo e il Dream Saloon**: limiti di tempo decrecenti.
-6. **Il Torneo delle Quattro Ganasce**: arena con boss multipli.
-7. **Le indagini di Stefano**: obiettivi di fette-indizio; i primi quattro livelli non hanno boss.
-8. **Silicio, coccodrilli e onde 5G**: vento laterale variabile.
-9. **Gossolombolo e Carpaneto**: piattaforme che crollano e dopo ritornano.
-10. **Marte, il Benaco e l'ultima corsa**: ghiaccio, accelerazione ridotta e gravità variabile.
+3. **Il Natale di Marie Antoine**: piattaforme mobili e salti più alti.
+4. **Il bosco dei sogni**: oscurità, lanterna intorno a Grisbino e salti lunghi.
+5. **Pittolo e il Dream Saloon**: devi finire il livello entro il tempo.
+6. **Il Torneo delle Quattro Ganasce**: due boss, tre nella finale.
+7. **Le indagini di Stefano**: raccogli tutte le fette-indizio; i primi quattro livelli non hanno boss.
+8. **Silicio, coccodrilli e onde 5G**: il vento laterale spinge di lato.
+9. **Gossolombolo e Carpaneto**: le isole crollano dopo un po' e poi tornano.
+10. **Marte, il Benaco e l'ultima corsa**: ghiaccio e salti alti.
 
 I cinque livelli originali sono separati nell'**Archivio** e conservano ids e progressi precedenti: Gossolombolo, Carpaneto Shinken, Pittolo, Rapa Nui e Marte. Marte richiede ancora almeno 5 amici liberati in totale.
 

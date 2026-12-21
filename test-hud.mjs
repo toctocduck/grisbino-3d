@@ -84,7 +84,7 @@ const { UI } = await import('./src/ui.js');
 const ui = new UI();
 const baseState = {
   hp: 3, hpMax: 3, gems: 0, friends: 0, friendsTotal: 2,
-  level: 'Furto a palazzo Lodigiani', gemGoal: 0, goalCount: 0,
+  level: 'Il colpo a palazzo Lodigiani', gemGoal: 0, goalCount: 0,
   timeLeft: undefined, wind: 0, windEnabled: false,
 };
 
@@ -126,9 +126,9 @@ test('fette e amici usano icone SVG, numeri visibili ed etichette accessibili', 
 test('il nome del livello e gli indicatori secondari seguono lo stato', () => {
   ui.setHud({ ...baseState, gemGoal: 20, goalCount: 7, timeLeft: 25, windEnabled: true, wind: -1.2 });
   const title = hud.querySelector('.lvl');
-  assert.equal(title.textContent, 'Furto a palazzo Lodigiani');
-  assert.equal(title.title, 'Furto a palazzo Lodigiani');
-  assert.equal(title.getAttribute('aria-label'), 'Livello: Furto a palazzo Lodigiani');
+  assert.equal(title.textContent, 'Il colpo a palazzo Lodigiani');
+  assert.equal(title.title, 'Il colpo a palazzo Lodigiani');
+  assert.equal(title.getAttribute('aria-label'), 'Livello: Il colpo a palazzo Lodigiani');
   assert.equal(hud.querySelector('.goal').textContent, 'Indizi 7/20');
   assert.equal(hud.querySelector('.goal').classList.contains('hidden'), false);
   assert.equal(hud.querySelector('.timer').textContent, 'Tempo 0:25');
@@ -142,17 +142,17 @@ test('il nome del livello e gli indicatori secondari seguono lo stato', () => {
 });
 
 test('la regola della zona resta visibile tra un frame e l’altro e si nasconde senza regola', () => {
-  ui.setRule('Vento laterale');
+  ui.setRule('Il vento laterale spinge di lato');
   ui.setHud(baseState);
   const rule = hud.querySelector('.rule');
-  assert.equal(rule.textContent, 'Regola: Vento laterale');
-  assert.equal(rule.title, 'Regola della zona: Vento laterale');
-  assert.equal(rule.getAttribute('aria-label'), 'Regola della zona: Vento laterale');
+  assert.equal(rule.textContent, 'Regola: Il vento laterale spinge di lato');
+  assert.equal(rule.title, 'Regola della zona: Il vento laterale spinge di lato');
+  assert.equal(rule.getAttribute('aria-label'), 'Regola della zona: Il vento laterale spinge di lato');
   assert.equal(rule.classList.contains('hidden'), false);
-  ui.setRule('Vento laterale');
+  ui.setRule('Il vento laterale spinge di lato');
   ui.setHud({ ...baseState, gems: 12 });
   assert.equal(hud.querySelector('.rule'), rule);
-  assert.equal(rule.textContent, 'Regola: Vento laterale');
+  assert.equal(rule.textContent, 'Regola: Il vento laterale spinge di lato');
   assert.equal(rule.classList.contains('hidden'), false);
   ui.setRule('');
   ui.setHud(baseState);

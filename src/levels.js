@@ -125,7 +125,7 @@ const CHARACTERS = {
 
 const BLOCK_DEFS = [
   {
-    id: 'band', name: 'La band di Borgotrebbia', ruleName: 'Cambia arma a ogni nemico', rules: { alternateWeak: true },
+    id: 'band', name: 'La band di Borgotrebbia', ruleName: 'Alterna colpo di basso e TURBO', rules: { alternateWeak: true },
     sky: [0x7fc8ff, 0xffe9b8], fog: 0xcfeaff, grass: 0x69c24a, earth: 0x8a5a3a, props: ['house', 'tree', 'lantern'], islands: 8,
     enemy: { kind: 'guard', name: 'Guardia', color: 0x3e6ab8, weak: 'both', speed: 2.5, hp: 1, density: 0.48 },
     boss: { kind: 'guard', name: 'Il Capobanda del Gattone', color: 0x8a3a3a, hp: 7 }, music: { root: 55, bpm: 112, pat: 0 },
@@ -138,20 +138,20 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'lodigiani', name: 'La magione dei Lodigiani', ruleName: 'Libera tutti gli amici', rules: { requireFriends: true },
+    id: 'lodigiani', name: 'La magione dei Lodigiani', ruleName: 'Libera tutti gli amici per il portale', rules: { requireFriends: true },
     sky: [0xffb48a, 0xfff0d0], fog: 0xffe2c4, grass: 0xb9c85a, earth: 0x7a4f35, props: ['house', 'lantern', 'tree'], landmarks: ['mansion'], islands: 9,
     enemy: { kind: 'guard', name: 'Custode della magione', color: 0x6a5a7a, weak: 'both', speed: 2.4, hp: 1, density: 0.52 },
     boss: { kind: 'cultist', name: 'Lo Spettro della Candela', color: 0xc85a2a, hp: 8 }, music: { root: 49, bpm: 102, pat: 1 },
     levels: [
       { name: 'La biblioteca di Giorgio Lodigiani', sub: 'I manoscritti nella biblioteca della magione', chapter: 'XIX', friend: 'giorgio', landmarks: ['bookshelf'], intro: 'Giorgio Lodigiani custodisce i manoscritti nella biblioteca della magione. Liberalo e apri il portale.' },
-      { name: 'Furto a palazzo Lodigiani', sub: 'Luca e la sicurezza della magione', chapter: 'XX', friend: 'luca', landmarks: ['loot'], intro: 'Dopo il furto a palazzo Lodigiani, Luca sorveglia i corridoi della magione. Liberalo e apri il portale.' },
+      { name: 'Il colpo a palazzo Lodigiani', sub: 'Luca e la sicurezza della magione', chapter: 'XX', friend: 'luca', landmarks: ['loot'], intro: 'Dopo il colpo a palazzo Lodigiani, Luca sorveglia i corridoi della magione. Liberalo e apri il portale.' },
       { name: 'Il convento di Frate Ivan', sub: 'Frate Ivan nel convento annesso', chapter: 'XXII', friend: 'ivan', landmarks: ['convent'], intro: 'Frate Ivan è prigioniero nel convento annesso alla magione. Liberalo e apri il portale.' },
       { name: 'I lavori di Gian', sub: 'Il cantiere dentro la magione', chapter: 'XXIII', friend: 'gian', landmarks: ['scaffold'], intro: 'Gian sta ristrutturando la magione. Attraversa il cantiere e liberalo.' },
       { name: 'La festa che prese fuoco', sub: 'La torta, la candela e lo Spettro', chapter: 'XXIV', friend: 'joe', friend2: 'tom', landmarks: ['cake'], intro: 'Durante la festa nella magione Joe ha fatto cadere una candela. Ferma lo Spettro della Candela e libera Joe e Tom.' },
     ],
   },
   {
-    id: 'natale', name: 'Il Natale di Marie Antoine', ruleName: 'Piattaforme mobili e gravità bassa', rules: { movingPlatforms: true, gravityScale: 0.88 },
+    id: 'natale', name: 'Il Natale di Marie Antoine', ruleName: 'Piattaforme mobili e salti più alti', rules: { movingPlatforms: true, gravityScale: 0.88 },
     sky: [0x8ac8ff, 0xf4f0ff], fog: 0xe8f0ff, grass: 0xd8ecd8, earth: 0x6a5a7a, props: ['lantern', 'tree', 'house'], islands: 9,
     enemy: { kind: 'croc', name: 'Coccodrillo in gonnella', color: 0x5a9a5a, weak: 'slap', speed: 2.5, hp: 1, density: 0.5 },
     boss: { kind: 'cultist', name: 'Il Fantasma glassato', color: 0x9ad8ff, hp: 8 }, music: { root: 60, bpm: 108, pat: 2 },
@@ -177,7 +177,7 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'west', name: 'Pittolo e il Dream Saloon', ruleName: 'Tempo limite', rules: { timeLimit: 240 },
+    id: 'west', name: 'Pittolo e il Dream Saloon', ruleName: 'Finisci il livello entro il tempo', rules: { timeLimit: 240 },
     sky: [0xff9a5a, 0xffdca0], fog: 0xffd2a0, grass: 0xd9b46a, earth: 0x9a5a35, props: ['cactus', 'rock', 'house'], islands: 10,
     enemy: { kind: 'coyote', name: 'Bandito del Saloon', color: 0xb98a5a, weak: 'charge', speed: 3.2, hp: 1, density: 0.58 },
     boss: { kind: 'cat', name: 'Brisé, il gatto coi guanti', color: 0x3a3a46, hp: 9 }, music: { root: 58, bpm: 124, pat: 2 },
@@ -190,7 +190,7 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'torneo', name: 'Il Torneo delle Quattro Ganasce', ruleName: 'Boss multipli', rules: { bossCount: 2 }, landmarks: ['ring'],
+    id: 'torneo', name: 'Il Torneo delle Quattro Ganasce', ruleName: 'Sconfiggi due o tre boss', rules: { bossCount: 2 }, landmarks: ['ring'],
     sky: [0xff7a5a, 0xffd86a], fog: 0xffc89a, grass: 0xc88a4a, earth: 0x6a3a2a, props: ['rock', 'lantern', 'antenna'], islands: 8,
     enemy: { kind: 'guard', name: 'Avversario del torneo', color: 0xa83a3a, weak: 'both', speed: 3.0, hp: 1, density: 0.55 },
     boss: { kind: 'guard', name: 'Il Campione delle Quattro Ganasce', color: 0xd23a3a, hp: 12 }, music: { root: 52, bpm: 132, pat: 0 },
@@ -203,7 +203,7 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'indagini', name: 'Le indagini di Stefano', ruleName: 'Raccogli le fette-indizio', rules: { gemGoal: 35, skipBoss: true }, landmarks: ['clueBoard'],
+    id: 'indagini', name: 'Le indagini di Stefano', ruleName: 'Raccogli tutte le fette-indizio', rules: { gemGoal: 35, skipBoss: true }, landmarks: ['clueBoard'],
     sky: [0x3a4a7a, 0x9a7ab8], fog: 0x6a5a8a, grass: 0x4a7a6a, earth: 0x3a3a4a, props: ['house', 'lantern', 'antenna'], islands: 10,
     enemy: { kind: 'detective', name: 'Ombra del covo', color: 0x4a4a5a, weak: 'slap', speed: 2.8, hp: 1, density: 0.5 },
     boss: { kind: 'spider', name: 'Il Topo-Ragno', color: 0x8a3ab8, hp: 10 }, music: { root: 50, bpm: 104, pat: 1 },
@@ -216,7 +216,7 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'silicio', name: 'Silicio, coccodrilli e onde 5G', ruleName: 'Vento laterale', rules: { wind: 2.2 }, landmarks: ['antenna'],
+    id: 'silicio', name: 'Silicio, coccodrilli e onde 5G', ruleName: 'Il vento laterale spinge di lato', rules: { wind: 2.2 }, landmarks: ['antenna'],
     sky: [0x5a7a8a, 0xc86ab8], fog: 0x8a7a9a, grass: 0x5a9a7a, earth: 0x4a3a5a, props: ['antenna', 'rock', 'house'], islands: 11,
     enemy: { kind: 'croc', name: 'Coccodrillo del covo', color: 0x4a8a5a, weak: 'charge', speed: 3.0, hp: 1, density: 0.6 },
     boss: { kind: 'rapajoe', name: 'Rapa Joe, super-cultista', color: 0xeadcf5, hp: 11 }, music: { root: 52, bpm: 128, pat: 0 },
@@ -229,7 +229,7 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'carpaneto', name: 'Gossolombolo e Carpaneto', ruleName: 'Isole che crollano', rules: { crumblingPlatforms: true },
+    id: 'carpaneto', name: 'Gossolombolo e Carpaneto', ruleName: 'Le isole crollano dopo un po’', rules: { crumblingPlatforms: true },
     sky: [0x9a8a7a, 0xe8d8b8], fog: 0xc8b8a8, grass: 0x8a9a5a, earth: 0x6a4a3a, props: ['lantern', 'tree', 'rock'], islands: 11,
     enemy: { kind: 'bigot', name: 'Neo-bigotto', color: 0x6a5a7a, weak: 'slap', speed: 2.7, hp: 1, density: 0.58 },
     boss: { kind: 'bigot', name: 'Navi, il doppelganger', color: 0x3a2a4a, hp: 12 }, music: { root: 49, bpm: 106, pat: 1 },
@@ -242,7 +242,7 @@ const BLOCK_DEFS = [
     ],
   },
   {
-    id: 'finale', name: 'Marte, il Benaco e l’ultima corsa', ruleName: 'Ghiaccio e gravità bassa', rules: { gravityScale: 0.68, accelScale: 0.38, jumpScale: 1.04 },
+    id: 'finale', name: 'Marte, il Benaco e l’ultima corsa', ruleName: 'Ghiaccio e salti alti', rules: { gravityScale: 0.68, accelScale: 0.38, jumpScale: 1.04 },
     sky: [0x2a1a3a, 0xff7a4a], fog: 0xc0583a, grass: 0xc8502e, earth: 0x6a2a1a, props: ['rock', 'antenna', 'tree'], islands: 12,
     enemy: { kind: 'drone', name: 'Drone della colonia', color: 0xb8bcc8, weak: 'slap', speed: 3.2, hp: 1, density: 0.62 },
     boss: { kind: 'magnate', name: 'L’AntiRazzoPupazzo', color: 0x8a5aff, hp: 14 }, music: { root: 46, bpm: 136, pat: 2 },
