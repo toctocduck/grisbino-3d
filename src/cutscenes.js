@@ -127,8 +127,6 @@ const SCRIPT = {
   marte: ['spazio', 'Il Magnate voleva colonizzare Marte con un esercito di droni e una brochure. Servivano almeno cinque amici liberati per avere un motivo per partire.', 'spazio', 'Grisbino arrivò nella colonia con la band e i droni caddero per noia. Il Magnate restò con la brochure in mano.', 'spazio', 'La brochure finì sul tavolo di Paolone, che la usò come sottobicchiere. Fine della colonizzazione.'],
 };
 
-const SCENE_PREFIX = 'cs-';
-
 /** Testo leggibile per la cutscene di un livello, con fallback sull'intro. */
 export function cutsceneFor(level) {
   if (!level?.id) return null;
@@ -163,17 +161,6 @@ export function cutsceneFor(level) {
 export function hasScriptedCutscene(id) {
   return Boolean(SCRIPT[id]);
 }
-
-const esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-const hashString = (text) => {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619) >>> 0;
-  }
-  return hash >>> 0;
-};
 
 /**
  * Markup SVG di un pannello, in pixel art.
