@@ -3,6 +3,10 @@ import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPorta
 import { MINIGAMES } from './minigame-core.js';
 
 const hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const FART_RANGE = 3.2;
+const FART_HALF_ANGLE = Math.PI * 7 / 18;
+const FART_REAR_DOT = -Math.cos(FART_HALF_ANGLE);
+const FART_HEIGHT = 2.2;
 
 /* ---------- effetti ---------- */
 export class Fx {
@@ -26,22 +30,23 @@ export class Fx {
       const size = 0.13 + (i % 3) * 0.05;
       const material = new THREE.MeshBasicMaterial({ color: i % 2 ? 0xa4b85a : 0x7f9148, transparent: true, opacity: 0.72 });
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), material);
-      const lateral = (i - (count - 1) / 2) * 0.07;
+      const progress = count === 1 ? 0 : i / (count - 1);
+      const angle = (progress * 2 - 1) * FART_HALF_ANGLE;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const dirX = backX * cos + sideX * sin, dirZ = backZ * cos + sideZ * sin;
       const distance = 0.42 + (i % 3) * 0.12;
       mesh.position.set(
-        pos.x + backX * distance + sideX * lateral,
+        pos.x + dirX * distance,
         pos.y + 0.35 + (i % 2) * 0.1,
-        pos.z + backZ * distance + sideZ * lateral,
+        pos.z + dirZ * distance,
       );
       this.scene.add(mesh);
-      const life = 0.55 + i * 0.05;
+      const life = 0.55 + progress * 0.3;
+      const travel = Math.max(0.4, FART_RANGE * (0.55 + 0.45 * progress) - distance);
+      const speed = travel / life;
       this.items.push({
         fart: true, mesh, life, maxLife: life,
-        v: new THREE.Vector3(
-          backX * (1.2 + i * 0.12) + sideX * lateral * 2,
-          0.65 + (i % 3) * 0.2,
-          backZ * (1.2 + i * 0.12) + sideZ * lateral * 2,
-        ),
+        v: new THREE.Vector3(dirX * speed, 0.65 + (i % 3) * 0.2, dirZ * speed),
       });
     }
   }
@@ -222,6 +227,22 @@ export class Enemy {
     if (p.hurt(this.pos.x, this.pos.z)) g.audio.sfx('hurt');
   }
   dispose() { this.scene.remove(this.mesh); }
+}
+
+// Cono posteriore di circa 140°, colpito una sola volta per attivazione del TURBO.
+export function fartAttack(g, player) {
+  const forwardX = Math.sin(player.facing), forwardZ = Math.cos(player.facing);
+  let hits = 0;
+  for (const enemy of g.enemies) {
+    if (enemy.dead) continue;
+    const dx = enemy.pos.x - player.p.x, dz = enemy.pos.z - player.p.z;
+    const distance = Math.hypot(dx, dz), radius = FART_RANGE * (enemy.boss ? 1.5 : 1);
+    if (distance < 0.001 || distance >= radius || Math.abs(enemy.pos.y - player.p.y) >= FART_HEIGHT) continue;
+    const forwardDot = (dx * forwardX + dz * forwardZ) / distance;
+    if (forwardDot > FART_REAR_DOT) continue;
+    if (enemy.hit(g, 'charge')) hits++;
+  }
+  return hits;
 }
 
 /** Boss: insegue, salta e scatena un'onda d'urto (il "Megawammer" nel primo livello). */

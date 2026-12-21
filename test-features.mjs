@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { Player } from './src/player.js';
-import { BonusDoor, Fx, populate } from './src/entities.js';
+import { BonusDoor, Enemy, Fx, fartAttack, populate } from './src/entities.js';
 import { buildCreature, buildFriend, buildPortal, buildProp } from './src/models.js';
 import { LEVELS } from './src/levels.js';
 import { World } from './src/world.js';
@@ -17,6 +17,17 @@ function test(name, callback) {
 }
 const colorHex = (material) => typeof material.color.getHex === 'function' ? material.color.getHex() : material.color.value;
 const makeWorld = () => ({ start: new THREE.Vector3(0, 0, 0), boxes: [], killY: -20 });
+const makeCombatGame = () => {
+  const sounds = [];
+  const g = {
+    scene: new THREE.Scene(), gems: [], kills: 0,
+    audio: { sfx: (sound) => sounds.push(sound) }, fx: { burst() {} },
+    hintOnce() {}, onBossDefeated() {},
+  };
+  return { g, sounds };
+};
+const combatEnemy = (g, x, z, weak = 'charge', y = 0) => new Enemy(g,
+  { kind: 'guard', color: 0x3e6ab8, weak, hp: 2, speed: 0 }, new THREE.Vector3(x, y, z));
 
 test('Grisbino è grigio con pancia bianca e deltaplano inizialmente nascosto', () => {
   const player = new Player(makeWorld());
@@ -42,11 +53,18 @@ test('il deltaplano compare solo durante la planata attiva', () => {
   assert.equal(player.glider.visible, false);
 });
 
-test('la puzzetta genera una scia dietro Grisbino e si dissipa', () => {
+test('la puzzetta genera un cono visibile dietro Grisbino, entro la gittata, e si dissipa', () => {
   const scene = new THREE.Scene(), fx = new Fx(scene, false);
   fx.fart(new THREE.Vector3(0, 0, 0), 0);
   assert.equal(fx.items.length, 7);
   assert.ok(fx.items.every((item) => item.fart && item.mesh.position.z < 0));
+  assert.ok(fx.items.some((item) => Math.abs(item.mesh.position.x) > 0.3), 'la scia deve coprire il cono laterale');
+  for (const item of fx.items) {
+    const finalX = item.mesh.position.x + item.v.x * item.life;
+    const finalZ = item.mesh.position.z + item.v.z * item.life;
+    const finalDistance = Math.hypot(finalX, finalZ);
+    assert.ok(finalDistance >= 1.75 && finalDistance <= 3.21, `gittata visiva non allineata: ${finalDistance}`);
+  }
   const first = fx.items[0], oldZ = first.mesh.position.z;
   fx.update(0.1);
   assert.ok(first.mesh.position.z < oldZ);
@@ -56,14 +74,57 @@ test('la puzzetta genera una scia dietro Grisbino e si dissipa', () => {
   assert.equal(scene.children.length, 0);
 });
 
-test('TURBO è etichettato e collega il scatto a audio e nuvoletta', () => {
+test('TURBO collega scatto, audio, nuvoletta e danno posteriore', () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
   const main = read('./src/main.js'), audio = read('./src/audio.js'), html = read('./index.html');
-  assert.ok(main.includes("if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); }"));
+  assert.ok(main.includes("if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }"));
   assert.ok(audio.includes("case 'fart':"));
   assert.ok(html.includes('>TURBO</button>'));
+  assert.ok(html.includes('la puzzetta ferisce i nemici nel cono posteriore'));
   assert.ok(!html.includes('>SCATTA</button>'));
   assert.ok(!html.includes('>CARICA</button>'));
+});
+
+test('la puzzetta colpisce dietro senza superare gittata, altezza o stordimento', () => {
+  const { g } = makeCombatGame();
+  const player = { p: new THREE.Vector3(0, 0, 0), facing: 0 };
+  const behind = combatEnemy(g, 0, -2);
+  const front = combatEnemy(g, 0, 2), side = combatEnemy(g, 2, 0);
+  const far = combatEnemy(g, 0, -3.3), above = combatEnemy(g, 0, -2, 'charge', 2.3);
+  const dead = combatEnemy(g, 0, -1); dead.dead = true;
+  g.enemies = [behind, front, side, far, above, dead];
+  assert.equal(fartAttack(g, player), 1);
+  assert.equal(behind.hp, 1);
+  for (const enemy of [front, side, far, above, dead]) assert.equal(enemy.hp, 2);
+  assert.equal(fartAttack(g, player), 0, 'il nemico stordito non viene colpito di nuovo');
+  assert.equal(behind.hp, 1);
+});
+
+test('il cono della puzzetta segue il facing e esclude i fianchi', () => {
+  const { g } = makeCombatGame();
+  const player = { p: new THREE.Vector3(0, 0, 0), facing: Math.PI / 2 };
+  const behind = combatEnemy(g, -2, 0), insideCone = combatEnemy(g, -1, 2);
+  const side = combatEnemy(g, 0, -2), outsideCone = combatEnemy(g, -1, 3);
+  g.enemies = [behind, insideCone, side, outsideCone];
+  assert.equal(fartAttack(g, player), 2);
+  assert.equal(behind.hp, 1);
+  assert.equal(insideCone.hp, 1);
+  assert.equal(side.hp, 2);
+  assert.equal(outsideCone.hp, 2, 'il bersaglio è nella gittata ma fuori dal cono');
+});
+
+test('la puzzetta posteriore rispetta le debolezze TURBO dei nemici', () => {
+  const { g, sounds } = makeCombatGame();
+  const player = { p: new THREE.Vector3(0, 0, 0), facing: 0 };
+  const charge = combatEnemy(g, -2, -2, 'charge');
+  const slap = combatEnemy(g, 0, -2, 'slap');
+  const both = combatEnemy(g, 2, -2, 'both');
+  g.enemies = [charge, slap, both];
+  assert.equal(fartAttack(g, player), 2);
+  assert.equal(charge.hp, 1);
+  assert.equal(slap.hp, 2);
+  assert.equal(both.hp, 1);
+  assert.ok(sounds.includes('clang'));
 });
 
 test('la retropuzzetta ha attacco breve, discesa rapida e timbri retro', () => {

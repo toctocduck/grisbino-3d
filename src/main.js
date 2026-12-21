@@ -5,7 +5,7 @@ import { Player } from './player.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
-import { Fx, Gem, populate } from './entities.js';
+import { Fx, Gem, populate, fartAttack } from './entities.js';
 import { MinigameUI } from './minigames.js';
 import { normalizeProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
 import { mulberry32 } from './util.js';
@@ -372,7 +372,7 @@ function step(dt) {
   const events = player.update(dt, input, camYaw);
   if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
   if (events.landed) audio.sfx('land');
-  if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); }
+  if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }
   if (events.slap) slapEffect();
   chargeCollisions();
   if (events.fell) {

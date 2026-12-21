@@ -46,14 +46,14 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 | Muoversi | `W A S D` | stick sinistro o D-pad |
 | Inclinare la camera | mouse, dopo il click che lo cattura, o frecce | stick destro |
 | Salto / doppio salto / planata | `Spazio`, di nuovo `Spazio`, poi tieni premuto | pulsante inferiore, A/Cross |
-| **TURBO degli stivali**: scatto in avanti con puzzetta che rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
+| **TURBO degli stivali**: scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore e rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
 | **Colpo di basso**: onda sonora ravvicinata | `E`, `F` o click | pulsante destro, B/Cerchio |
 | Entrare in una porta bonus | `E`, `F` o click | B/Cerchio vicino alla porta |
 | Pausa | `P` o `Esc` | Start |
 | Audio | `M` | Select |
 | Menu e dialoghi | Tab, Invio o click | D-pad per il focus e A/Cross per attivare |
 
-Grisbino è grigio con la pancia bianca. Il deltaplano compare soltanto mentre la planata è attiva e scompare quando tocca terra, interrompe la planata o attiva il TURBO. Il TURBO emette una nuvoletta verde e una puzzetta sintetizzata a ogni scatto.
+Grisbino è grigio con la pancia bianca. Il deltaplano compare soltanto mentre la planata è attiva e scompare quando tocca terra, interrompe la planata o attiva il TURBO. Il TURBO emette una nuvoletta verde e una puzzetta sintetizzata a ogni scatto. All’attivazione, la puzzetta ferisce anche i nemici in un cono posteriore di circa 140°, con gittata di 3,2 unità e altezza massima di 2,2; i boss hanno gittata 4,8. Ogni attivazione colpisce una volta per nemico e usa il cooldown TURBO esistente.
 
 I nomi A/B/X sono quelli Xbox; su altri controller cambia la serigrafia, non la posizione nella mappatura standard. Il colpo e il TURBO da controller sono immediati.
 
@@ -73,7 +73,7 @@ Sui dispositivi touch i controlli compaiono durante il gioco e nei minigiochi:
 
 - `Levetta analogica` per muoversi; swipe sullo sfondo per inclinare leggermente la camera;
 - `SALTO/PLANA`: salto, doppio salto e planata tenendo premuto; azione principale nei minigiochi;
-- `TURBO`: scatto in avanti immediato, con nuvoletta e suono di puzzetta; nascosto nei minigiochi;
+- `TURBO`: scatto in avanti immediato, con nuvoletta, suono e colpo posteriore della puzzetta; nascosto nei minigiochi;
 - `ATTACCA`: Colpo di basso immediato e azione nei minigiochi;
 - `Start`: pausa, anche nei minigiochi; `Select`: audio.
 
@@ -103,7 +103,7 @@ Su Safari touch il rilevamento usa anche `navigator.maxTouchPoints`, così iPad 
 
 Il wrapper nativo in [`android-wrapper/`](android-wrapper/) apre soltanto `https://toctocduck.github.io/grisbino-3d/`. Il workflow `.github/workflows/android-apk.yml` compila un APK debug e lo pubblica come artifact Actions. Richiede Android 6.0 o successivo e Android System WebView. I salvataggi del wrapper sono separati da quelli del browser e la pagina su GitHub Pages deve essere aggiornata per ricevere le nuove versioni web.
 
-Nemici diversi hanno punti deboli diversi: alcuni cedono solo al TURBO degli stivali, altri solo al Colpo di basso, e il gioco lo ricorda con un suggerimento la prima volta.
+Nemici diversi hanno punti deboli diversi: alcuni cedono solo al TURBO degli stivali, altri solo al Colpo di basso, e il gioco lo ricorda con un suggerimento la prima volta. Anche il colpo posteriore della puzzetta usa la debolezza TURBO: non ferisce quindi i nemici che cedono soltanto al Colpo di basso. Il contatto frontale durante lo scatto resta attivo.
 
 ## Progressione e livelli
 
