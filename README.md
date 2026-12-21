@@ -432,6 +432,18 @@ La scheda nomina anche l'arma personale dell'amico, la stessa che usa quando sce
 
 Il visore è un secondo contesto WebGL creato su richiesta (`src/panel-viewer.js`), con `alpha: true` per la trasparenza. La rotazione la aggiorna il loop principale con `ui.updatePanelModel(dt)`, chiamato a ogni frame e non solo durante il gioco: prima restava dentro `step()`, quindi con la raccolta aperta il modello non veniva mai disegnato e il riquadro mostrava solo il gradiente. `openCodex` dimensiona il canvas e disegna subito il primo frame; gli amici non liberati mostrano la sagoma nera del modello, non un riquadro vuoto, e il visore usa lo stesso prop dell'arma che compare in campo. Se WebGL manca o fallisce, il visore si spegne e la scheda resta utilizzabile: il testo non dipende dal 3D.
 
+## Il libro nel gioco
+
+Il menu apre `Il libro`: un lettore a due facciate dentro il gioco, non una pagina web a parte. Il testo viene dal `Ciclo di Grisbino`, ricostruito riga per riga: 146 capitoli numerati in romano più cinque epiloghi, senza indice, frontespizio e introduzioni, che restano fuori dal libro. Il testo sta in `src/book-data.js` (298 KB di stringhe), la regia degli sblocchi in `src/book.js`, la resa in `src/book-viewer.js`.
+
+I capitoli non si aprono tutti: ognuno appartiene a un blocco di quindici o quattordici capitoli, un blocco per zona nell'ordine in cui si gioca (zona 1 capitoli I-XV, zona 2 XVI-XXIX e così via, epiloghi con l'ultima zona). Un blocco si apre solo quando tutte e cinque le tappe della zona sono finite in `progress.best[id].done`, la stessa regola del 100% che usano le porte e il finale. Le citazioni `chapter:` delle tappe restano un'informazione sulla scheda e non decidono l'ordine: sono tematiche e sparse, la zona dei sogni cita capitoli che stanno in mezzo al libro.
+
+L'impaginazione non indovina i caratteri per riga: `book-viewer.js` scrive i paragrafi in un metro invisibile (`#book-measure`) con la stessa larghezza, lo stesso font e gli stessi margini della facciata, legge `scrollHeight` e chiude la pagina quando il testo supera l'altezza. `packIntoPages` in `book.js` fa il resto, spezzando i paragrafi lunghi sulle parole. Se la misura non è disponibile, il lettore ripiega su un tetto di caratteri invece di mostrare una pagina vuota. Le misure sono in px e non in percentuale proprio per questo: su schermi stretti il CSS passa a una facciata sola (`--book-columns: 1`), che il lettore legge con `getComputedStyle` prima di impaginare.
+
+Lo sfoglio si fa con i pulsanti, con le frecce o con il tocco sulle due metà della pagina; il foglio si solleva con una rotazione di 24 gradi e ricade, 320 ms, spenta da `prefers-reduced-motion`. Il libro non entra nel bundle iniziale: `openLibrary` carica `book.js` e `book-viewer.js` con un `import()` dinamico al primo clic, e se il pannello si chiude mentre i moduli arrivano non si apre niente. Il punto di lettura resta in memoria per la sessione: chiudendo e riaprendo si torna allo stesso capitolo e alla stessa facciata, non si torna all'inizio. Il libro non scrive niente nel salvataggio: gli sblocchi vengono dalle zone, il segnalibro è comodità.
+
+Le due introduzioni (la `Prefazione` del critico letterario e la `Prefazione (quella vera, stavolta)` del co-autore) stanno in una pagina a parte, `public/introduzioni.html`, raggiungibile dal menu e dall'intestazione del lettore: due sezioni distinte, una sotto l'altra, stesse palette e stesso font del gioco.
+
 ## Collezionabili
 
 Ogni livello nasconde tre cimeli (quattro nell'Archivio), per un totale di 60, elencati in `src/collectibles.js`: quattro per regione più quattro per ciascun livello dell'Archivio. La rotazione degli indici garantisce che le cinque tappe di una regione coprano tutti e quattro i cimeli. Sono entità `Relic` in `src/entities.js`, con modello su piedistallo, anello a terra e raccolta a contatto; la classe è distinta dalle fette, che restano gialle e piatte.
@@ -553,6 +565,9 @@ src/
   labels.js        cartellini con nome e barra vita sopra i personaggi
   shimmer.js       shader cangiante di gabbie e portale, orologio condiviso
   backdrop.js      fondale pixel art dei pannelli in Canvas 2D, tre modi e un orologio a scatti
+  book-data.js     il testo del libro: 146 capitoli, cinque epiloghi, due introduzioni
+  book.js          sblocchi per zona, citazioni delle tappe e divisione in pagine
+  book-viewer.js   lettore a due facciate: misura del testo, sfoglio e indice
   weapons.js       armi personali dei 30 amici: nome, suono, gittata, cono, recupero
   models.js        modelli procedurali Lambert: 30 amici, nemici, tetti con gronda
   retro.js         vertex snapping, render target PSX, dithering e psichedelia
@@ -567,6 +582,8 @@ src/
   audio-bridge.js  caricamento da CDN, gestione del fallback, musica di menu e muffling
   assets/          ritratti SVG; home-theme.mid si genera con npm run midi, non è versionato
   ui.js, input.js, util.js, style.css
+public/
+  introduzioni.html  le due prefazioni, una sotto l'altra, in stile retro
 test-core.mjs      test Node di dati, progressione, portale e minigiochi
 test-input.mjs     test dei tre pulsanti touch, levetta, tablet e gamepad mock
 test-camera.mjs    test del rig e dei limiti della camera
@@ -608,6 +625,7 @@ test-audio.mjs    test del banco campioni, del routing MIDI, del tema DnB e del 
 test-kits.mjs     test dei kit di zona: parametri, mappatura, livelli e campioni diversi
 test-midi.mjs     test del file MIDI esportato: header, tracce, note e coerenza col tema
 test-voices.mjs   test dei versi: specie, generi, registri e sintesi su un contesto finto
+test-book.mjs     test del libro: capitoli, sblocchi, impaginazione e lettore su un DOM finto
 ```
 
 Il tema della home si esporta anche in MIDI: `npm run midi` (cioè `node scripts/export-midi.mjs`) scrive `src/assets/home-theme.mid` dai dati di `homeTheme()`, quindi il file non può divergere dalla traccia che suona il gioco. Il binario non è versionato: si rigenera dal codice, che resta l'unica fonte. `test-midi.mjs` rilegge i byte prodotti e ne verifica header, numero di tracce, note on e off appaiati, fine del giro e determinismo. Il file è tipo 1, cinque tracce, 480 tick per battito: batteria sul canale 10, basso, tastiera e melodia con i program change di base, leggibile in qualsiasi DAW.
