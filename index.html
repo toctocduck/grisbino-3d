@@ -68,6 +68,11 @@
     <div class="panel">
       <h1 class="logo"><span class="l1">T-BOY's GRISBINO</span><span class="l2">ADVENTURES IN FURRYLAND</span></h1>
       <p class="tag">Un platformer ispirato al <i>Ciclo di Grisbino</i>. Esplora la mappa di Furryland: 50 tappe, 20 porte bonus e 5 livelli nell’Archivio.</p>
+      <div class="menu-tabs" role="group" aria-label="Raccolte e salvataggi">
+        <button id="btn-codex" type="button">Raccolta amici</button>
+        <button id="btn-collection" type="button">Collezionabili</button>
+        <button id="btn-saves" type="button">Salvataggi</button>
+      </div>
       <div id="cards"></div>
       <div class="controls desktop-only">
         <b>Comandi</b><br />
@@ -92,8 +97,76 @@
     </div>
   </div>
 
-  <div id="pause" class="overlay hidden">
-    <div class="panel small"><h2>Pausa</h2><button id="btn-resume">Riprendi</button><button id="btn-quit">Menu</button></div>
+  <div id="pause" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="panel pause-panel">
+      <h2 id="pause-title">Pausa</h2>
+      <div id="pause-commands" class="pause-commands" aria-label="Riepilogo dei comandi"></div>
+      <div class="pause-buttons">
+        <button id="btn-resume" type="button">Riprendi</button>
+        <button id="btn-pause-codex" type="button">Raccolta amici</button>
+        <button id="btn-pause-saves" type="button">Salvataggi</button>
+        <button id="btn-quit" type="button">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="codex" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="codex-title">
+    <div class="panel collection-panel">
+      <div class="collection-head">
+        <h2 id="codex-title">Raccolta amici</h2>
+        <span id="codex-count" class="collection-count"></span>
+        <button id="btn-codex-close" class="close-x" type="button" aria-label="Chiudi la raccolta amici">Chiudi</button>
+      </div>
+      <div class="codex-layout">
+        <div id="codex-list" class="codex-list" role="group" aria-label="Schede degli amici"></div>
+        <div class="codex-sheet">
+          <div id="codex-model-wrap" class="codex-model-wrap">
+            <canvas id="codex-model" width="240" height="260" aria-label="Modello 3D dell'amico selezionato"></canvas>
+          </div>
+          <div id="codex-detail" class="codex-detail"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="collection" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="collection-title">
+    <div class="panel collection-panel">
+      <div class="collection-head">
+        <h2 id="collection-title">Collezionabili</h2>
+        <button id="btn-collection-close" class="close-x" type="button" aria-label="Chiudi i collezionabili">Chiudi</button>
+      </div>
+      <div id="collection-body" class="collection-body"></div>
+    </div>
+  </div>
+
+  <div id="saves" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="saves-title">
+    <div class="panel collection-panel">
+      <div class="collection-head">
+        <h2 id="saves-title">Salvataggi .grisb</h2>
+        <button id="btn-saves-close" class="close-x" type="button" aria-label="Chiudi i salvataggi">Chiudi</button>
+      </div>
+      <p class="saves-help">Il file contiene amici liberati, cimeli trovati, avanzamento delle mappe, porte bonus e cariche dei poteri. Contiene un hash: se il contenuto viene modificato a mano il caricamento lo rifiuta. I salvataggi fatti da altri si caricano senza problemi.</p>
+      <div class="saves-actions">
+        <button id="btn-save-download" type="button">Scarica salvataggio</button>
+        <button id="btn-save-load" type="button">Carica un file .grisb</button>
+        <input id="save-file" type="file" accept=".grisb,text/plain" class="hidden" aria-label="Scegli un file di salvataggio" />
+      </div>
+      <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
+      <p class="saves-note">L’hash blocca modifiche accidentali e pasticci manuali, non un attaccante che riscrive il codice: il gioco gira nel browser e non ha segreti da custodire. Il caricamento controlla comunque che l’avanzamento sia coerente con le regole dei livelli.</p>
+    </div>
+  </div>
+
+  <div id="cutscene" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cutscene-label">
+    <div class="panel cutscene-panel">
+      <p id="cutscene-label" class="cutscene-label"></p>
+      <div id="cutscene-art" class="cutscene-art-host" aria-hidden="true"></div>
+      <p id="cutscene-text" class="cutscene-text"></p>
+      <div id="cutscene-dots" class="cutscene-dots" aria-hidden="true"></div>
+      <div class="cutscene-buttons">
+        <button id="cutscene-next" type="button">Avanti</button>
+        <button id="cutscene-skip" type="button">Salta</button>
+      </div>
+    </div>
   </div>
 
   <div id="complete" class="overlay hidden">

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildProp, buildShuriken } from './models.js';
 import { MINIGAMES } from './minigame-core.js';
+import { collectiblesForLevel } from './collectibles.js';
 
 const hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const FART_RANGE = 3.2;
@@ -107,6 +108,38 @@ export class Gem {
     if (this.delay <= 0 && d < 3.2 && d > 0.01) { const k = Math.min(1, dt * 9); this.pos.x += (pl.x - this.pos.x) * k; this.pos.y += (cy - this.pos.y) * k; this.pos.z += (pl.z - this.pos.z) * k; this.vel = null; this.baseY = this.pos.y; }
     if (this.delay <= 0 && d < 1.0) { this.dead = true; g.collectGem(this); }
     this.mesh.position.copy(this.pos); this.mesh.rotation.y = this.t * 2.5;
+  }
+  dispose(g) { g.scene.remove(this.mesh); }
+}
+
+
+/* ---------- cimeli collezionabili ---------- */
+export class Relic {
+  constructor(g, pos, def) {
+    this.def = def; this.pos = pos.clone(); this.baseY = pos.y; this.t = Math.random() * 6; this.dead = false;
+    const group = new THREE.Group();
+    // Gemma su un piedistallo: si distingue dalle fette, che restano gialle e piatte.
+    const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32), new THREE.MeshStandardMaterial({ color: 0xfff2b0, emissive: 0x6a5a20, roughness: 0.35, metalness: 0.15 }));
+    stone.position.y = 0.95; group.add(stone);
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 16), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+    halo.rotation.x = -Math.PI / 2; halo.position.y = 0.06; group.add(halo);
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.8 }));
+    pin.position.y = 0.25; group.add(pin);
+    this.mesh = group; this.spinner = stone; this.halo = halo;
+    group.position.copy(pos); g.scene.add(group);
+  }
+  update(dt, g) {
+    this.t += dt;
+    this.spinner.rotation.y += dt * 2.1;
+    this.spinner.rotation.x = Math.sin(this.t * 0.9) * 0.25;
+    this.spinner.position.y = 0.95 + Math.sin(this.t * 2.4) * 0.08;
+    this.halo.material.opacity = 0.35 + Math.sin(this.t * 3) * 0.14;
+    const p = g.player?.p;
+    if (!p) return;
+    if (Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 1.4 && Math.abs(p.y + 0.8 - (this.pos.y + 0.95)) < 1.9) {
+      this.dead = true;
+      g.collectRelic?.(this);
+    }
   }
   dispose(g) { g.scene.remove(this.mesh); }
 }
@@ -460,6 +493,21 @@ export function populate(g, def, rng) {
     const entity = new Friend(g, friend, pos);
     g.friends.push(attach(entity, platformAt(pos)));
   });
+  // Cimeli: tre per tappa (quattro nell'Archivio), sparsi sulle isole del sentiero.
+  const relicDefs = collectiblesForLevel(def);
+  if (!g.relics) g.relics = [];
+  if (relicDefs.length) {
+    const spots = w.path.filter((p) => !p.crumble && p.role !== 'start');
+    relicDefs.forEach((relicDef, i) => {
+      const spot = spots[Math.floor(((i + 0.5) / relicDefs.length) * spots.length)] || w.path[w.path.length - 1];
+      if (!spot) return;
+      const angle = (i / relicDefs.length) * Math.PI * 2 + 0.7;
+      const radius = Math.min(spot.w, spot.d) * 0.26;
+      const pos = new THREE.Vector3(spot.x + Math.cos(angle) * radius, spot.y, spot.z + Math.sin(angle) * radius);
+      g.relics.push(attach(new Relic(g, pos, relicDef), spot));
+    });
+  }
+  g.relicTotal = relicDefs.length;
   const checkpoint = new Checkpoint(g, w.checkpointSpot);
   g.checkpoints.push(attach(checkpoint, platformAt(w.checkpointSpot)));
 

@@ -91,7 +91,7 @@ export const LEGACY_LEVELS = [
 
 // Cinquanta livelli nuovi, dieci regioni da cinque. I cinque livelli originali
 // restano nell'Archivio e conservano gli id usati dai vecchi salvataggi.
-const CHARACTERS = {
+export const CHARACTERS = {
   alex: { name: 'Alex', title: 'Alex, genio informatico', color: 0x2a2f3a, line: 'Ho riavviato la gabbia. Ora funziona peggio. Grazie.' },
   joe: { name: 'Joe', title: 'Joe, la papera col flauto', color: 0xffd83a, line: 'Sberequak! Il flauto era nella gabbia con me.' },
   tom: { name: 'Tom', title: 'Tom, il paladino', color: 0xc8ccd6, line: 'Ho protetto l’uscita. Adesso proteggo il pranzo.' },
