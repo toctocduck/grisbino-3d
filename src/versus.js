@@ -464,50 +464,38 @@ export function shotCamera(shot, subject, facing = 0, t = 0) {
     friend: { distance: 4.4, height: 1.6, lookY: 1.1, offset: -0.32 },
     boss: { distance: 7.4, height: 2.5, lookY: 1.8, offset: 0.36 },
     wide: { distance: 9.6, height: 3.4, lookY: 1.4, offset: 0.2 },
+    // Ripresa aerea sulla mappa: la camera sta alta e larga, i personaggi
+    // sotto restano piccoli e si muovono.
+    aerial: { distance: 22, height: 15, lookY: 0.5, offset: 0.55 },
+    // Carrellata bassa che passa di fianco: serve al racconto, non al dialogo.
+    sweep: { distance: 8, height: 2.2, lookY: 1.25, offset: -0.85 },
+    // Cartello VS: campo largo che gira attorno allo scontro.
+    vs: { distance: 12, height: 3.8, lookY: 1.7, offset: 0.2 },
+  };
+  // Ogni inquadratura si muove: giro lento attorno al soggetto e spinta in
+  // avanti che si assesta. Con t = 0 il fotogramma è quello di partenza, così
+  // i test possono confrontare i numeri.
+  const motion = {
+    hero: { drift: 0.16, push: 0.12 },
+    friend: { drift: 0.14, push: 0.1 },
+    boss: { drift: 0.1, push: 0.08 },
+    wide: { drift: 0.28, push: 0.12 },
+    aerial: { drift: 0.09, push: 0.05 },
+    sweep: { drift: 0.55, push: 0.16 },
+    vs: { drift: 0.34, push: 0.06 },
   };
   const spec = specs[shot] || specs.hero;
-  const orbit = shot === 'wide' ? Math.max(0, Number(t) || 0) * 0.28 : 0;
-  const dir = wrap(angle + spec.offset + orbit);
+  const move = motion[shot] || motion.hero;
+  const time = Math.max(0, Number(t) || 0);
+  const ease = 1 - Math.exp(-time / 3);
+  const distance = spec.distance * (1 - move.push * ease);
+  const dir = wrap(angle + spec.offset + move.drift * time);
+  const height = spec.height * (1 - 0.06 * ease);
   return {
-    position: { x: x + Math.sin(dir) * spec.distance, y: y + spec.height, z: z + Math.cos(dir) * spec.distance },
+    position: { x: x + Math.sin(dir) * distance, y: y + height, z: z + Math.cos(dir) * distance },
     look: { x, y: y + spec.lookY, z },
-    distance: spec.distance,
+    distance,
   };
-}
-
-/**
- * Regia della scenetta: tempo, camera e riga a schermo, con `camera` e `ui`
- * passati dall'esterno. In main.js sono la camera vera e la UI vera; nei test
- * sono due oggetti finti, così si può provare la sequenza senza browser.
- */
-export function createVersusRunner({ script, targets, camera, ui, onDone } = {}) {
-  let time = 0;
-  let closed = false;
-  let frame = versusAt(script, 0);
-  const runner = {
-    get time() { return time; },
-    get closed() { return closed; },
-    get frame() { return frame; },
-    update(dt) {
-      if (closed || !script) return frame;
-      time += Math.max(0, Number(dt) || 0);
-      frame = versusAt(script, time);
-      const target = (targets && (targets[frame.shot] || targets.hero)) || { pos: { x: 0, y: 0, z: 0 }, facing: 0 };
-      const shot = shotCamera(frame.shot || 'wide', target.pos, target.facing, frame.elapsed);
-      camera?.position?.set?.(shot.position.x, shot.position.y, shot.position.z);
-      camera?.lookAt?.(shot.look.x, shot.look.y, shot.look.z);
-      ui?.paintVersus?.(frame);
-      if (frame.phase === 'done') runner.finish();
-      return frame;
-    },
-    finish() {
-      if (closed) return false;
-      closed = true;
-      onDone?.();
-      return true;
-    },
-  };
-  return runner;
 }
 
 /** Tipi di boss con battute di riserva: i test li tengono allineati ai livelli. */

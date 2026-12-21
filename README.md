@@ -237,23 +237,19 @@ Chi in quel momento è ancora rinchiuso in gabbia nella tappa non è una riserva
 
 Quando anche l'ultimo amico sceso in campo perde i cuori, **Grisbino rientra** con il cuore massimo del profilo (3-5). Gli amici caduti restano fuori per tutta la zona, quindi non tornano nella tappa successiva: la regola è gestita da `deathOutcome()` in `src/avatar.js`, che restituisce anche il campo `grisbino`, e da `zoneEntry()`, che decide quando la dotazione si rifà. Il ritorno ricostruisce il modello del gatto (`buildCat`) e rimette visibili le gabbie aperte.
 
-## Cutscene prima di ogni livello
+## Regia dell'apertura: racconto, personaggi e VS
 
-Ogni livello apre con una cutscene in due pannelli (tre per le quinte tappe e per l'Archivio): testo e illustrazione. I testi sono riscritture originali della lore del libro, nel registro di un racconto per bambini che però non nasconde il lato grottesco, greve e volgare del ciclo: la cutscene è la parte narrativa, non un filtro. Le illustrazioni sono SVG procedurali (`sceneMarkup` in `src/cutscenes.js`) con palette fisse per regione: niente immagini raster, niente asset esterni, stesso disegno a ogni caricamento perché il seme deriva dal testo del pannello.
+Ogni tappa apre con un filmato fatto in casa: prima il racconto in due pannelli (tre per le quinte tappe e per l'Archivio), poi le tre battute di Grisbino, dell'amico in gabbia e del boss, poi il cartello VS. Non sono due schermate: sono una timeline sola (`cinemaScript` in `src/cinema.js`), quindi non possono sovrapporsi. Lo stato è `cinema` e `#cinema` è l'unico strato a schermo: bande nere da letterbox, card del testo in basso, nomi ai lati e sigla VS solo nell'ultimo segmento.
 
-Il flusso è nello stato `cutscene`: la cutscene appare dopo la costruzione del livello e prima di `play`; `Avanti` scorre i pannelli, `Salta` e `Esc` chiudono e portano alla scenetta animata (o direttamente al gioco, se la scenetta non c'è). Ogni cutscene viene proposta una volta per sessione, così un livello ripetuto dopo un fallimento non ricomincia dal racconto. `test-cutscenes.mjs` verifica che tutti e 59 i livelli abbiano testo scritto, almeno due pannelli e scene coerenti con la regione.
+La camera non sta su un fondale: parte dall'alto sulla mappa vera (`aerial`), scende sul primo amico in gabbia (`sweep`), si mette davanti a chi parla (`friend`, `boss`, `hero`) e chiude sul campo largo del VS. Le posizioni le calcola `shotCamera` in `src/versus.js`, e nessuna inquadratura è ferma: ogni shot gira piano attorno al soggetto (`drift`) e spinge in avanti con una curva che si assesta (`push`), quindi il primo piano del boss respira invece di essere una fotografia. La ripresa aerea si alza di più sulle mappe larghe: `mapCenter` in `main.js` misura l'ampiezza del livello e la passa come `spread`, e `createCinemaRunner` scala distanza e altezza fino a 2,4 volte. Durante l'aereo la nebbia del livello (fino a 12 unità di near) si allarga a 45/220 e poi torna com'era, altrimenti dall'alto si vedrebbe solo grigio.
 
-## Introduzione animata: il versus
+Sotto la regia i personaggi sono quelli già in scena e si muovono: `Player.idle(dt)` fa respirare Grisbino, `Enemy.patrol(dt, g)` fa vagare i nemici attorno alla loro zona senza inseguire e senza fare danni, `Friend.update` continua a far oscillare gabbia e freccia. Nessun modello duplicato e nessuna immagine prerenderizzata: quello che si vede è quello che si combatte dieci secondi dopo.
 
-Nelle 51 tappe con un boss e almeno un amico in gabbia, dopo i pannelli narrati arriva una scenetta di otto o nove secondi: Grisbino, l'amico prigioniero e il boss si scambiano tre battute, una per uno, con la camera dentro la scena 3D. È il versus dei picchiaduro a 64 bit, senza filmati: niente modelli doppi, nessuna immagine prerenderizzata.
+I testi vengono da `cutsceneFor` (`src/cutscenes.js`, riscritture originali della lore nel registro di un racconto per bambini che però non nasconde il lato grottesco e greve del ciclo) e da `versusScript`: l'amico chiede aiuto, il boss lo insulta, Grisbino risponde. Le 153 righe delle battute sono scritte a mano, una per tappa, con i nomi veri dei personaggi; restano due reti di sicurezza per un livello aggiunto in fretta (le battute per tipo di boss e le formule generiche dell'amico scelte dal hash dell'id). Le illustrazioni SVG procedurali (`sceneMarkup`) restano nel modulo e nei test ma durante la regia non vengono più mostrate: l'inquadratura la fa la camera 3D.
 
-Chi parla e dove guarda la camera viene da `src/versus.js`. `versusScript(level)` restituisce tre battute: l'amico chiede aiuto, il boss lo insulta, Grisbino risponde. Le 153 righe sono scritte a mano, una per tappa: nessuna battuta è condivisa da due livelli, e ognuna cita il posto, il boss, l'amico o la regola di quel livello (`LEVEL_LINES`, con le chiavi degli id). Restano due reti di sicurezza per un livello aggiunto in fretta: le battute per tipo di boss (`KIND_LINES`) e le otto formule generiche dell'amico, scelte dal hash dell'id. I nomi veri dei personaggi entrano nella riga: nel testo c'è il boss della tappa, non un segnaposto.
+La durata non è fissa: 6-16 secondi per un pannello (13 caratteri al secondo, con un tetto per chi legge piano) e 2-3,2 secondi per battuta (30 caratteri al secondo), quindi una riga da cento caratteri non scorre più veloce di una da cinquanta. `Spazio`, `Invio` o `Avanti` passano al segmento dopo, `Esc`, `Start` o `Salta tutto` chiudono e portano al gioco; chi non tocca nulla arriva comunque in fondo, perché ogni segmento ha il suo tetto. Racconto e versus si ricordano separatamente (`seenCutscenes`, `seenVersus`), così una tappa ripetuta dopo un ko non ricomincia dal principio. Alla fine la camera torna dietro Grisbino con `cameraRig.reset`, HUD, comandi touch e suggerimento tornano visibili, e il primo tasto premuto non fa saltare il gatto.
 
-La regia è `createVersusRunner`: accumula il tempo, chiede a `versusAt` la battuta corrente e a `shotCamera` la posizione della camera. Le inquadrature sono quattro, con taglio secco: il primo piano dell'amico in gabbia, il boss ripreso dal basso a 7,4 unità, Grisbino a 3,6 unità, poi una carrellata larga sul cartello VS. La camera si mette davanti al soggetto, leggermente di lato, e guarda il petto: niente testa tagliata, niente camera dietro le spalle. La durata di ogni battuta non è fissa: parte da 2 secondi e arriva a 3,2 per le righe lunghe, al ritmo di 30 caratteri al secondo, così una frase di cento caratteri non scorre più veloce di una di cinquanta.
-
-`camera` e `ui` sono parametri del runner, quindi i test usano due oggetti finti e verificano la sequenza senza browser: tre cambi di battuta, il VS, la fine chiamata una volta sola, la camera che non torna indietro. In `main.js` il mondo è fermo (`g.state === 'versus'` ferma `step`), la scenetta usa i modelli già in scena (Grisbino alla partenza, il primo amico non liberato, il boss vivo), l'HUD e i cartellini sono spenti, `Spazio`, `Invio`, `Esc` o il pulsante `Salta` chiudono subito e riportano la camera dietro Grisbino con `cameraRig.reset`. Come le cutscene, si vede una volta per sessione: chi ricomincia la tappa dopo un ko non la rivede.
-
-Le battute sono parafrasi originali, non citazioni del libro. Il testo resta breve: le righe stanno tra 45 e 107 caratteri e il test rifiuta qualsiasi cosa oltre i 120, perché la battuta deve stare in due o tre righe anche su un telefono in orizzontale. Il nome di chi parla e la battuta stanno in una colonna ancorata in basso (`.versus-dialog`), così una frase lunga cresce verso l'alto invece di coprire i cartelli.
+`camera` e `ui` sono parametri del runner, quindi i test girano la regia con due oggetti finti: `test-cinema.mjs` controlla timeline, durate, inquadrature, il salto in avanti, l'assenza dei due vecchi strati e il ritorno della camera; `test-versus.mjs` resta sulle 153 battute e sulle posizioni di camera; `test-cutscenes.mjs` resta sulla copertura dei testi e sul markup SVG.
 
 ## Titoli di coda
 
@@ -483,7 +479,8 @@ src/
   codex-viewer.js  visore WebGL del modello nella scheda amico
   collectibles.js  cimeli per regione, assegnazione ai livelli, riepilogo
   cutscenes.js     59 cutscene, scene SVG procedurali e palette delle regioni
-  versus.js        introduzione animata: battute tappa per tappa, regia e inquadrature
+  cinema.js        timeline unica dell'apertura: racconto, battute, VS, durate e regia
+  versus.js        battute tappa per tappa e posizioni di camera delle inquadrature
   credits.js       titoli di coda: sezioni, licenze e regola dell'ultima tappa
   savefile.js      formato .grisb, hash FNV-1a, validazione e nomi file
   minigame-core.js logica pura dei tre minigiochi
@@ -520,7 +517,8 @@ test-zone.mjs     test della persistenza degli amici per zona e del codice «ami
 test-intro.mjs    test della zona 0: lezioni, stivali, TURBO, portale e consegna
 test-chat.mjs     test dell'aspetto di ChatGippitì: modello, sagoma, ritratto e verso
 test-menu.mjs     test del menu: emblema, pulsante di ripresa, tagline e comandi richiusi
-test-versus.mjs   test del versus: battute, tempi, inquadrature e regia con camera finta
+test-cinema.mjs   test della regia: timeline, durate, inquadrature, aerea e ritorno al gioco
+test-versus.mjs   test delle 153 battute, dei tempi e delle posizioni di camera
 test-credits.mjs  test dei titoli di coda: sezioni, licenze, font e ultima tappa
 test-slices.mjs   test del contatore unico, del volo della fetta, dei bersagli e dell'HUD
 test-powerups.mjs test di sblocco, cariche, cronometri, effetti, HUD e scudo
@@ -528,7 +526,7 @@ test-savefile.mjs test di hash, round-trip, rifiuto delle manomissioni, limiti e
 test-collectibles.mjs test di cimeli, copertura delle regioni, registrazione e riepilogo
 test-codex.mjs    test di completezza e forma delle 30 schede amico
 test-cutscenes.mjs test di copertura delle 59 cutscene, testi, scene e markup SVG
-test-panels.mjs   test di riepilogo comandi, raccolta, collezionabili, cutscene e salvataggi
+test-panels.mjs   test di riepilogo comandi, raccolta, collezionabili, regia e salvataggi
 test-roofs.mjs    test di falde, piramidi, gronda, appoggio sui muri e rotazioni degli edifici
 test-labels.mjs   test di vita, colori, nomi, visibilità e gestione dei cartellini
 test-shimmer.mjs  test di shader cangiante, orologio condiviso, aura e anello del portale

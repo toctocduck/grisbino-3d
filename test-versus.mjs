@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LEVELS } from './src/levels.js';
 import {
-  versusScript, versusAt, shotCamera, createVersusRunner, VERSUS_SHOTS,
+  versusScript, versusAt, shotCamera, VERSUS_SHOTS,
   LINE_SECONDS, LINE_MAX_SECONDS, VS_SECONDS, BOSS_KINDS, LEVEL_LINES, KIND_LINES,
 } from './src/versus.js';
 
@@ -199,115 +199,28 @@ test('le inquadrature stanno davanti al soggetto, a distanza ragionevole', () =>
     assert.ok(cam.look.y > subject.y, `${shot}: la camera guarda i piedi`);
     assert.ok(cam.position.y > subject.y, `${shot}: camera sotto il piano`);
   }
-  // Il VS gira piano: due tempi diversi danno posizioni diverse.
-  const a = shotCamera('wide', subject, 0, 0);
-  const b = shotCamera('wide', subject, 0, 1.2);
-  assert.notEqual(a.position.x.toFixed(3), b.position.x.toFixed(3));
-  const still = shotCamera('boss', subject, 0, 0);
-  const stillLater = shotCamera('boss', subject, 0, 1.2);
-  assert.equal(still.position.x, stillLater.position.x);
+  // Nessuna inquadratura è un fondale fermo: due tempi diversi, due posizioni.
+  for (const shot of VERSUS_SHOTS) {
+    const a = shotCamera(shot, subject, 0, 0);
+    const b = shotCamera(shot, subject, 0, 1.2);
+    const moved = Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
+    assert.ok(moved > 0.05, `${shot}: camera immobile (${moved})`);
+  }
+});
+
+test('la ripresa aerea sta alta e larga sulla mappa', () => {
+  const subject = { x: 10, y: 1, z: -4 };
+  const aerial = shotCamera('aerial', subject, 0, 0);
+  assert.ok(aerial.distance >= 18, `aerea troppo vicina: ${aerial.distance}`);
+  assert.ok(aerial.position.y - subject.y >= 12, `aerea troppo bassa: ${aerial.position.y}`);
+  // Guarda la mappa, non l'orizzonte: il punto inquadrato è il suolo.
+  assert.ok(aerial.look.y <= subject.y + 1, `aerea non guarda in basso: ${aerial.look.y}`);
+  const sweep = shotCamera('sweep', subject, 0, 0);
+  assert.ok(sweep.distance < aerial.distance, 'la carrellata deve stare più vicina della aerea');
 });
 
 test('un’inquadratura sconosciuta non manda la camera a NaN', () => {
   const cam = shotCamera('boh', { x: 0, y: 0, z: 0 }, Number.NaN, Number.NaN);
   assert.ok(Number.isFinite(cam.position.x) && Number.isFinite(cam.position.z));
   assert.ok(Number.isFinite(cam.look.y));
-});
-
-test('la regia gira con camera e UI finte: tre battute, poi il VS, poi la fine', () => {
-  const script = versusScript(playable[5]);
-  const camera = {
-    position: { values: null, set(x, y, z) { this.values = [x, y, z]; } },
-    looks: [],
-    lookAt(x, y, z) { this.looks.push([x, y, z]); },
-  };
-  const painted = [];
-  const ui = { paintVersus: (frame) => painted.push(frame.phase + ':' + (frame.beat?.who ?? '')) };
-  let done = 0;
-  const runner = createVersusRunner({
-    script,
-    targets: {
-      hero: { pos: { x: 0, y: 2, z: 0 }, facing: 0 },
-      friend: { pos: { x: 6, y: 2, z: 4 }, facing: -1 },
-      boss: { pos: { x: -8, y: 2, z: -12 }, facing: 2 },
-      wide: { pos: { x: -4, y: 2.8, z: -6 }, facing: 0.4 },
-    },
-    camera, ui, onDone: () => done++,
-  });
-  assert.equal(runner.closed, false);
-  let step = 0;
-  while (!runner.closed && step < 400) { runner.update(0.1); step++; }
-  assert.equal(runner.closed, true);
-  assert.equal(done, 1, 'la fine deve arrivare una volta sola');
-  // Un passo da 0,1 s: i passi seguono la durata della scenetta, non un numero fisso.
-  const expectedSteps = script.seconds / 0.1;
-  assert.ok(Math.abs(step - expectedSteps) <= 3, `passi: ${step}, attesi circa ${expectedSteps}`);
-  // La UI riceve un fotogramma per volta: paintVersus in ui.js evita di
-  // riscrivere il testo, qui si controlla la sequenza dei cambi.
-  assert.equal(painted.length, step);
-  const changes = painted.filter((value, index) => index === 0 || value !== painted[index - 1]);
-  assert.deepEqual(changes, ['line:friend', 'line:boss', 'line:grisbino', 'vs:', 'done:']);
-  // La camera guarda qualcosa a ogni fotogramma.
-  assert.equal(camera.looks.length, step);
-  // Dopo la chiusura non si muove più niente.
-  const before = [...camera.position.values];
-  runner.update(0.5);
-  assert.deepEqual(camera.position.values, before);
-  assert.equal(done, 1);
-  assert.equal(runner.finish(), false);
-});
-
-test('chiudere la scenetta a metà chiama la fine una volta sola', () => {
-  const script = versusScript(playable[6]);
-  let done = 0;
-  const runner = createVersusRunner({ script, targets: null, ui: null, camera: null, onDone: () => done++ });
-  runner.update(0.2);
-  assert.equal(runner.finish(), true);
-  assert.equal(runner.finish(), false);
-  runner.update(10);
-  assert.equal(done, 1);
-  assert.equal(runner.frame.phase, 'line');
-});
-
-test('senza scenetta il runner non fa nulla di strano', () => {
-  let done = 0;
-  const runner = createVersusRunner({ script: null, onDone: () => done++ });
-  runner.update(0.2);
-  assert.equal(runner.closed, false);
-  assert.equal(done, 0);
-  runner.finish();
-  assert.equal(done, 1);
-});
-
-test('main.js collega la scenetta: stato versus, camera, salto e ritorno al gioco', () => {
-  const source = read('./src/main.js');
-  assert.match(source, /import \{ versusScript, createVersusRunner \} from '\.\/versus\.js';/);
-  assert.match(source, /function startVersus\(def, onDone\)/);
-  assert.match(source, /function updateVersus\(dt\)/);
-  assert.match(source, /function finishVersus\(\)/);
-  assert.match(source, /g\.state = 'versus'/);
-  assert.match(source, /else if \(g\.state === 'versus'\) updateVersus\(dt\);/);
-  assert.match(source, /cameraRig\.reset\(g\.player\.p, g\.player\.facing\)/);
-  assert.match(source, /const playLevel = \(\) => startVersus\(def, beginPlay\);/);
-  assert.match(source, /ui\.renderVersus\(script, \(\) => finishVersus\(\)\)/);
-  // La scenetta non deve rubare il primo salto.
-  assert.match(source, /input\.reset\(\);\n  ui\.show\(ui\.hud, true\);\n  if \(g\.player\) \{ cameraRig\.reset/);
-});
-
-test('la pagina ha la cornice del versus e la UI la sa riempire', () => {
-  const html = read('./index.html');
-  for (const id of ['versus', 'versus-title', 'versus-hero', 'versus-boss', 'versus-who', 'versus-line', 'versus-skip', 'versus-vs']) {
-    assert.ok(html.includes(`id="${id}"`), `manca #${id}`);
-  }
-  const ui = read('./src/ui.js');
-  assert.match(ui, /renderVersus\(script, onSkip\)/);
-  assert.match(ui, /paintVersus\(frame\)/);
-  assert.match(ui, /this\.versus = \$\('versus'\)/);
-  // Nome e battuta in una colonna sola: una riga lunga non copre i cartelli.
-  assert.match(html, /class="versus-dialog"/);
-  const css = read('./src/style.css');
-  assert.match(css, /#versus \{/);
-  assert.match(css, /@keyframes versus-in-left/);
-  assert.match(css, /\.versus-dialog \{[^}]*flex-direction: column/);
-  assert.match(css, /\.versus-line \{[^}]*max-width: 66ch/);
 });

@@ -2,7 +2,7 @@ import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVELS, NEW_LEVELS, LEGACY_LEV
 import { commandGroups } from './commands.js';
 import { COLLECTIBLES, collectionSummary } from './collectibles.js';
 import { codexEntry, hiddenCodexEntry } from './codex.js';
-import { sceneMarkup } from './cutscenes.js';
+import { cinemaAt } from './cinema.js';
 import { CodexViewer } from './codex-viewer.js';
 import { levelLock, completedNewCount, resumeLevelIndex } from './progression.js';
 import { MINIGAMES } from './minigame-core.js';
@@ -79,12 +79,12 @@ export class UI {
     this.damageEl = $('damage-indicator');
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');
     this.gameover = $('gameover');
-    this.codex = $('codex'); this.collection = $('collection'); this.saves = $('saves'); this.cutscene = $('cutscene');
-    this.versus = $('versus'); this.credits = $('credits');
+    this.codex = $('codex'); this.collection = $('collection'); this.saves = $('saves');
+    this.cinema = $('cinema'); this.credits = $('credits');
     this.console = $('cheat-console'); this.consoleLog = $('cheat-log'); this.consoleInput = $('cheat-input');
     this.consoleHistory = []; this.consoleIndex = -1;
     this.viewer = null; this.codexIndex = 0; this.cut = null; this.cutIndex = 0;
-    this.versusScript = null; this.versusIndex = -1; this.versusPhase = null;
+    this.cinemaScript = null; this.cinemaKey = null;
     this.touchDevice = touchDevice;
     this.selectedRegionId = null;
     this.mapMode = 'world';
@@ -788,49 +788,65 @@ export class UI {
     this.show(this.saves, true);
   }
 
-  /* ---------- introduzione animata (versus) ---------- */
+  /* ---------- regia dell'apertura: racconto e battute ---------- */
   /**
-   * Prepara la cornice della scenetta: nomi ai lati, riga in basso e pulsante
-   * di salto. La regia vera sta in main.js, che muove la camera.
+   * Prepara la cornice della regia. Il testo, i nomi e i puntini li scrive
+   * paintCinema a ogni fotogramma; qui si agganciano solo i due pulsanti.
    */
-  renderVersus(script, onSkip) {
-    this.versusScript = script || null;
-    this.versusIndex = -1; this.versusPhase = null;
+  renderCinema(script, { onNext, onSkip } = {}) {
+    this.cinemaScript = script || null;
+    this.cinemaKey = null;
     if (!script) return null;
-    const title = $('versus-title');
-    if (title) title.textContent = `${script.name} · ${script.bossName}`;
-    const hero = $('versus-hero');
-    if (hero) hero.textContent = 'Grisbino';
-    const boss = $('versus-boss');
-    if (boss) boss.textContent = script.bossName;
-    const who = $('versus-who');
-    if (who) who.textContent = '';
-    const line = $('versus-line');
-    if (line) line.textContent = '';
-    const skip = $('versus-skip');
+    const chapter = $('cinema-chapter');
+    if (chapter) {
+      const cap = script.chapter ? `Capitolo ${script.chapter} · ` : '';
+      chapter.textContent = `${cap}${script.name}${script.ruleName ? ` · ${script.ruleName}` : ''}`;
+    }
+    const next = $('cinema-next'), skip = $('cinema-skip');
+    if (next) next.onclick = () => onNext?.();
     if (skip) skip.onclick = () => onSkip?.();
-    if (this.versus) this.versus.className = 'overlay';
+    this.paintCinema(cinemaAt(script, 0));
     return script;
   }
 
-  /** Aggiorna una sola volta per battuta: il testo non viene riscritto a ogni fotogramma. */
-  paintVersus(frame) {
-    if (!this.versus || !frame) return null;
-    if (this.versus.className !== `overlay shot-${frame.shot || 'wide'}`) this.versus.className = `overlay shot-${frame.shot || 'wide'}`;
-    if (frame.index === this.versusIndex && frame.phase === this.versusPhase) return frame;
-    this.versusIndex = frame.index; this.versusPhase = frame.phase;
-    const who = $('versus-who'), line = $('versus-line');
-    if (frame.phase === 'line' && frame.beat) {
-      if (who) who.textContent = frame.beat.name;
-      if (line) line.textContent = frame.beat.text;
-    } else if (frame.phase === 'vs') {
-      if (who) who.textContent = 'VS';
-      if (line) line.textContent = this.versusScript ? `Grisbino contro ${this.versusScript.bossName}` : '';
-    } else {
-      if (who) who.textContent = '';
-      if (line) line.textContent = '';
+  /**
+   * Aggiorna la card solo quando cambia il segmento: la barra di avanzamento sì,
+   * quella gira a ogni fotogramma. Niente innerHTML, solo testo.
+   */
+  paintCinema(frame) {
+    if (!this.cinema || !frame) return null;
+    const key = `${frame.index}:${frame.phase}`;
+    const fill = $('cinema-progress-fill');
+    if (fill) fill.style.width = `${Math.round((frame.progress || 0) * 100)}%`;
+    if (key === this.cinemaKey) return frame;
+    this.cinemaKey = key;
+    this.cinema.className = `cinema shot-${frame.shot || 'wide'} phase-${frame.phase || 'done'}`;
+    const script = this.cinemaScript;
+    const name = $('cinema-name'), text = $('cinema-text');
+    if (name) name.textContent = frame.phase === 'done' ? '' : (frame.name || '');
+    if (text) text.textContent = frame.phase === 'done' ? '' : (frame.text || '');
+    const dots = $('cinema-dots');
+    if (dots) {
+      dots.replaceChildren();
+      for (const dot of frame.dots || []) {
+        const span = element('span', dot.state);
+        span.title = dot.kind;
+        dots.appendChild(span);
+      }
     }
+    const left = $('cinema-vs-left'), right = $('cinema-vs-right');
+    if (left) left.textContent = script?.friendName || 'Grisbino';
+    if (right) right.textContent = script?.bossName || '';
+    const next = $('cinema-next');
+    if (next) next.textContent = frame.phase === 'narration' ? 'Avanti' : 'Dopo';
     return frame;
+  }
+
+  /** Spegne la regia: la classe torna pulita, così la prossima tappa riparte da zero. */
+  closeCinema() {
+    if (this.cinema) this.cinema.className = 'cinema hidden';
+    this.cinemaKey = null;
+    return null;
   }
 
   /* ---------- titoli di coda ---------- */
@@ -863,38 +879,6 @@ export class UI {
     const button = $('btn-credits-menu');
     if (button) button.onclick = () => onMenu?.();
     return credits;
-  }
-
-  /* ---------- cutscene ---------- */
-  renderCutscene(cut, onNext, onDone) {
-    this.cut = cut; this.cutIndex = 0;
-    this._paintCutscene();
-    const next = $('cutscene-next'), skip = $('cutscene-skip');
-    if (next) next.onclick = () => {
-      if (this.cutIndex + 1 < (this.cut?.panels?.length || 0)) { this.cutIndex++; this._paintCutscene(); }
-      else onDone?.();
-    };
-    if (skip) skip.onclick = () => onDone?.();
-    return cut;
-  }
-
-  _paintCutscene() {
-    const panel = this.cut?.panels?.[this.cutIndex];
-    if (!panel) return null;
-    const art = $('cutscene-art');
-    if (art) art.innerHTML = sceneMarkup(panel);
-    const text = $('cutscene-text');
-    if (text) text.textContent = panel.text;
-    const label = $('cutscene-label');
-    if (label) label.textContent = `${this.cut.chapter ? `Capitolo ${this.cut.chapter} · ` : ''}${this.cut.name}`;
-    const dots = $('cutscene-dots');
-    if (dots) {
-      dots.replaceChildren();
-      for (let i = 0; i < (this.cut?.panels?.length || 0); i++) dots.appendChild(element('span', `dot${i === this.cutIndex ? ' on' : ''}`));
-    }
-    const next = $('cutscene-next');
-    if (next) next.textContent = this.cutIndex + 1 < this.cut.panels.length ? 'Avanti' : 'Gioca';
-    return panel;
   }
 
   renderComplete(stats, hasNext, onNext, onMenu) {

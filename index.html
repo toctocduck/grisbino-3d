@@ -190,33 +190,25 @@
     </div>
   </div>
 
-  <div id="cutscene" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cutscene-label">
-    <div class="panel cutscene-panel">
-      <p id="cutscene-label" class="cutscene-label"></p>
-      <div id="cutscene-art" class="cutscene-art-host" aria-hidden="true"></div>
-      <p id="cutscene-text" class="cutscene-text"></p>
-      <div id="cutscene-dots" class="cutscene-dots" aria-hidden="true"></div>
-      <div class="cutscene-buttons">
-        <button id="cutscene-next" type="button">Avanti</button>
-        <button id="cutscene-skip" type="button">Salta</button>
-      </div>
+  <div id="cinema" class="cinema hidden" role="dialog" aria-modal="false" aria-labelledby="cinema-name">
+    <div class="cinema-bars" aria-hidden="true"><span class="cinema-bar cinema-bar-top"></span><span class="cinema-bar cinema-bar-bottom"></span></div>
+    <p id="cinema-chapter" class="cinema-chapter"></p>
+    <div id="cinema-vs" class="cinema-vs" aria-hidden="true">
+      <span id="cinema-vs-left" class="cinema-vs-name cinema-vs-left"></span>
+      <span class="cinema-vs-mark">VS</span>
+      <span id="cinema-vs-right" class="cinema-vs-name cinema-vs-right"></span>
     </div>
-  </div>
-
-  <div id="versus" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="versus-title">
-    <div class="versus-bars" aria-hidden="true"><span class="versus-bar versus-bar-top"></span><span class="versus-bar versus-bar-bottom"></span></div>
-    <div class="versus-stage">
-      <p id="versus-title" class="versus-title"></p>
-      <div class="versus-plates" aria-hidden="true">
-        <span id="versus-hero" class="versus-plate versus-plate-hero"></span>
-        <span id="versus-vs" class="versus-vs">VS</span>
-        <span id="versus-boss" class="versus-plate versus-plate-boss"></span>
+    <div class="cinema-card">
+      <div class="cinema-head">
+        <span id="cinema-name" class="cinema-name"></span>
+        <span id="cinema-dots" class="cinema-dots" aria-hidden="true"></span>
       </div>
-      <div class="versus-dialog">
-        <p id="versus-who" class="versus-who" aria-live="polite"></p>
-        <p id="versus-line" class="versus-line" aria-live="polite"></p>
+      <p id="cinema-text" class="cinema-text" aria-live="polite"></p>
+      <div class="cinema-progress" aria-hidden="true"><span id="cinema-progress-fill"></span></div>
+      <div class="cinema-buttons">
+        <button id="cinema-next" type="button">Avanti</button>
+        <button id="cinema-skip" type="button">Salta tutto</button>
       </div>
-      <button id="versus-skip" class="versus-skip" type="button">Salta (Spazio)</button>
     </div>
   </div>
 

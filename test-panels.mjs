@@ -68,7 +68,8 @@ const { normalizeProgress } = await import('./src/progression.js');
 const { COMMANDS } = await import('./src/commands.js');
 const { LEVELS, CHARACTERS } = await import('./src/levels.js');
 const { cutsceneFor } = await import('./src/cutscenes.js');
-const { versusScript, versusAt } = await import('./src/versus.js');
+const { versusScript } = await import('./src/versus.js');
+const { cinemaScript, cinemaAt } = await import('./src/cinema.js');
 const { CREDITS } = await import('./src/credits.js');
 const { COLLECTIBLES } = await import('./src/collectibles.js');
 
@@ -90,7 +91,7 @@ function test(name, callback) {
 test('il menu espone raccolta, collezionabili e salvataggi', () => {
   const html = read('./index.html');
   for (const id of ['btn-codex', 'btn-collection', 'btn-saves']) assert.ok(html.includes(`id="${id}"`), id);
-  for (const id of ['codex', 'collection', 'saves', 'cutscene', 'pause-commands']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const id of ['codex', 'collection', 'saves', 'cinema', 'pause-commands']) assert.ok(html.includes(`id="${id}"`), id);
   assert.ok(html.includes('id="btn-pause-codex"'));
   assert.ok(html.includes('id="btn-save-download"'));
   assert.ok(html.includes('accept=".grisb,text/plain"'));
@@ -189,25 +190,39 @@ test('i collezionabili elencano regioni, trovati e mancanti', () => {
   assert.equal(rows.filter((row) => row.classList.contains('found')).length, 2);
 });
 
-test('la cutscene avanza pannello per pannello e chiude con il callback', () => {
-  const cut = cutsceneFor(LEVELS[0]);
-  let done = 0;
-  ui.renderCutscene(cut, null, () => { done++; });
-  assert.equal(document.getElementById('cutscene-text').textContent, cut.panels[0].text);
-  assert.match(document.getElementById('cutscene-art').innerHTML, /^<svg /);
-  assert.equal(document.getElementById('cutscene-dots').children.length, cut.panels.length);
-  assert.equal(document.getElementById('cutscene-next').textContent, 'Avanti');
-  const next = document.getElementById('cutscene-next');
-  for (let i = 1; i < cut.panels.length; i++) {
-    next.onclick();
-    assert.equal(document.getElementById('cutscene-text').textContent, cut.panels[i].text);
+test('la regia mette in fila racconto e battute in una card sola', () => {
+  const def = LEVELS.find((entry) => entry.id === 'band-5');
+  const script = cinemaScript(def, { cut: cutsceneFor(def), versus: versusScript(def) });
+  assert.ok(script);
+  let nexts = 0, skips = 0;
+  assert.equal(ui.renderCinema(script, { onNext: () => { nexts++; }, onSkip: () => { skips++; } }), script);
+  const name = document.getElementById('cinema-name');
+  const text = document.getElementById('cinema-text');
+  assert.equal(text.textContent, script.segments[0].text);
+  assert.equal(name.textContent, script.segments[0].name);
+  assert.ok(ui.cinema.className.includes('shot-aerial'), ui.cinema.className);
+  assert.ok(ui.cinema.className.includes('phase-narration'), ui.cinema.className);
+  assert.equal(document.getElementById('cinema-dots').children.length, script.segments.length);
+  assert.equal(document.getElementById('cinema-next').textContent, 'Avanti');
+  // Ogni segmento ha il suo nome, la sua riga e la sua inquadratura.
+  for (const segment of script.segments) {
+    ui.paintCinema(cinemaAt(script, segment.start + 0.1));
+    assert.equal(name.textContent, segment.name, segment.kind);
+    assert.equal(text.textContent, segment.text, segment.kind);
+    assert.ok(ui.cinema.className.includes(`shot-${segment.shot}`), ui.cinema.className);
+    assert.ok(ui.cinema.className.includes(`phase-${segment.kind}`), ui.cinema.className);
   }
-  assert.equal(document.getElementById('cutscene-next').textContent, 'Gioca');
-  assert.equal(done, 0);
-  next.onclick();
-  assert.equal(done, 1);
-  document.getElementById('cutscene-skip').onclick();
-  assert.equal(done, 2);
+  // Il cartello finale prende la classe che accende i nomi ai lati.
+  ui.paintCinema(cinemaAt(script, script.seconds - 0.2));
+  assert.ok(ui.cinema.className.includes('phase-vs'), ui.cinema.className);
+  assert.equal(document.getElementById('cinema-vs-right').textContent, script.bossName);
+  document.getElementById('cinema-next').onclick();
+  document.getElementById('cinema-skip').onclick();
+  assert.equal(nexts, 1);
+  assert.equal(skips, 1);
+  assert.equal(ui.renderCinema(null, {}), null);
+  ui.closeCinema();
+  assert.equal(ui.cinema.className, 'cinema hidden');
 });
 
 test('lo stato dei salvataggi distingue esito buono e rifiuto', () => {
@@ -217,34 +232,6 @@ test('lo stato dei salvataggi distingue esito buono e rifiuto', () => {
   assert.ok(node.classList.contains('ok'));
   ui.setSaveStatus('Hash non corrispondente.', 'bad');
   assert.ok(node.classList.contains('bad'));
-});
-
-test('il versus riempie nomi, battute e pulsante di salto', () => {
-  const script = versusScript(LEVELS.find((level) => level.id === 'band-5'));
-  assert.ok(script);
-  let skipped = 0;
-  assert.equal(ui.renderVersus(script, () => { skipped++; }), script);
-  assert.equal(document.getElementById('versus-title').textContent, `${script.name} · ${script.bossName}`);
-  assert.equal(document.getElementById('versus-hero').textContent, 'Grisbino');
-  assert.equal(document.getElementById('versus-boss').textContent, script.bossName);
-  assert.equal(document.getElementById('versus-line').textContent, '');
-  for (const beat of script.beats) {
-    const frame = versusAt(script, script.beats.slice(0, script.beats.indexOf(beat)).reduce((sum, entry) => sum + entry.seconds, 0) + 0.1);
-    ui.paintVersus(frame);
-    assert.equal(document.getElementById('versus-who').textContent, beat.name);
-    assert.equal(document.getElementById('versus-line').textContent, beat.text);
-    assert.ok(ui.versus.className.includes(`shot-${beat.shot}`), ui.versus.className);
-  }
-  ui.paintVersus(versusAt(script, script.seconds - 0.2));
-  assert.equal(document.getElementById('versus-who').textContent, 'VS');
-  assert.match(document.getElementById('versus-line').textContent, /Grisbino contro/);
-  // La stessa battuta non viene riscritta a ogni fotogramma.
-  const before = document.getElementById('versus-line').textContent;
-  ui.paintVersus(versusAt(script, script.seconds - 0.1));
-  assert.equal(document.getElementById('versus-line').textContent, before);
-  document.getElementById('versus-skip').onclick();
-  assert.equal(skipped, 1);
-  assert.equal(ui.renderVersus(null, () => {}), null);
 });
 
 test('i titoli di coda riempiono sezioni, righe, riepilogo e pulsante', () => {

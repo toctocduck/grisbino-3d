@@ -121,6 +121,16 @@ export class Player {
     }
   }
 
+  /**
+   * Fermo ma vivo: nessun tasto, nessuna fisica, solo il respiro del modello.
+   * Serve alla regia, dove il tempo scorre e Grisbino deve muoversi in scena.
+   */
+  idle(dt) {
+    this.t += dt;
+    this.invuln -= dt;
+    this._animate(dt, false);
+  }
+
   /** @returns {{landed:boolean, jumped:string|null, charge:boolean, slap:boolean, fell:boolean}} */
   update(dt, input, camYaw) {
     const ev = { landed: false, jumped: null, charge: false, slap: false, fell: false, wind: 0 };

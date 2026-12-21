@@ -14,7 +14,8 @@ import { buildFriendAvatar, buildCat } from './models.js';
 import { BASS_WEAPON, weaponFor, withinWeapon } from './weapons.js';
 import { recordCollectible } from './collectibles.js';
 import { cutsceneFor } from './cutscenes.js';
-import { versusScript, createVersusRunner } from './versus.js';
+import { versusScript } from './versus.js';
+import { cinemaScript, createCinemaRunner } from './cinema.js';
 import { creditsFor } from './credits.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
 import { deathOutcome, teamWiped, zoneEntry, reserveCount } from './avatar.js';
@@ -359,7 +360,7 @@ function startLevel(index, options = {}) {
     ? `${INTRO_BLOCK.name} · lezione ${def.levelInBlock}/${INTRO_LEVEL_COUNT}`
     : def.legacy ? `Archivio · livello ${index - ARCHIVE_START + 1}` : `${LEVEL_BLOCKS[def.blockIndex].name} · tappa ${def.levelInBlock}/5`;
   const beginPlay = () => {
-    ui.show(ui.cutscene, false);
+    ui.closeCinema();
     ui.dialog(label, `${def.intro}${def.ruleName ? ` Regola: ${def.ruleName}.` : ''}`, 6500);
     // Dotazione della zona: gli amici caduti tornano disponibili solo qui,
     // quando la zona riparte piena.
@@ -370,40 +371,58 @@ function startLevel(index, options = {}) {
     startMusic(def.music); g.state = 'play'; g.tryOpenPortal(false);
     hintTimer = setTimeout(() => ui.show(hint, false), 9000);
   };
-  // Dopo i pannelli narrati, il versus: Grisbino, l'amico in gabbia e il boss
-  // si scambiano tre battute con la camera dentro la scena 3D.
-  const playLevel = () => startVersus(def, beginPlay);
-  g.cutsceneDone = playLevel;
-  const cut = seenCutscenes.has(def.id) ? null : cutsceneFor(def);
-  if (cut) {
-    seenCutscenes.add(def.id);
-    g.state = 'cutscene'; input.reset();
-    ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
-    ui.renderCutscene(cut, null, playLevel);
-    ui.show(ui.cutscene, true);
-  } else playLevel();
+  // Apertura: racconto, battute e cartello VS sono un'unica regia, con la
+  // camera dentro la scena vera e i personaggi che si muovono.
+  startCinema(def, beginPlay);
 }
 
-/* ---------- introduzione animata: Grisbino, l'amico e il boss ---------- */
-let versus = null;
+/* ---------- regia dell'apertura: racconto, personaggi, VS ---------- */
+let cinema = null;
+const seenCutscenes = new Set();
 const seenVersus = new Set();
 
+/** Punto medio dell'area giocabile: è lì che guarda la ripresa aerea. */
+function mapCenter() {
+  const points = [];
+  for (const point of g.world?.path || []) points.push(point);
+  for (const friend of g.friends || []) points.push(friend.pos);
+  for (const boss of g.bosses || []) points.push(boss.pos);
+  if (!points.length) return { pos: { x: 0, y: 0, z: 0 }, facing: 0 };
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, sumY = 0;
+  for (const point of points) {
+    minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x);
+    minZ = Math.min(minZ, point.z); maxZ = Math.max(maxZ, point.z);
+    sumY += point.y;
+  }
+  return {
+    pos: { x: (minX + maxX) / 2, y: sumY / points.length, z: (minZ + maxZ) / 2 },
+    facing: 0,
+    // Ampiezza della mappa: la ripresa aerea si allarga se serve.
+    spread: Math.max(maxX - minX, maxZ - minZ),
+  };
+}
+
 /**
- * Prepara la scenetta usando i modelli già in scena: Grisbino alla partenza,
- * il primo amico ancora in gabbia e il boss nell'arena. Niente duplicati, così
- * quello che si vede nel versus è esattamente quello che si combatte dopo.
- * Il tempo si ferma: `g.state` diventa 'versus' e il mondo non viene aggiornato.
+ * Prepara la regia usando i modelli già in scena: Grisbino alla partenza,
+ * l'amico in gabbia e il boss nell'arena. Nessun duplicato, quindi quello che
+ * si vede nel filmato è esattamente quello che si combatte dopo.
+ * Il racconto e il versus non sono più due schermate: sono due parti della
+ * stessa timeline, quindi non possono sovrapporsi.
  */
-function startVersus(def, onDone) {
-  const script = seenVersus.has(def.id) ? null : versusScript(def);
+function startCinema(def, onDone) {
+  const cut = seenCutscenes.has(def.id) ? null : cutsceneFor(def);
   const boss = g.bosses?.find((entry) => !entry.dead) || g.bosses?.[0] || null;
   const friend = g.friends?.find((entry) => !entry.freed) || g.friends?.[0] || null;
-  if (!script || !boss || !friend || !g.player) { onDone(); return false; }
-  seenVersus.add(def.id);
+  const versus = seenVersus.has(def.id) ? null : versusScript(def);
+  const script = cinemaScript(def, { cut, versus: friend && boss ? versus : null });
+  if (!script || !g.player) { onDone?.(); return false; }
+  if (cut) seenCutscenes.add(def.id);
+  if (versus && friend && boss) seenVersus.add(def.id);
   const point = (entity) => ({ x: entity.pos.x, y: entity.pos.y, z: entity.pos.z });
   const lookAtPlayer = (entity) => Math.atan2(g.player.p.x - entity.pos.x, g.player.p.z - entity.pos.z);
   const hero = { pos: { x: g.player.p.x, y: g.player.p.y, z: g.player.p.z }, facing: g.player.facing };
-  const bossTarget = { pos: point(boss), facing: lookAtPlayer(boss) };
+  const friendTarget = friend ? { pos: point(friend), facing: lookAtPlayer(friend) } : hero;
+  const bossTarget = boss ? { pos: point(boss), facing: lookAtPlayer(boss) } : hero;
   const wide = {
     pos: {
       x: (hero.pos.x + bossTarget.pos.x) / 2,
@@ -412,35 +431,82 @@ function startVersus(def, onDone) {
     },
     facing: hero.facing,
   };
-  const targets = { hero, friend: { pos: point(friend), facing: lookAtPlayer(friend) }, boss: bossTarget, wide };
-  // Regia in versus.js: qui passano la camera 3D e la UI veri, i test usano finti.
-  const runner = createVersusRunner({ script, targets, camera, ui, onDone: () => finishVersus() });
-  versus = { script, onDone, targets, runner };
-  g.state = 'versus'; input.reset();
+  const targets = {
+    hero,
+    friend: friendTarget,
+    boss: bossTarget,
+    wide,
+    vs: wide,
+    aerial: mapCenter(),
+    sweep: friendTarget,
+  };
+  // La nebbia dei livelli è tarata per la visuale bassa: dall'alto taglierebbe
+  // via mezza mappa, quindi durante l'aereo si allarga e dopo torna com'era.
+  const fog = scene.fog ? { near: scene.fog.near, far: scene.fog.far } : null;
+  const runner = createCinemaRunner({ script, targets, camera, ui, onDone: () => finishCinema() });
+  cinema = { script, onDone, targets, runner, fog };
+  g.state = 'cinema'; input.reset();
   document.exitPointerLock?.();
-  // HUD fuori dai piedi: nella scenetta contano solo i personaggi e le battute.
   ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.hud, false); ui.setBoss(null);
-  ui.renderVersus(script, () => finishVersus());
-  ui.show(ui.versus, true);
+  ui.renderCinema(script, { onNext: () => advanceCinema(), onSkip: () => finishCinema() });
+  ui.show(ui.cinema, true);
+  cinema.runner.update(0);
   return true;
 }
 
-/** Chiude la scenetta, riporta la camera dietro Grisbino e fa partire il livello. */
-function finishVersus() {
-  if (!versus) return;
-  const onDone = versus.onDone;
-  versus = null;
-  ui.show(ui.versus, false);
-  // Il tasto che ha saltato la scena non deve far saltare anche Grisbino.
+/** Chiude la regia, riporta la camera dietro Grisbino e fa partire il livello. */
+function finishCinema() {
+  if (!cinema) return;
+  const onDone = cinema.onDone;
+  const fog = cinema.fog;
+  cinema = null;
+  ui.closeCinema(); ui.show(ui.cinema, false);
+  if (scene.fog && fog) { scene.fog.near = fog.near; scene.fog.far = fog.far; }
+  // Il tasto che ha saltato il filmato non deve far saltare anche Grisbino.
   input.reset();
-  ui.show(ui.hud, true);
+  // Comandi a schermo e suggerimento erano stati spenti per il filmato: tornano
+  // con il gioco, altrimenti sul telefono si resta senza pulsanti.
+  ui.show(ui.hud, true); ui.show(touchControls, touchDevice); ui.show(hint, true);
+  // Camera di nuovo dietro Grisbino: la regia finisce dove comincia il gioco.
   if (g.player) { cameraRig.reset(g.player.p, g.player.facing); camYaw = cameraRig.baseYaw; }
   onDone?.();
 }
 
-/** Un fotogramma della regia: taglio secco tra le tre inquadrature, poi il VS. */
-function updateVersus(dt) {
-  versus?.runner?.update(dt);
+/** Personaggi vivi sotto la regia: Grisbino respira, gli altri fanno il giro. */
+function animateCinemaCast(dt) {
+  g.player?.idle?.(dt);
+  const seen = new Set();
+  for (const enemy of g.enemies || []) {
+    if (enemy.dead) continue;
+    seen.add(enemy);
+    if (enemy.patrol) enemy.patrol(dt, g); else enemy.update(dt, g);
+  }
+  for (const boss of g.bosses || []) {
+    if (boss.dead || seen.has(boss)) continue;
+    if (boss.patrol) boss.patrol(dt, g); else boss.update(dt, g);
+  }
+  for (const friend of g.friends || []) friend.update(dt, g);
+}
+
+/** Un fotogramma della regia: camera, testo, nebbia e comparse. */
+function updateCinema(dt) {
+  const active = cinema;
+  if (!active) return;
+  const frame = active.runner.update(dt);
+  // L'ultimo fotogramma chiude la regia e fa partire il livello: da qui in poi
+  // il mondo si muove con le sue regole, non con quelle del filmato.
+  if (cinema !== active) return;
+  animateCinemaCast(dt);
+  if (scene.fog && active.fog) {
+    const aerial = frame?.shot === 'aerial';
+    scene.fog.near = aerial ? Math.max(active.fog.near, 45) : active.fog.near;
+    scene.fog.far = aerial ? Math.max(active.fog.far, 220) : active.fog.far;
+  }
+}
+
+/** Spazio/Invio: si passa alla riga dopo senza aspettare il tempo di lettura. */
+function advanceCinema() {
+  cinema?.runner?.advance();
 }
 
 /* ---------- titoli di coda ---------- */
@@ -459,8 +525,6 @@ function openCredits(credits, stats = {}) {
   return credits;
 }
 
-const seenCutscenes = new Set();
-
 function toMenu() {
   clearTimeout(hintTimer);
   if (minigames.active) minigames.stop();
@@ -468,8 +532,7 @@ function toMenu() {
   ui.clearDamage();
   ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
   ui.show(ui.gameover, false);
-  ui.show(ui.versus, false); ui.show(ui.credits, false);
-  versus = null;
+  ui.closeCinema(); ui.show(ui.credits, false);
   ui.setBoss(null); ui.show(ui.menu, true);
   ui.renderMenu(progress, startLevel, launchMinigame);
   // Musica procedurale della home: parte al primo gesto utente, che sblocca
@@ -689,7 +752,7 @@ function openPanel(name) {
   const fromPause = g.state === 'paused';
   panelReturn = g.state === 'minigame-paused' ? 'minigame' : fromPause ? 'pause' : 'menu';
   if (fromPause) ui.show(ui.pause, false);
-  ui.show(ui.menu, false); ui.show(ui.done, false); ui.show(ui.cutscene, false);
+  ui.show(ui.menu, false); ui.show(ui.done, false); ui.closeCinema();
   if (name === 'codex') { g.state = 'codex'; ui.openCodex({ ...progress, friends: availableFriends() }); }
   else if (name === 'collection') { g.state = 'collection'; ui.openCollection(progress); }
   else if (name === 'saves') { g.state = 'saves'; ui.openSaves(progress); }
@@ -788,12 +851,19 @@ document.addEventListener('pointerdown', () => primeAudio(), { passive: true, ca
 document.addEventListener('visibilitychange', () => { if (document.hidden && (g.state === 'play' || g.state === 'minigame')) setPause(true); });
 
 function handleSystemInput() {
-  // La scenetta del versus si salta con un tasto qualsiasi dei tre che contano:
-  // Spazio (anche A del pad), Invio o Esc.
-  if (g.state === 'versus' && input.hit('Space', 'Enter', 'Escape', 'GamepadStart')) {
-    input.consume('Space', 'Enter', 'Escape', 'GamepadStart');
-    finishVersus();
-    return;
+  // Durante la regia Spazio (o A del pad) passa avanti, Esc salta tutto: la
+  // lettura non è obbligatoria, ma nemmeno un tasto qualsiasi chiude la scena.
+  if (g.state === 'cinema') {
+    if (input.hit('Space', 'Enter')) {
+      input.consume('Space', 'Enter');
+      advanceCinema();
+      return;
+    }
+    if (input.hit('Escape', 'GamepadStart')) {
+      input.consume('Escape', 'GamepadStart');
+      finishCinema();
+      return;
+    }
   }
   if (input.hit('GamepadSelect')) {
     input.consume('GamepadSelect');
@@ -814,7 +884,6 @@ function handleSystemInput() {
   else if (g.state === 'codex') overlay = ui.codex;
   else if (g.state === 'collection') overlay = ui.collection;
   else if (g.state === 'saves') overlay = ui.saves;
-  else if (g.state === 'cutscene') overlay = ui.cutscene;
   else if (g.state === 'credits') overlay = ui.credits;
   if (!overlay) return;
 
@@ -1179,8 +1248,11 @@ addEventListener('keydown', (event) => {
   }
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
   if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves'].includes(g.state)) { closePanel(); return; }
-  if (event.code === 'Escape' && !event.repeat && g.state === 'cutscene') { g.cutsceneDone?.(); return; }
-  if (!event.repeat && g.state === 'versus' && ['Space', 'Enter', 'Escape'].includes(event.code)) { event.preventDefault(); finishVersus(); return; }
+  if (g.state === 'cinema' && !event.repeat && ['Space', 'Enter', 'Escape'].includes(event.code)) {
+    event.preventDefault();
+    if (event.code === 'Escape') finishCinema(); else advanceCinema();
+    return;
+  }
   if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) {
     if (g.state === 'play' || g.state === 'minigame') setPause(true);
     else if (g.state === 'paused' || g.state === 'minigame-paused') setPause(false);
@@ -1216,7 +1288,7 @@ function loop(now) {
   // «Lento» rallenta il mondo, non l'interfaccia: il tempo passa solo per il gioco.
   const tick = dt * cheatTimeScale(cheats);
   if (g.state === 'play') { step(tick); updateCamera(tick); }
-  else if (g.state === 'versus') updateVersus(dt);
+  else if (g.state === 'cinema') updateCinema(dt);
   else if (g.state === 'minigame') minigames.update(dt, input);
   // «Disco» colora le luci esistenti: nessuna geometry in più, solo luce a caso.
   if (cheats.disco && g.world) {

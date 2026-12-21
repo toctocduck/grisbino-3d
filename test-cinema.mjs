@@ -1,0 +1,266 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { LEVELS } from './src/levels.js';
+import { cutsceneFor } from './src/cutscenes.js';
+import { versusScript } from './src/versus.js';
+import {
+  cinemaScript, cinemaAt, nextSegmentTime, createCinemaRunner,
+  captionSeconds, lineSeconds, NARRATION_SHOTS,
+  CAPTION_MIN_SECONDS, CAPTION_MAX_SECONDS, LINE_SECONDS, LINE_MAX_SECONDS, TITLE_SECONDS,
+} from './src/cinema.js';
+
+let passed = 0;
+function test(name, callback) {
+  callback();
+  passed++;
+  console.log(`ok ${passed} - ${name}`);
+}
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const playable = LEVELS.filter((level) => !level.tutorial && level.rules?.skipBoss !== true && (level.friends || []).length > 0);
+const withPanels = playable.filter((level) => (cutsceneFor(level)?.panels?.length || 0) >= 2);
+const level = withPanels[0];
+const full = () => cinemaScript(level, { cut: cutsceneFor(level), versus: versusScript(level) });
+
+test('racconto e battute stanno nella stessa timeline, in fila e senza buchi', () => {
+  for (const entry of playable.slice(0, 12)) {
+    const script = cinemaScript(entry, { cut: cutsceneFor(entry), versus: versusScript(entry) });
+    assert.ok(script, `${entry.id}: timeline mancante`);
+    assert.ok(script.segments.length >= 4, `${entry.id}: ${script.segments.length} segmenti`);
+    let cursor = 0;
+    for (const segment of script.segments) {
+      assert.equal(segment.start, Math.round(cursor * 10) / 10, `${entry.id}: buco o sovrapposizione a ${segment.kind}`);
+      assert.ok(segment.seconds > 0, `${entry.id}: segmento di durata zero`);
+      cursor += segment.seconds;
+    }
+    assert.equal(script.seconds, Math.round(cursor * 10) / 10);
+    // L'ordine è quello del racconto: pannelli, poi le tre battute, poi il VS.
+    const kinds = script.segments.map((segment) => segment.kind);
+    assert.deepEqual(kinds, [...kinds.filter((kind) => kind === 'narration'), ...kinds.filter((kind) => kind === 'line'), ...kinds.filter((kind) => kind === 'vs')], entry.id);
+    assert.equal(kinds.filter((kind) => kind === 'vs').length, 1, `${entry.id}: cartello VS`);
+  }
+});
+
+test('le inquadrature del racconto partono dall’alto e scendono sulla scena', () => {
+  const script = full();
+  const narration = script.segments.filter((segment) => segment.kind === 'narration');
+  assert.equal(narration.length, cutsceneFor(level).panels.length);
+  assert.equal(narration[0].shot, 'aerial');
+  assert.equal(narration[1].shot, 'sweep');
+  assert.ok(NARRATION_SHOTS.includes(narration[0].shot));
+  // Le battute restano addosso ai personaggi, il cartello è un campo largo.
+  assert.deepEqual(script.segments.filter((segment) => segment.kind === 'line').map((segment) => segment.shot), ['friend', 'boss', 'hero']);
+  assert.equal(script.segments.at(-1).shot, 'vs');
+});
+
+test('durante il racconto si legge piano, durante le battute si sta sul pezzo', () => {
+  assert.equal(captionSeconds('breve'), CAPTION_MIN_SECONDS);
+  assert.equal(captionSeconds('parola '.repeat(200)), CAPTION_MAX_SECONDS);
+  assert.ok(captionSeconds('parola '.repeat(60)) > CAPTION_MIN_SECONDS);
+  for (const entry of playable.slice(0, 10)) {
+    const versus = versusScript(entry);
+    const script = cinemaScript(entry, { cut: cutsceneFor(entry), versus });
+    const lines = script.segments.filter((segment) => segment.kind === 'line');
+    assert.deepEqual(lines.map((segment) => segment.seconds), versus.beats.map((beat) => lineSeconds(beat.text)), entry.id);
+    assert.deepEqual(lines.map((segment) => segment.seconds), versus.beats.map((beat) => beat.seconds), `${entry.id}: battute disallineate dal versus`);
+    for (const segment of lines) assert.ok(segment.seconds >= LINE_SECONDS && segment.seconds <= LINE_MAX_SECONDS, entry.id);
+  }
+  assert.equal(lineSeconds('x'), LINE_SECONDS);
+  assert.equal(lineSeconds('x'.repeat(300)), LINE_MAX_SECONDS);
+  assert.equal(TITLE_SECONDS, 1.6);
+});
+
+test('cinemaAt attraversa i segmenti in ordine, senza tornar indietro', () => {
+  const script = full();
+  let lastIndex = -1;
+  for (let t = 0; t <= script.seconds + 0.5; t += 0.05) {
+    const frame = cinemaAt(script, t);
+    assert.ok(frame.index >= lastIndex, `indice tornato indietro a t=${t.toFixed(2)}`);
+    lastIndex = frame.index;
+    assert.ok(frame.elapsed >= 0, 'tempo negativo dentro il segmento');
+    if (frame.phase !== 'done') {
+      assert.ok(frame.progress >= 0 && frame.progress <= 1, `progress ${frame.progress}`);
+      assert.ok(frame.dots.filter((dot) => dot.state === 'now').length === 1, 'un solo segmento attivo');
+    }
+  }
+  assert.equal(cinemaAt(script, script.seconds - 0.01).phase, 'vs');
+  assert.equal(cinemaAt(script, script.seconds + 1).phase, 'done');
+  assert.equal(cinemaAt(script, 0).phase, 'narration');
+  assert.equal(cinemaAt(null, 0).phase, 'done');
+});
+
+test('senza racconto o senza battute la timeline resta valida', () => {
+  const onlyVersus = cinemaScript(level, { cut: null, versus: versusScript(level) });
+  assert.equal(onlyVersus.segments[0].kind, 'line');
+  assert.equal(onlyVersus.segments.length, 4);
+  const onlyCut = cinemaScript(level, { cut: cutsceneFor(level), versus: null });
+  assert.ok(onlyCut.segments.every((segment) => segment.kind === 'narration'));
+  assert.equal(cinemaScript(level, {}), null);
+  assert.equal(cinemaScript(null, { cut: cutsceneFor(level) }), null);
+});
+
+test('nextSegmentTime salta esattamente al confine del segmento', () => {
+  const script = full();
+  assert.equal(nextSegmentTime(script, 0), script.segments[0].seconds);
+  assert.equal(nextSegmentTime(script, script.seconds - 0.1), script.seconds);
+  assert.equal(nextSegmentTime(script, script.seconds + 5), script.seconds);
+});
+
+test('la regia gira con camera e UI finte: racconto, tre battute, VS, fine', () => {
+  const script = full();
+  const camera = {
+    position: { values: null, set(x, y, z) { this.values = [x, y, z]; } },
+    looks: [],
+    lookAt(x, y, z) { this.looks.push([x, y, z]); },
+  };
+  const painted = [];
+  const ui = { paintCinema: (frame) => painted.push(`${frame.phase}:${frame.shot}`) };
+  const targets = {
+    hero: { pos: { x: 0, y: 2, z: 0 }, facing: 0 },
+    friend: { pos: { x: 6, y: 2, z: 4 }, facing: -1 },
+    boss: { pos: { x: -8, y: 2, z: -12 }, facing: 2 },
+    wide: { pos: { x: -4, y: 2.8, z: -6 }, facing: 0.4 },
+    aerial: { pos: { x: 0, y: 1, z: 0 }, facing: 0 },
+    sweep: { pos: { x: 6, y: 2, z: 4 }, facing: -1 },
+    vs: { pos: { x: -4, y: 2.8, z: -6 }, facing: 0.4 },
+  };
+  let done = 0;
+  const runner = createCinemaRunner({ script, targets, camera, ui, onDone: () => done++ });
+  assert.equal(runner.closed, false);
+  runner.update(0);
+  assert.ok(Array.isArray(camera.position.values), 'la camera deve essere posizionata subito');
+  let step = 0;
+  while (!runner.closed && step < 900) { runner.update(0.1); step++; }
+  assert.equal(runner.closed, true);
+  assert.equal(done, 1, 'la fine deve arrivare una volta sola');
+  assert.equal(camera.looks.length, painted.length, 'camera e UI restano allineate');
+  const changes = painted.filter((value, index) => index === 0 || value !== painted[index - 1]);
+  const narrationCount = script.segments.filter((segment) => segment.kind === 'narration').length;
+  assert.equal(changes.length, narrationCount + 3 + 2, changes.join(' '));
+  assert.ok(changes[0].startsWith('narration:aerial'), changes[0]);
+  assert.ok(changes.at(-2).startsWith('vs:vs'), changes.at(-2));
+  assert.ok(changes.at(-1).startsWith('done:'), changes.at(-1));
+  // Dopo la chiusura non si muove più niente.
+  const before = [...camera.position.values];
+  runner.update(0.5);
+  assert.deepEqual(camera.position.values, before);
+  assert.equal(runner.finish(), false);
+});
+
+test('avanti salta al segmento dopo senza aspettare il tempo di lettura', () => {
+  const script = full();
+  const ui = { painted: [], paintCinema(frame) { this.painted.push(frame.phase); } };
+  const runner = createCinemaRunner({ script, targets: null, camera: null, ui, onDone: null });
+  runner.update(0.1);
+  const first = runner.frame.index;
+  const frame = runner.advance();
+  assert.ok(frame.index > first, 'avanti non ha cambiato segmento');
+  assert.ok(frame.phase === 'narration' || frame.phase === 'line');
+});
+
+test('saltare a metà chiude una volta sola e la regia non riparte', () => {
+  const script = full();
+  let done = 0;
+  const runner = createCinemaRunner({ script, targets: null, ui: null, camera: null, onDone: () => done++ });
+  runner.update(0.2);
+  assert.equal(runner.finish(), true);
+  assert.equal(runner.finish(), false);
+  runner.update(10);
+  assert.equal(done, 1);
+});
+
+test('senza timeline il runner non fa nulla di strano', () => {
+  let done = 0;
+  const runner = createCinemaRunner({ script: null, onDone: () => done++ });
+  runner.update(0.2);
+  assert.equal(runner.closed, false);
+  assert.equal(done, 0);
+  runner.finish();
+  assert.equal(done, 1);
+});
+
+test('un solo strato a schermo: la pagina non ha più cutscene né versus', () => {
+  const html = read('./index.html');
+  for (const id of ['cinema', 'cinema-chapter', 'cinema-name', 'cinema-text', 'cinema-dots', 'cinema-progress-fill', 'cinema-next', 'cinema-skip', 'cinema-vs', 'cinema-vs-left', 'cinema-vs-right']) {
+    assert.ok(html.includes(`id="${id}"`), `manca #${id}`);
+  }
+  assert.ok(!html.includes('id="cutscene"'), 'la vecchia cutscene è ancora nella pagina');
+  assert.ok(!html.includes('id="versus"'), 'il vecchio versus è ancora nella pagina');
+  const css = read('./src/style.css');
+  assert.match(css, /#cinema \{/);
+  assert.match(css, /\.cinema-card \{/);
+  assert.match(css, /#cinema\.phase-vs \.cinema-vs/);
+  assert.match(css, /#cinema \{[^}]*pointer-events: none/, 'lo strato non deve bloccare i pulsanti sotto');
+  assert.match(css, /\.cinema-card \{[^}]*pointer-events: auto/);
+  assert.ok(!css.includes('#versus {'), 'resta lo stile del vecchio versus');
+  assert.ok(!css.includes('#cutscene {'), 'resta lo stile della vecchia cutscene');
+});
+
+test('la UI riempie la card e non riscrive il testo a ogni fotogramma', () => {
+  const ui = read('./src/ui.js');
+  assert.match(ui, /renderCinema\(script, \{ onNext, onSkip \} = \{\}\)/);
+  assert.match(ui, /paintCinema\(frame\)/);
+  assert.match(ui, /closeCinema\(\)/);
+  assert.match(ui, /this\.cinema = \$\('cinema'\)/);
+  assert.ok(!ui.includes('renderCutscene'), 'la vecchia renderer è rimasta');
+  assert.ok(!ui.includes('paintVersus'), 'la vecchia renderer è rimasta');
+  assert.match(ui, /if \(key === this\.cinemaKey\) return frame;/, 'la card va aggiornata solo al cambio segmento');
+});
+
+test('main.js apre una regia sola e riporta la camera dietro Grisbino', () => {
+  const source = read('./src/main.js');
+  assert.match(source, /import \{ cinemaScript, createCinemaRunner \} from '\.\/cinema\.js';/);
+  assert.match(source, /function startCinema\(def, onDone\)/);
+  assert.match(source, /function updateCinema\(dt\)/);
+  assert.match(source, /function finishCinema\(\)/);
+  assert.match(source, /function advanceCinema\(\)/);
+  assert.match(source, /g\.state = 'cinema'/);
+  assert.match(source, /else if \(g\.state === 'cinema'\) updateCinema\(dt\);/);
+  assert.match(source, /startCinema\(def, beginPlay\);/);
+  assert.match(source, /ui\.renderCinema\(script, \{ onNext: \(\) => advanceCinema\(\), onSkip: \(\) => finishCinema\(\) \}\)/);
+  assert.match(source, /ui\.show\(hint, true\);\n  \/\/ Camera di nuovo dietro Grisbino[^\n]*\n  if \(g\.player\) \{ cameraRig\.reset\(g\.player\.p, g\.player\.facing\); camYaw = cameraRig\.baseYaw; \}/);
+  // Sul telefono i comandi a schermo tornano con il gioco.
+  assert.match(source, /ui\.show\(ui\.hud, true\); ui\.show\(touchControls, touchDevice\); ui\.show\(hint, true\);/);
+  // La nebbia dei livelli si allarga per la ripresa aerea e poi torna com'era.
+  assert.match(source, /scene\.fog\.near = aerial \? Math\.max\(active\.fog\.near, 45\) : active\.fog\.near;/);
+  // L'ultimo fotogramma chiude la regia: niente nebbia né comparse dopo la fine.
+  assert.match(source, /if \(cinema !== active\) return;/);
+  assert.match(source, /scene\.fog\.near = fog\.near; scene\.fog\.far = fog\.far;/);
+  // I personaggi già in scena si muovono anche durante il filmato.
+  assert.match(source, /g\.player\?\.idle\?\.\(dt\);/);
+  assert.match(source, /enemy\.patrol\(dt, g\)/);
+  assert.ok(!source.includes('startVersus'), 'main.js chiama ancora il vecchio versus');
+  assert.ok(!source.includes("g.state = 'cutscene'"), 'main.js apre ancora la vecchia cutscene');
+});
+
+test('i personaggi hanno un’animazione da regia: Grisbino respira, i nemici fanno il giro', () => {
+  const player = read('./src/player.js');
+  assert.match(player, /idle\(dt\) \{\n    this\.t \+= dt;/);
+  assert.match(player, /this\._animate\(dt, false\);/);
+  const entities = read('./src/entities.js');
+  const patrol = entities.slice(entities.indexOf('patrol(dt, g) {'), entities.indexOf('patrol(dt, g) {') + 900);
+  assert.ok(patrol.length > 100, 'manca Enemy.patrol');
+  assert.ok(!patrol.includes('contact('), 'il giro di ricognizione non deve fare danni');
+  assert.ok(patrol.includes('groundAt'), 'il giro deve seguire il terreno');
+});
+
+test('su una mappa larga la ripresa aerea si allarga, non taglia', () => {
+  const script = full();
+  const camera = { position: { set(x, y, z) { this.values = [x, y, z]; } }, lookAt() {} };
+  const small = createCinemaRunner({
+    script, camera,
+    targets: { aerial: { pos: { x: 0, y: 1, z: 0 }, facing: 0, spread: 10 }, hero: { pos: { x: 0, y: 1, z: 0 }, facing: 0 } },
+  });
+  small.update(0);
+  const near = camera.position.values[1];
+  const big = createCinemaRunner({
+    script, camera,
+    targets: { aerial: { pos: { x: 0, y: 1, z: 0 }, facing: 0, spread: 40 }, hero: { pos: { x: 0, y: 1, z: 0 }, facing: 0 } },
+  });
+  big.update(0);
+  const far = camera.position.values[1];
+  assert.ok(far > near + 5, `aerea non si è alzata: ${near} -> ${far}`);
+  assert.ok(far <= 1 + 15 * 2.4 + 0.001, `aerea troppo alta: ${far}`);
+});
+
+console.log(`\n${passed} test passati`);

@@ -585,18 +585,53 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .save-status.ok { color: #2a7a32; }
 .save-status.bad { color: var(--r); }
 
-/* ---------- cutscene ---------- */
-#cutscene { z-index: 60; }
-.cutscene-panel { width: min(880px, 96vw); }
-.cutscene-label { margin: 0 0 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
-.cutscene-art-host { position: relative; aspect-ratio: 16 / 9; max-height: 46vh; border: 3px solid var(--ink); overflow: hidden; background: #ffe9b0; }
-.cutscene-art-host svg { display: block; width: 100%; height: 100%; }
-.cutscene-text { margin: 12px 0 8px; font-size: 14px; line-height: 1.6; }
-.cutscene-dots { display: flex; gap: 6px; margin-bottom: 10px; }
-.cutscene-dots .dot { width: 10px; height: 10px; border: 2px solid var(--ink); background: transparent; }
-.cutscene-dots .dot.on { background: var(--r); }
-.cutscene-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
-.cutscene-buttons button { flex: 1 1 140px; text-align: center; font-weight: 800; min-height: 44px; }
+/* ---------- regia dell'apertura: racconto e battute in un solo overlay ---------- */
+/* Racconto e versus sono la stessa sequenza: un solo strato, due bande nere da
+   letterbox e una card in basso. La scena 3D resta sempre visibile sotto, con i
+   personaggi veri che si muovono: qui non si incolla nessun pannello sopra un
+   altro, perché non c'è un altro pannello. */
+#cinema { position: fixed; inset: 0; z-index: 60; display: block; overflow: hidden; pointer-events: none; }
+#cinema.hidden { display: none; }
+.cinema-bars { position: absolute; inset: 0; }
+.cinema-bar { position: absolute; left: 0; right: 0; height: clamp(38px, 9vh, 78px); background: #0a0710; }
+.cinema-bar-top { top: 0; animation: cinema-bar-top 280ms steps(4, end) both; }
+.cinema-bar-bottom { bottom: 0; animation: cinema-bar-bottom 280ms steps(4, end) both; }
+.cinema-chapter { position: absolute; left: 0; right: 0; top: clamp(10px, 2.6vh, 26px); margin: 0; padding: 0 14px; text-align: center; font-size: clamp(10px, 2.2vw, 13px); font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--y); text-shadow: 2px 2px 0 #0a0710; }
+.cinema-card { position: absolute; left: 5vw; right: 5vw; bottom: calc(clamp(38px, 9vh, 78px) + 12px); max-width: 960px; margin: 0 auto; padding: 12px 16px 10px; pointer-events: auto; background: rgba(10, 7, 16, .84); border: 3px solid #2a2036; border-left: 6px solid var(--y); box-shadow: 0 6px 0 rgba(0, 0, 0, .55); }
+.cinema-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.cinema-name { font-size: clamp(11px, 2.3vw, 14px); font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--y); }
+.cinema-name:empty { visibility: hidden; }
+.cinema-dots { display: flex; gap: 5px; flex: 0 0 auto; }
+.cinema-dots span { width: 9px; height: 9px; border: 2px solid #fff8dc; opacity: .35; }
+.cinema-dots span.done { opacity: .8; background: #fff8dc; }
+.cinema-dots span.now { opacity: 1; background: var(--y); border-color: var(--y); }
+.cinema-text { margin: 0; max-width: 74ch; font-size: clamp(13px, 2.5vw, 17px); line-height: 1.6; color: #fff8dc; }
+.cinema-text:empty { display: none; }
+.cinema-progress { height: 3px; margin: 9px 0 8px; background: #241a30; }
+.cinema-progress span { display: block; height: 100%; width: 0; background: var(--y); }
+.cinema-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.cinema-buttons button { flex: 1 1 130px; min-height: 42px; text-align: center; font-size: 13px; font-weight: 800; }
+#cinema-next { background: var(--y); color: #1a1020; border-color: #1a1020; }
+#cinema-skip { background: #1a1020; color: #fff8dc; border-color: #fff8dc; }
+/* Cartello VS: nomi ai lati e sigla al centro, sopra la scena vera. */
+.cinema-vs { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 1vw; padding: 0 3vw; opacity: 0; transition: opacity 160ms linear; }
+#cinema.phase-vs .cinema-vs { opacity: 1; }
+.cinema-vs-name { max-width: 38vw; padding: 6px 14px; font-size: clamp(12px, 2.6vw, 20px); font-weight: 800; line-height: 1.25; text-transform: uppercase; color: #fff8dc; background: rgba(10, 7, 16, .78); border: 3px solid #fff8dc; }
+.cinema-vs-left { transform: skewX(-8deg); border-color: var(--y); color: var(--y); text-align: left; }
+.cinema-vs-right { transform: skewX(8deg); border-color: #ff4a4a; color: #ffb0b0; text-align: right; }
+.cinema-vs-mark { flex: 0 0 auto; font-size: clamp(26px, 7vw, 56px); font-weight: 800; color: #ff4a4a; text-shadow: 4px 4px 0 #0a0710; }
+#cinema.phase-vs .cinema-vs-mark { animation: cinema-vs-punch 340ms steps(3, end) both; }
+@media (max-width: 520px) {
+  .cinema-card { left: 3vw; right: 3vw; padding: 10px 12px 8px; }
+  .cinema-buttons button { flex: 1 1 100%; }
+}
+@keyframes cinema-bar-top { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+@keyframes cinema-bar-bottom { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes cinema-vs-punch { from { transform: scale(1.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .cinema-bar, #cinema.phase-vs .cinema-vs-mark { animation: none; }
+  .cinema-vs { transition: none; }
+}
 
 /* GAME OVER: pannello nero, titolo rosso e un solo pulsante. Il fotogramma
    resta congelato sotto, senza shader psichedelico: qui non si festeggia. */
@@ -634,40 +669,6 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .console-input { flex: 1 1 auto; min-width: 0; padding: 8px 10px; border: 3px solid #2a4a3a; border-radius: 10px; background: #0b0f0c; color: #d8f0d0; font-family: inherit; font-size: 14px; }
 .console-input:focus-visible { outline: 3px solid #44ddff; outline-offset: 2px; }
 .console-form button { flex: 0 0 auto; padding: 8px 16px; font-weight: 800; }
-
-/* ---------- introduzione animata: Grisbino, l'amico e il boss ---------- */
-/* Non è un pannello: la scena 3D resta visibile sotto. Due bande nere fanno da
-   letterbox, i nomi entrano dai lati e la battuta resta in basso, come nei
-   versus dei picchiaduro a 64 bit. */
-#versus { z-index: 60; display: block; background: transparent; overflow: hidden; pointer-events: none; }
-#versus.hidden { display: none; }
-#versus .versus-bars { position: absolute; inset: 0; pointer-events: none; }
-#versus .versus-bar { position: absolute; left: 0; right: 0; height: 11vh; min-height: 48px; background: #0a0710; }
-#versus .versus-bar-top { top: 0; animation: versus-bar-top 320ms steps(4, end) both; }
-#versus .versus-bar-bottom { bottom: 0; animation: versus-bar-bottom 320ms steps(4, end) both; }
-.versus-stage { position: absolute; inset: 0; }
-.versus-title { position: absolute; left: 0; right: 0; top: calc(11vh + 10px); margin: 0; text-align: center; font-size: clamp(11px, 2.4vw, 15px); font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--y); text-shadow: 2px 2px 0 #0a0710; }
-.versus-plates { position: absolute; left: 0; right: 0; top: 20vh; display: flex; align-items: center; justify-content: space-between; gap: 2vw; padding: 0 4vw; }
-.versus-plate { display: block; max-width: 42vw; padding: 8px 18px; font-size: clamp(13px, 2.8vw, 22px); font-weight: 800; line-height: 1.25; text-transform: uppercase; color: #fff8dc; background: #1a1020; border: 3px solid #fff8dc; box-shadow: 5px 5px 0 rgba(10, 7, 16, .8); }
-.versus-plate-hero { transform: skewX(-8deg); border-color: var(--y); color: var(--y); animation: versus-in-left 360ms steps(5, end) both; }
-.versus-plate-boss { transform: skewX(8deg); border-color: #ff4a4a; color: #ffb0b0; text-align: right; animation: versus-in-right 360ms steps(5, end) both; }
-.versus-vs { flex: 0 0 auto; font-size: clamp(20px, 5.5vw, 40px); font-weight: 800; color: #ff4a4a; text-shadow: 3px 3px 0 #0a0710; opacity: .55; animation: versus-pulse 900ms steps(2, end) infinite; }
-#versus.shot-friend .versus-plate-boss, #versus.shot-friend .versus-plate-hero { opacity: .45; }
-/* Le battute stanno in una colonna ancorata in basso: il nome sopra la riga,
-   così una battuta lunga si allunga verso l'alto invece di coprire il cartello. */
-.versus-dialog { position: absolute; left: 6vw; right: 6vw; bottom: calc(11vh + 14px); display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.versus-who { position: static; margin: 0; text-align: center; font-size: clamp(11px, 2.2vw, 14px); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--y); text-shadow: 2px 2px 0 #0a0710; }
-.versus-line { position: static; margin: 0; max-width: 66ch; padding: 0 10%; text-align: center; font-size: clamp(12px, 2.6vw, 16px); line-height: 1.55; color: #fff8dc; text-shadow: 2px 2px 0 #0a0710; }
-@media (max-width: 520px) { .versus-dialog { left: 3vw; right: 3vw; } .versus-line { padding: 0 4%; } }
-.versus-skip { position: absolute; right: 12px; bottom: calc(11vh + 8px); pointer-events: auto; font-size: 12px; padding: 8px 12px; min-height: 40px; background: #1a1020; color: #fff8dc; border: 3px solid #fff8dc; border-radius: 0; text-align: center; }
-@keyframes versus-bar-top { from { transform: translateY(-100%); } to { transform: translateY(0); } }
-@keyframes versus-bar-bottom { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes versus-in-left { from { transform: translateX(-60%) skewX(-8deg); opacity: 0; } to { transform: translateX(0) skewX(-8deg); opacity: 1; } }
-@keyframes versus-in-right { from { transform: translateX(60%) skewX(8deg); opacity: 0; } to { transform: translateX(0) skewX(8deg); opacity: 1; } }
-@keyframes versus-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
-@media (prefers-reduced-motion: reduce) {
-  #versus .versus-bar, .versus-plate, .versus-vs { animation: none; }
-}
 
 /* ---------- titoli di coda ---------- */
 #credits { z-index: 65; background: rgba(10, 7, 16, .86); }

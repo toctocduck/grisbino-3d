@@ -110,5 +110,5 @@ test('i titoli non bloccano il resto del gioco', () => {
   // La navigazione da controller conosce la nuova schermata.
   assert.match(main, /else if \(g\.state === 'credits'\) overlay = ui\.credits;/);
   // Tornando al menu il pannello sparisce.
-  assert.match(main, /ui\.show\(ui\.versus, false\); ui\.show\(ui\.credits, false\);/);
+  assert.match(main, /ui\.closeCinema\(\); ui\.show\(ui\.credits, false\);/);
 });

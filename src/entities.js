@@ -322,6 +322,26 @@ export class Enemy {
     this.animate(dt);
     this.contact(g, d);
   }
+  /**
+   * Giro di ricognizione: vaga piano attorno alla sua zona, segue il terreno e
+   * non tocca nessuno. Serve alla ripresa aerea e alle inquadrature animate
+   * durante la regia, dove un nemico fermo sembrerebbe un soprammobile.
+   */
+  patrol(dt, g) {
+    this.t += dt; this.stun = 0; this.flash = 0;
+    const spd = Math.max(0.4, Number(this.def.speed) || 1) * 0.55;
+    this.dir += Math.sin(this.t * 0.6) * dt * 0.8;
+    if (hd(this.pos, this.home) > 5) this.dir = Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z);
+    const nx = this.pos.x + Math.sin(this.dir) * spd * dt;
+    const nz = this.pos.z + Math.cos(this.dir) * spd * dt;
+    const gy = g.world.groundAt(nx, nz, this.pos.y + 0.7);
+    if (gy > -Infinity && Math.abs(gy - this.pos.y) < 0.8) { this.pos.x = nx; this.pos.z = nz; }
+    else this.dir += Math.PI * 0.8;
+    const ground = this.ground(g);
+    if (ground > -Infinity) this.pos.y += (ground - this.pos.y) * Math.min(1, dt * 12);
+    this.animate(dt);
+  }
+
   animate(dt) {
     const m = this.mesh; m.position.copy(this.pos);
     if (this.hover) m.position.y += 0.7 + Math.sin(this.t * 3) * 0.15;
