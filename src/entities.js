@@ -86,7 +86,7 @@ export class Fx {
   clear() {
     for (const item of this.items) {
       this.scene.remove(item.mesh); item.mesh.geometry.dispose();
-      if (item.fart || item.slip) item.mesh.material.dispose();
+      item.mesh.material.dispose();
     }
     this.items = [];
   }
@@ -109,7 +109,7 @@ export class Fx {
     this.items = this.items.filter((it) => {
       if (it.dead) {
         this.scene.remove(it.mesh); it.mesh.geometry.dispose();
-        if (it.fart || it.slip) it.mesh.material.dispose();
+        it.mesh.material.dispose();
       }
       return !it.dead;
     });

@@ -6,6 +6,7 @@ import { CHARACTERS } from './src/levels.js';
 import { buildFriendAvatar, buildWeaponProp } from './src/models.js';
 import { Player } from './src/player.js';
 import { codexEntry } from './src/codex.js';
+import { Fx } from './src/entities.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -163,6 +164,19 @@ test('il gioco usa l’arma dell’avatar al posto del solo Colpo di basso', () 
   assert.ok(main.includes('player.weapon = BASS_WEAPON;'));
   assert.ok(main.includes('const reach = (entity, scale = 1) => withinWeapon('));
   assert.ok(!main.includes('function slapEffect()'));
+});
+
+test('l’arco del colpo nasce, sfuma e libera geometria e materiale', () => {
+  const fx = new Fx(new THREE.Scene(), false);
+  fx.sweep(new THREE.Vector3(0, 0, 0), 0, weaponFor('Luca'));
+  assert.equal(fx.items.length, 1);
+  const item = fx.items[0];
+  assert.equal(item.slip, true);
+  assert.equal(item.mesh.material.color.value, weaponFor('Luca').color);
+  fx.update(0.4);
+  assert.equal(fx.items.length, 0);
+  assert.equal(item.mesh.geometry.disposed, true);
+  assert.equal(item.mesh.material.disposed, true);
 });
 
 test('la scheda amico nomina l’arma personale', () => {
