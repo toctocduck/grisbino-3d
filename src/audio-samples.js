@@ -5,6 +5,8 @@
 // con seme, così due esecuzioni producono lo stesso campione e i test possono
 // confrontare le forme.
 
+import { kitFor } from './audio-kits.js';
+
 const TAU = Math.PI * 2;
 
 /** Generatore pseudo-casuale deterministico: serve al rumore dei tamburi. */
@@ -67,8 +69,8 @@ export function renderSnare(sampleRate = 44100, { tone = 185, decay = 0.17, nois
 }
 
 /** Rullante fantasma: più corto e più chiuso, per il groove. */
-export function renderGhostSnare(sampleRate = 44100, { seed = 13 } = {}) {
-  return renderSnare(sampleRate, { tone: 210, decay: 0.07, noiseMix: 0.9, seed });
+export function renderGhostSnare(sampleRate = 44100, { seed = 13, tone = 210, decay = 0.07, noiseMix = 0.9 } = {}) {
+  return renderSnare(sampleRate, { tone, decay, noiseMix, seed });
 }
 
 /** Charleston chiuso: rumore passa-alto con inviluppo a punta. */
@@ -208,24 +210,33 @@ export const DRUM_MAP = {
 };
 
 /**
- * Banco completo di campioni: tamburi, ancoraggi del pad (una nota ogni ottava,
- * il resto lo aggiusta il campionatore) e one-shot degli effetti.
+ * Banco completo di campioni per un kit di zona: tamburi, ancoraggi del pad
+ * (una nota ogni ottava, il resto lo aggiusta il campionatore) e one-shot degli
+ * effetti. Gli effetti non cambiano con la zona; i tamburi e il pad sì.
+ *
+ * @param {number} [sampleRate]
+ * @param {string|object} [source] id del kit, zona o oggetto già risolto
  */
-export function buildSampleBank(sampleRate = 44100) {
+export function buildSampleBank(sampleRate = 44100, source = undefined) {
+  const kit = kitFor(source);
   const notes = { 48: 130.81, 60: 261.63, 72: 523.25 };
   const keys = {};
-  for (const [midi, frequency] of Object.entries(notes)) keys[midi] = renderPad(sampleRate, { frequency });
+  for (const [midi, frequency] of Object.entries(notes)) {
+    keys[midi] = renderPad(sampleRate, { frequency, bright: kit.pad.bright, duration: kit.pad.duration });
+  }
   return {
     sampleRate,
+    kit: kit.id,
+    kitName: kit.name,
     drums: {
-      [DRUM_MAP.kick]: renderKick(sampleRate),
-      [DRUM_MAP.snare]: renderSnare(sampleRate),
-      [DRUM_MAP.snareGhost]: renderGhostSnare(sampleRate),
-      [DRUM_MAP.hatClosed]: renderHat(sampleRate, { decay: 0.03 }),
-      [DRUM_MAP.hatPedal]: renderHat(sampleRate, { decay: 0.018, seed: 19 }),
-      [DRUM_MAP.hatOpen]: renderHat(sampleRate, { decay: 0.13, seed: 29 }),
-      [DRUM_MAP.clap]: renderClap(sampleRate),
-      [DRUM_MAP.ride]: renderRide(sampleRate),
+      [DRUM_MAP.kick]: renderKick(sampleRate, kit.kick),
+      [DRUM_MAP.snare]: renderSnare(sampleRate, kit.snare),
+      [DRUM_MAP.snareGhost]: renderGhostSnare(sampleRate, kit.ghost),
+      [DRUM_MAP.hatClosed]: renderHat(sampleRate, kit.hat),
+      [DRUM_MAP.hatPedal]: renderHat(sampleRate, { ...kit.hat, decay: kit.hat.decay * 0.6, seed: 19 }),
+      [DRUM_MAP.hatOpen]: renderHat(sampleRate, { ...kit.openHat, seed: 29 }),
+      [DRUM_MAP.clap]: renderClap(sampleRate, { decay: kit.clap.decay }),
+      [DRUM_MAP.ride]: renderRide(sampleRate, kit.ride),
     },
     keys,
     sfx: {

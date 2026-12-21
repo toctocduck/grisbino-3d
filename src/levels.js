@@ -1,6 +1,8 @@
 // Dati dei livelli. Personaggi, luoghi e nemici vengono dal "Ciclo di Grisbino".
 // Le battute sono parafrasi originali ispirate al tono del libro, non citazioni.
 
+import { kitFor } from './audio-kits.js';
+
 export const LEGACY_LEVELS = [
   {
     id: 'gossolombolo',
@@ -356,7 +358,12 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
     bossMap: final || Boolean(level.boss) || bossCount >= 2,
     friends,
     minigame,
-    music: { root: block.music.root + [0, 2, -2, 3, -1][levelIndex], bpm: block.music.bpm + levelIndex * 3, pat: (block.music.pat + levelIndex) % 3 },
+    music: {
+      root: block.music.root + [0, 2, -2, 3, -1][levelIndex],
+      bpm: block.music.bpm + levelIndex * 3,
+      pat: (block.music.pat + levelIndex) % 3,
+      kit: kitFor(block.id).id,
+    },
   };
 }));
 
@@ -367,4 +374,11 @@ export const LEVEL_BLOCKS = BLOCK_DEFS.map((block, blockIndex) => ({
   ruleName: block.ruleName,
   levels: NEW_LEVELS.slice(blockIndex * 5, blockIndex * 5 + 5),
 }));
-export const LEVELS = [...NEW_LEVELS, ...LEGACY_LEVELS.map((level) => ({ ...level, legacy: true }))];
+export const LEVELS = [
+  ...NEW_LEVELS,
+  ...LEGACY_LEVELS.map((level) => ({
+    ...level,
+    legacy: true,
+    music: { ...level.music, kit: kitFor(level.id).id },
+  })),
+];

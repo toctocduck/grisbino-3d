@@ -9,6 +9,7 @@
 // runtime con DSP deterministico (audio-samples.js), il resto è sintesi vera.
 
 import { buildSampleBank } from './audio-samples.js';
+import { kitFor, DEFAULT_KIT } from './audio-kits.js';
 import {
   LEGACY_PATTERNS,
   homeTheme,
@@ -44,7 +45,15 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
   if (!transport) throw new Error('audio-engine: Transport non disponibile');
   if (!destination) throw new Error('audio-engine: Destination non disponibile');
 
-  const bank = buildSampleBank(rate);
+  // Banco campionato del kit corrente: si rigenera solo al cambio di zona.
+  const bankCache = new Map();
+  const bankFor = (kit) => {
+    const id = kit?.id || DEFAULT_KIT;
+    if (!bankCache.has(id)) bankCache.set(id, buildSampleBank(rate, kit));
+    return bankCache.get(id);
+  };
+  let kit = kitFor(DEFAULT_KIT);
+  let bank = bankFor(kit);
 
   // --- catena master: guadagno, filtro (per l'acqua), compressore ----------
   const master = new Tone.Gain(0.85);
@@ -77,13 +86,18 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
 
   // --- batteria: campioni sul GM standard, synth per le note fuori mappa ----
   const drumPlayers = new Map();
-  for (const [midi, data] of Object.entries(bank.drums)) {
-    const buffer = toToneBuffer(data);
-    if (!buffer) continue;
-    const player = new Tone.Player({ url: buffer, volume: -6 });
-    player.connect(drumBus);
-    drumPlayers.set(Number(midi), player);
+  function loadDrumKit(source) {
+    for (const player of drumPlayers.values()) player.dispose?.();
+    drumPlayers.clear();
+    for (const [midi, data] of Object.entries(source.drums)) {
+      const buffer = toToneBuffer(data);
+      if (!buffer) continue;
+      const player = new Tone.Player({ url: buffer, volume: -6 });
+      player.connect(drumBus);
+      drumPlayers.set(Number(midi), player);
+    }
   }
+  loadDrumKit(bank);
 
   const kickSynth = new Tone.MembraneSynth({
     pitchDecay: 0.05,
@@ -131,15 +145,20 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
   retroKeys.connect(keysFilter);
 
   // Pad campionato sovrapposto all'FMSynth: dà il timbro "console" ai bordoni.
-  const padBuffers = {};
-  for (const [midi, data] of Object.entries(bank.keys)) {
-    const buffer = toToneBuffer(data);
-    if (buffer) padBuffers[noteName(Number(midi))] = buffer;
+  let padSampler = null;
+  function loadPad(source) {
+    padSampler?.dispose?.();
+    padSampler = null;
+    const buffers = {};
+    for (const [midi, data] of Object.entries(source.keys)) {
+      const buffer = toToneBuffer(data);
+      if (buffer) buffers[noteName(Number(midi))] = buffer;
+    }
+    if (!Object.keys(buffers).length) return;
+    padSampler = new Tone.Sampler({ urls: buffers, volume: -14, attack: 0.05, release: 1.2 });
+    padSampler.connect(keysFilter);
   }
-  const padSampler = Object.keys(padBuffers).length
-    ? new Tone.Sampler({ urls: padBuffers, volume: -14, attack: 0.05, release: 1.2 })
-    : null;
-  padSampler?.connect(keysFilter);
+  loadPad(bank);
 
   const leadDelay = new Tone.PingPongDelay({ delayTime: '8n.', feedback: 0.22, wet: 0.18 });
   leadDelay.connect(leadBus);
@@ -171,6 +190,7 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     track: null,
     bpm: 0,
     events: 0,
+    kit: DEFAULT_KIT,
     underwater: false,
     muted: false,
     volume: 0.85,
@@ -178,6 +198,34 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
   let scheduled = 0;
 
   const now = () => (typeof Tone.now === 'function' ? Tone.now() : Number(transport.seconds ?? 0));
+
+  /** Cambia forma d'onda e filtro dei synth melodici, se il motore li espone. */
+  function applyKitTimbres(next) {
+    const bassOsc = subBass?.oscillator;
+    if (bassOsc && typeof bassOsc === 'object') bassOsc.type = next.bass.wave;
+    const bassFilter = subBass?.filter?.frequency;
+    if (bassFilter && typeof bassFilter === 'object') bassFilter.value = next.bass.cutoff;
+    const bassEnv = subBass?.envelope?.decay;
+    if (bassEnv && typeof bassEnv === 'object') bassEnv.value = next.bass.decay;
+    const leadOsc = leadSynth?.oscillator;
+    if (leadOsc && typeof leadOsc === 'object') leadOsc.type = next.lead.wave;
+  }
+
+  /**
+   * Passa al kit di una zona: ricarica tamburi e pad (una volta per kit) e
+   * ritocca i synth. Accetta id di kit, nome di zona o oggetto kit.
+   */
+  function applyKit(source) {
+    const next = kitFor(source);
+    if (next.id === kit.id && drumPlayers.size) return kit.id;
+    kit = next;
+    bank = bankFor(next);
+    loadDrumKit(bank);
+    loadPad(bank);
+    applyKitTimbres(next);
+    state.kit = kit.id;
+    return kit.id;
+  }
 
   function playDrum(midi, time, velocity) {
     const player = drumPlayers.get(midi);
@@ -265,7 +313,8 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
      * Musica della home: trentadue battute di drum and bass procedurale, con
      * intro, due giri, break, build e drop. Il loop chiude sul fill finale.
      */
-    playMenuMusic({ bars = 32, bpm = 174, root = 45 } = {}) {
+    playMenuMusic({ bars = 32, bpm = 174, root = 45, kit: homeKit = DEFAULT_KIT } = {}) {
+      applyKit(homeKit);
       const loop = homeTheme({ bars, bpm, root });
       return scheduleTrack(loop, 'menu');
     },
@@ -275,6 +324,7 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
      * Non è MIDI: la griglia interna viene riletta col banco campionato.
      */
     playPatternLevel(music = {}, { loops = 8 } = {}) {
+      applyKit(music.kit);
       const track = legacyPatternToEvents(music, { loops, patterns: LEGACY_PATTERNS });
       return scheduleTrack(track, 'level');
     },
@@ -297,6 +347,7 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     },
 
     stopMusic,
+    applyKit,
 
     /** Abbassa il master a 400 Hz in acqua o in pausa, come un filtro sub. */
     setUnderwaterMode(isUnderwater) {

@@ -381,7 +381,24 @@ Due motori, nessun file audio. Il primo è `audio.js`: sintetizzatore WebAudio a
 
 La home suona `playMenuMusic()`: trentadue battute di drum and bass a 174 BPM costruite da `homeTheme()` in `audio-arranger.js`. I tamburi non sono più inventati dentro l'arrangiatore: stanno in `dnb-break.js`, tre break scritti a mano su griglia di sedicesimi (`roller`, `amen`, `steppa`), quattro battute ciascuno, con maiuscole per gli accenti e fantasmi di rullante sulle posizioni deboli. Il tema li alterna in sezioni riconoscibili: due battute di intro, due di salita, otto di roller, quattro di amen, due di break, due di build con rullante in crescendo, dodici di drop che alterna roller e steppa. Basso rolling che cambia figura a ogni sezione (note lunghe in intro e break, ottavi in levare nel giro amen, quinto grado e ottava nel drop), pad con nona, motivo di due battute che sale di ottava nel drop. Al banco campioni si sono aggiunti clap e ride (`renderClap`, `renderRide`), perché un break con soli cassa, rullante e charleston resta povero.
 
-Le musiche dei livelli arrivano dagli stessi dati `{root, bpm, pat}` di sempre, riletti dal banco campionato invece che dalle forme d'onda. `playMidiLevel(url)` è pronto per i file `.mid`: `@tonejs/midi` legge le note, il canale 10 e i nomi delle tracce decidono la batteria, ogni nota viene instradata al synth giusto e il trasporto va in loop continuo. Al cambio traccia `Tone.Transport.cancel()` azzera gli eventi vecchi.
+Le musiche dei livelli arrivano dagli stessi dati `{root, bpm, pat}` di sempre, riletti dal banco campionato invece che dalle forme d'onda.
+
+Ogni zona ha il suo kit di suoni, e la traccia resta quella. `audio-kits.js` tiene dieci kit parametrici: cassa, rullante, fantasma, charleston chiuso e aperto, clap, ride, pad, basso e melodia. Il kit non è un pacchetto di campioni da scaricare: sono numeri per il DSP deterministico di `audio-samples.js` (tono e coda della cassa, quota di rumore del rullante, taglio degli hat, brillantezza del pad) e per i synth Tone (forma d'onda, filtro e coda del basso, forma d'onda della melodia). Cambiare zona costa la rigenerazione di otto campioni e tre pad, una volta per kit, non per livello: `buildSampleBank` mette in cache per id, `applyKit` libera i vecchi `Player` e il `Sampler` e ricarica il banco. I cinque livelli di un blocco condividono lo stesso kit, quindi dentro la zona il carattere resta coerente e cambiano solo tonalità e BPM.
+
+| Zone | Kit | Nome | Carattere |
+| --- | --- | --- | --- |
+| band, gossolombolo | paese | Paese e palco | caldo, di casa: la band che prova nel bar |
+| lodigiani | salotto | Salotto della magione | elegante e brillante, da biblioteca con lampadario |
+| natale | campanelle | Campanelle e neve | cristallino, con charleston da campanello |
+| sogni | onirico | Bosco dei sogni | ovattato e profondo, senza bordi netti |
+| west, pittolo | saloon | Dream Saloon | legnoso e polveroso, pianoforte da saloon |
+| torneo | ring | Torneo e night club | grosso e aggressivo, cassa da impatto |
+| indagini | noir | Indagini e cabaret | jazz da ufficio in penombra: spazzole e contrabbasso |
+| silicio, rapanui | digitale | Silicio e 5G | freddo e metallico, tutto attacco e niente coda |
+| carpaneto | agreste | Campagna e monastero | rurale, cassa di legno e organo di paese |
+| finale, marte | epico | Marte e il Benaco | ampio e profondo, coda lunga da ultima corsa |
+
+Il kit viaggia dentro `music.kit`, quindi non serve toccare il bridge: `levels.js` lo risolve dal blocco (`kitFor(block.id)`) e per i cinque livelli legacy dal loro id. Un id sconosciuto non inventa niente e torna al paese. La home usa il kit `paese`. `playMidiLevel(url)` è pronto per i file `.mid`: `@tonejs/midi` legge le note, il canale 10 e i nomi delle tracce decidono la batteria, ogni nota viene instradata al synth giusto e il trasporto va in loop continuo. Al cambio traccia `Tone.Transport.cancel()` azzera gli eventi vecchi.
 
 Ogni personaggio ha un verso quando raccoglie una fetta: una riga in `voices.js` decide specie e genere, e `audio.js` sintetizza il resto. Gatti `mau` (Grisbino, Brisé, Paolone), papera `qua` per Joe, corvo `cra` per Luca, picchio `tic` per Padre Picchio, canarina `squit` per Susina, coniglio `fii` per Gian, lumaca `slurp` per Ciriaco, rapa `blub` per Didino, albero `grr` per Jacopo, arbusto `shh` per Alexa, androide `bip` per ChatGippitì, clacson `bip bip` per Matteo. Gli umani dicono `aaam`: sorgente glottidale filtrata su due formanti, registro grave per gli uomini e acuto per le donne, con una variazione del cinque per cento legata al nome, così Alex e Stefano non hanno la stessa voce. Il verso segue chi è in campo, quindi anche l'amico che ha preso il posto di Grisbino usa il proprio. Un throttle di 55 millisecondi evita che venti fette in fila diventino una marmellata di versi.
 
@@ -389,7 +406,7 @@ Controlli: `initAudio()` sblocca il contesto dentro un gesto utente, `setUnderwa
 
 Tone e `@tonejs/midi` non sono in `package.json` né in `package-lock.json`, e `npm ci` in CI installa solo quel lockfile: `audio-bridge.js` li carica a runtime da CDN con `import(/* @vite-ignore */ ...)`. Se la CDN non risponde il bridge resta muto, `status` diventa `failed` e il gioco continua col vecchio motore, senza errori. Per avere tutto nel bundle servono `npm install tone @tonejs/midi` e il lockfile aggiornato: senza quel passaggio i due pacchetti non possono essere importati staticamente.
 
-Il limite da dichiarare: qui non c'è browser né uscita audio, quindi la resa timbrica e il mix non sono stati ascoltati. I test verificano struttura, routing, conteggi di eventi, cancellazione del trasporto e catena dei nodi con un Tone finto, non il suono.
+Il limite da dichiarare: qui non c'è browser né uscita audio, quindi la resa timbrica, la differenza percepita tra i kit e il mix non sono stati ascoltati. I test verificano struttura, routing, conteggi di eventi, cancellazione del trasporto, catena dei nodi con un Tone finto e che i campioni di due kit siano davvero diversi, non il suono. Resta anche il limite del motore di riserva: `audio.js` sintetizza gli effetti e i versi ma non conosce i kit, quindi se la CDN di Tone non risponde le musiche di livello tornano senza carattere di zona.
 
 ## Struttura
 
@@ -426,6 +443,7 @@ src/
   retro.js         vertex snapping, render target PSX, dithering e psichedelia
   audio.js         effetti, versi dei personaggi e musica sintetizzati con WebAudio
   voices.js        versi: specie, genere, onomatopea, altezza e formanti
+  audio-kits.js     dieci kit di zona: parametri di tamburi, pad, basso e melodia
   audio-samples.js campioni procedurali di tamburi, pad, note e impatti, senza file
   dnb-break.js     tre break drum and bass scritti a mano su griglia di sedicesimi
   audio-arranger.js griglie e MIDI convertiti in eventi: routing, tema della home, livelli
@@ -459,6 +477,7 @@ test-cheats.mjs   test della console dei codici, dei moltiplicatori e dei comand
 test-friends.mjs  test dei 30 modelli amico: specie, orecchie, ingombri e avatar
 test-arena.mjs    test di mappe-arena, lift, trappole, scivolamento e atmosfere
 test-audio.mjs    test del banco campioni, del routing MIDI, del tema DnB e del fallback audio
+test-kits.mjs     test dei kit di zona: parametri, mappatura, livelli e campioni diversi
 test-midi.mjs     test del file MIDI esportato: header, tracce, note e coerenza col tema
 test-voices.mjs   test dei versi: specie, generi, registri e sintesi su un contesto finto
 ```

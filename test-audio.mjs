@@ -24,7 +24,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 /* ---------- finto Tone.js: registra le chiamate, non suona ---------- */
 
 function makeFakeTone(sampleRate = 44100) {
-  const log = { synths: [], samplers: [], players: [], filters: [], voices: [], buffers: [], started: 0 };
+  const log = { synths: [], samplers: [], players: [], filters: [], voices: [], buffers: [], created: [], started: 0 };
 
   class FakeNode {
     constructor() {
@@ -39,12 +39,20 @@ function makeFakeTone(sampleRate = 44100) {
     dispose() { this.disposed += 1; }
   }
   class FakeSynth extends FakeNode {
+    constructor(options = {}) {
+      super();
+      this.oscillator = { type: options?.oscillator?.type ?? 'sine' };
+      this.filter = { frequency: { value: options?.filter?.frequency ?? 800 } };
+      this.envelope = { decay: { value: options?.envelope?.decay ?? 0.1 } };
+    }
     triggerAttackRelease(...args) { log.synths.push(args); }
   }
   class FakeSampler extends FakeNode {
+    constructor(options = {}) { super(); log.created.push(this); this.options = options; }
     triggerAttackRelease(...args) { log.samplers.push(args); }
   }
   class FakePlayer extends FakeNode {
+    constructor(options = {}) { super(); log.created.push(this); this.options = options; }
     start(time) { log.players.push(time); }
   }
   class FakeFilter extends FakeNode {
@@ -285,6 +293,32 @@ await test('il cambio di traccia cancella gli eventi precedenti', async () => {
   assert.equal(transport.events.length, 0);
   assert.equal(transport.stopped >= 1, true);
   assert.equal(engine.isPlayingMusic(), false);
+});
+
+await test('il cambio di zona ricarica tamburi e pad una volta per kit', async () => {
+  const { Tone, log, transport } = makeFakeTone();
+  const engine = createAudioEngine({ Tone });
+  const initial = log.created.length;
+  assert.ok(initial >= 9, `banco iniziale incompleto: ${initial}`);
+  assert.equal(engine.getState().kit, 'paese');
+
+  engine.playPatternLevel({ root: 55, bpm: 112, pat: 0, kit: 'sogni' });
+  assert.equal(engine.getState().kit, 'onirico');
+  assert.equal(transport.events.length > 0, true);
+  const reloaded = log.created.length - initial;
+  assert.ok(reloaded >= 9, `kit non ricaricato: ${reloaded}`);
+  const freed = log.created.slice(0, initial).filter((node) => node.disposed >= 1).length;
+  assert.ok(freed >= 9, `vecchi campioni non liberati: ${freed}`);
+
+  // Stesso kit due volte: nessuna ricostruzione, nessun campione duplicato.
+  const steady = log.created.length;
+  engine.playPatternLevel({ root: 57, bpm: 115, pat: 1, kit: 'sogni' });
+  assert.equal(log.created.length, steady, 'kit già caricato ricostruito inutilmente');
+
+  // Kit sconosciuto: si torna al paese, senza errori.
+  engine.playPatternLevel({ root: 55, bpm: 112, pat: 0, kit: 'gondor' });
+  assert.equal(engine.getState().kit, 'paese');
+  assert.ok(log.created.length > steady, 'il ritorno al paese deve ricaricare il banco');
 });
 
 await test('setUnderwaterMode porta il master a 400 Hz e lo riapre', async () => {
