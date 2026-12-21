@@ -350,6 +350,18 @@ L'hash FNV-1a a 64 bit copre intestazione, JSON e un sale fisso. Il caricamento 
 
 Il limite va detto chiaro: il gioco gira nel browser e il codice è pubblico, quindi un attaccante che ricalcola l'hash può fabbricare un file valido. L'hash ferma modifiche manuali e corruzioni, non una manomissione determinata. Non esiste un segreto da custodire lato client: l'unica alternativa sarebbe una firma con chiave segreta su un server, che romperebbe anche il requisito di caricare i salvataggi altrui. I controlli di coerenza riducono il danno, non lo eliminano. Il caricamento di un file fatto da un'altra persona funziona, perché nulla nel formato è legato alla macchina.
 
+## Audio
+
+Due motori, nessun file audio. Il primo è `audio.js`: sintetizzatore WebAudio a forme d'onda, sempre disponibile, usato per gli effetti di gioco e come riserva immediata. Il secondo è il banco retro Tone.js in `audio-engine.js`: campioni di tamburi, pad e impatti generati a runtime con DSP deterministico (`audio-samples.js`), sintesi per basso, tastiera e melodia, riverbero e delay sul bus.
+
+La home suona `playMenuMusic()`, otto battute di liquid drum and bass a 174 BPM con break, rullante fantasma, sub che segue la progressione e pad con settime. Le musiche dei livelli arrivano dagli stessi dati `{root, bpm, pat}` di sempre, riletti dal banco campionato invece che dalle forme d'onda. `playMidiLevel(url)` è pronto per i file `.mid`: `@tonejs/midi` legge le note, il canale 10 e i nomi delle tracce decidono la batteria, ogni nota viene instradata al synth giusto e il trasporto va in loop continuo. Al cambio traccia `Tone.Transport.cancel()` azzera gli eventi vecchi.
+
+Controlli: `initAudio()` sblocca il contesto dentro un gesto utente, `setUnderwaterMode(true)` porta il filtro master a 400 Hz in acqua, in pausa e nei minigiochi, `playSfx('jump'|'collect'|'damage')` suona salto, raccolta e danno, `setMuted` segue il tasto `M`.
+
+Tone e `@tonejs/midi` non sono in `package.json` né in `package-lock.json`, e `npm ci` in CI installa solo quel lockfile: `audio-bridge.js` li carica a runtime da CDN con `import(/* @vite-ignore */ ...)`. Se la CDN non risponde il bridge resta muto, `status` diventa `failed` e il gioco continua col vecchio motore, senza errori. Per avere tutto nel bundle servono `npm install tone @tonejs/midi` e il lockfile aggiornato: senza quel passaggio i due pacchetti non possono essere importati staticamente.
+
+Il limite da dichiarare: qui non c'è browser né uscita audio, quindi la resa timbrica e il mix non sono stati ascoltati. I test verificano struttura, routing, conteggi di eventi, cancellazione del trasporto e catena dei nodi con un Tone finto, non il suono.
+
 ## Struttura
 
 ```
@@ -383,7 +395,11 @@ src/
   weapons.js       armi personali dei 29 amici: nome, suono, gittata, cono, recupero
   models.js        modelli procedurali Lambert: 29 amici, nemici, tetti con gronda
   retro.js         vertex snapping, render target PSX, dithering e psichedelia
-  audio.js         effetti e musica sintetizzati con WebAudio
+  audio.js         effetti e musica sintetizzati con WebAudio (motore di riserva)
+  audio-samples.js campioni procedurali di tamburi, pad, note e impatti, senza file
+  audio-arranger.js griglie e MIDI convertiti in eventi: routing, loop liquid DnB, livelli
+  audio-engine.js  banco Tone.js: batteria campionata, sub, tastiera FM, lead, filtro master
+  audio-bridge.js  caricamento da CDN, gestione del fallback, musica di menu e muffling
   ui.js, input.js, util.js, style.css
 test-core.mjs      test Node di dati, progressione, portale e minigiochi
 test-input.mjs     test dei tre pulsanti touch, levetta, tablet e gamepad mock
@@ -408,6 +424,7 @@ test-shimmer.mjs  test di shader cangiante, orologio condiviso, aura e anello de
 test-weapons.mjs  test delle 29 armi personali, dei coni di colpo, del recupero e dei prop
 test-cheats.mjs   test della console dei codici, dei moltiplicatori e dei comandi
 test-friends.mjs  test dei 29 modelli amico: specie, orecchie, ingombri e avatar
+test-audio.mjs    test del banco campioni, del routing MIDI, del loop DnB e del fallback audio
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

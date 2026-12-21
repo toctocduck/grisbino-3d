@@ -1,12 +1,9 @@
 // Audio interamente sintetizzato (WebAudio): niente file da scaricare.
-const PATTERNS = [
-  [0, null, 0, 12, null, 0, 7, null, 5, null, 5, 12, null, 3, 5, 7],
-  [0, null, null, 0, 7, null, 5, null, 0, null, 10, null, 7, null, 5, 3],
-  [0, 0, null, 7, 0, null, 12, 7, 5, null, 5, 3, null, 0, 3, 5],
-];
+// Le griglie melodiche stanno nell'arrangiatore, condivise col motore retro.
+import { LEGACY_PATTERNS as PATTERNS } from './audio-arranger.js';
 
 export class Sound {
-  constructor() { this.ctx = null; this.muted = false; this.timer = null; this.music = null; }
+  constructor() { this.ctx = null; this.muted = false; this.timer = null; this.music = null; this.toneSfx = null; }
   init() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
@@ -48,6 +45,9 @@ export class Sound {
     this.noise(0.12, 0.06, 0.012);
   }
   sfx(name) {
+    // Se il banco retro ha già suonato l'effetto, qui non si fa nulla: evita
+    // il doppio suono quando entrambi i motori sono attivi.
+    if (this.toneSfx?.(name)) return;
     switch (name) {
       case 'jump': this.tone(300, 0.15, 'square', 0.1, 300); break;
       case 'double': this.tone(450, 0.15, 'square', 0.1, 400); break;

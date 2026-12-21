@@ -123,7 +123,7 @@ test('main collega sorgenti, yaw camera, caduta e pulizia dell’indicatore', ()
   assert.ok(main.includes("ui.showDamage('bottom');"));
   assert.ok(main.includes('if (on) ui.clearDamage();'));
   assert.ok(main.includes("g.state = 'minigame'; document.exitPointerLock?.();"));
-  assert.ok(main.includes('audio.init(); input.reset(); audio.stopMusic(); ui.clearDamage();'));
+  assert.ok(main.includes('primeAudio(); input.reset(); stopMusic(); ui.clearDamage();'));
 });
 
 test('HTML e CSS definiscono quattro gradienti leggeri senza intercettare input', () => {

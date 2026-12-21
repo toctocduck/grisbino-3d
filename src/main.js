@@ -3,6 +3,7 @@ import { Input } from './input.js';
 import { World } from './world.js';
 import { Player } from './player.js';
 import { Sound } from './audio.js';
+import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT, CHARACTERS, findFriend } from './levels.js';
 import { Fx, Gem, populate, fartAttack, ThrownSlice } from './entities.js';
@@ -43,6 +44,19 @@ scene.add(sun); scene.add(sun.target);
 const playerLight = new THREE.PointLight(0xffd23a, 0, 22, 2); scene.add(playerLight);
 
 const input = new Input(canvas), audio = new Sound(), ui = new UI(), minigames = new MinigameUI(audio), fx = new Fx(scene, touchDevice);
+
+// Audio a due motori: il banco retro Tone.js (audio-bridge) fa musica e alcuni
+// effetti, il sintetizzatore WebAudio di audio.js resta come riserva immediata.
+// Se il motore retro arriva dopo l'inizio del livello, prende il sopravvento e
+// il vecchio motore viene zittito.
+const primeAudio = () => { audio.init(); audioBridge.warmUp(); };
+audio.toneSfx = (name) => audioBridge.sfxName(name);
+audioBridge.onEngineReady = () => { audio.stopMusic(); };
+function startMusic(music) {
+  if (audioBridge.playPatternLevel(music)) { audio.stopMusic(); return; }
+  audio.startMusic(music);
+}
+function stopMusic() { audio.stopMusic(); audioBridge.stopMusic(); }
 ui.onPower = (id) => tryActivatePower(id);
 
 if (touchDevice) {
@@ -117,7 +131,7 @@ const g = {
   startMinigame(def, returnTo) { launchMinigame(def, returnTo); },
   complete() {
     if (g.state !== 'play' || !g.portal?.active) return;
-    g.state = 'complete'; input.reset(); audio.sfx('win'); audio.stopMusic(); document.exitPointerLock?.();
+    g.state = 'complete'; input.reset(); audio.sfx('win'); stopMusic(); document.exitPointerLock?.();
     ui.clearDamage();
     ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
     const def = LEVELS[g.levelIndex];
@@ -232,7 +246,7 @@ function startLevel(index, options = {}) {
   // Il codice «vai» entra anche nelle tappe chiuse: è il suo mestiere.
   if (lock.locked && options.force !== true) { ui.toast(lock.reason, 3500); toMenu(); return; }
   if (minigames.active) minigames.stop();
-  clearTimeout(hintTimer); audio.init(); input.reset(); clearLevel();
+  clearTimeout(hintTimer); audioBridge.menuMusic(false); primeAudio(); input.reset(); clearLevel();
   const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
   ui.selectedRegionId = def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
@@ -274,7 +288,7 @@ function startLevel(index, options = {}) {
   const beginPlay = () => {
     ui.show(ui.cutscene, false);
     ui.dialog(label, `${def.intro}${def.ruleName ? ` Regola: ${def.ruleName}.` : ''}`, 6500);
-    audio.startMusic(def.music); g.state = 'play'; g.tryOpenPortal(false);
+    startMusic(def.music); g.state = 'play'; g.tryOpenPortal(false);
     hintTimer = setTimeout(() => ui.show(hint, false), 9000);
   };
   g.cutsceneDone = beginPlay;
@@ -293,11 +307,14 @@ const seenCutscenes = new Set();
 function toMenu() {
   clearTimeout(hintTimer);
   if (minigames.active) minigames.stop();
-  g.state = 'menu'; input.reset(); audio.stopMusic(); document.exitPointerLock?.();
+  g.state = 'menu'; input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
   ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
   ui.setBoss(null); ui.show(ui.menu, true);
   ui.renderMenu(progress, startLevel, launchMinigame);
+  // Musica procedurale della home: parte al primo gesto utente, quando il
+  // contesto audio può essere sbloccato.
+  if (!audioBridge.menuMusic(true)) primeAudio();
 }
 
 function setPause(on) {
@@ -309,19 +326,21 @@ function setPause(on) {
   if (minigamePause) {
     g.state = on ? 'minigame-paused' : 'minigame';
     ui.show(ui.pause, on); ui.show(touchControls, !on && touchDevice);
+    audioBridge.pauseMuffle(on);
     if (on) {
-      ui.show(hint, false); audio.stopMusic();
+      ui.show(hint, false); stopMusic();
       quitButton.textContent = 'Esci dal minigioco';
       quitButton.onclick = () => { setPause(false); minigames.requestExit(); };
-    } else audio.init();
+    } else primeAudio();
     return;
   }
   g.state = on ? 'paused' : 'play';
   if (on) ui.renderPauseCommands();
   ui.show(ui.pause, on); ui.show(touchControls, !on && touchDevice);
   quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
-  if (on) { ui.show(hint, false); document.exitPointerLock?.(); audio.stopMusic(); }
-  else { audio.init(); audio.startMusic(LEVELS[g.levelIndex].music); }
+  audioBridge.pauseMuffle(on);
+  if (on) { ui.show(hint, false); document.exitPointerLock?.(); stopMusic(); }
+  else { primeAudio(); startMusic(LEVELS[g.levelIndex].music); }
 }
 
 /* ---------- console dei codici ---------- */
@@ -401,7 +420,7 @@ function openConsole() {
   input.reset(); document.exitPointerLock?.();
   g.state = 'console';
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(hint, false);
-  if (wasPlay) audio.stopMusic();
+  if (wasPlay) stopMusic();
   ui.openConsole();
   if (!ui.consoleLog?.children.length) ui.consoleWrite('Console dei codici. «comandi» elenca tutto, «chiudi» o Esc per uscire.', 'out');
   applyCheatMods(g.player, cheats);
@@ -423,7 +442,7 @@ function closeConsole() {
   // La riga dei comandi torna visibile solo se lo era: la console non deve
   // resuscitare un suggerimento che il timer aveva già ritirato.
   ui.show(hint, cheatHintWasVisible);
-  audio.init(); audio.startMusic(LEVELS[g.levelIndex].music);
+  primeAudio(); startMusic(LEVELS[g.levelIndex].music);
 }
 
 function submitCheat(line) {
@@ -443,7 +462,7 @@ function submitCheat(line) {
 
 function failLevel(reason) {
   if (g.state !== 'play') return;
-  g.state = 'failed'; input.reset(); audio.stopMusic(); document.exitPointerLock?.();
+  g.state = 'failed'; input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
   ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
   ui.renderFailure(reason, () => { ui.show(ui.done, false); startLevel(g.levelIndex); }, () => { ui.show(ui.done, false); toMenu(); });
@@ -455,7 +474,7 @@ function launchMinigame(def, returnTo = 'play') {
   const returnState = returnTo === 'menu' ? 'menu' : 'play';
   if (returnState === 'play' && (!g.world || !g.player || !['play', 'minigame'].includes(g.state))) return;
   if (minigames.active) minigames.stop();
-  audio.init(); input.reset(); audio.stopMusic(); ui.clearDamage();
+  primeAudio(); input.reset(); stopMusic(); ui.clearDamage();
   g.state = 'minigame'; document.exitPointerLock?.();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
   ui.show(ui.hud, false); ui.show(touchControls, touchDevice); ui.show(hint, false); ui.setBoss(null);
@@ -489,7 +508,7 @@ function launchMinigame(def, returnTo = 'play') {
       const hintPower = g.powerHint; g.powerHint = null;
       if (returnState === 'play' && g.world && g.player) {
         g.state = 'play'; input.reset(); ui.show(ui.pause, false); ui.show(ui.hud, true); ui.show(touchControls, touchDevice);
-        audio.init(); audio.startMusic(LEVELS[g.levelIndex].music);
+        primeAudio(); startMusic(LEVELS[g.levelIndex].music);
         if (hintPower) {
           const def = POWERUPS[hintPower];
           const how = touchDevice ? 'Tocca la sua icona nel HUD per attivarlo.' : `Tasto ${def.keyLabel} per attivarlo.`;
@@ -592,14 +611,15 @@ input.onGamepadChange = (connected) => {
 };
 
 function toggleMute() {
-  audio.init();
+  primeAudio();
   const muted = audio.toggleMute();
+  audioBridge.setMuted(muted);
   document.getElementById('touch-mute').setAttribute('aria-pressed', String(muted));
   ui.toast(muted ? 'Audio spento' : 'Audio acceso', 1200);
 }
 document.getElementById('touch-pause').addEventListener('click', (event) => { event.preventDefault(); if (g.state === 'play' || g.state === 'minigame') setPause(true); });
 document.getElementById('touch-mute').addEventListener('click', (event) => { event.preventDefault(); toggleMute(); });
-document.addEventListener('pointerdown', () => audio.init(), { passive: true, capture: true });
+document.addEventListener('pointerdown', () => primeAudio(), { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (g.state === 'play' || g.state === 'minigame')) setPause(true); });
 
 function handleSystemInput() {

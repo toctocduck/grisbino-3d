@@ -1,0 +1,367 @@
+// Banco retro liquid drum and bass basato su Tone.js.
+//
+// Tone e @tonejs/midi arrivano per iniezione (createAudioEngine li riceve come
+// argomenti) e non come import: così il modulo resta caricabile anche quando il
+// bundler non ha le dipendenze e il bridge può fare fallback sul motore WebAudio
+// già presente nel gioco.
+//
+// Niente file audio: i tamburi e i pad vengono da banchi campionati generati a
+// runtime con DSP deterministico (audio-samples.js), il resto è sintesi vera.
+
+import { buildSampleBank } from './audio-samples.js';
+import {
+  LEGACY_PATTERNS,
+  legacyPatternToEvents,
+  liquidDnbLoop,
+  midiToEvents,
+} from './audio-arranger.js';
+
+/** Altezza in hertz di una nota MIDI: evita di dipendere da Tone.Frequency. */
+const hz = (midi) => 440 * Math.pow(2, (Number(midi) - 69) / 12);
+
+/** Nome della nota (es. 60 → C4) per mappare i campioni nel Sampler. */
+const noteName = (midi) => {
+  const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const value = Math.round(Number(midi));
+  return `${names[((value % 12) + 12) % 12]}${Math.floor(value / 12) - 1}`;
+};
+
+/**
+ * Costruisce il motore audio retro.
+ *
+ * @param {object} options
+ * @param {object} options.Tone modulo Tone.js (obbligatorio)
+ * @param {object} [options.Midi] modulo @tonejs/midi, serve solo a playMidiLevel
+ * @param {number} [options.sampleRate] usato solo se il contesto non lo espone
+ */
+export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
+  if (!Tone) throw new Error('audio-engine: serve il modulo Tone');
+
+  const context = Tone.getContext ? Tone.getContext() : null;
+  const rate = Number(context?.sampleRate ?? sampleRate) || 44100;
+  const destination = Tone.getDestination ? Tone.getDestination() : Tone.Destination;
+  const transport = Tone.getTransport ? Tone.getTransport() : Tone.Transport;
+  if (!transport) throw new Error('audio-engine: Transport non disponibile');
+  if (!destination) throw new Error('audio-engine: Destination non disponibile');
+
+  const bank = buildSampleBank(rate);
+
+  // --- catena master: guadagno, filtro (per l'acqua), compressore ----------
+  const master = new Tone.Gain(0.85);
+  const masterFilter = new Tone.Filter({ type: 'lowpass', frequency: 16000, Q: 1 });
+  const compressor = new Tone.Compressor({ threshold: -14, ratio: 3, attack: 0.01, release: 0.2 });
+  master.connect(masterFilter);
+  masterFilter.connect(compressor);
+  compressor.connect(destination);
+
+  const bus = (volume) => {
+    const gain = new Tone.Gain(volume);
+    gain.connect(master);
+    return gain;
+  };
+  const drumBus = bus(0.9);
+  const bassBus = bus(0.8);
+  const keysBus = bus(0.7);
+  const leadBus = bus(0.5);
+  const sfxBus = bus(0.9);
+
+  // Un AudioBuffer di Tone partendo da un Float32Array del banco campioni.
+  const toToneBuffer = (data) => {
+    const raw = context?.rawContext ?? null;
+    if (!raw?.createBuffer || !data?.length) return null;
+    const buffer = raw.createBuffer(1, data.length, rate);
+    if (typeof buffer.copyToChannel === 'function') buffer.copyToChannel(data, 0);
+    else buffer.getChannelData(0).set(data);
+    return new Tone.ToneAudioBuffer(buffer);
+  };
+
+  // --- batteria: campioni sul GM standard, synth per le note fuori mappa ----
+  const drumPlayers = new Map();
+  for (const [midi, data] of Object.entries(bank.drums)) {
+    const buffer = toToneBuffer(data);
+    if (!buffer) continue;
+    const player = new Tone.Player({ url: buffer, volume: -6 });
+    player.connect(drumBus);
+    drumPlayers.set(Number(midi), player);
+  }
+
+  const kickSynth = new Tone.MembraneSynth({
+    pitchDecay: 0.05,
+    octaves: 6,
+    envelope: { attack: 0.001, decay: 0.32, sustain: 0, release: 0.1 },
+  });
+  kickSynth.connect(drumBus);
+
+  const snareSynth = new Tone.NoiseSynth({
+    noise: { type: 'pink' },
+    envelope: { attack: 0.001, decay: 0.18, sustain: 0 },
+  });
+  snareSynth.connect(drumBus);
+
+  const hatFilter = new Tone.Filter({ type: 'highpass', frequency: 7000, Q: 0.7 });
+  const hatSynth = new Tone.NoiseSynth({
+    noise: { type: 'white' },
+    envelope: { attack: 0.001, decay: 0.05, sustain: 0 },
+  });
+  hatSynth.connect(hatFilter);
+  hatFilter.connect(drumBus);
+
+  // --- basso, pad/tastiera, melodia ---------------------------------------
+  const subBass = new Tone.MonoSynth({
+    oscillator: { type: 'triangle' },
+    filter: { type: 'lowpass', frequency: 320, Q: 1 },
+    filterEnvelope: { attack: 0.01, decay: 0.2, sustain: 0.4, release: 0.4, baseFrequency: 90, octaves: 2.2 },
+    envelope: { attack: 0.008, decay: 0.25, sustain: 0.7, release: 0.3 },
+  });
+  subBass.connect(bassBus);
+
+  const keysReverb = new Tone.Reverb({ decay: 2.6, preDelay: 0.02, wet: 0.3 });
+  keysReverb.connect(keysBus);
+  const keysFilter = new Tone.Filter({ type: 'lowpass', frequency: 3200, Q: 0.6 });
+  keysFilter.connect(keysReverb);
+
+  const retroKeys = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 2.5,
+    modulationIndex: 5,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.004, decay: 0.7, sustain: 0.22, release: 1.4 },
+    modulation: { type: 'triangle' },
+    modulationEnvelope: { attack: 0.01, decay: 0.3, sustain: 0.1, release: 0.8 },
+  });
+  retroKeys.connect(keysFilter);
+
+  // Pad campionato sovrapposto all'FMSynth: dà il timbro "console" ai bordoni.
+  const padBuffers = {};
+  for (const [midi, data] of Object.entries(bank.keys)) {
+    const buffer = toToneBuffer(data);
+    if (buffer) padBuffers[noteName(Number(midi))] = buffer;
+  }
+  const padSampler = Object.keys(padBuffers).length
+    ? new Tone.Sampler({ urls: padBuffers, volume: -14, attack: 0.05, release: 1.2 })
+    : null;
+  padSampler?.connect(keysFilter);
+
+  const leadDelay = new Tone.PingPongDelay({ delayTime: '8n.', feedback: 0.22, wet: 0.18 });
+  leadDelay.connect(leadBus);
+  const leadSynth = new Tone.Synth({
+    oscillator: { type: 'triangle' },
+    envelope: { attack: 0.01, decay: 0.3, sustain: 0.35, release: 0.6 },
+  });
+  leadSynth.connect(leadDelay);
+
+  // --- effetti sonori campionati ------------------------------------------
+  const sfxPlayers = {};
+  for (const [name, data] of Object.entries(bank.sfx)) {
+    const buffer = toToneBuffer(data);
+    if (!buffer) continue;
+    const player = new Tone.Player({ url: buffer, volume: -4 });
+    player.connect(sfxBus);
+    sfxPlayers[name] = player;
+  }
+  const damageNoise = new Tone.NoiseSynth({
+    noise: { type: 'brown' },
+    envelope: { attack: 0.001, decay: 0.25, sustain: 0 },
+  });
+  damageNoise.connect(sfxBus);
+
+  // --- stato --------------------------------------------------------------
+  const state = {
+    started: false,
+    playing: false,
+    track: null,
+    bpm: 0,
+    events: 0,
+    underwater: false,
+    muted: false,
+    volume: 0.85,
+  };
+  let scheduled = 0;
+
+  const now = () => (typeof Tone.now === 'function' ? Tone.now() : Number(transport.seconds ?? 0));
+
+  function playDrum(midi, time, velocity) {
+    const player = drumPlayers.get(midi);
+    if (player) {
+      player.volume.value = -20 + 16 * velocity;
+      player.start(time);
+      return;
+    }
+    // Note GM senza campione dedicato: si ripiega sui synth ritmici.
+    if (midi <= 36) kickSynth.triggerAttackRelease('C1', 0.3, time, velocity);
+    else if (midi <= 40) snareSynth.triggerAttackRelease(0.2, time, velocity);
+    else hatSynth.triggerAttackRelease(0.06, time, velocity * 0.7);
+  }
+
+  function trigger(instrument, event, time) {
+    const velocity = Math.min(1, Math.max(0.05, event.velocity ?? 0.8));
+    if (instrument === 'drums') {
+      playDrum(event.midi, time, velocity);
+      return;
+    }
+    const duration = Math.max(0.05, event.duration ?? 0.3);
+    if (instrument === 'bass') {
+      subBass.triggerAttackRelease(hz(event.midi), duration, time, velocity);
+      return;
+    }
+    if (instrument === 'keys') {
+      const note = hz(event.midi);
+      retroKeys?.triggerAttackRelease(note, duration, time, velocity);
+      padSampler?.triggerAttackRelease(note, duration, time, velocity * 0.8);
+      return;
+    }
+    leadSynth.triggerAttackRelease(hz(event.midi), duration, time, velocity);
+  }
+
+  /** Ferma il trasporto e cancella gli eventi schedati. */
+  function stopMusic() {
+    transport.cancel?.(0);
+    transport.stop?.();
+    if (transport.position !== undefined) transport.position = 0;
+    scheduled = 0;
+    state.playing = false;
+    state.track = null;
+    state.events = 0;
+  }
+
+  function scheduleTrack({ bpm, duration, events }, track = 'custom') {
+    stopMusic();
+    const safeBpm = Number(bpm) || 174;
+    if (transport.bpm) transport.bpm.value = safeBpm;
+    for (const event of events) {
+      transport.schedule((time) => trigger(event.instrument, event, time), event.time);
+      scheduled += 1;
+    }
+    transport.loop = true;
+    transport.loopStart = 0;
+    // Il loop chiude sulla battuta esatta: mai oltre la durata dichiarata, così
+    // un break che finisce prima del giro non si porta dietro il silenzio.
+    const last = events.length ? events[events.length - 1].time : 0;
+    transport.loopEnd = Math.max(0.5, Number(duration) || last + 0.01);
+    if (transport.position !== undefined) transport.position = 0;
+    transport.start('+0.1');
+    state.playing = true;
+    state.track = track;
+    state.bpm = safeBpm;
+    state.events = events.length;
+    return { bpm: safeBpm, duration: transport.loopEnd, events: events.length, track };
+  }
+
+  const engine = {
+    /** Avvia il contesto audio: da chiamare dentro un gesto utente. */
+    async initAudio() {
+      if (!state.started) {
+        await Tone.start();
+        state.started = true;
+        // Il riverbero genera l'impulso in modo asincrono: senza attenderlo la
+        // coda dei pad resta secca alla prima battuta.
+        if (typeof keysReverb.generate === 'function') {
+          try { await keysReverb.generate(); } catch { /* riverbero non pronto */ }
+        }
+      }
+      return state.started;
+    },
+
+    /** Musica della home: otto battute di liquid drum and bass procedurale. */
+    playMenuMusic({ bars = 8, bpm = 174, root = 45 } = {}) {
+      const loop = liquidDnbLoop({ bars, bpm, root });
+      return scheduleTrack(loop, 'menu');
+    },
+
+    /**
+     * Musica di un livello dai dati procedurali del gioco ({root, bpm, pat}).
+     * Non è MIDI: la griglia interna viene riletta col banco campionato.
+     */
+    playPatternLevel(music = {}, { loops = 8 } = {}) {
+      const track = legacyPatternToEvents(music, { loops, patterns: LEGACY_PATTERNS });
+      return scheduleTrack(track, 'level');
+    },
+
+    /**
+     * Musica di un livello da file MIDI. Accetta un URL, un ArrayBuffer o un
+     * oggetto già parsato con @tonejs/midi.
+     */
+    async playMidiLevel(source, { transpose = 0 } = {}) {
+      let midi = source;
+      if (typeof source === 'string' || (typeof ArrayBuffer !== 'undefined' && source instanceof ArrayBuffer)) {
+        if (!Midi?.Midi?.fromUrl) throw new Error('audio-engine: @tonejs/midi non disponibile');
+        midi = typeof source === 'string'
+          ? await Midi.Midi.fromUrl(source)
+          : new Midi.Midi(source);
+      }
+      if (!midi) throw new Error('audio-engine: MIDI non valido');
+      const track = midiToEvents(midi, { transpose });
+      return scheduleTrack(track, 'midi');
+    },
+
+    stopMusic,
+
+    /** Abbassa il master a 400 Hz in acqua o in pausa, come un filtro sub. */
+    setUnderwaterMode(isUnderwater) {
+      const on = Boolean(isUnderwater);
+      if (on === state.underwater) return state.underwater;
+      state.underwater = on;
+      const target = on ? 400 : 16000;
+      if (typeof masterFilter.frequency.rampTo === 'function') masterFilter.frequency.rampTo(target, 0.35);
+      else masterFilter.frequency.value = target;
+      return state.underwater;
+    },
+
+    /** Effetti retro: salto, raccolta, danno (più gli extra del banco). */
+    playSfx(type = 'jump') {
+      const name = sfxPlayers[type] ? type : null;
+      if (name && sfxPlayers[name]) {
+        const player = sfxPlayers[name];
+        player.volume.value = -6;
+        player.start(now());
+        if (name === 'damage') damageNoise.triggerAttackRelease(0.2, now(), 0.5);
+        return true;
+      }
+      if (type === 'jump') {
+        // Il campione manca: salto sintetizzato, sempre senza file esterni.
+        leadSynth.triggerAttackRelease(hz(69), 0.12, now(), 0.4);
+        return true;
+      }
+      return false;
+    },
+
+    /** Volume master in [0, 1]; 0 equivale al mute. */
+    setVolume(value) {
+      const volume = Math.min(1, Math.max(0, Number(value) || 0));
+      state.volume = volume;
+      state.muted = volume === 0;
+      if (state.muted) master.gain.value = 0;
+      else if (typeof master.gain.rampTo === 'function') master.gain.rampTo(volume, 0.08);
+      else master.gain.value = volume;
+      return state.volume;
+    },
+
+    setMuted(isMuted) {
+      return this.setVolume(isMuted ? 0 : 0.85);
+    },
+
+    isPlayingMusic() {
+      return state.playing;
+    },
+
+    getState() {
+      return { ...state, scheduled };
+    },
+
+    /** Rilascia nodi e trasporto: il motore non è riutilizzabile dopo. */
+    dispose() {
+      stopMusic();
+      const nodes = [
+        master, masterFilter, compressor, drumBus, bassBus, keysBus, leadBus, sfxBus,
+        kickSynth, snareSynth, hatSynth, hatFilter, subBass, retroKeys, keysFilter,
+        keysReverb, padSampler, leadSynth, leadDelay, damageNoise,
+        ...drumPlayers.values(), ...Object.values(sfxPlayers),
+      ];
+      for (const node of nodes) node?.dispose?.();
+      drumPlayers.clear();
+      state.playing = false;
+      state.track = null;
+    },
+  };
+
+  return engine;
+}

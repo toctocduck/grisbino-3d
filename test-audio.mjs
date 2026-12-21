@@ -1,0 +1,344 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { buildSampleBank, DRUM_MAP } from './src/audio-samples.js';
+import {
+  LEGACY_PATTERNS,
+  legacyPatternToEvents,
+  liquidDnbLoop,
+  midiToEvents,
+  routeForTrack,
+} from './src/audio-arranger.js';
+import { createAudioEngine } from './src/audio-engine.js';
+import { audioBridge } from './src/audio-bridge.js';
+
+let passed = 0;
+const test = async (name, callback) => {
+  await callback();
+  passed++;
+  console.log(`ok ${passed} - ${name}`);
+};
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+/* ---------- finto Tone.js: registra le chiamate, non suona ---------- */
+
+function makeFakeTone(sampleRate = 44100) {
+  const log = { synths: [], samplers: [], players: [], filters: [], voices: [], buffers: [], started: 0 };
+
+  class FakeNode {
+    constructor() {
+      this.disposed = 0;
+      this.gain = { value: 0, rampTo: (v) => { this.gain.value = v; } };
+      this.frequency = { value: 16000, rampTo: (v) => { this.frequency.value = v; } };
+      this.volume = { value: 0 };
+      this.wet = { value: 0 };
+    }
+    connect(next) { return next; }
+    chain(...nodes) { return nodes[nodes.length - 1]; }
+    dispose() { this.disposed += 1; }
+  }
+  class FakeSynth extends FakeNode {
+    triggerAttackRelease(...args) { log.synths.push(args); }
+  }
+  class FakeSampler extends FakeNode {
+    triggerAttackRelease(...args) { log.samplers.push(args); }
+  }
+  class FakePlayer extends FakeNode {
+    start(time) { log.players.push(time); }
+  }
+  class FakeFilter extends FakeNode {
+    constructor(options = {}) {
+      super();
+      this.frequency.value = options.frequency ?? 16000;
+      this.type = options.type;
+      log.filters.push(this);
+    }
+  }
+  class FakePolySynth extends FakeSynth {
+    constructor(voice, options) { super(); log.voices.push({ voice, options }); }
+  }
+  class FakeGain extends FakeNode {
+    constructor(value = 1) { super(); this.gain.value = value; }
+  }
+
+  const transport = {
+    bpm: { value: 120 },
+    loop: false,
+    loopStart: 0,
+    loopEnd: 0,
+    position: 0,
+    started: 0,
+    stopped: 0,
+    cancelled: 0,
+    events: [],
+    schedule(callback, time) { this.events.push({ callback, time }); return this.events.length; },
+    cancel() { this.cancelled += 1; this.events = []; },
+    start() { this.started += 1; },
+    stop() { this.stopped += 1; },
+  };
+
+  const Tone = {
+    start: async () => { log.started += 1; return true; },
+    now: () => 0,
+    getContext: () => ({
+      sampleRate,
+      rawContext: {
+        createBuffer: (channels, length, rate) => ({
+          length,
+          sampleRate: rate,
+          channels,
+          copyToChannel(data) { this.data = data; log.buffers.push(data.length); },
+          getChannelData() { return { set() {} }; },
+        }),
+      },
+    }),
+    getDestination: () => new FakeNode(),
+    getTransport: () => transport,
+    Gain: FakeGain,
+    Filter: FakeFilter,
+    Compressor: FakeNode,
+    Reverb: FakeNode,
+    PingPongDelay: FakeNode,
+    MembraneSynth: FakeSynth,
+    NoiseSynth: FakeSynth,
+    MonoSynth: FakeSynth,
+    Synth: FakeSynth,
+    PolySynth: FakePolySynth,
+    Sampler: FakeSampler,
+    Player: FakePlayer,
+    ToneAudioBuffer: class { constructor(buffer) { this.buffer = buffer; } },
+    FMSynth: function FMSynth() { this.name = 'FMSynth'; },
+  };
+  return { Tone, log, transport };
+}
+
+/* ---------- banco campioni ---------- */
+
+await test('il banco campioni è deterministico e copre i tamburi GM', () => {
+  const a = buildSampleBank(44100);
+  const b = buildSampleBank(44100);
+  assert.equal(a.sampleRate, 44100);
+  for (const midi of [36, 38, 40, 42, 44, 46]) {
+    assert.ok(a.drums[midi], `manca il tamburo ${midi}`);
+    assert.ok(a.drums[midi].length > 200, `campione ${midi} troppo corto`);
+    assert.deepEqual(Array.from(a.drums[midi].slice(0, 32)), Array.from(b.drums[midi].slice(0, 32)));
+  }
+  assert.equal(DRUM_MAP.kick, 36);
+  assert.equal(DRUM_MAP.snare, 38);
+  assert.equal(DRUM_MAP.hatClosed, 42);
+  assert.ok(a.keys[48] && a.keys[60] && a.keys[72], 'mancano i pad');
+  for (const name of ['jump', 'collect', 'damage']) assert.ok(a.sfx[name]?.length > 100, `manca ${name}`);
+});
+
+/* ---------- routing e arrangiatore ---------- */
+
+await test('il routing manda il canale 10 e i nomi di traccia allo strumento giusto', () => {
+  assert.equal(routeForTrack({ channel: 9 }), 'drums', 'canale 10 GM, indice 9');
+  assert.equal(routeForTrack({ channel: 10 }), 'drums');
+  assert.equal(routeForTrack({ channel: 2, name: 'Sub Bass' }), 'bass');
+  assert.equal(routeForTrack({ channel: 3, name: 'Rhodes Keys' }), 'keys');
+  assert.equal(routeForTrack({ channel: 4, name: 'Lead Melody' }), 'lead');
+  assert.equal(routeForTrack({ channel: 4, name: 'Batteria break' }), 'drums');
+  assert.equal(routeForTrack({ channel: 5, name: 'voce strana' }), 'lead');
+});
+
+await test('il loop liquid drum and bass è di otto battute a 174 BPM', () => {
+  const loop = liquidDnbLoop({});
+  assert.equal(loop.bpm, 174);
+  assert.equal(loop.bars, 8);
+  assert.ok(Math.abs(loop.duration - (8 * 4 * 60) / 174) < 0.001);
+  const counts = loop.events.reduce((acc, event) => ({ ...acc, [event.instrument]: (acc[event.instrument] ?? 0) + 1 }), {});
+  assert.ok(counts.drums > 100, 'la batteria deve essere fitta');
+  assert.equal(counts.bass, 24);
+  assert.equal(counts.lead, 4);
+  assert.ok(counts.keys >= 32);
+  for (const event of loop.events) {
+    assert.ok(Number.isFinite(event.midi) && Number.isFinite(event.time) && event.time >= 0);
+    assert.ok(event.time < loop.duration + 0.001);
+    assert.ok(event.velocity > 0 && event.velocity <= 1);
+  }
+  assert.equal(liquidDnbLoop({ bars: 4 }).events.length < loop.events.length, true, 'meno battute, meno eventi');
+});
+
+await test('le musiche di livello passano dall’indice pat alle griglie condivise', () => {
+  const a = legacyPatternToEvents({ root: 55, bpm: 112, pat: 0 }, { loops: 2 });
+  const b = legacyPatternToEvents({ root: 55, bpm: 112, pat: 1 }, { loops: 2 });
+  const leadA = a.events.filter((event) => event.instrument === 'lead').map((event) => event.midi);
+  const leadB = b.events.filter((event) => event.instrument === 'lead').map((event) => event.midi);
+  assert.ok(leadA.length > 0 && leadB.length > 0);
+  assert.notDeepEqual(leadA, leadB, 'pat diverso, melodia diversa');
+  assert.equal(LEGACY_PATTERNS.length, 3);
+  assert.ok(Math.abs(a.duration - (2 * 16 * 0.25 * 60) / 112) < 0.001);
+  const explicit = legacyPatternToEvents({ root: 60, bpm: 90, pat: [0, 12] }, { loops: 1 });
+  assert.deepEqual(explicit.events.filter((event) => event.instrument === 'lead').map((event) => event.midi).slice(0, 2), [60, 72]);
+});
+
+await test('un file MIDI diventa eventi, senza trasporre la batteria', () => {
+  const midi = {
+    header: { bpm: 172 },
+    duration: 4,
+    tracks: [
+      { channel: 9, notes: [{ midi: 36, time: 0, duration: 0.1, velocity: 1 }, { midi: 38, time: 1, duration: 0.1 }] },
+      { name: 'Sub Bass', channel: 1, notes: [{ midi: 33, time: 0.5, duration: 0.8, velocity: 0.9 }] },
+      { name: 'Rhodes', channel: 2, notes: [] },
+    ],
+  };
+  const parsed = midiToEvents(midi, { transpose: 12 });
+  assert.equal(parsed.bpm, 172);
+  assert.equal(parsed.events.length, 3);
+  assert.equal(parsed.routes.includes('drums') && parsed.routes.includes('bass'), true);
+  const drums = parsed.events.filter((event) => event.instrument === 'drums');
+  assert.deepEqual(drums.map((event) => event.midi), [36, 38], 'la batteria resta sui numeri GM');
+  assert.equal(parsed.events.find((event) => event.instrument === 'bass').midi, 45, 'il basso viene trasposto');
+  assert.equal(parsed.duration, 4);
+});
+
+/* ---------- motore ---------- */
+
+await test('il motore costruisce la catena e suona la home in loop', async () => {
+  const { Tone, log, transport } = makeFakeTone();
+  const engine = createAudioEngine({ Tone });
+  await engine.initAudio();
+  assert.equal(log.started, 1);
+  assert.ok(log.filters.length >= 3, 'filtro master, filtro pad e passa-alto hi-hat');
+  const state0 = engine.getState();
+  assert.equal(state0.playing, false);
+
+  const info = engine.playMenuMusic();
+  assert.equal(info.track, 'menu');
+  assert.equal(info.bpm, 174);
+  assert.equal(transport.bpm.value, 174);
+  assert.equal(transport.loop, true);
+  assert.equal(transport.loopStart, 0);
+  assert.ok(Math.abs(transport.loopEnd - (8 * 4 * 60) / 174) < 0.01);
+  assert.equal(transport.events.length, info.events);
+  assert.ok(info.events > 200);
+  assert.equal(transport.started, 1);
+  assert.equal(engine.getState().playing, true);
+
+  // Gli eventi schedati devono suonare davvero quando il trasporto li chiama.
+  const before = log.synths.length + log.players.length + log.samplers.length;
+  for (const entry of transport.events.slice(0, 40)) entry.callback(entry.time ?? 0);
+  assert.ok(log.synths.length + log.players.length + log.samplers.length > before, 'nessun trigger');
+  assert.ok(log.players.length > 0, 'la batteria usa i campioni');
+  assert.ok(log.samplers.length > 0, 'i pad usano il campionatore');
+});
+
+await test('il cambio di traccia cancella gli eventi precedenti', async () => {
+  const { Tone, transport } = makeFakeTone(48000);
+  const engine = createAudioEngine({ Tone });
+  const first = engine.playMenuMusic();
+  assert.equal(transport.events.length, first.events);
+  const second = engine.playPatternLevel({ root: 55, bpm: 112, pat: 0 });
+  assert.ok(transport.cancelled >= 1, 'Transport.cancel non chiamato');
+  assert.equal(transport.events.length, second.events);
+  assert.equal(transport.bpm.value, 112);
+  assert.equal(engine.getState().track, 'level');
+  engine.playMidiLevel({
+    header: { bpm: 150 },
+    tracks: [{ channel: 9, notes: [{ midi: 36, time: 0, duration: 0.1, velocity: 1 }] }],
+  });
+  assert.equal(transport.bpm.value, 150);
+  assert.equal(transport.events.length, 1);
+  engine.stopMusic();
+  assert.equal(transport.events.length, 0);
+  assert.equal(transport.stopped >= 1, true);
+  assert.equal(engine.isPlayingMusic(), false);
+});
+
+await test('setUnderwaterMode porta il master a 400 Hz e lo riapre', async () => {
+  const { Tone, log } = makeFakeTone();
+  const engine = createAudioEngine({ Tone });
+  const masterFilter = log.filters[0];
+  assert.equal(masterFilter.frequency.value, 16000);
+  assert.equal(engine.setUnderwaterMode(true), true);
+  assert.equal(masterFilter.frequency.value, 400);
+  assert.equal(engine.setUnderwaterMode(true), true, 'idempotente');
+  assert.equal(engine.setUnderwaterMode(false), false);
+  assert.equal(masterFilter.frequency.value, 16000);
+  assert.equal(engine.getState().underwater, false);
+});
+
+await test('gli effetti retro coprono salto, raccolta e danno', async () => {
+  const { Tone, log } = makeFakeTone();
+  const engine = createAudioEngine({ Tone });
+  assert.equal(engine.playSfx('jump'), true);
+  assert.equal(engine.playSfx('collect'), true);
+  assert.equal(engine.playSfx('damage'), true);
+  assert.equal(engine.playSfx('inesistente'), false);
+  assert.equal(log.players.length, 3);
+});
+
+await test('mute e volume agiscono sul master, dispose libera i nodi', async () => {
+  const { Tone, log } = makeFakeTone();
+  const engine = createAudioEngine({ Tone });
+  const master = log.filters[0];
+  engine.setMuted(true);
+  assert.equal(engine.getState().muted, true);
+  engine.setMuted(false);
+  assert.equal(engine.getState().muted, false);
+  assert.equal(engine.setVolume(0.4), 0.4);
+  assert.equal(engine.setVolume(-2), 0);
+  assert.ok(master.frequency, 'il filtro master è ancora in piedi');
+  engine.dispose();
+  assert.equal(engine.getState().playing, false);
+  assert.ok(log.filters[0].disposed >= 1, 'i nodi non vengono liberati');
+});
+
+/* ---------- bridge ---------- */
+
+await test('il bridge non lancia mai e lascia il fallback al vecchio motore', async () => {
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.equal(audioBridge.isReady(), false);
+    assert.equal(audioBridge.sfxName('jump'), false);
+    assert.equal(audioBridge.menuMusic(true), false);
+    assert.equal(audioBridge.playPatternLevel({ root: 55, bpm: 112, pat: 0 }), false);
+    assert.deepEqual(audioBridge.pending, { kind: 'level', music: { root: 55, bpm: 112, pat: 0 } });
+    // Senza rete il caricamento da CDN fallisce: lo stato deve solo degradare.
+    const ready = await audioBridge.warmUp();
+    assert.equal(typeof ready, 'boolean');
+    if (!ready) assert.equal(audioBridge.status, 'failed');
+    assert.equal(audioBridge.isReady(), false);
+    audioBridge.pauseMuffle(true);
+    audioBridge.setMuted(true);
+    assert.equal(audioBridge.getState().muted, true);
+    audioBridge.stopMusic();
+    assert.equal(audioBridge.pending, null);
+    audioBridge.sfxName('gem');
+  } finally {
+    console.warn = warn;
+  }
+});
+
+/* ---------- vincoli di sorgente ---------- */
+
+await test('nessun import diretto di Tone e nessun file audio nel repository', () => {
+  const engine = read('./src/audio-engine.js');
+  assert.equal(/from\s+['"]tone['"]/.test(engine), false, 'audio-engine.js non deve importare tone');
+  assert.equal(/from\s+['"]@tonejs\/midi['"]/.test(engine), false, 'audio-engine.js non deve importare @tonejs/midi');
+  const bridge = read('./src/audio-bridge.js');
+  assert.ok(bridge.includes('@vite-ignore'), 'il bridge deve proteggere gli import da Vite');
+  assert.ok(bridge.includes('cdn.jsdelivr.net/npm/tone@15'), 'manca la CDN di Tone');
+  assert.ok(bridge.includes('@tonejs/midi@2'), 'manca la CDN di @tonejs/midi');
+  assert.ok(bridge.includes('createAudioEngine'), 'il bridge deve costruire il motore');
+  const main = read('./src/main.js');
+  for (const hook of ['audioBridge.warmUp()', 'audioBridge.menuMusic(true)', 'audioBridge.pauseMuffle(on)', 'audioBridge.setMuted(muted)', 'audio.toneSfx']) {
+    assert.ok(main.includes(hook), `main.js non collega ${hook}`);
+  }
+  assert.ok(read('./src/audio.js').includes('this.toneSfx?.(name)'), 'audio.js non lascia spazio al banco retro');
+
+  const audioFiles = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      if (name === 'node_modules' || name === '.git' || name === 'dist') continue;
+      const full = `${dir}/${name}`;
+      if (statSync(full).isDirectory()) walk(full);
+      else if (/\.(wav|mp3|ogg|sf2|flac|m4a)$/i.test(name)) audioFiles.push(full);
+    }
+  };
+  walk('.');
+  assert.deepEqual(audioFiles, [], `file audio trovati: ${audioFiles.join(', ')}`);
+});
+
+console.log(`\n${passed} test audio superati`);

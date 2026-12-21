@@ -1,0 +1,150 @@
+// Ponte tra il gioco e il motore retro Tone.js.
+//
+// Tone e @tonejs/midi non sono dipendenze del bundle (package-lock usato da
+// `npm ci` non le contiene), quindi si caricano a runtime da CDN con import
+// dinamico non analizzato da Vite. Se il caricamento o la costruzione del
+// motore falliscono, il bridge resta muto e il gioco continua col motore
+// WebAudio di src/audio.js: nessuna funzione qui deve lanciare verso il gioco.
+
+import { createAudioEngine } from './audio-engine.js';
+
+const TONE_CDN = 'https://cdn.jsdelivr.net/npm/tone@15/+esm';
+const MIDI_CDN = 'https://cdn.jsdelivr.net/npm/@tonejs/midi@2/+esm';
+
+// Il commento @vite-ignore impedisce a Vite di provare a risolvere gli URL.
+const importTone = () => import(/* @vite-ignore */ TONE_CDN);
+const importMidi = () => import(/* @vite-ignore */ MIDI_CDN);
+
+/** Effetti del vecchio motore che hanno un equivalente nel banco retro. */
+const SFX_MAP = {
+  jump: 'jump',
+  double: 'jump',
+  gem: 'collect',
+  collect: 'collect',
+  slap: 'damage',
+  hurt: 'damage',
+  hit: 'damage',
+  die: 'damage',
+};
+
+export const audioBridge = {
+  engine: null,
+  status: 'idle', // idle | loading | ready | failed
+  muted: false,
+  wantMenu: false,
+  pending: null,
+  loading: null,
+  /** Callback opzionale: avvisa quando il motore prende in carico una traccia. */
+  onEngineReady: null,
+
+  /** Scarica Tone e @tonejs/midi e costruisce il motore. Idempotente. */
+  warmUp() {
+    if (this.loading) return this.loading;
+    if (this.status === 'failed') return Promise.resolve(false);
+    this.status = 'loading';
+    this.loading = (async () => {
+      try {
+        const [Tone, Midi] = await Promise.all([importTone(), importMidi().catch(() => null)]);
+        if (!Tone) throw new Error('Tone non caricato');
+        this.engine = createAudioEngine({ Tone, Midi });
+        if (typeof this.engine.initAudio === 'function') await this.engine.initAudio();
+        this.engine.setMuted?.(this.muted);
+        this.status = 'ready';
+        // La prima richiesta arrivata durante il caricamento va eseguita ora.
+        const pending = this.pending;
+        this.pending = null;
+        if (pending?.kind === 'level' && pending.music) {
+          this.engine.playPatternLevel?.(pending.music);
+          this.onEngineReady?.(pending);
+        } else if (this.wantMenu) {
+          this.engine.playMenuMusic?.();
+        }
+        return true;
+      } catch (error) {
+        this.status = 'failed';
+        this.engine = null;
+        console.warn('audio: motore retro non disponibile, resta il sintetizzatore WebAudio', error);
+        return false;
+      }
+    })();
+    return this.loading;
+  },
+
+  isReady() {
+    return this.status === 'ready' && Boolean(this.engine);
+  },
+
+  /**
+   * Musica della home. Restituisce true se la sta suonando Tone, false se il
+   * gioco deve usare il motore di riserva.
+   */
+  menuMusic(on) {
+    this.wantMenu = Boolean(on);
+    if (!on) this.pending = null;
+    if (!this.isReady()) return false;
+    if (on) this.engine.playMenuMusic?.();
+    else this.engine.stopMusic?.();
+    return true;
+  },
+
+  /** Musica di livello dai dati procedurali: true se suona il motore retro. */
+  playPatternLevel(music) {
+    if (!music) return false;
+    if (!this.isReady()) {
+      this.pending = { kind: 'level', music };
+      return false;
+    }
+    this.engine.playPatternLevel?.(music);
+    return true;
+  },
+
+  /** Musica di livello da MIDI: richiede @tonejs/midi già caricato. */
+  async playMidiLevel(url, options) {
+    if (!this.isReady()) await this.warmUp();
+    if (!this.isReady()) return false;
+    try {
+      await this.engine.playMidiLevel?.(url, options);
+      return true;
+    } catch (error) {
+      console.warn('audio: MIDI non avviato', error);
+      return false;
+    }
+  },
+
+  stopMusic() {
+    this.pending = null;
+    this.engine?.stopMusic?.();
+  },
+
+  /** Filtro a 400 Hz in acqua o in pausa. */
+  pauseMuffle(on) {
+    this.engine?.setUnderwaterMode?.(Boolean(on));
+  },
+
+  setMuted(isMuted) {
+    this.muted = Boolean(isMuted);
+    this.engine?.setMuted?.(this.muted);
+  },
+
+  /**
+   * Da assegnare a `audio.toneSfx`: se restituisce true il vecchio motore non
+   * suona nulla, perché l'effetto è già partito sul banco campionato.
+   */
+  sfxName(name) {
+    if (!this.isReady()) return false;
+    const mapped = SFX_MAP[name];
+    if (!mapped) return false;
+    return Boolean(this.engine.playSfx?.(mapped));
+  },
+
+  getState() {
+    return {
+      status: this.status,
+      muted: this.muted,
+      wantMenu: this.wantMenu,
+      engine: this.engine?.getState?.() ?? null,
+    };
+  },
+};
+
+export default audioBridge;
