@@ -279,7 +279,8 @@ function launchMinigame(def, returnTo = 'play') {
         if (returnState === 'play' && g.player && !g.player.avatar) { g.player.hpMax = progress.maxHearts; g.player.hp = Math.min(g.player.hpMax, g.player.hp + 1); }
         messages.push(`Cuore massimo ${progress.maxHearts}/5`);
       }
-      const power = awardPower(progress, def.type, def.tier);
+      // Le cariche si guadagnano solo vincendo: una sconfitta non sblocca nulla.
+      const power = result.won === true ? awardPower(progress, def.type, def.tier) : null;
       if (power) {
         if (power.gained > 0) messages.push(power.first ? `Potere sbloccato: ${power.name} ×${power.gained}` : `${power.name} +${power.gained} (${power.charges})`);
         else messages.push(`${power.name} già al massimo`);
