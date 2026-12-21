@@ -77,4 +77,16 @@ test('l’illustrazione del menu è locale, integra e non pixelata', () => {
   assert.ok(css.includes('#menu .panel { background: rgba(255, 248, 220, .90); }'));
 });
 
-console.log(`\n${passed} test Grisbino, TURBO e illustrazione superati.`);
+test('il menu rimanda al progetto GitHub con un link sicuro e accessibile', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const html = read('./index.html'), css = read('./src/style.css');
+  const link = html.match(/<a href="https:\/\/github\.com\/toctocduck\/grisbino-3d"([^>]*)>([^<]+)<\/a>/);
+  assert.ok(link);
+  assert.ok(link[1].includes('target="_blank"'));
+  assert.ok(link[1].includes('rel="noopener noreferrer"'));
+  assert.equal(link[2], 'Progetto e codice su GitHub');
+  assert.ok(html.includes('<p class="project-link">'));
+  assert.ok(css.includes('#menu .project-link a:focus-visible'));
+});
+
+console.log(`\n${passed} test Grisbino, TURBO, illustrazione e progetto GitHub superati.`);

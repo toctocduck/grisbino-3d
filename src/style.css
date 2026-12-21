@@ -43,6 +43,9 @@ h1 { margin: 0; font-size: clamp(34px, 7vw, 58px); color: var(--r); text-shadow:
 .card.locked { opacity: .5; cursor: not-allowed; }
 .panel.small button { display: block; width: 100%; margin: 10px 0 0; text-align: center; font-weight: 800; font-size: 17px; min-height: 44px; }
 .controls { margin-top: 14px; font-size: 13px; line-height: 1.9; }
+#menu .project-link { margin: 16px 0 0; text-align: center; font-size: 13px; line-height: 1.6; }
+#menu .project-link a { display: inline-block; padding: 6px 4px; color: var(--ink); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+#menu .project-link a:focus-visible { outline: 3px solid #44ddff; outline-offset: 3px; }
 kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; padding: 0 6px; font-weight: 800; }
 @media (hover: hover) {
   .card:hover:not(.locked), button:hover { transform: translateY(-2px); background: var(--y); }
