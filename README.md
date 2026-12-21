@@ -15,6 +15,8 @@ Il 3D usa uno stile PSX: render target interno con lato corto massimo 240 pixel 
 
 L'interfaccia usa Silkscreen, finestre squadrate, bordi duri e ombre pixel in stile SNES. I minigiochi mantengono coordinate logiche 640×360 ma vengono rasterizzati su canvas 320×180 e ingranditi senza interpolazione. Gli shader e il layout sono coperti da test Node con renderer mock; serve ancora una verifica visiva su GPU, browser e dispositivi reali.
 
+I modelli degli amici mantengono il gruppo principale in verticale. Becchi, occhiali, ruote e flauto vengono ruotati come singoli dettagli, senza inclinare tutto il personaggio; i test verificano tutti i nomi usati nei livelli.
+
 ## Illustrazione del menu
 
 Il menu principale usa `src/assets/grisbino-sfondo-menu.svg`, che incorpora la JPEG originale generata per il progetto. L'illustrazione ha un aspetto da gouache e matita colorata, colori pastello e nessun testo o logo; non è pixel art e non riproduce personaggi o copertine di terze parti. Il CSS la ritaglia in modo responsive e mantiene il pannello leggermente traslucido per leggibilità. Pausa, minigiochi e scena 3D conservano i loro sfondi precedenti.
@@ -136,7 +138,7 @@ Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione c
 
 Su touch i minigiochi usano levetta, `SALTO/PLANA` e `ATTACCA`; Start sospende il gioco. La levetta controlla le direzioni e, in Volo radente, salto e abbassamento.
 
-Le porte hanno difficoltà crescente, dai tier 1 ai 7. Prima della scoperta la mappa mostra soltanto una porta nascosta, senza rivelare il minigioco. Dopo la prima visita puoi rigiocare dalla regione corrispondente. La prima vittoria dà `25 × tier` fette e un cuore massimo, fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano i premi. Le fette bonus non contano negli obiettivi «indizi».
+Le porte hanno difficoltà crescente, dai tier 1 ai 7. Anello e disco sono gialli, con base color bronzo; dopo la vittoria le tonalità gialle sono più chiare. Il portale d'uscita principale conserva invece l'anello magenta. Prima della scoperta la mappa mostra soltanto una porta nascosta, senza rivelare il minigioco. Dopo la prima visita puoi rigiocare dalla regione corrispondente. La prima vittoria dà `25 × tier` fette e un cuore massimo, fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano i premi. Le fette bonus non contano negli obiettivi «indizi».
 
 ## Salvataggi
 
@@ -170,7 +172,7 @@ test-map.mjs       test di regioni, sotto-map, path, navigazione, sblocchi e por
 test-movement.mjs  test di movimento relativo alla camera
 test-damage.mjs    test di direzione del danno, callback, timeout e overlay
 test-retro.mjs     test di risoluzione, shader e sequenza di rendering
-test-features.mjs  test di Grisbino, TURBO e illustrazione del menu
+test-features.mjs  test di Grisbino, TURBO, menu, portali e orientamento degli amici
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

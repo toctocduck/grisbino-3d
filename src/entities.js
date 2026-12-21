@@ -296,8 +296,14 @@ export class Portal {
 /* ---------- porta opzionale per i minigiochi ---------- */
 export class BonusDoor {
   constructor(g, def, pos) {
-    this.def = def; this.pos = pos.clone(); this.mesh = buildPortal(); this.mesh.position.copy(pos);
-    this.mesh.scale.setScalar(0.72); this.mesh.userData.disc.material.color.set(g.progress.minigames[def.id]?.won ? 0x44ff88 : 0x44ddff);
+    const won = Boolean(g.progress.minigames[def.id]?.won);
+    this.def = def; this.pos = pos.clone();
+    this.mesh = buildPortal({
+      ringColor: won ? 0xfff0a0 : 0xffd23a,
+      discColor: won ? 0xfff7d6 : 0xffe14a,
+      baseColor: 0x6a4a12,
+    });
+    this.mesh.position.copy(pos); this.mesh.scale.setScalar(0.72);
     this.t = 0; this.cooldown = 1; this.hintCd = 0; g.scene.add(this.mesh); this.scene = g.scene;
   }
   update(dt, g) {

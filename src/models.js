@@ -137,7 +137,7 @@ export function buildCreature(kind, color, scale = 1) {
 /** Amici da liberare: forme semplici ma riconoscibili. */
 export function buildFriend(name, color) {
   const g = new THREE.Group();
-  const b = (m, x, y, z) => g.add(at(m, x, y, z));
+  const b = (m, x, y, z) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
   switch (name) {
     case 'Joe': {
       // Papera gialla col becco arancione e il flauto dolce ben visibile.
@@ -214,13 +214,13 @@ export function buildAmp(active) {
   return g;
 }
 
-export function buildPortal() {
+export function buildPortal({ ringColor = 0xff3bd1, discColor = 0xffe14a, baseColor = 0x3a2a4a } = {}) {
   const g = new THREE.Group();
-  const ring = shadow(new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.2, 6, 16), mat(0xff3bd1, { emissive: 0xff3bd1, emissiveIntensity: 0.9 })));
+  const ring = shadow(new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.2, 6, 16), mat(ringColor, { emissive: ringColor, emissiveIntensity: 0.9 })));
   ring.position.y = 1.8; g.add(ring);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.4, 16), new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.4, 16), new THREE.MeshBasicMaterial({ color: discColor, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
   disc.position.y = 1.8; g.add(disc);
-  g.add(at(cyl(1.6, 1.8, 0.3, 0x3a2a4a, 14), 0, 0.15, 0));
+  g.add(at(cyl(1.6, 1.8, 0.3, baseColor, 14), 0, 0.15, 0));
   g.userData = { ring, disc };
   return g;
 }

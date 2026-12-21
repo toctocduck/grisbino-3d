@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { Player } from './src/player.js';
-import { Fx } from './src/entities.js';
+import { BonusDoor, Fx } from './src/entities.js';
+import { buildFriend, buildPortal } from './src/models.js';
+import { LEVELS } from './src/levels.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -89,4 +91,34 @@ test('il menu rimanda al progetto GitHub con un link sicuro e accessibile', () =
   assert.ok(css.includes('#menu .project-link a:focus-visible'));
 });
 
-console.log(`\n${passed} test Grisbino, TURBO, illustrazione e progetto GitHub superati.`);
+test('gli amici restano verticali e le rotazioni stanno sui singoli dettagli', () => {
+  const names = [...new Set(LEVELS.flatMap((level) => (level.friends || []).map((friend) => friend.name)))];
+  for (const name of ['Joe', 'Luca', 'Alex', 'Majin Magi', 'Didino']) assert.ok(names.includes(name), `${name} deve essere presente nei livelli`);
+  for (const name of names) {
+    const friend = buildFriend(name, 0x8d939c);
+    assert.equal(friend.rotation.x, 0, `${name} non deve essere ruotato sull’asse X`);
+    assert.equal(friend.rotation.z, 0, `${name} non deve essere ruotato sull’asse Z`);
+  }
+  const joe = buildFriend('Joe', 0xffd83a);
+  assert.equal(joe.children[1].rotation.x, Math.PI / 2, 'il becco ruota rispetto al corpo');
+  assert.equal(joe.children[6].rotation.x, 0.4, 'il flauto conserva la propria inclinazione X');
+  assert.equal(joe.children[6].rotation.z, -0.65, 'il flauto conserva la propria inclinazione Z');
+});
+
+test('le porte bonus sono gialle in entrambi gli stati e il portale principale resta invariato', () => {
+  const makeDoor = (won) => {
+    const g = { scene: new THREE.Scene(), progress: { minigames: won ? { bonus: { won: true } } : {} } };
+    return new BonusDoor(g, { id: 'bonus', type: 'quick', tier: 1 }, new THREE.Vector3());
+  };
+  const door = makeDoor(false), completed = makeDoor(true), exit = buildPortal();
+  assert.equal(colorHex(door.mesh.userData.ring.material), 0xffd23a);
+  assert.equal(colorHex(door.mesh.userData.disc.material), 0xffe14a);
+  assert.equal(colorHex(door.mesh.children[2].material), 0x6a4a12);
+  assert.equal(colorHex(completed.mesh.userData.ring.material), 0xfff0a0);
+  assert.equal(colorHex(completed.mesh.userData.disc.material), 0xfff7d6);
+  assert.equal(colorHex(exit.userData.ring.material), 0xff3bd1);
+  assert.equal(colorHex(exit.userData.disc.material), 0xffe14a);
+  assert.equal(colorHex(exit.children[2].material), 0x3a2a4a);
+});
+
+console.log(`\n${passed} test su Grisbino, TURBO, menu, portali e amici superati.`);
