@@ -6,6 +6,18 @@ export const retroUniforms = {
   uRetroColorLevels: { value: RETRO_COLOR_LEVELS },
 };
 
+/** Effetto psichedelico di fine livello: a 0 lo shader si comporta come prima. */
+export const psychedelicUniforms = {
+  uPsyAmount: { value: 0 },
+  uPsyTime: { value: 0 },
+};
+
+export function clampPsychedelic(amount) {
+  const value = Number(amount);
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(1, Math.max(0, value));
+}
+
 export function retroResolution(width, height, shortSide = 240, longSide = 480) {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
     return { width: 1, height: 1 };
@@ -55,6 +67,8 @@ const POST_FRAGMENT_SHADER = `
 uniform sampler2D tDiffuse;
 uniform vec2 uRetroResolution;
 uniform float uRetroColorLevels;
+uniform float uPsyAmount;
+uniform float uPsyTime;
 varying vec2 vUv;
 
 float retroDither(vec2 pixel) {
@@ -62,8 +76,33 @@ float retroDither(vec2 pixel) {
   return mod(2.0 * p.x + 3.0 * p.y, 4.0) / 4.0;
 }
 
+vec3 hueRotate(vec3 color, float angle) {
+  const vec3 k = vec3(0.57735);
+  float c = cos(angle);
+  float s = sin(angle);
+  return color * c + cross(k, color) * s + k * dot(k, color) * (1.0 - c);
+}
+
+// Aberrazione cromatica radiale + onda e rotazione di tinta.
+vec3 psychedelic(vec2 uv) {
+  vec2 centered = uv - 0.5;
+  float wobble = sin(uPsyTime * 2.1 + uv.y * 22.0) * cos(uPsyTime * 1.3 + uv.x * 14.0);
+  vec2 warped = uv + centered * wobble * 0.02 * uPsyAmount;
+  vec2 direction = normalize(centered + vec2(0.0001));
+  float amount = (0.0025 + 0.01 * dot(centered, centered)) * uPsyAmount;
+  vec3 color = vec3(
+    texture2D(tDiffuse, warped + direction * amount).r,
+    texture2D(tDiffuse, warped).g,
+    texture2D(tDiffuse, warped - direction * amount).b
+  );
+  color = hueRotate(color, uPsyAmount * 0.9 * sin(uPsyTime * 0.9 + uv.y * 3.0));
+  color *= 1.0 + 0.14 * uPsyAmount * sin(uPsyTime * 3.3 + (uv.x + uv.y) * 9.0);
+  return color;
+}
+
 void main() {
-  gl_FragColor = texture2D(tDiffuse, vUv);
+  vec3 color = uPsyAmount > 0.001 ? psychedelic(vUv) : texture2D(tDiffuse, vUv).rgb;
+  gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
   gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0.0, 1.0);
   float dither = retroDither(vUv * uRetroResolution);
@@ -93,6 +132,8 @@ export class RetroRenderer {
         tDiffuse: { value: this.target.texture },
         uRetroResolution: retroUniforms.uRetroResolution,
         uRetroColorLevels: retroUniforms.uRetroColorLevels,
+        uPsyAmount: psychedelicUniforms.uPsyAmount,
+        uPsyTime: psychedelicUniforms.uPsyTime,
       },
       vertexShader: POST_VERTEX_SHADER,
       fragmentShader: POST_FRAGMENT_SHADER,
@@ -115,7 +156,15 @@ export class RetroRenderer {
     this.renderer.setSize(width, height, false);
   }
 
-  render(scene, camera) {
+  /** Imposta l'intensità dell'effetto psichedelico (0 = spento). */
+  setPsychedelic(amount = 0, time = null) {
+    psychedelicUniforms.uPsyAmount.value = clampPsychedelic(amount);
+    if (Number.isFinite(time)) psychedelicUniforms.uPsyTime.value = Number(time);
+    return psychedelicUniforms.uPsyAmount.value;
+  }
+
+  render(scene, camera, options = {}) {
+    if (options.psychedelic != null) this.setPsychedelic(options.psychedelic, options.time);
     this.renderer.setRenderTarget(this.target);
     this.renderer.render(scene, camera);
     this.renderer.setRenderTarget(null);

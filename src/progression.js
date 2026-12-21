@@ -92,10 +92,10 @@ export function portalStatus(def, state) {
 export function portalStatusText(status) {
   if (status.ready) return 'Portale aperto!';
   const missing = [];
-  if (status.bossesLeft) missing.push(`${status.bossesLeft} boss`);
-  if (status.friendsLeft) missing.push(`${status.friendsLeft} ${status.friendsLeft === 1 ? 'amico' : 'amici'}`);
-  if (status.gemsLeft) missing.push(`${status.gemsLeft} ${status.gemsLeft === 1 ? 'fetta-indizio' : 'fette-indizio'}`);
-  return `Portale chiuso: ${missing.join(', ')}.`;
+  if (status.friendsLeft) missing.push(`ancora ${status.friendsLeft} ${status.friendsLeft === 1 ? 'amico' : 'amici'} da salvare`);
+  if (status.bossesLeft) missing.push(`ancora ${status.bossesLeft} ${status.bossesLeft === 1 ? 'boss' : 'boss'} da battere`);
+  if (status.gemsLeft) missing.push(`ancora ${status.gemsLeft} ${status.gemsLeft === 1 ? 'fetta-indizio' : 'fette-indizio'} da raccogliere`);
+  return `Portale chiuso: ${missing.join(', ')}!`;
 }
 
 export function recordMinigameStart(progress, door) {

@@ -18,6 +18,58 @@ export const cyl = (rt, rb, h, c, seg = 8, o) => shadow(new THREE.Mesh(new THREE
 export const cone = (r, h, c, seg = 8, o) => shadow(new THREE.Mesh(new THREE.ConeGeometry(r, h, lowSegments(seg)), mat(c, o)));
 const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
 
+/**
+ * Gronda dei tetti: quanto il tetto sporge oltre il muro su ogni lato.
+ * Tenuta uguale su tutti i lati, così il tetto non sembra appoggiato storto.
+ */
+export const ROOF_EAVE = 0.16;
+
+/**
+ * Tetto a due falde: prisma triangolare con colmo sull'asse lungo della casa.
+ * Il gruppo ha l'origine sulla base, quindi si appoggia esattamente sulla cima dei muri.
+ * `wallW` × `wallD` sono i muri; la gronda viene aggiunta su ogni lato.
+ */
+export function gableRoof(wallW, wallD, h, color, eave = ROOF_EAVE) {
+  const w = wallW + eave * 2, d = wallD + eave * 2;
+  const alongX = w >= d;
+  const across = alongX ? d : w, length = alongX ? w : d;
+  // Triangolo equilatero di lato 1: base larga r*√3, altezza 1.5*r.
+  // CylinderGeometry mette il primo spigolo verso +Z, quindi la punta va ruotata in su.
+  const r = 1 / Math.sqrt(3);
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 3), mat(color));
+  mesh.rotation.x = -Math.PI / 2;              // punta del triangolo verso l'alto
+  mesh.scale.set(across / (r * Math.sqrt(3)), length, h / (1.5 * r));
+  mesh.position.y = h / 3;                     // base a y = 0, colmo a y = h
+  mesh.castShadow = true;
+  const group = new THREE.Group();
+  group.add(mesh);
+  if (alongX) group.rotation.y = Math.PI / 2;  // colmo lungo X per le case larghe
+  group.userData.roof = 'gable';
+  group.userData.roofSize = { width: w, height: h, depth: d };
+  return group;
+}
+
+/** Tetto a padiglione (piramide) su base rettangolare, origine sulla base. */
+export function pyramidRoof(wallW, wallD, h, color, eave = ROOF_EAVE) {
+  const w = wallW + eave * 2, d = wallD + eave * 2;
+  const mesh = new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4), mat(color));
+  mesh.rotation.y = Math.PI / 4;               // spigoli paralleli ai muri
+  mesh.position.y = 0.5;                       // base a 0 prima della scala del gruppo
+  mesh.castShadow = true;
+  const group = new THREE.Group();
+  group.add(mesh);
+  group.scale.set(w, h, d);                    // scala dopo la rotazione: base w × d
+  group.userData.roof = 'pyramid';
+  group.userData.roofSize = { width: w, height: h, depth: d };
+  return group;
+}
+
+/** Tetto scelto dalla pianta: piramide se quasi quadrata, altrimenti due falde. */
+export function roofFor(wallW, wallD, h, color, eave = ROOF_EAVE) {
+  const square = Math.abs(wallW - wallD) <= 0.2;
+  return square ? pyramidRoof(wallW, wallD, h, color, eave) : gableRoof(wallW, wallD, h, color, eave);
+}
+
 function addEyes(g, y, z, spread, size = 0.09, iris = 0x111111) {
   for (const s of [-1, 1]) {
     g.add(at(sph(size, 0xffffff), s * spread, y, z));
@@ -287,6 +339,9 @@ export function buildSpring() {
   return g;
 }
 
+/** Prop con una faccia riconoscibile (porta, vetrina): ruotati a quarti di giro. */
+const SNAP_ROTATION = new Set(['house', 'mansion', 'school', 'convent', 'monastery', 'restaurant', 'bookshelf', 'stage']);
+
 export function buildProp(kind, rng, scale = null) {
   const g = new THREE.Group();
   const randomScale = 0.85 + rng() * 0.6;
@@ -295,9 +350,21 @@ export function buildProp(kind, rng, scale = null) {
   const part = (m, x = 0, y = 0, z = 0) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
   switch (kind) {
     case 'tree': b(cyl(0.2, 0.28, 1.6, 0x7a4a22, 7), 0, 0.8); b(cone(1.0, 1.6, 0x3f9a3a, 7), 0, 2.2); b(cone(0.75, 1.3, 0x4ab04a, 7), 0, 3.0); break;
-    case 'house': { const c = [0xf0d9a8, 0xe8b9a0, 0xc9d9a0][Math.floor(rng() * 3)]; b(box(2, 1.6, 2, c), 0, 0.8); b(cone(1.7, 1.1, 0xb4452d, 4), 0, 2.15).rotation.y = Math.PI / 4; b(box(0.45, 0.8, 0.05, 0x5a3a22), 0, 0.4, 1.02); b(box(0.4, 0.4, 0.05, 0x9ad4ff), 0.6, 1.0, 1.02); break; }
+    case 'house': {
+      const c = [0xf0d9a8, 0xe8b9a0, 0xc9d9a0][Math.floor(rng() * 3)];
+      b(box(2, 1.6, 2, c), 0, 0.8);
+      b(gableRoof(2, 2, 0.85, 0xb4452d), 0, 1.6);
+      b(box(0.45, 0.8, 0.05, 0x5a3a22), 0, 0.4, 1.02);
+      b(box(0.4, 0.4, 0.05, 0x9ad4ff), 0.6, 1.0, 1.02);
+      break;
+    }
     case 'cactus': b(cyl(0.25, 0.3, 2.0, 0x3f9a5a, 8), 0, 1.0); b(cyl(0.16, 0.16, 0.8, 0x3f9a5a, 8), 0.5, 1.2).rotation.z = 0; b(cyl(0.16, 0.16, 0.5, 0x3f9a5a, 8), 0.5, 1.65); b(cyl(0.14, 0.14, 0.6, 0x3f9a5a, 8), -0.45, 1.0); break;
-    case 'lantern': b(cyl(0.3, 0.4, 0.4, 0x8a8f98, 6), 0, 0.2); b(cyl(0.18, 0.22, 0.9, 0x9aa0aa, 6), 0, 0.85); b(box(0.5, 0.5, 0.5, 0xffe9a0, { emissive: 0xffc94a, emissiveIntensity: 0.5 }), 0, 1.5); b(cone(0.5, 0.35, 0x8a3a2a, 4), 0, 1.95).rotation.y = Math.PI / 4; break;
+    case 'lantern':
+      b(cyl(0.3, 0.4, 0.4, 0x8a8f98, 6), 0, 0.2);
+      b(cyl(0.18, 0.22, 0.9, 0x9aa0aa, 6), 0, 0.85);
+      b(box(0.5, 0.5, 0.5, 0xffe9a0, { emissive: 0xffc94a, emissiveIntensity: 0.5 }), 0, 1.5);
+      b(pyramidRoof(0.52, 0.52, 0.32, 0x8a3a2a, 0.04), 0, 1.75);
+      break;
     case 'antenna': b(cyl(0.1, 0.22, 3.4, 0xcfd3dc, 6), 0, 1.7); for (const y of [2.4, 3.0]) b(box(1.1, 0.08, 0.08, 0xcfd3dc), 0, y); b(sph(0.16, 0xff3bd1, 1, 1, 1, { emissive: 0xff3bd1, emissiveIntensity: 0.8 }), 0, 3.5); break;
     case 'rock': b(new THREE.Mesh(new THREE.DodecahedronGeometry(0.9, 0), mat(0xb5532e)), 0, 0.6).castShadow = true; b(new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), mat(0xa04a2a)), 0.8, 0.3); break;
     case 'rapa': b(sph(0.8, 0xeadcf5, 1, 1.1, 1), 0, 0.8); b(cone(0.8, 0.5, 0x9a4ab0, 12), 0, 1.45).scale.set(1, 0.5, 1); for (const a of [-0.5, 0, 0.5]) b(cone(0.12, 0.8, 0x3aa84a, 5), a * 0.3, 1.9).rotation.z = a * 0.6; break;
@@ -313,7 +380,7 @@ export function buildProp(kind, rng, scale = null) {
     case 'mansion': {
       b(box(3.4, 2.2, 2.6, 0xe8cfa0), 0, 1.1);
       b(box(3.8, 0.3, 3, 0x8a4a3a), 0, 2.35);
-      b(cone(2.5, 0.8, 0x8a4a3a, 4), 0, 2.9);
+      b(gableRoof(3.8, 3, 0.9, 0x8a4a3a, 0.14), 0, 2.5);
       for (const x of [-1.35, -0.45, 0.45, 1.35]) b(cyl(0.12, 0.15, 1.8, 0xfff0d0, 6), x, 1.0, 1.35);
       b(box(0.65, 1.1, 0.08, 0x5a3a22), 0, 0.55, 1.34);
       for (const x of [-1.1, 1.1]) b(box(0.45, 0.55, 0.08, 0x9ad4ff), x, 1.45, 1.34);
@@ -348,9 +415,9 @@ export function buildProp(kind, rng, scale = null) {
     }
     case 'school': {
       b(box(3.0, 1.8, 2.2, 0xe8c46a), 0, 0.9);
-      part(cone(2.1, 0.9, 0x8a4a3a, 4), 0, 2.25).rotation.y = Math.PI / 4;
+      b(gableRoof(3.0, 2.2, 0.95, 0x8a4a3a), 0, 1.8);
       b(box(0.75, 1.4, 0.75, 0xf0d9a8), 0, 2.45, -0.35);
-      b(cone(0.65, 0.55, 0x8a4a3a, 4), 0, 3.4, -0.35);
+      b(pyramidRoof(0.75, 0.75, 0.5, 0x8a4a3a, 0.05), 0, 3.15, -0.35);
       b(sph(0.18, 0xffd23a), 0, 2.75, 0.05);
       b(box(0.6, 1.0, 0.08, 0x5a3a22), 0, 0.5, 1.14);
       b(box(0.8, 0.5, 0.08, 0xfff0d0), 0.9, 1.1, 1.14);
@@ -369,9 +436,9 @@ export function buildProp(kind, rng, scale = null) {
     case 'convent':
     case 'monastery': {
       b(box(3.2, 1.9, 2.4, 0xd8c8a0), 0, 0.95);
-      b(box(3.5, 0.25, 2.7, 0x6a4a3a), 0, 2.0);
+      b(gableRoof(3.2, 2.4, 0.85, 0x6a4a3a, 0.15), 0, 1.9);
       b(box(0.85, 2.8, 0.85, 0xe8d8b8), 0, 1.4, -0.45);
-      b(cone(0.75, 0.75, 0x6a4a3a, 4), 0, 3.15, -0.45);
+      b(pyramidRoof(0.85, 0.85, 0.6, 0x6a4a3a, 0.05), 0, 2.8, -0.45);
       b(box(0.12, 0.75, 0.12, 0x8a6a3a), 0, 3.75, -0.45);
       b(box(0.5, 0.12, 0.12, 0x8a6a3a), 0, 3.85, -0.45);
       b(box(0.65, 1.1, 0.08, 0x5a3a22), 0, 0.55, 1.24);
@@ -624,6 +691,7 @@ export function buildProp(kind, rng, scale = null) {
     default: break;
   }
   g.scale.setScalar(s);
-  g.rotation.y = rng() * Math.PI * 2;
+  // Gli edifici restano allineati alla griglia dell'isola: quarti di giro, non angoli a caso.
+  g.rotation.y = SNAP_ROTATION.has(kind) ? Math.floor(rng() * 4) * (Math.PI / 2) : rng() * Math.PI * 2;
   return g;
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildProp, buildShuriken } from './models.js';
+import { cageShimmer, portalShimmer, disposeShimmer } from './shimmer.js';
 import { MINIGAMES } from './minigame-core.js';
 import { collectiblesForLevel } from './collectibles.js';
 
@@ -191,6 +192,8 @@ export class Friend {
     this.def = def; this.pos = pos.clone(); this.freed = false; this.t = 0;
     this.mesh = buildFriend(def.name, def.color); this.mesh.position.copy(pos); g.scene.add(this.mesh);
     this.cage = buildCage(); this.cage.position.copy(pos); g.scene.add(this.cage);
+    // Oggetto di missione: aura cangiante, così si vede da lontano che va liberato.
+    this.cageShimmer = cageShimmer(); this.cageShimmer.position.copy(pos); g.scene.add(this.cageShimmer);
     this.box = { x0: pos.x - 1, x1: pos.x + 1, y0: pos.y, y1: pos.y + 2, z0: pos.z - 1, z1: pos.z + 1, solid: true };
     g.world.boxes.push(this.box);
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 4), new THREE.MeshBasicMaterial({ color: 0xffe14a }));
@@ -198,7 +201,7 @@ export class Friend {
   }
   free(g) {
     if (this.freed) return; this.freed = true;
-    g.world.boxes.splice(g.world.boxes.indexOf(this.box), 1); this.scene.remove(this.cage); this.scene.remove(this.arrow);
+    g.world.boxes.splice(g.world.boxes.indexOf(this.box), 1); this.scene.remove(this.cage); disposeShimmer(this.cageShimmer); this.scene.remove(this.arrow);
     g.fx.burst(this.pos.clone().setY(this.pos.y + 1), 0xd9a21e, 18, 6); g.audio.sfx('free');
     g.onFriendFreed(this);
   }
@@ -208,7 +211,7 @@ export class Friend {
     if (this.freed) { this.mesh.position.y = this.pos.y + Math.abs(Math.sin(this.t * 5)) * 0.35; this.mesh.rotation.y = Math.sin(this.t * 2) * 0.6; }
     else { this.mesh.rotation.y = Math.sin(this.t) * 0.3; }
   }
-  dispose(g) { g.scene.remove(this.mesh); g.scene.remove(this.cage); g.scene.remove(this.arrow); }
+  dispose(g) { g.scene.remove(this.mesh); g.scene.remove(this.cage); disposeShimmer(this.cageShimmer); g.scene.remove(this.arrow); }
 }
 
 /* ---------- nemici ---------- */
@@ -376,6 +379,7 @@ export class Boss extends Enemy {
 export class Portal {
   constructor(g, pos) {
     this.pos = pos.clone(); this.mesh = buildPortal(); this.mesh.position.copy(pos);
+    this.shimmer = portalShimmer(); this.mesh.add(this.shimmer);
     this.active = false; this.t = 0; this.hintCd = 0; g.scene.add(this.mesh); this.scene = g.scene;
   }
   show() { this.active = true; this.mesh.visible = true; }
@@ -387,7 +391,7 @@ export class Portal {
     if (this.active) g.complete();
     else if (this.hintCd <= 0) { g.ui.toast(g.portalStatusText(), 3200); this.hintCd = 4; }
   }
-  dispose() { this.scene.remove(this.mesh); }
+  dispose() { disposeShimmer(this.shimmer); this.scene.remove(this.mesh); }
 }
 
 /* ---------- porta opzionale per i minigiochi ---------- */
