@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LEVELS } from './src/levels.js';
 import {
-  versusScript, versusAt, shotCamera, createVersusRunner, VERSUS_SHOTS, LINE_SECONDS, VS_SECONDS, BOSS_KINDS,
+  versusScript, versusAt, shotCamera, createVersusRunner, VERSUS_SHOTS,
+  LINE_SECONDS, LINE_MAX_SECONDS, VS_SECONDS, BOSS_KINDS, LEVEL_LINES, KIND_LINES,
 } from './src/versus.js';
 
 let passed = 0;
@@ -44,7 +45,7 @@ test('i testi sono brevi, senza segnaposto e senza ripetizioni nella stessa scen
     const script = versusScript(level);
     const texts = script.beats.map((beat) => beat.text);
     for (const text of texts) {
-      assert.ok(text.length >= 25 && text.length <= 190, `${level.id}: battuta di ${text.length} caratteri`);
+      assert.ok(text.length >= 25 && text.length <= 120, `${level.id}: battuta di ${text.length} caratteri`);
       assert.ok(!text.includes('{') && !text.includes('}'), `${level.id}: segnaposto non sostituito`);
       assert.ok(!text.includes('undefined'), `${level.id}: nome mancante`);
       assert.ok(!text.includes('  '), `${level.id}: doppio spazio`);
@@ -53,10 +54,65 @@ test('i testi sono brevi, senza segnaposto e senza ripetizioni nella stessa scen
   }
 });
 
-test('ogni tipo di boss nei livelli ha le sue battute', () => {
+test('nessuna battuta è riciclata: 153 righe, 153 diverse', () => {
+  const norm = (text) => text.toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const seen = new Map();
+  const all = [];
+  for (const level of playable) {
+    for (const beat of versusScript(level).beats) {
+      const key = norm(beat.text);
+      assert.ok(!seen.has(key), `${level.id}/${beat.who}: stessa battuta di ${seen.get(key)}`);
+      seen.set(key, `${level.id}/${beat.who}`);
+      all.push(key);
+    }
+  }
+  assert.equal(all.length, 153);
+  assert.equal(new Set(all).size, 153);
+  // Anche a distanza di tappe, due boss diversi non dicono la stessa cosa.
+  const taunts = playable.map((level) => norm(versusScript(level).beats[1].text));
+  assert.equal(new Set(taunts).size, playable.length);
+  const retorts = playable.map((level) => norm(versusScript(level).beats[2].text));
+  assert.equal(new Set(retorts).size, playable.length);
+});
+
+test('ogni tappa con scenetta ha le sue righe, agganciate al proprio livello', () => {
+  const ids = playable.map((level) => level.id).sort();
+  assert.deepEqual(Object.keys(LEVEL_LINES).sort(), ids, 'righe mancanti o in più');
+  const norm = (text) => text.toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const lore = new Set([
+    'gabbia', 'basso', 'stivali', 'turbo', 'portale', 'amici', 'amico', 'fette', 'sogni', 'sogno',
+    'segnale', 'vento', 'isole', 'crollano', 'ghiaccio', 'marte', 'benaco', 'saloon', 'ring',
+    'monastero', 'via', 'culto', 'antenna', 'badile', 'server', 'pista', 'pizzeria', 'torta', 'libro',
+  ]);
+  for (const level of playable) {
+    const script = versusScript(level);
+    const words = new Set(script.beats
+      .flatMap((beat) => norm(beat.text).split(' '))
+      .filter((word) => word.length >= 4));
+    const own = new Set(norm([
+      level.name, level.sub, level.intro, level.ruleName || '', level.boss.name,
+      level.friends[0].name, level.friends[0].title,
+    ].join(' ')).split(' ').filter((word) => word.length >= 4));
+    const linked = [...words].some((word) => own.has(word) || lore.has(word));
+    assert.ok(linked, `${level.id}: le battute non parlano del livello`);
+    // Il nome del boss e quello dell'amico sono quelli veri, non segnaposto.
+    assert.ok(script.beats[1].text.length > 20 && script.beats[0].text.length > 20, level.id);
+  }
+});
+
+test('le battute di riserva coprono tutti i tipi di boss usati e non copiano le tappe', () => {
   const used = [...new Set(withBoss.map((level) => level.boss.kind))].sort();
   for (const kind of used) assert.ok(BOSS_KINDS.includes(kind), `tipo senza battute: ${kind}`);
   assert.ok(BOSS_KINDS.length >= used.length);
+  const norm = (text) => text.toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const own = new Set(Object.values(LEVEL_LINES)
+    .flatMap((lines) => [norm(lines.friend), norm(lines.taunt), norm(lines.retort)]));
+  const kindLines = Object.values(KIND_LINES).flatMap((lines) => [norm(lines.taunt), norm(lines.retort)]);
+  assert.equal(new Set(kindLines).size, kindLines.length, 'battute di riserva ripetute');
+  for (const line of kindLines) assert.ok(!own.has(line), `battuta di riserva già usata in una tappa: ${line}`);
 });
 
 test('un tipo sconosciuto ricade su una battuta di riserva, non su una riga vuota', () => {
@@ -70,20 +126,28 @@ test('un tipo sconosciuto ricade su una battuta di riserva, non su una riga vuot
   for (const beat of script.beats) assert.ok(beat.text.length > 20);
 });
 
-test('la battuta dell’amico cambia da tappa a tappa ed è stabile per la stessa tappa', () => {
-  const lines = playable.map((level) => versusScript(level).beats[0].text);
-  assert.ok(new Set(lines).size >= 6, `solo ${new Set(lines).size} battute diverse`);
+test('la stessa tappa dà sempre le stesse righe: nessun testo casuale', () => {
   const level = playable[7];
-  assert.equal(versusScript(level).beats[0].text, versusScript(level).beats[0].text);
+  const first = versusScript(level);
+  const again = versusScript(level);
+  assert.deepEqual(again.beats.map((beat) => beat.text), first.beats.map((beat) => beat.text));
+  const friends = playable.map((levelWithVersus) => versusScript(levelWithVersus).beats[0].text);
+  assert.equal(new Set(friends).size, playable.length, 'battute dell’amico ripetute');
 });
 
-test('la durata è quella delle tre battute più il cartello VS', () => {
+test('la durata segue la lunghezza della riga, tra un minimo e un massimo', () => {
   for (const level of playable) {
     const script = versusScript(level);
-    assert.equal(script.seconds, LINE_SECONDS * 3 + VS_SECONDS);
     assert.equal(script.vsSeconds, VS_SECONDS);
-    // Nessuna battuta dura zero: la regia avanza solo col tempo.
-    for (const beat of script.beats) assert.ok(beat.seconds > 0.5);
+    let total = VS_SECONDS;
+    for (const beat of script.beats) {
+      const expected = Math.min(LINE_MAX_SECONDS, Math.max(LINE_SECONDS, Math.round((beat.text.length / 30) * 10) / 10));
+      assert.equal(beat.seconds, expected, `${level.id}/${beat.who}: ${beat.seconds}s per ${beat.text.length} caratteri`);
+      assert.ok(beat.seconds >= LINE_SECONDS && beat.seconds <= LINE_MAX_SECONDS, `${level.id}: durata fuori scala`);
+      total += beat.seconds;
+    }
+    assert.ok(Math.abs(script.seconds - total) < 1e-9, `${level.id}: durata totale`);
+    assert.ok(script.seconds > 6 && script.seconds < 11, `${level.id}: scenetta di ${script.seconds}s`);
   }
 });
 
@@ -92,11 +156,12 @@ test('versusAt attraversa le battute, poi il VS, poi chiude', () => {
   assert.equal(versusAt(null, 1).phase, 'done');
   const first = versusAt(script, 0);
   assert.equal(first.phase, 'line'); assert.equal(first.index, 0); assert.equal(first.shot, 'friend');
-  const second = versusAt(script, LINE_SECONDS + 0.1);
+  const firstBeat = script.beats[0].seconds, secondBeat = script.beats[1].seconds;
+  const second = versusAt(script, firstBeat + 0.05);
   assert.equal(second.index, 1); assert.equal(second.shot, 'boss');
-  const third = versusAt(script, LINE_SECONDS * 2 + 0.2);
+  const third = versusAt(script, firstBeat + secondBeat + 0.05);
   assert.equal(third.index, 2); assert.equal(third.shot, 'hero');
-  const vs = versusAt(script, LINE_SECONDS * 3 + 0.2);
+  const vs = versusAt(script, script.beats.reduce((sum, beat) => sum + beat.seconds, 0) + 0.05);
   assert.equal(vs.phase, 'vs'); assert.equal(vs.shot, 'wide');
   const done = versusAt(script, script.seconds + 0.1);
   assert.equal(done.phase, 'done');
@@ -174,7 +239,9 @@ test('la regia gira con camera e UI finte: tre battute, poi il VS, poi la fine',
   while (!runner.closed && step < 400) { runner.update(0.1); step++; }
   assert.equal(runner.closed, true);
   assert.equal(done, 1, 'la fine deve arrivare una volta sola');
-  assert.ok(step >= 60 && step <= 70, `passi: ${step}`);
+  // Un passo da 0,1 s: i passi seguono la durata della scenetta, non un numero fisso.
+  const expectedSteps = script.seconds / 0.1;
+  assert.ok(Math.abs(step - expectedSteps) <= 3, `passi: ${step}, attesi circa ${expectedSteps}`);
   // La UI riceve un fotogramma per volta: paintVersus in ui.js evita di
   // riscrivere il testo, qui si controlla la sequenza dei cambi.
   assert.equal(painted.length, step);
@@ -236,7 +303,11 @@ test('la pagina ha la cornice del versus e la UI la sa riempire', () => {
   assert.match(ui, /renderVersus\(script, onSkip\)/);
   assert.match(ui, /paintVersus\(frame\)/);
   assert.match(ui, /this\.versus = \$\('versus'\)/);
+  // Nome e battuta in una colonna sola: una riga lunga non copre i cartelli.
+  assert.match(html, /class="versus-dialog"/);
   const css = read('./src/style.css');
   assert.match(css, /#versus \{/);
   assert.match(css, /@keyframes versus-in-left/);
+  assert.match(css, /\.versus-dialog \{[^}]*flex-direction: column/);
+  assert.match(css, /\.versus-line \{[^}]*max-width: 66ch/);
 });

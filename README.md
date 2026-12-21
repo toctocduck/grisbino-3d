@@ -237,15 +237,15 @@ Il flusso è nello stato `cutscene`: la cutscene appare dopo la costruzione del 
 
 ## Introduzione animata: il versus
 
-Nelle 51 tappe con un boss e almeno un amico in gabbia, dopo i pannelli narrati arriva una scenetta di circa sei secondi: Grisbino, l'amico prigioniero e il boss si scambiano tre battute, una per uno, con la camera dentro la scena 3D. È il versus dei picchiaduro a 64 bit, senza filmati: niente modelli doppi, nessuna immagine prerenderizzata.
+Nelle 51 tappe con un boss e almeno un amico in gabbia, dopo i pannelli narrati arriva una scenetta di otto o nove secondi: Grisbino, l'amico prigioniero e il boss si scambiano tre battute, una per uno, con la camera dentro la scena 3D. È il versus dei picchiaduro a 64 bit, senza filmati: niente modelli doppi, nessuna immagine prerenderizzata.
 
-Chi parla e dove guarda la camera viene da `src/versus.js`. `versusScript(level)` restituisce tre battute: l'amico chiede aiuto, il boss lo insulta, Grisbino risponde. Le battute del boss sono scritte a mano per tipo (`guard`, `bigot`, `coyote`, `croc`, `cultist`, `magic`, `mantis`, `tree`, `cat`, `detective`, `spider`, `rapajoe`, `drone`, `magnate`, `sindaca`, `principal`), con un tipo di riserva per i nemici futuri; quelle dell'amico sono otto variazioni scelte dal hash dell'id, quindi ogni tappa ha la sua. I nomi veri dei personaggi entrano nella riga: nel testo c'è il boss della tappa, non un segnaposto.
+Chi parla e dove guarda la camera viene da `src/versus.js`. `versusScript(level)` restituisce tre battute: l'amico chiede aiuto, il boss lo insulta, Grisbino risponde. Le 153 righe sono scritte a mano, una per tappa: nessuna battuta è condivisa da due livelli, e ognuna cita il posto, il boss, l'amico o la regola di quel livello (`LEVEL_LINES`, con le chiavi degli id). Restano due reti di sicurezza per un livello aggiunto in fretta: le battute per tipo di boss (`KIND_LINES`) e le otto formule generiche dell'amico, scelte dal hash dell'id. I nomi veri dei personaggi entrano nella riga: nel testo c'è il boss della tappa, non un segnaposto.
 
-La regia è `createVersusRunner`: accumula il tempo, chiede a `versusAt` la battuta corrente e a `shotCamera` la posizione della camera. Le inquadrature sono quattro, con taglio secco: il primo piano dell'amico in gabbia, il boss ripreso dal basso a 7,4 unità, Grisbino a 3,6 unità, poi una carrellata larga sul cartello VS. La camera si mette davanti al soggetto, leggermente di lato, e guarda il petto: niente testa tagliata, niente camera dietro le spalle.
+La regia è `createVersusRunner`: accumula il tempo, chiede a `versusAt` la battuta corrente e a `shotCamera` la posizione della camera. Le inquadrature sono quattro, con taglio secco: il primo piano dell'amico in gabbia, il boss ripreso dal basso a 7,4 unità, Grisbino a 3,6 unità, poi una carrellata larga sul cartello VS. La camera si mette davanti al soggetto, leggermente di lato, e guarda il petto: niente testa tagliata, niente camera dietro le spalle. La durata di ogni battuta non è fissa: parte da 2 secondi e arriva a 3,2 per le righe lunghe, al ritmo di 30 caratteri al secondo, così una frase di cento caratteri non scorre più veloce di una di cinquanta.
 
 `camera` e `ui` sono parametri del runner, quindi i test usano due oggetti finti e verificano la sequenza senza browser: tre cambi di battuta, il VS, la fine chiamata una volta sola, la camera che non torna indietro. In `main.js` il mondo è fermo (`g.state === 'versus'` ferma `step`), la scenetta usa i modelli già in scena (Grisbino alla partenza, il primo amico non liberato, il boss vivo), l'HUD e i cartellini sono spenti, `Spazio`, `Invio`, `Esc` o il pulsante `Salta` chiudono subito e riportano la camera dietro Grisbino con `cameraRig.reset`. Come le cutscene, si vede una volta per sessione: chi ricomincia la tappa dopo un ko non la rivede.
 
-Le battute sono parafrasi originali, non citazioni del libro. Il testo resta breve: la riga più lunga sta sotto i 190 caratteri, perché deve stare in una fascia sola anche su un telefono in orizzontale.
+Le battute sono parafrasi originali, non citazioni del libro. Il testo resta breve: le righe stanno tra 45 e 107 caratteri e il test rifiuta qualsiasi cosa oltre i 120, perché la battuta deve stare in due o tre righe anche su un telefono in orizzontale. Il nome di chi parla e la battuta stanno in una colonna ancorata in basso (`.versus-dialog`), così una frase lunga cresce verso l'alto invece di coprire i cartelli.
 
 ## Titoli di coda
 
@@ -471,7 +471,7 @@ src/
   codex-viewer.js  visore WebGL del modello nella scheda amico
   collectibles.js  cimeli per regione, assegnazione ai livelli, riepilogo
   cutscenes.js     59 cutscene, scene SVG procedurali e palette delle regioni
-  versus.js        introduzione animata: battute per tipo di boss, regia e inquadrature
+  versus.js        introduzione animata: battute tappa per tappa, regia e inquadrature
   credits.js       titoli di coda: sezioni, licenze e regola dell'ultima tappa
   savefile.js      formato .grisb, hash FNV-1a, validazione e nomi file
   minigame-core.js logica pura dei tre minigiochi

@@ -635,8 +635,12 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .versus-plate-boss { transform: skewX(8deg); border-color: #ff4a4a; color: #ffb0b0; text-align: right; animation: versus-in-right 360ms steps(5, end) both; }
 .versus-vs { flex: 0 0 auto; font-size: clamp(20px, 5.5vw, 40px); font-weight: 800; color: #ff4a4a; text-shadow: 3px 3px 0 #0a0710; opacity: .55; animation: versus-pulse 900ms steps(2, end) infinite; }
 #versus.shot-friend .versus-plate-boss, #versus.shot-friend .versus-plate-hero { opacity: .45; }
-.versus-who { position: absolute; left: 0; right: 0; bottom: calc(11vh + 58px); margin: 0; text-align: center; font-size: clamp(11px, 2.2vw, 14px); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--y); text-shadow: 2px 2px 0 #0a0710; }
-.versus-line { position: absolute; left: 6vw; right: 6vw; bottom: calc(11vh + 14px); margin: 0; text-align: center; font-size: clamp(12px, 2.6vw, 16px); line-height: 1.55; color: #fff8dc; text-shadow: 2px 2px 0 #0a0710; }
+/* Le battute stanno in una colonna ancorata in basso: il nome sopra la riga,
+   così una battuta lunga si allunga verso l'alto invece di coprire il cartello. */
+.versus-dialog { position: absolute; left: 6vw; right: 6vw; bottom: calc(11vh + 14px); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.versus-who { position: static; margin: 0; text-align: center; font-size: clamp(11px, 2.2vw, 14px); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--y); text-shadow: 2px 2px 0 #0a0710; }
+.versus-line { position: static; margin: 0; max-width: 66ch; padding: 0 10%; text-align: center; font-size: clamp(12px, 2.6vw, 16px); line-height: 1.55; color: #fff8dc; text-shadow: 2px 2px 0 #0a0710; }
+@media (max-width: 520px) { .versus-dialog { left: 3vw; right: 3vw; } .versus-line { padding: 0 4%; } }
 .versus-skip { position: absolute; right: 12px; bottom: calc(11vh + 8px); pointer-events: auto; font-size: 12px; padding: 8px 12px; min-height: 40px; background: #1a1020; color: #fff8dc; border: 3px solid #fff8dc; border-radius: 0; text-align: center; }
 @keyframes versus-bar-top { from { transform: translateY(-100%); } to { transform: translateY(0); } }
 @keyframes versus-bar-bottom { from { transform: translateY(100%); } to { transform: translateY(0); } }

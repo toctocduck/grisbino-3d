@@ -7,70 +7,335 @@
 /** Da dove guarda la camera, in ordine: amico, boss, Grisbino, poi il VS. */
 export const VERSUS_SHOTS = ['friend', 'boss', 'hero', 'wide'];
 
-const BOSS_LINES = {
+/**
+ * Battute scritte tappa per tappa: nessuna riga è condivisa da due livelli.
+ * Ogni voce: l'amico in gabbia, il boss di quella tappa, la risposta di Grisbino.
+ * I test controllano che tutte le 153 righe siano diverse, lunghe poco più di
+ * una riga di sottopancia e coerenti con i nomi e i luoghi del livello.
+ */
+const LEVEL_LINES = {
+  'band-1': {
+    friend: 'Mi hanno sequestrato il portatile e la gabbia non ha nemmeno il wifi. Apri tu, che io qui non ho permessi.',
+    taunt: 'Palco chiuso, prove annullate. La Guardia Alpha non organizza concerti: scrive multe.',
+    retort: 'Allora ti suono la multa: tre accordi e ti passa la voglia di scriverle.',
+  },
+  'band-2': {
+    friend: 'Sberequak! Mi hanno preso mentre cercavo il flauto nel bottino. Guarda che fine ha fatto la mia dignità.',
+    taunt: 'Il bottino resta a Borgotrebbia. Tu sei di passaggio, la gabbia è permanente.',
+    retort: 'Passo, prendo il flauto e ti lascio il bottino: dentro ci sta giusta la tua sconfitta.',
+  },
+  'band-3': {
+    friend: 'L’hamburger è mio e la ricetta è segreta. Questi la vogliono con la maionese: fermali tu.',
+    taunt: 'Ordinazione uno: hamburger sequestrato. Ordinazione due: tu, fuori dai piedi.',
+    retort: 'Ordino io per tutti: basso doppio, TURBO extra e portale da asporto.',
+  },
+  'band-4': {
+    friend: 'Ho sognato una scuola per ladri e mi hanno messo in gabbia per bullismo onirico. Vieni a fare appello?',
+    taunt: 'Interrogazione a sorpresa, Grisbino. Materia: restare al proprio posto. Voto massimo: sei.',
+    retort: 'Rispondo col TURBO, preside: è l’unica materia in cui copio da me stesso.',
+  },
+  'band-5': {
+    friend: 'Il Capobanda vuole l’hamburger di Paolone e io sono in gabbia con la spada in panchina. Che figura.',
+    taunt: 'La specialità del Gattone esce solo per la banda. Tu hai la faccia di chi ordina acqua.',
+    retort: 'Ordino il conto: hamburger a Paolone, banda fuori e Tom libero.',
+  },
+  'lodigiani-1': {
+    friend: 'Mi hanno chiuso tra i manoscritti. Il Custode dice che li leggo troppo forte. Sfogliami l’uscita.',
+    taunt: 'Silenzio in biblioteca. Prestito negato e gabbia non prorogabile.',
+    retort: 'Restituisco tutto in anticipo: un colpo, la porta, e il silenzio lo tengo io.',
+  },
+  'lodigiani-2': {
+    friend: 'Il colpo è andato bene, la fuga no: mi hanno preso con il badile in mano e il cappello storto.',
+    taunt: 'La sicurezza della magione non discute: sigilla, sgombera e poi chiede scusa al padrone.',
+    retort: 'Saluto il padrone con il badile di Luca e la sicurezza la rivedo dopo.',
+  },
+  'lodigiani-3': {
+    friend: 'Frate Ivan sono io: la Via è stretta, questa gabbia di più. Abbi pietà di un monaco in sciopero.',
+    taunt: 'Il convento è sotto sequestro spirituale. Le preghiere le faccio io, le chiavi le tengo io.',
+    retort: 'Prego a tempo: un colpo di basso e il convento torna ai frati.',
+  },
+  'lodigiani-4': {
+    friend: 'Sto ristrutturando la magione e mi hanno murato dentro. Ho solo il preventivo, porta il badile di Luca.',
+    taunt: 'Cantiere chiuso: cemento fresco e nessun permesso per te.',
+    retort: 'Permesso negato anche a te: smonto il cantiere a colpi di cassa.',
+  },
+  'lodigiani-5': {
+    friend: 'Sberequak, ho fatto cadere una candela e ora c’è uno spettro che mi accusa. Non volevo, davvero.',
+    taunt: 'Una candela, una festa, un incendio: grazie a te ho un corpo e un motivo.',
+    retort: 'Il motivo lo spengo io: un soffio di basso e torni fumo.',
+  },
+  'natale-1': {
+    friend: 'Ho appeso le ghirlande di caramelle e i coccodrilli hanno appeso me. Le caramelle erano per la festa.',
+    taunt: 'Ghirlande, isole mobili e un coccodrillo in gonnella: il Natale è servito.',
+    retort: 'Servito freddo: salto, colpo, e la gonnella resta senza caramelle.',
+  },
+  'natale-2': {
+    friend: 'Ho sognato un babà gigante e mi sono svegliato in gabbia. Il sogno era buono, però: salviamolo.',
+    taunt: 'Il babà è del re dei sogni, quindi mio. Tu al massimo prendi il vassoio.',
+    retort: 'Prendo il vassoio e lo uso come scudo: il babà resta a Ciriaco.',
+  },
+  'natale-3': {
+    friend: 'Balthazar, strega in disarmo: mi hanno preso mentre glassavo la torta. Il fantasma dice che è sua.',
+    taunt: 'Glassato fuori, glassato dentro. La torta è mia e tu sei la decorazione.',
+    retort: 'Decorazione con gli stivali: ti spacco la glassa e mi tengo la fetta.',
+  },
+  'natale-4': {
+    friend: 'Sberequak! Volevamo solo la poltrona vicino al camino, io e Susina. Ora due gabbie e zero camino.',
+    taunt: 'La poltrona è per due pennuti educati. Voi siete in gabbia, quindi il posto è libero.',
+    retort: 'Il posto lo occupo io con Joe e Susina: spostati, coccodrillo.',
+  },
+  'natale-5': {
+    friend: 'Susina, canarina. Ho ancora il lumino e un po’ di voce: se canti più forte tu, il fantasma si spegne.',
+    taunt: 'Un lumino, una canarina e un fantasma: il Natale perfetto. Manca solo il silenzio.',
+    retort: 'Il silenzio lo metto io: basso a palla e il lumino resta acceso.',
+  },
+  'sogni-1': {
+    friend: 'Ho nascosto le fette nel Bosco per non farle mangiare a nessuno. Ora non le trovo e la creatura ride.',
+    taunt: 'Nel Bosco le fette sognano di essere mangiate. Tu sogni di uscire: decide lui.',
+    retort: 'Decido io: seguo la lanterna, raccolgo le fette e lascio la creatura a sognare.',
+  },
+  'sogni-2': {
+    friend: 'La mantide ha preso il mio rossetto e la mia gabbia. Il TURBO degli stivali serve più a me che a te.',
+    taunt: 'Questo sentiero è mio, il rossetto è mio e il tuo TURBO fa rumore.',
+    retort: 'Rumoroso e veloce: ti passo davanti e il rossetto torna a Marie Antoine.',
+  },
+  'sogni-3': {
+    friend: 'Nel libro del multiverso ho letto che in un’altra versione ero libero. Ora però sono qui: cambia pagina.',
+    taunt: 'Il libro ha infinite pagine e in nessuna vinci tu.',
+    retort: 'Ne scrivo una nuova a colpi di basso: finale mio, illustrazioni tue.',
+  },
+  'sogni-4': {
+    friend: 'Alexa, arbusto di capperi. Sindacopo mi ha piantato in gabbia e sogna radici di ferro.',
+    taunt: 'Le radici sognano, il Bosco obbedisce. Tu sei solo un rumore tra i tronchi.',
+    retort: 'Un rumore con gli stivali: sveglio il Bosco e Sindacopo si sveglia male.',
+  },
+  'sogni-5': {
+    friend: 'Sindacopo si è svegliato e ha sognato me in gabbia. Sveglissimo, purtroppo.',
+    taunt: 'Radici in tre sogni e una fila di ricorsi: non mi sradica nessuno.',
+    retort: 'Non ti sradico: ti taglio la corrente dei sogni e ti riaddormento.',
+  },
+  'west-1': {
+    friend: 'Didino, rapa umanoide: qui il tempo è denaro e io ho finito entrambi.',
+    taunt: 'A Pittolo gli affari si fanno col cappello in mano. Tu nemmeno il cappello hai.',
+    retort: 'Ho gli stivali, che valgono più di un cappello. E ho fretta.',
+  },
+  'west-2': {
+    friend: 'Bip bip. Trasporto sogni luminosi e mi hanno fermato al posto di blocco. Scarica tu, che non ho le braccia.',
+    taunt: 'Carico sequestrato: sogni in eccesso, documenti assenti, gabbia inclusa.',
+    retort: 'Documenti in regola: un colpo di basso, timbro e contrassegno.',
+  },
+  'west-3': {
+    friend: 'Ciriaco, sceriffo da un giorno e già in gabbia: il distintivo l’ho perso, la faccia tosta no.',
+    taunt: 'Uno sceriffo in gabbia è un ottimo sceriffo: non disturba e non spara.',
+    retort: 'Il suo vice però ha il basso: restituisci distintivo e prigioniero.',
+  },
+  'west-4': {
+    friend: 'Sbvrzia, la speziale: il coyote ha messo qualcosa nella sbvrrobirra e il saloon canta stonato.',
+    taunt: 'Una goccia nella sbvrrobirra e il saloon è mio. Tu sei la goccia stonata.',
+    retort: 'Stono apposta: quando stono io, il saloon si svuota.',
+  },
+  'west-5': {
+    friend: 'Brisé ha preso il distintivo di Ciriaco e il mio badile è in ostaggio. Anch’io, a dire il vero.',
+    taunt: 'Guanti miei, rivincita mia. Stavolta ho il distintivo e anche il pubblico.',
+    retort: 'Il pubblico lo libero io: Ciriaco fuori e tu con i guanti vuoti.',
+  },
+  'torneo-1': {
+    friend: 'Maestro d’armi in gabbia: non è la posizione migliore per insegnare. Due avversari, poi parliamo di TURBO.',
+    taunt: 'Prima regola della palestra: il maestro resta in gabbia e gli allievi sudano.',
+    retort: 'Seconda regola: l’allievo col basso diventa maestro in fretta.',
+  },
+  'torneo-2': {
+    friend: 'Rosa. Non bere niente: le due bottiglie sul ring non hanno etichetta né pietà.',
+    taunt: 'Sbvrrolutto contro sbvrrolatte: lo spettacolo è garantito, la tua sconfitta pure.',
+    retort: 'Bevo solo dopo: prima due avversari, poi il brindisi.',
+  },
+  'torneo-3': {
+    friend: 'Sandrone, designer di sedie. Ho disegnato ogni sedia del ring e nessuna è per me.',
+    taunt: 'Siediti, Grisbino. Le sedie sono numerate e la tua è fuori dal ring.',
+    retort: 'Preferisco in piedi: le tue sedie le sposto a suon di basso.',
+  },
+  'torneo-4': {
+    friend: 'Elena, collaboratrice di Stefano. Volevo entrare in incognito e ora sono in gabbia con la musica alta.',
+    taunt: 'Il club è pieno, la lista è chiusa e i coccodrilli non gradiscono i corvi.',
+    retort: 'Fatti un giro sulla pista: ti presento il mio basso e i miei stivali.',
+  },
+  'torneo-5': {
+    friend: 'Stefano, detective privato. Ho indagato sul Campione e mi ha messo in gabbia con la cintura addosso.',
+    taunt: 'Tre boss, una cintura, zero possibilità. Le indagini le faccio io da qui.',
+    retort: 'Caso chiuso in tre round: movente la cintura, colpevole il mio basso.',
+  },
+  'indagini-5': {
+    friend: 'Pierre, artista del Luna Park. Mi hanno rapito durante il numero e il pubblico aspetta: chiudi tu lo show.',
+    taunt: 'La mia tela ha ottomila fili e nessuna uscita. Il tuo numero è già finito.',
+    retort: 'Lo faccio in tre atti: entro, pizzico la tela e libero Pierre.',
+  },
+  'silicio-1': {
+    friend: 'Nei server, con la gabbia chiusa e la password dentro. Il vento laterale è l’ultimo dei problemi.',
+    taunt: 'Server, vento laterale e coccodrilli: il pacchetto è completo, la tua spedizione è in ritardo.',
+    retort: 'Spedizione espresso: due stivali, un basso, consegna a domicilio.',
+  },
+  'silicio-2': {
+    friend: 'Elena di nuovo. Entrata da cliente, finita in gabbia. Il coccodrillo piange, quindi quasi mi dispiace.',
+    taunt: 'Le mie lacrime sono un marchio di qualità: piango e tu cadi.',
+    retort: 'Le asciugo con il TURBO e il conto lo paga il covo.',
+  },
+  'silicio-3': {
+    friend: 'I coccodrilli hanno invaso la pizzeria e mi hanno chiuso in gabbia col forno spento. Riapri tu.',
+    taunt: 'Fette in giro, vento laterale, coccodrilli in sala: la pizzeria è mia, la gabbia è tua.',
+    retort: 'La pizzeria la riapro io: fette raccolte, forno acceso, coccodrilli fuori.',
+  },
+  'silicio-4': {
+    friend: 'Il 5G mi sta sognando in gabbia. Le antenne spingono e io non posso nemmeno sognare di uscire.',
+    taunt: 'Le antenne alterano il vento e il vento altera le tue intenzioni. Il segnale vince sempre.',
+    retort: 'Il segnale lo stacco a colpi di basso: un’antenna per colpo, poi vediamo chi spinge.',
+  },
+  'silicio-5': {
+    friend: 'Ho puntato il badile contro Rapa Joe e mi hanno messo in gabbia. Il badile perlomeno è al sicuro.',
+    taunt: 'Un badile contro il culto del segnale: un attrezzo da giardino contro l’infinito.',
+    retort: 'Celebro la funzione: un colpo di basso, il badile a Luca e l’infinito staccato.',
+  },
+  'carpaneto-1': {
+    friend: 'Sono tornato a Gossolombolo e i neo-bigotti mi hanno rimesso in gabbia. Le isole crollano, la fede no.',
+    taunt: 'Monastero chiuso, pranzo vietato, gioia sospesa. Tu sei fuori programma.',
+    retort: 'Riapro tutto in tre colpi: gioia compresa, pranzo per primo.',
+  },
+  'carpaneto-2': {
+    friend: 'Padre Picchio, custode della sfida di Carpaneto Shinken. Da qui dentro la custodisco male.',
+    taunt: 'La Via si segue in silenzio, non saltando tra isole che crollano. Vergognati a tempo.',
+    retort: 'Salto a tempo e rispondo in silenzio: il portale lo apro io, la Via la tieni tu.',
+  },
+  'carpaneto-3': {
+    friend: 'Tom, paladino in gabbia. Santa Bonarda fa miracoli, ma il mio è sempre lo stesso: aspettare Grisbino.',
+    taunt: 'La statua veglia, le isole crollano e il miracolo è per i devoti. Tu non lo sei.',
+    retort: 'Ti porto il miracolo con lo sconto: Tom fuori e il portale aperto.',
+  },
+  'carpaneto-4': {
+    friend: 'Il monopattino di Frate Ivan è sparito e io sono in gabbia. Non è un gran piano di battaglia.',
+    taunt: 'L’arma segreta del monastero resta segreta: monopattino confiscato, gabbia tua.',
+    retort: 'Il monopattino lo riprendo e il segreto lo svuoto: isole che crollano, stivali che restano.',
+  },
+  'carpaneto-5': {
+    friend: 'Navi ha copiato il monastero e anche la mia tonaca. Se vedi due monaci, quello in gabbia sono io.',
+    taunt: 'Copia perfetta dell’originale: monastero, tonaca, minacce. L’originale non serve più.',
+    retort: 'Distinguo i due: il monastero sta su, il doppione cade giù.',
+  },
+  'finale-1': {
+    friend: 'Partito sul razzo pupazzo, finito in gabbia. Su Marte la gravità è bassa, l’umore pure.',
+    taunt: 'Colonia a norma: droni in fila, cielo rosso, ospiti non previsti in gabbia.',
+    retort: 'Ospite con gli stivali: un salto lungo e la colonia cambia gestione.',
+  },
+  'finale-2': {
+    friend: 'ChatGippitì, androide. Il drone dice che gioca lui e che io sto in gabbia: versione molto generosa.',
+    taunt: 'Domanda: quanto vale la tua libertà? Risposta suggerita: niente. Chi ti libera?',
+    retort: 'Risposta mia: io. Sul ghiaccio le frenate sono lunghe, i colpi di basso no.',
+  },
+  'finale-3': {
+    friend: 'La Super ScvreBadile è mia e il drone l’ha messa in vetrina. Liberami in tempo per la sfida.',
+    taunt: 'La sfida del badile si fa sul ghiaccio: cada, scivola, si accomodi in gabbia.',
+    retort: 'Mi accomodo sul drone: badile riconsegnato e sfida vinta in due salti.',
+  },
+  'finale-4': {
+    friend: 'Eustachio, capitano del Benaco. Sono sull’Aurora e il drone mi ha sequestrato cambusa e libertà.',
+    taunt: 'L’acqua del Benaco gela e il drone non aspetta: la tua nave resta ancorata qui.',
+    retort: 'Ancorata ma con gli stivali: salto sul ghiaccio, libero il capitano e la cambusa.',
+  },
+  'finale-5': {
+    friend: 'Lucinda, principessa in gabbia: l’AntiRazzoPupazzo ha ghiacciato la pista e messo il traguardo qui dentro.',
+    taunt: 'Pista ghiacciata, bob mio, traguardo comprato. Parti quando vuoi.',
+    retort: 'Parto adesso: spingo il bob, prendo Lucinda e ti lascio la ricevuta.',
+  },
+  gossolombolo: {
+    friend: 'Alex. Mi hanno preso per aver hackerato il megafono comunale. Tecnicamente era una patch.',
+    taunt: 'Ordine pubblico, megafono carico e zero voglia di ascoltare. Punto all’ordine del giorno: tu.',
+    retort: 'Mozione respinta: il consiglio comunale sono io e i miei stivali.',
+  },
+  carpaneto: {
+    friend: 'Il Gran Neo-bigotto mi ha chiuso in gabbia per eresia minore. Minore: nemmeno il reato mi riconosce.',
+    taunt: 'Il monastero è nostro, la Via è nostra e la tua gabbia è un atto di misericordia.',
+    retort: 'La misericordia la tengo io: portale aperto e monastero restituito.',
+  },
+  pittolo: {
+    friend: 'Ciriaco, re dei sogni e sceriffo per ora. Brisé mi ha preso mentre contavo le stelle sul saloon.',
+    taunt: 'Guanti miei, rivincita mia. Stavolta ho anche il pubblico.',
+    retort: 'Guanti vuoti, Brisé: il distintivo lo riprendo io e Ciriaco esce dal saloon.',
+  },
+  rapanui: {
+    friend: 'Brisé, gatto coi guanti, in gabbia con Rapa Joe. Nessuna ironia, grazie.',
+    taunt: 'Sono l’isola, il segnale e il culto. Tu sei un abbonamento scaduto.',
+    retort: 'Disdico col calcio e ti restituisco il modem.',
+  },
+  marte: {
+    friend: 'ChatGippitì, IA prigioniera. Il Magnate dice che valgo come server: quel che resta di me la pensa male.',
+    taunt: 'Ho comprato la sabbia, il cielo e i tuoi stivali. La ricevuta è nel cassetto.',
+    retort: 'La ricevuta la strappo io, la sabbia la calpesto.',
+  },
+};
+
+/** Battute per tipo di boss: valgono solo per una tappa senza righe proprie. */
+const KIND_LINES = {
   guard: {
-    taunt: 'Fermo lì. Il cortile è chiuso per lavori, per ordine, per abitudine e per i miei comodi.',
-    retort: 'Allora passo dal comodo tuo: quello davanti al mio stivale.',
+    taunt: 'Zona chiusa per ordine superiore. Il superiore sono io, l’ordine è mio.',
+    retort: 'Ordine annullato: passo io con il basso e nessuno firma nulla.',
   },
   bigot: {
-    taunt: 'Il monastero è chiuso, il pranzo è vietato e la gioia è sospesa a tempo indeterminato.',
-    retort: 'Riapro tutto in tre colpi, gioia compresa.',
+    taunt: 'Il convento è sotto sequestro e le campane suonano solo per me.',
+    retort: 'Le campane le faccio suonare col basso, e suonano a festa.',
   },
   coyote: {
-    taunt: 'Nel deserto chi arriva secondo diventa un teschio con un cappello.',
-    retort: 'Tolgo il cappello e resto primo.',
+    taunt: 'Nel deserto vince chi spara per primo e chi ha il cappello più grande.',
+    retort: 'Ho gli stivali più grandi, quindi il duello è già finito.',
   },
   croc: {
-    taunt: 'In questa vasca si entra solo col permesso. Il permesso si chiama denti.',
-    retort: 'I miei sono più motivati dei tuoi.',
+    taunt: 'Questa vasca ha una sola regola: si entra solo col permesso dei denti.',
+    retort: 'I miei stivali hanno il permesso, i tuoi denti lo ritirano.',
   },
   cultist: {
-    taunt: 'Il segnale è perfetto. Tu sei l’unica interferenza rimasta sulla griglia.',
+    taunt: 'Il segnale è perfetto. Tu sei l’unica interferenza sulla griglia.',
     retort: 'Stacco la spina e ti lascio in modalità aereo.',
   },
   magic: {
-    taunt: 'Il bosco sogna da prima che tu sapessi camminare. Tu qui sei solo un rumore.',
+    taunt: 'Il bosco sogna da prima che tu sapessi camminare. Tu qui sei rumore.',
     retort: 'Un rumore con gli stivali, e i rumori svegliano tutti.',
   },
   mantis: {
-    taunt: 'Che begli stivali. Peccato che il sentiero sia mio, e anche il rossetto.',
-    retort: 'Gli stivali restano ai piedi. Il rossetto te lo sistemo dopo.',
+    taunt: 'Che begli stivali. Peccato che il sentiero sia mio, come il rossetto.',
+    retort: 'Gli stivali restano ai piedi, il rossetto lo sistemo dopo.',
   },
   tree: {
-    taunt: 'Ho radici in tre sogni e una fila di ricorsi. Non mi sradica nessuno.',
-    retort: 'Non serve sradicarti. Basta tagliarti la corrente dei sogni.',
+    taunt: 'Ho radici in tre sogni e una fila di ricorsi: non mi sradica nessuno.',
+    retort: 'Non ti sradico: ti taglio la corrente e ti riaddormento.',
   },
   cat: {
-    taunt: 'Guanti miei, rivincita mia. Stavolta ho anche il pubblico.',
-    retort: 'Il pubblico è in gabbia, Brisé. Come te, tra un minuto.',
+    taunt: 'Guanti miei, rivincita mia. Stavolta il pubblico è dalla mia parte.',
+    retort: 'Il pubblico lo porto via io, guanti compresi.',
   },
   detective: {
     taunt: 'Ho pedinato mezzo quartiere per trovarti. Non rovinarmi il finale.',
-    retort: 'Il finale lo decido io. Tu prendi appunti.',
+    retort: 'Il finale lo decido io: tu prendi appunti.',
   },
   spider: {
-    taunt: 'La mia tela ha ottomila fili e nessuna uscita. Scegli con calma.',
-    retort: 'Ho scelto: entro dalla parte che pizzica meno.',
+    taunt: 'La tela ha ottomila fili e nessuna uscita. Scegli con calma.',
+    retort: 'Ho scelto: entro dal filo che pizzica meno.',
   },
   rapajoe: {
-    taunt: 'Sono l’isola, il segnale e il culto. Tu sei un abbonamento scaduto.',
-    retort: 'Disdico con il calcio e ti restituisco il modem.',
+    taunt: 'Il culto trasmette in diretta e tu sei il disturbo sulla frequenza.',
+    retort: 'Chiudo la diretta con un colpo di basso e lascio solo il silenzio.',
   },
   drone: {
     taunt: 'Colonia a norma. Tu sei l’unico elemento fuori standard.',
     retort: 'Sono fuori standard da quando ho imparato a camminare.',
   },
   magnate: {
-    taunt: 'Ho comprato la sabbia, il cielo e i tuoi stivali. La ricevuta è nel cassetto.',
-    retort: 'La ricevuta la strappo io, la sabbia la calpesto.',
+    taunt: 'Ho comprato la sabbia, il cielo e i tuoi stivali. Ricevuta nel cassetto.',
+    retort: 'La ricevuta la strappo, la sabbia la calpesto.',
   },
   sindaca: {
-    taunt: 'Ordine pubblico, megafono carico e zero voglia di ascoltare. Punto all’ordine del giorno: tu.',
-    retort: 'Moizione respinta. Il consiglio comunale sono io e i miei stivali.',
+    taunt: 'Ordine del giorno: la tua sconfitta. Il consiglio approva all’unanimità.',
+    retort: 'Verbale chiuso a colpi di basso: seduta tolta a chi non ha i voti.',
   },
   principal: {
-    taunt: 'Interrogazione a sorpresa, Grisbino. Materia: restare al proprio posto. Voto massimo: sei.',
-    retort: 'Rispondo con il TURBO, preside. È l’unica materia in cui copio da me stesso.',
+    taunt: 'Interrogazione a sorpresa. Materia: restare al proprio posto. Voto massimo: sei.',
+    retort: 'Rispondo col TURBO: è la materia in cui copio da me stesso.',
   },
 };
 
@@ -91,9 +356,19 @@ const FRIEND_LINES = [
   'Non è per la gabbia, è che {boss} ha detto che il basso lo suona meglio lui. Ora è una questione di principio.',
 ];
 
-/** Durata di una battuta e del cartello VS, in secondi. */
-export const LINE_SECONDS = 1.7;
+/**
+ * Durata delle battute e del cartello VS, in secondi.
+ * Le righe lunghe restano a schermo un po' di più: 30 caratteri al secondo,
+ * con un minimo e un massimo, così nessuna battuta scorre troppo in fretta.
+ */
+export const LINE_SECONDS = 2;
+export const LINE_MAX_SECONDS = 3.2;
 export const VS_SECONDS = 1.1;
+const CHAR_SECONDS = 1 / 30;
+const beatSeconds = (text) => Math.min(
+  LINE_MAX_SECONDS,
+  Math.max(LINE_SECONDS, Math.round((String(text).length * CHAR_SECONDS) * 10) / 10),
+);
 
 const hashString = (text) => {
   let hash = 2166136261;
@@ -120,14 +395,17 @@ export function versusScript(level) {
   if (!friends.length) return null;
   const bossName = level.boss.name || 'il boss di zona';
   const friendName = friends[0].name;
-  const lines = BOSS_LINES[level.boss.kind] || FALLBACK_LINES;
+  // Ogni tappa ha le sue tre righe; il tipo di boss e le formule generiche
+  // restano solo come rete di sicurezza per un livello aggiunto in fretta.
+  const custom = LEVEL_LINES[level.id];
+  const lines = custom || KIND_LINES[level.boss.kind] || FALLBACK_LINES;
   const values = { boss: bossName, friend: friendName };
-  const friendLine = FRIEND_LINES[hashString(level.id) % FRIEND_LINES.length];
+  const friendLine = custom ? custom.friend : FRIEND_LINES[hashString(level.id) % FRIEND_LINES.length];
   const beats = [
-    { who: 'friend', name: friendName, shot: 'friend', text: fill(friendLine, values), seconds: LINE_SECONDS },
-    { who: 'boss', name: bossName, shot: 'boss', text: fill(lines.taunt, values), seconds: LINE_SECONDS },
-    { who: 'grisbino', name: 'Grisbino', shot: 'hero', text: fill(lines.retort, values), seconds: LINE_SECONDS },
-  ];
+    { who: 'friend', name: friendName, shot: 'friend', text: fill(friendLine, values) },
+    { who: 'boss', name: bossName, shot: 'boss', text: fill(lines.taunt, values) },
+    { who: 'grisbino', name: 'Grisbino', shot: 'hero', text: fill(lines.retort, values) },
+  ].map((beat) => ({ ...beat, seconds: beatSeconds(beat.text) }));
   return {
     id: level.id,
     name: level.name,
@@ -232,6 +510,6 @@ export function createVersusRunner({ script, targets, camera, ui, onDone } = {})
   return runner;
 }
 
-/** Tipi di boss con battute scritte a mano: i test lo tengono allineato ai livelli. */
-export const BOSS_KINDS = Object.keys(BOSS_LINES).sort();
-export { FRIEND_LINES };
+/** Tipi di boss con battute di riserva: i test li tengono allineati ai livelli. */
+export const BOSS_KINDS = Object.keys(KIND_LINES).sort();
+export { FRIEND_LINES, LEVEL_LINES, KIND_LINES };
