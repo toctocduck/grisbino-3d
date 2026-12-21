@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import {
-  CHEAT_COMMANDS, CHEAT_FLAGS, allFriendNames, applyCheatMods, cheatHelp, cheatMods,
-  cheatSaveCommands, cheatTimeScale, createCheatState, findCommand, findFriendName,
-  findLevelIndex, freeAllFriends, freeFriendsForLevels, friendsNeededForLevels, parseCheat,
-  resetCheats, runCheat, unlockAllLevels,
+  CHEAT_COMMANDS, CHEAT_FAMILIES, CHEAT_FLAGS, allFriendNames, applyCheatMods, cheatCatalog,
+  cheatHelp, cheatMods, cheatSaveCommands, cheatTimeScale, createCheatState, findCommand,
+  findFriendName, findLevelIndex, freeAllFriends, freeFriendsForLevels, friendsNeededForLevels,
+  parseCheat, resetCheats, runCheat, unlockAllLevels,
 } from './src/cheats.js';
 import { CHARACTERS, LEVELS } from './src/levels.js';
 import { levelLock, normalizeProgress } from './src/progression.js';
@@ -94,13 +94,14 @@ test('salto lunare e turbo si sentono nella fisica del giocatore', () => {
 });
 
 test('parseCheat riconosce comando, alias e argomenti', () => {
-  assert.equal(parseCheat('sblocca').command.id, 'sblocca');
-  assert.equal(parseCheat('  UNLOCK ').command.id, 'sblocca');
+  assert.equal(parseCheat('grimaldello').command.id, 'grimaldello');
+  assert.equal(parseCheat('sblocca').command.id, 'grimaldello', 'il nome vecchio resta alias');
+  assert.equal(parseCheat('  UNLOCK ').command.id, 'grimaldello');
   assert.equal(parseCheat('vai 12').args[0], '12');
   assert.equal(parseCheat('avatar marie antoine').args.join(' '), 'marie antoine');
   assert.equal(parseCheat('').command, null);
   assert.equal(parseCheat('nonsense').command, null);
-  assert.equal(findCommand('help').id, 'comandi');
+  assert.equal(findCommand('help').id, 'bignamino');
   assert.equal(findCommand('boh'), null);
 });
 
@@ -115,7 +116,47 @@ test('ogni comando ha uso, descrizione e alias non ambigui', () => {
     }
   }
   assert.equal(cheatHelp().split('\n').length, CHEAT_COMMANDS.length);
-  assert.ok(cheatHelp().includes('sblocca'));
+  assert.ok(cheatHelp().includes('grimaldello'));
+});
+
+test('i nomi vengono dalla saga e gli alias vecchi portano allo stesso codice', () => {
+  const saga = [
+    'grimaldello', 'gattabuia', 'sbvrropizza', 'guanti', 'gattone', 'forno', 'frateivan',
+    'sindacopo', 'lumachino', 'antirazzo', 'rapa', 'stivali', 'glassato', 'baba',
+    'nightclub', 'grandine', 'doppelganger', 'saloon', 'esorcismo', 'nanna', 'bignamino',
+  ];
+  assert.deepEqual(CHEAT_COMMANDS.map((command) => command.id).sort(), [...saga].sort());
+  const pairs = [
+    ['sblocca', 'grimaldello'], ['amici', 'gattabuia'], ['fette', 'sbvrropizza'],
+    ['dio', 'guanti'], ['cuori', 'gattone'], ['pizza', 'forno'], ['miracolo', 'frateivan'],
+    ['gigante', 'sindacopo'], ['piccolo', 'lumachino'], ['luna', 'antirazzo'], ['testa', 'rapa'],
+    ['turbo', 'stivali'], ['congelati', 'glassato'], ['lento', 'baba'], ['disco', 'nightclub'],
+    ['pioggia', 'grandine'], ['avatar', 'doppelganger'], ['vai', 'saloon'],
+    ['reset', 'esorcismo'], ['chiudi', 'nanna'], ['comandi', 'bignamino'],
+  ];
+  for (const [alias, id] of pairs) assert.equal(findCommand(alias).id, id, `${alias} deve portare a ${id}`);
+});
+
+test('bignamino stampa ogni codice con famiglia, effetto e alias', () => {
+  const catalog = cheatCatalog();
+  const lines = catalog.split('\n');
+  assert.ok(lines[0].includes(String(CHEAT_COMMANDS.length)), 'l intestazione conta i codici');
+  for (const family of CHEAT_FAMILIES) {
+    assert.ok(catalog.includes(`${family.title}:`), `manca la famiglia ${family.title}`);
+    assert.ok(CHEAT_COMMANDS.some((command) => command.family === family.id), `famiglia vuota: ${family.id}`);
+  }
+  for (const command of CHEAT_COMMANDS) {
+    const line = lines.find((text) => text.trim().startsWith(command.usage));
+    assert.ok(line, `riga mancante per ${command.id}`);
+    assert.ok(line.includes(command.id), `il bignamino non nomina ${command.id}`);
+    assert.ok(line.includes(command.summary), `manca l effetto di ${command.id}`);
+    for (const alias of command.aliases) assert.ok(line.includes(alias), `${command.id}: manca l alias ${alias}`);
+  }
+  const result = runCheat('bignamino', context());
+  assert.equal(result.ok, true);
+  assert.ok(result.text.split('\n').length > CHEAT_COMMANDS.length, 'l elenco deve essere su più righe');
+  assert.equal(runCheat('comandi', context()).text, result.text, '«comandi» resta alias del bignamino');
+  assert.equal(runCheat('help', context()).text, result.text);
 });
 
 test('riga vuota e codice sconosciuto non rompono la console', () => {
@@ -214,7 +255,7 @@ test('i codici di fisica non scrivono nel salvataggio', () => {
     assert.equal(runCheat(line, ctx).save, false, line);
   }
   assert.ok(!JSON.stringify(ctx.progress).includes('giant'));
-  assert.deepEqual([...cheatSaveCommands()], ['sblocca', 'amici', 'cuori']);
+  assert.deepEqual([...cheatSaveCommands()], ['grimaldello', 'gattabuia', 'gattone']);
 });
 
 test('vai trova la tappa per numero e per nome e la forza', () => {
@@ -270,11 +311,11 @@ test('chiudi chiede la chiusura, miracolo ricarica', () => {
 });
 
 test('un comando che esplode diventa un messaggio, non un crash', () => {
-  // Senza salvataggio «cuori» non ha dove scrivere: l'errore deve restare
+  // Senza salvataggio «gattone» non ha dove scrivere: l'errore deve restare
   // dentro la console, con la riga che lo spiega.
-  const result = runCheat('cuori', { state: createCheatState(), progress: null });
+  const result = runCheat('gattone', { state: createCheatState(), progress: null });
   assert.equal(result.ok, false);
-  assert.ok(result.text.includes('cuori'));
+  assert.ok(result.text.includes('gattone'));
   assert.equal(result.close, false);
   assert.equal(result.save, false);
 });
@@ -327,10 +368,17 @@ test('console e interfaccia esistono nel DOM e nei fogli di stile', () => {
   assert.ok(css.includes('.console-log'));
 });
 
-test('il README documenta la console e i codici', () => {
+test('il README documenta la console, i codici e il bignamino', () => {
   const readme = read('./README.md');
   assert.ok(readme.includes('console dei codici'));
-  for (const command of CHEAT_COMMANDS) assert.ok(readme.includes(`\`${command.id}`), `codice non documentato: ${command.id}`);
+  assert.ok(readme.includes('`bignamino` stampa l'));
+  for (const command of CHEAT_COMMANDS) {
+    assert.ok(readme.includes(`\`${command.id}`), `codice non documentato: ${command.id}`);
+  }
+  // gli alias vecchi restano citati, altrimenti chi torna al gioco non li trova
+  for (const alias of ['sblocca', 'amici', 'fette', 'gigante', 'vai', 'avatar', 'chiudi', 'comandi']) {
+    assert.ok(readme.includes(`\`${alias}\``), `alias non documentato: ${alias}`);
+  }
 });
 
 console.log(`\n${passed} test sui codici superati`);

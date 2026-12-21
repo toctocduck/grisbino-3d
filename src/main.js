@@ -422,7 +422,7 @@ function openConsole() {
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(hint, false);
   if (wasPlay) stopMusic();
   ui.openConsole();
-  if (!ui.consoleLog?.children.length) ui.consoleWrite('Console dei codici. «comandi» elenca tutto, «chiudi» o Esc per uscire.', 'out');
+  if (!ui.consoleLog?.children.length) ui.consoleWrite('Console dei codici. «bignamino» elenca tutto, «nanna» o Esc per uscire.', 'out');
   applyCheatMods(g.player, cheats);
   return true;
 }
@@ -448,7 +448,7 @@ function closeConsole() {
 function submitCheat(line) {
   if (g.state !== 'console') return;
   const raw = String(line ?? '').trim();
-  if (!raw) { ui.consoleWrite('Riga vuota: scrivi un codice, oppure «comandi».', 'err'); return; }
+  if (!raw) { ui.consoleWrite('Riga vuota: scrivi un codice, oppure «bignamino».', 'err'); return; }
   ui.consoleRemember(raw);
   ui.consoleWrite(raw, 'in');
   const result = runCheat(raw, cheatContext());

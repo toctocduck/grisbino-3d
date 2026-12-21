@@ -146,213 +146,215 @@ const fail = (text) => ({ ok: false, text });
 const toggleText = (on, onText, offText) => (on ? onText : offText);
 
 /**
- * Elenco dei codici, nell'ordine in cui compaiono nell'aiuto e nel README.
- * `run` riceve (ctx, args) e ritorna { ok, text }: nessun comando parla
- * direttamente al DOM, così i test possono eseguirli con un contesto finto.
+ * Elenco dei codici, nell'ordine in cui compaiono nel bignamino e nel README.
+ * I nomi vengono dalla saga, ma ognuno dice il suo effetto: il grimaldello
+ * apre, la gattabuia si svuota, le rape fanno la testa grande. `run` riceve
+ * (ctx, args) e ritorna { ok, text }: nessun comando parla direttamente al DOM,
+ * così i test possono eseguirli con un contesto finto.
  */
 export const CHEAT_COMMANDS = Object.freeze([
   {
-    id: 'comandi', aliases: ['help', 'aiuto', '?'], usage: 'comandi',
-    summary: 'elenca i codici disponibili',
-    run: () => ok(cheatHelp()),
+    id: 'bignamino', aliases: ['comandi', 'help', 'aiuto', 'elenco', '?'], usage: 'bignamino', family: 'console',
+    summary: 'elenca tutti i codici divisi per famiglia, con gli alias',
+    run: () => ok(cheatCatalog()),
   },
   {
-    id: 'sblocca', aliases: ['unlock', 'sbloccatutto'], usage: 'sblocca', saves: true,
-    summary: 'sblocca tutte le tappe e le zone, amici necessari compresi',
+    id: 'grimaldello', aliases: ['sblocca', 'unlock', 'sbloccatutto'], usage: 'grimaldello', family: 'conti', saves: true,
+    summary: 'il grimaldello del ladro gentiluomo: apre tutte le tappe, amici necessari compresi',
     run: (ctx) => {
       const opened = unlockAllLevels(ctx.progress);
       const friends = freeFriendsForLevels(ctx.progress);
       const tail = friends > 0 ? ` Liberati anche ${friends} amici che servivano per le ultime tappe.` : '';
       return ok(opened > 0
-        ? `Sbloccate ${opened} tappe. Ora sono aperte tutte e ${LEVELS.length}, Archivio compreso.${tail}`
-        : `Erano già aperte tutte e ${LEVELS.length} le tappe. Nessuna novità, nessun danno.${tail}`);
+        ? `Grimaldello: sbloccate ${opened} tappe. Ora sono aperte tutte e ${LEVELS.length}, Archivio compreso.${tail}`
+        : `Erano già aperte tutte e ${LEVELS.length} le tappe. Nessuna serratura da forzare.${tail}`);
     },
   },
   {
-    id: 'amici', aliases: ['compagni', 'friends'], usage: 'amici', saves: true,
-    summary: 'libera tutti gli amici della raccolta',
+    id: 'gattabuia', aliases: ['amici', 'compagni', 'friends'], usage: 'gattabuia', family: 'conti', saves: true,
+    summary: 'svuota la gattabuia: libera tutti e 29 gli amici della raccolta',
     run: (ctx) => {
       const fresh = freeAllFriends(ctx.progress);
       const total = allFriendNames().length;
       return ok(fresh > 0
-        ? `Liberati ${fresh} amici nuovi: la raccolta è completa, ${total} su ${total}.`
-        : `La raccolta era già completa: ${total} amici su ${total}.`);
+        ? `Gattabuia svuotata: liberati ${fresh} amici nuovi, ${total} su ${total}.`
+        : `La gattabuia era già vuota: ${total} amici su ${total}.`);
     },
   },
   {
-    id: 'fette', aliases: ['munizioni', 'infinite', 'ammo'], usage: 'fette',
-    summary: 'fette illimitate: i tiri non consumano le fette raccolte (interruttore)',
+    id: 'sbvrropizza', aliases: ['fette', 'munizioni', 'infinite', 'ammo'], usage: 'sbvrropizza', family: 'conti',
+    summary: 'sbvrropizza infinita: le fette sono munizioni e non si consumano (interruttore)',
     run: (ctx) => {
       ctx.state.infiniteAmmo = !ctx.state.infiniteAmmo;
       return ok(toggleText(ctx.state.infiniteAmmo,
-        'Fette illimitate: il contatore delle fette non scende più. Il tiro resta uno alla volta.',
-        'Fette di nuovo contate: ogni lancio consuma una fetta raccolta.'));
+        'Sbvrropizza infinita: il contatore delle fette non scende più. Il tiro resta uno alla volta.',
+        'Sbvrropizza di nuovo contata: ogni lancio consuma una fetta raccolta.'));
     },
   },
   {
-    id: 'dio', aliases: ['god', 'invincibile'], usage: 'dio',
-    summary: 'invulnerabilità, le cadute nel vuoto non tolgono cuori (interruttore)',
+    id: 'guanti', aliases: ['dio', 'god', 'invincibile'], usage: 'guanti', family: 'conti',
+    summary: 'i guanti di Brisé: invulnerabilità, le cadute non tolgono cuori (interruttore)',
     run: (ctx) => {
       ctx.state.god = !ctx.state.god;
       return ok(toggleText(ctx.state.god,
-        'Modalità dio: i nemici ti toccano e non succede niente. Le cadute restano cadute, senza danni.',
-        'Modalità dio spenta: i cuori tornano a contare.'));
+        'Guanti di Brisé: i nemici ti toccano e non succede niente. Le cadute restano cadute, senza danni.',
+        'Guanti tolti: i cuori tornano a contare.'));
     },
   },
   {
-    id: 'cuori', aliases: ['hearts', 'vite'], usage: 'cuori', saves: true,
-    summary: 'cinque cuori come massimo, e subito pieni',
+    id: 'gattone', aliases: ['cuori', 'hearts', 'vite'], usage: 'gattone', family: 'conti', saves: true,
+    summary: 'il pranzo di Paolone il Gattone: cinque cuori come massimo, e subito pieni',
     run: (ctx) => {
       ctx.progress.maxHearts = 5;
       if (ctx.player) { ctx.player.hpMax = 5; ctx.player.hp = 5; }
-      return ok('Cinque cuori: massimo alzato e barra riempita. Se muori restano cinque.');
+      return ok('Pranzo del Gattone: cinque cuori, massimo alzato e barra riempita. Se muori restano cinque.');
     },
   },
   {
-    id: 'pizza', aliases: ['fettepizza', 'slices'], usage: 'pizza [numero]',
-    summary: 'aggiunge fette in mano, che sono le munizioni (default 30)',
+    id: 'forno', aliases: ['pizza', 'slices', 'fettepizza'], usage: 'forno [numero]', family: 'conti',
+    summary: 'il forno di Paolone: sforna fette in mano, che sono le munizioni (default 30)',
     run: (ctx, args) => {
-      if (!ctx.actions?.addPizza) return fail('Serve un livello in corso: le fette si mettono nello zaino, non nel menu.');
+      if (!ctx.actions?.addPizza) return fail('Serve un livello in corso: le fette finiscono nello zaino, non nel menu.');
       const amount = Math.max(1, Math.min(999, Math.floor(Number(args[0])) || 30));
       const added = ctx.actions.addPizza(amount);
-      return ok(`Aggiunte ${added} fette: sono le munizioni, si lanciano con Q.`);
+      return ok(`Il forno sforna ${added} fette: sono le munizioni, si lanciano con Q.`);
     },
   },
   {
-    id: 'vai', aliases: ['goto', 'teletrasporto'], usage: 'vai <numero o nome>',
-    summary: 'salta a una tappa, anche bloccata',
-    run: (ctx, args) => {
-      if (!ctx.actions?.jumpToLevel) return fail('Serve il gioco avviato: la tappa si cambia dal vivo.');
-      const index = findLevelIndex(args.join(' '));
-      if (index < 0) return fail(`Tappa introvabile: «${args.join(' ') || 'niente'}». Prova «vai 12» o «vai natale».`);
-      ctx.actions.jumpToLevel(index);
-      return ok(`Vai: ${LEVELS[index].name}. Il livello riparte dall'inizio, codici compresi.`);
+    id: 'frateivan', aliases: ['miracolo', 'heal', 'cura'], usage: 'frateivan', family: 'conti',
+    summary: 'pax et sbvrropizza: cuori pieni e trenta fette in mano, subito',
+    run: (ctx) => {
+      if (!ctx.actions?.refill) return fail('Serve un livello in corso: Frate Ivan non benedice il menu.');
+      ctx.actions.refill();
+      return ok('Pax et sbvrropizza: Frate Ivan benedice cuori pieni e trenta fette in mano.');
     },
   },
   {
-    id: 'gigante', aliases: ['giant', 'grande'], usage: 'gigante',
-    summary: 'Grisbino alto due volte e mezzo, con salto più lungo (interruttore)',
+    id: 'sindacopo', aliases: ['gigante', 'giant', 'grande'], usage: 'sindacopo', family: 'fisica',
+    summary: 'Sindacopo il barbalbero: Grisbino ×2,4, con salto più lungo (interruttore)',
     run: (ctx) => {
       ctx.state.giant = !ctx.state.giant;
       if (ctx.state.giant) ctx.state.tiny = false;
       return ok(toggleText(ctx.state.giant,
-        'Gigante: scala ×2,4. Le isole sembrano più piccole e la telecamera si arrangia.',
-        'Taglia normale: scala ×1, il mondo torna della sua misura.'));
+        'Sindacopo: Grisbino ×2,4, alto come il barbalbero. Le isole sembrano più piccole e la telecamera si arrangia.',
+        'Taglia normale: scala ×1, il bosco torna della sua misura.'));
     },
   },
   {
-    id: 'piccolo', aliases: ['tiny', 'minuscolo'], usage: 'piccolo',
-    summary: 'Grisbino minuscolo, più veloce ma salta meno (interruttore)',
+    id: 'lumachino', aliases: ['piccolo', 'tiny', 'minuscolo'], usage: 'lumachino', family: 'fisica',
+    summary: 'il lumachino Ciriaco: Grisbino minuscolo e più rapido, salto più corto (interruttore)',
     run: (ctx) => {
       ctx.state.tiny = !ctx.state.tiny;
       if (ctx.state.tiny) ctx.state.giant = false;
       return ok(toggleText(ctx.state.tiny,
-        'Piccolo: scala ×0,34 e passo più rapido. I gradini diventano muri, avvisato.',
+        'Lumachino: scala ×0,34 e passo più rapido. I gradini diventano muri, avvisato.',
         'Taglia normale: scala ×1.'));
     },
   },
   {
-    id: 'luna', aliases: ['saltolunare', 'moon'], usage: 'luna',
-    summary: 'salto lunare: salto ×2,2 e gravità ×0,45 (interruttore)',
+    id: 'antirazzo', aliases: ['luna', 'saltolunare', 'moon'], usage: 'antirazzo', family: 'fisica',
+    summary: 'l’AntiRazzoPupazzo: salto ×2,2 e gravità ×0,45, come nello spazio (interruttore)',
     run: (ctx) => {
       ctx.state.moon = !ctx.state.moon;
       return ok(toggleText(ctx.state.moon,
-        'Salto lunare: si sale alti e si scende piano. La planata diventa quasi inutile.',
+        'AntiRazzoPupazzo: si sale alti e si scende piano, con la gravità di Marte. La planata diventa quasi inutile.',
         'Gravità terrestre ripristinata.'));
     },
   },
   {
-    id: 'testa', aliases: ['testagigante', 'bighead'], usage: 'testa',
-    summary: 'testa ×2,1, il resto del corpo invariato (interruttore)',
+    id: 'rapa', aliases: ['testa', 'testagigante', 'bighead'], usage: 'rapa', family: 'fisica',
+    summary: 'testa da rapa di Rapa Nui: testa ×2,1, il resto del corpo invariato (interruttore)',
     run: (ctx) => {
       ctx.state.head = !ctx.state.head;
       return ok(toggleText(ctx.state.head,
-        'Testa gigante: proporzioni sbagliate, come nei trucchi di una volta.',
+        'Rapa: testa da rapa di Rapa Nui, proporzioni sbagliate come nei trucchi di una volta.',
         'Testa di nuovo in proporzione.'));
     },
   },
   {
-    id: 'turbo', aliases: ['velocita', 'speed'], usage: 'turbo',
-    summary: 'velocità ×2,5 (interruttore)',
+    id: 'stivali', aliases: ['turbo', 'velocita', 'speed'], usage: 'stivali', family: 'fisica',
+    summary: 'gli stivali di Grisbino: velocità ×2,5 (interruttore)',
     run: (ctx) => {
       ctx.state.turbo = !ctx.state.turbo;
       return ok(toggleText(ctx.state.turbo,
-        'Turbo: velocità ×2,5. Le collisioni sono le stesse, la paura no.',
-        'Velocità normale.'));
+        'Stivali di Grisbino: velocità ×2,5. Le collisioni sono le stesse, la paura no.',
+        'Stivali normali: velocità ×1.'));
     },
   },
   {
-    id: 'congelati', aliases: ['freeze', 'gelo'], usage: 'congelati',
-    summary: 'ferma i nemici dove sono (interruttore)',
+    id: 'glassato', aliases: ['congelati', 'freeze', 'gelo'], usage: 'glassato', family: 'fisica',
+    summary: 'il Fantasma glassato: nemici fermati nella glassa (interruttore)',
     run: (ctx) => {
       ctx.state.freeze = !ctx.state.freeze;
       return ok(toggleText(ctx.state.freeze,
-        'Nemici congelati: restano fermi e continuano a fare cattiva compagnia.',
-        'Nemici di nuovo in movimento.'));
+        'Fantasma glassato: i nemici restano fermi nella glassa e continuano a fare cattiva compagnia.',
+        'Glassa sciolta: nemici di nuovo in movimento.'));
     },
   },
   {
-    id: 'lento', aliases: ['slow', 'rallenta'], usage: 'lento',
-    summary: 'tempo al 35 per cento (interruttore)',
+    id: 'baba', aliases: ['lento', 'slow', 'rallenta'], usage: 'baba', family: 'fisica',
+    summary: 'il babà del re dei sogni: tempo al 35 per cento, sonnolenza inclusa (interruttore)',
     run: (ctx) => {
       ctx.state.slow = !ctx.state.slow;
       return ok(toggleText(ctx.state.slow,
-        'Tempo al 35%: tutto rallenta, i tuoi riflessi sembrano migliorati.',
-        'Tempo normale.'));
+        'Babà del re dei sogni: tempo al 35%, tutto rallenta e i riflessi sembrano migliorati.',
+        'Tempo normale, digestione finita.'));
     },
   },
   {
-    id: 'disco', aliases: ['festa', 'party'], usage: 'disco',
-    summary: 'luci da festa sulla scena (interruttore)',
+    id: 'nightclub', aliases: ['disco', 'festa', 'party'], usage: 'nightclub', family: 'mondo',
+    summary: 'il night club di Rapa Nui: luci da festa sulla scena (interruttore)',
     run: (ctx) => {
       ctx.state.disco = !ctx.state.disco;
       return ok(toggleText(ctx.state.disco,
-        'Modalità disco: le luci girano a caso e i colori non sono più quelli del livello.',
+        'Night club: le luci girano a caso e i colori non sono più quelli del livello.',
         'Luci del livello ripristinate.'));
     },
   },
   {
-    id: 'pioggia', aliases: ['rain', 'fettevolanti'], usage: 'pioggia [numero]',
-    summary: 'fa piovere fette sopra la testa (default 24)',
+    id: 'grandine', aliases: ['pioggia', 'rain', 'fettevolanti'], usage: 'grandine [numero]', family: 'mondo',
+    summary: 'grandine di sbvrropizza: fette che cadono dall’alto (default 24)',
     run: (ctx, args) => {
-      if (!ctx.actions?.rainSlices) return fail('Serve un livello in corso: la pioggia deve cadere su qualcosa.');
+      if (!ctx.actions?.rainSlices) return fail('Serve un livello in corso: la grandine deve cadere su qualcosa.');
       const amount = Math.max(1, Math.min(80, Math.floor(Number(args[0])) || 24));
       ctx.actions.rainSlices(amount);
-      return ok(`Pioggia di ${amount} fette: cadono dall'alto e si raccolgono saltando.`);
+      return ok(`Grandine di ${amount} fette: cadono dall'alto e si raccolgono saltando.`);
     },
   },
   {
-    id: 'avatar', aliases: ['amico', 'gioca'], usage: 'avatar <nome>',
-    summary: 'gioca con un amico, con la sua arma',
+    id: 'doppelganger', aliases: ['avatar', 'amico', 'gioca'], usage: 'doppelganger <nome>', family: 'mondo',
+    summary: 'Navi il doppelganger: giochi con un amico, con la sua arma',
     run: (ctx, args) => {
       if (!ctx.actions?.swapAvatar) return fail('Serve un livello in corso: in menu non c\'è nessuno da sostituire.');
       const name = findFriendName(args.join(' '));
-      if (!name) return fail(`Amico introvabile: «${args.join(' ') || 'niente'}». Prova «avatar Luca» o «avatar Joe».`);
+      if (!name) return fail(`Amico introvabile: «${args.join(' ') || 'niente'}». Prova «doppelganger Luca» o «doppelganger Joe».`);
       ctx.actions.swapAvatar(name);
-      return ok(`In campo: ${name}, con la sua arma personale.`);
+      return ok(`Doppelganger: in campo c'è ${name}, con la sua arma personale.`);
     },
   },
   {
-    id: 'miracolo', aliases: ['heal', 'cura'], usage: 'miracolo',
-    summary: 'cuori pieni e trenta fette in mano, subito',
-    run: (ctx) => {
-      if (!ctx.actions?.refill) return fail('Serve un livello in corso: non c\'è nessuno da curare.');
-      ctx.actions.refill();
-      return ok('Miracolo: cuori pieni e trenta fette in mano.');
+    id: 'saloon', aliases: ['vai', 'goto', 'teletrasporto'], usage: 'saloon <numero o nome>', family: 'mondo',
+    summary: 'il Dream Saloon di Pittolo: salti a una tappa, anche bloccata',
+    run: (ctx, args) => {
+      if (!ctx.actions?.jumpToLevel) return fail('Serve il gioco avviato: la tappa si cambia dal vivo.');
+      const index = findLevelIndex(args.join(' '));
+      if (index < 0) return fail(`Tappa introvabile: «${args.join(' ') || 'niente'}». Prova «saloon 12» o «saloon natale».`);
+      ctx.actions.jumpToLevel(index);
+      return ok(`Dream Saloon: ${LEVELS[index].name}. Il livello riparte dall'inizio, codici compresi.`);
     },
   },
   {
-    id: 'reset', aliases: ['pulisci', 'azzera'], usage: 'reset',
-    summary: 'spegne tutti i codici attivi, sblocchi esclusi',
+    id: 'esorcismo', aliases: ['reset', 'pulisci', 'azzera'], usage: 'esorcismo', family: 'console',
+    summary: 'caccia gli spiriti: spegne tutti i codici attivi, sblocchi esclusi',
     run: (ctx) => {
       resetCheats(ctx.state);
-      return ok('Codici spenti: taglia, gravità, tempo e luci tornano normali. Sblocchi e amici restano.');
+      return ok('Esorcismo fatto: taglia, gravità, tempo e luci tornano normali. Sblocchi e amici restano.');
     },
   },
   {
-    id: 'chiudi', aliases: ['exit', 'esci'], usage: 'chiudi',
-    summary: 'chiude la console e riprende il gioco',
-    run: () => ({ ok: true, close: true, text: 'Console chiusa.' }),
+    id: 'nanna', aliases: ['chiudi', 'exit', 'esci'], usage: 'nanna', family: 'console',
+    summary: 'Ciriaco va a dormire: chiude la console e riprende il gioco',
+    run: () => ({ ok: true, close: true, text: 'Nanna: console chiusa, si torna a giocare.' }),
   },
 ].map((command) => Object.freeze({ ...command, aliases: Object.freeze(command.aliases) })));
 
@@ -381,8 +383,8 @@ export function parseCheat(line) {
  */
 export function runCheat(line, ctx = {}) {
   const { command, args, raw } = parseCheat(line);
-  if (!raw) return { ok: false, text: 'Riga vuota. Scrivi «comandi» per l\'elenco.', close: false, save: false };
-  if (!command) return { ok: false, text: `Codice sconosciuto: «${raw}». Scrivi «comandi» per l'elenco.`, close: false, save: false };
+  if (!raw) return { ok: false, text: 'Riga vuota. Scrivi «bignamino» per l\'elenco.', close: false, save: false };
+  if (!command) return { ok: false, text: `Codice sconosciuto: «${raw}». Scrivi «bignamino» per l'elenco.`, close: false, save: false };
   let result;
   try {
     result = command.run(ctx, args);
@@ -397,12 +399,45 @@ export function runCheat(line, ctx = {}) {
   return { ok: valid, text: String(text ?? ''), close, save: valid && command.saves === true };
 }
 
+/** Le famiglie del bignamino, nell'ordine in cui vanno lette. */
+export const CHEAT_FAMILIES = Object.freeze([
+  { id: 'conti', title: 'Conti, cuori e munizioni' },
+  { id: 'fisica', title: 'Fisica e proporzioni' },
+  { id: 'mondo', title: 'Mondo, scena e salti' },
+  { id: 'console', title: 'Console' },
+]);
+
 /** Aiuto in una riga per codice, nell'ordine della tabella del README. */
 export function cheatHelp() {
   const width = CHEAT_COMMANDS.reduce((max, command) => Math.max(max, command.usage.length), 0);
   return CHEAT_COMMANDS
     .map((command) => `${command.usage.padEnd(width, ' ')}  ${command.summary}`)
     .join('\n');
+}
+
+/**
+ * Elenco completo per la console: famiglie, uso, effetto e alias di ogni
+ * codice. Una riga per codice più le intestazioni, così il registro della
+ * console resta leggibile anche quando scorre.
+ */
+export function cheatCatalog() {
+  const width = CHEAT_COMMANDS.reduce((max, command) => Math.max(max, command.usage.length), 0);
+  const lines = [
+    `Bignamino dei codici: ${CHEAT_COMMANDS.length} codici, nomi dalla saga e effetto dichiarato.`,
+  ];
+  for (const family of CHEAT_FAMILIES) {
+    const items = CHEAT_COMMANDS.filter((command) => command.family === family.id);
+    if (!items.length) continue;
+    lines.push('');
+    lines.push(`${family.title}:`);
+    for (const command of items) {
+      const alias = command.aliases.length ? ` (alias: ${command.aliases.join(', ')})` : '';
+      lines.push(`  ${command.usage.padEnd(width, ' ')}  ${command.summary}${alias}`);
+    }
+  }
+  lines.push('');
+  lines.push('I codici di fisica vivono nella sessione: spariscono al ricaricamento. Scrive nel salvataggio solo chi tocca l’avanzamento.');
+  return lines.join('\n');
 }
 
 /** Solo i comandi che scrivono nel salvataggio: servono ai test e al README. */

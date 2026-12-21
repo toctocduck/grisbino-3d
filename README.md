@@ -272,39 +272,45 @@ La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, men
 
 ## Console dei codici
 
-Il gioco ha una pseudo console come quella di certi RPG enormi: si preme `\` e il gioco va in pausa, con una riga di comando pronta. Scrivi il codice, `Invio` esegue, `Esc`, `\` o `chiudi` riportano al punto di prima. Le frecce su e giù richiamano i codici già scritti; il registro resta a schermo finché non ricarichi la pagina. Su telefono e tablet la console si apre dal pannello pausa con il pulsante `Codici`, perché il tasto `\` non esiste.
+Il gioco ha una pseudo console come quella di certi RPG enormi: si preme `\` e il gioco va in pausa, con una riga di comando pronta. Scrivi il codice, `Invio` esegue, `Esc`, `\` o `nanna` riportano al punto di prima. Le frecce su e giù richiamano i codici già scritti; il registro resta a schermo finché non ricarichi la pagina. Su telefono e tablet la console si apre dal pannello pausa con il pulsante `Codici`, perché il tasto `\` non esiste.
 
-La console non è una sequenza di tasti alla PlayStation: è una riga di testo, quindi i codici si leggono e si correggono. `src/cheats.js` contiene il registro dei comandi; `main.js` fornisce le azioni sul mondo (salto di tappa, avatar, pioggia di fette), `player.js` legge i moltiplicatori di fisica e `ui.js` disegna il pannello.
+I nomi vengono dalla saga, non dal manuale di istruzioni: il grimaldello del ladro gentiluomo apre le tappe, la gattabuia si svuota di amici, la sbvrropizza è la valuta e quindi anche le munizioni, Sindacopo il barbalbero fa crescere, il lumachino Ciriaco rimpicciolisce, l'AntiRazzoPupazzo dà la gravità di Marte, il babà del re dei sogni rallenta tutto, il Fantasma glassato ferma i nemici nella glassa, il night club accende le luci. Ogni nome resta agganciato all'effetto: nessun codice è una parola a caso, e nessuno richiede di ricordare cosa fa.
+
+Il codice `bignamino` stampa l'elenco completo nel registro della console: un blocco per famiglia, una riga per codice con uso, effetto e alias. È il modo per non dover consultare questa tabella mentre si gioca.
+
+La console non è una sequenza di tasti alla PlayStation: è una riga di testo, quindi i codici si leggono e si correggono. `src/cheats.js` contiene il registro dei comandi; `main.js` fornisce le azioni sul mondo (salto di tappa, avatar, grandine di fette), `player.js` legge i moltiplicatori di fisica e `ui.js` disegna il pannello.
 
 | Codice | Effetto | Scrive nel salvataggio |
 |---|---|---|
-| `comandi` | elenca i codici disponibili | no |
-| `sblocca` | sblocca tutte le 55 tappe e le dieci zone, liberando gli amici che le ultime tappe richiedono | sì |
-| `amici` | libera tutti gli amici della raccolta | sì |
-| `fette` | fette illimitate: i tiri non consumano le fette raccolte (interruttore) | no |
-| `dio` | invulnerabilità, le cadute nel vuoto non tolgono cuori (interruttore) | no |
-| `cuori` | cinque cuori come massimo, e subito pieni | sì |
-| `pizza [numero]` | aggiunge fette in mano, che sono le munizioni (default 30) | no |
-| `vai <numero o nome>` | salta a una tappa, anche bloccata | no |
-| `gigante` | Grisbino alto due volte e mezzo, con salto più lungo (interruttore) | no |
-| `piccolo` | Grisbino minuscolo, più veloce ma salta meno (interruttore) | no |
-| `luna` | salto lunare: salto ×2,2 e gravità ×0,45 (interruttore) | no |
-| `testa` | testa ×2,1, il resto del corpo invariato (interruttore) | no |
-| `turbo` | velocità ×2,5 (interruttore) | no |
-| `congelati` | ferma i nemici dove sono (interruttore) | no |
-| `lento` | tempo al 35 per cento (interruttore) | no |
-| `disco` | luci da festa sulla scena (interruttore) | no |
-| `pioggia [numero]` | fa piovere fette sopra la testa (default 24) | no |
-| `avatar <nome>` | gioca con un amico, con la sua arma | no |
-| `miracolo` | cuori pieni e trenta fette in mano, subito | no |
-| `reset` | spegne tutti i codici attivi, sblocchi esclusi | no |
-| `chiudi` | chiude la console e riprende il gioco | no |
+| `bignamino` | elenca tutti i codici divisi per famiglia, con gli alias | no |
+| `grimaldello` | apre tutte le 55 tappe e le dieci zone, liberando gli amici che le ultime tappe richiedono | sì |
+| `gattabuia` | svuota la gattabuia: libera tutti e 29 gli amici della raccolta | sì |
+| `sbvrropizza` | sbvrropizza infinita: i tiri non consumano le fette raccolte (interruttore) | no |
+| `guanti` | i guanti di Brisé: invulnerabilità, le cadute nel vuoto non tolgono cuori (interruttore) | no |
+| `gattone` | il pranzo di Paolone: cinque cuori come massimo, e subito pieni | sì |
+| `forno [numero]` | il forno di Paolone: fette in mano, che sono le munizioni (default 30) | no |
+| `frateivan` | pax et sbvrropizza: cuori pieni e trenta fette in mano, subito | no |
+| `sindacopo` | Sindacopo il barbalbero: Grisbino alto ×2,4, con salto più lungo (interruttore) | no |
+| `lumachino` | il lumachino Ciriaco: Grisbino ×0,34, più rapido ma con salto più corto (interruttore) | no |
+| `antirazzo` | l'AntiRazzoPupazzo: salto ×2,2 e gravità ×0,45 (interruttore) | no |
+| `rapa` | testa da rapa di Rapa Nui: testa ×2,1, il resto del corpo invariato (interruttore) | no |
+| `stivali` | gli stivali di Grisbino: velocità ×2,5 (interruttore) | no |
+| `glassato` | il Fantasma glassato: ferma i nemici dove sono (interruttore) | no |
+| `baba` | il babà del re dei sogni: tempo al 35 per cento (interruttore) | no |
+| `nightclub` | il night club di Rapa Nui: luci da festa sulla scena (interruttore) | no |
+| `grandine [numero]` | grandine di sbvrropizza: fette che cadono dall'alto (default 24) | no |
+| `doppelganger <nome>` | Navi il doppelganger: giochi con un amico, con la sua arma | no |
+| `saloon <numero o nome>` | il Dream Saloon di Pittolo: salta a una tappa, anche bloccata | no |
+| `esorcismo` | spegne tutti i codici attivi, sblocchi esclusi | no |
+| `nanna` | chiude la console e riprende il gioco | no |
 
-Due famiglie, come nei platform 3D a 64 bit. I codici banali sistemano i conti: `sblocca` segna completate tutte e 55 le tappe e libera gli amici che la tappa finale pretende, quindi le dieci zone si aprono a cascata perché ogni blocco guarda l'ultima tappa del precedente; `amici` riempie la raccolta senza doppioni; `fette` toglie il consumo delle munizioni; `cuori` porta il massimo a cinque. I codici strampalati cambiano la fisica e le proporzioni: `gigante` e `piccolo` si escludono a vicenda, `luna` alza il salto e abbassa la gravità, `testa` ingrandisce solo la testa, `turbo` moltiplica la velocità, `lento` rallenta il tempo del gioco e non l'interfaccia, `congelati` ferma solo i nemici lasciando attive fette, casse e portali, `disco` colora le luci esistenti senza aggiungere geometria.
+Ogni codice ha anche gli alias vecchi e inglesi, perché i nomi banali di prima restano accettati come scorciatoia: `sblocca`, `amici`, `fette`, `dio`, `cuori`, `pizza`, `vai`, `gigante`, `piccolo`, `luna`, `testa`, `turbo`, `congelati`, `lento`, `disco`, `pioggia`, `avatar`, `miracolo`, `reset`, `chiudi`, `comandi` e `help`. `findCommand` risolve entrambi i nomi verso lo stesso comando, e il bignamino stampa gli alias accanto a ogni codice.
 
-Le regole di persistenza sono esplicite: i codici di fisica vivono nella sessione e spariscono al ricaricamento, mentre `sblocca`, `amici` e `cuori` scrivono nel salvataggio perché il loro mestiere è cambiare l'avanzamento. `runCheat` restituisce `save: true` solo per quei tre, e `main.js` chiama `persist()` solo in quel caso. Il codice `vai` forza l'ingresso anche in una tappa bloccata, senza sbloccare il resto; `avatar` riusa `buildFriendAvatar` e l'arma personale dell'amico, quindi non inventa modelli.
+Due famiglie, come nei platform 3D a 64 bit. I codici dei conti sistemano i numeri: `grimaldello` segna completate tutte e 55 le tappe e libera gli amici che la tappa finale pretende, quindi le dieci zone si aprono a cascata perché ogni blocco guarda l'ultima tappa del precedente; `gattabuia` riempie la raccolta senza doppioni; `sbvrropizza` toglie il consumo delle munizioni; `gattone` porta il massimo a cinque cuori. I codici di fisica cambiano misure e tempo: `sindacopo` e `lumachino` si escludono a vicenda, `antirazzo` alza il salto e abbassa la gravità, `rapa` ingrandisce solo la testa, `stivali` moltiplica la velocità, `baba` rallenta il tempo del gioco e non l'interfaccia, `glassato` ferma solo i nemici lasciando attive fette, casse e portali, `nightclub` colora le luci esistenti senza aggiungere geometria.
 
-Non c'è nessuna difesa contro chi modifica il salvataggio: il gioco gira nel browser e questa console è dichiarata, non nascosta. L'unica accortezza è che i codici non possono rompere il salvataggio, perché `normalizeProgress` continua a filtrare amici inesistenti e cimeli inventati al caricamento. `test-cheats.mjs` copre stato, moltiplicatori, fisica del salto, sblocchi, alias, comandi rotti, collegamento del tasto e presenza del pannello nel DOM.
+Le regole di persistenza sono esplicite: i codici di fisica vivono nella sessione e spariscono al ricaricamento, mentre `grimaldello`, `gattabuia` e `gattone` scrivono nel salvataggio perché il loro mestiere è cambiare l'avanzamento. `runCheat` restituisce `save: true` solo per quei tre, e `main.js` chiama `persist()` solo in quel caso. Il codice `saloon` forza l'ingresso anche in una tappa bloccata, senza sbloccare il resto; `doppelganger` riusa `buildFriendAvatar` e l'arma personale dell'amico, quindi non inventa modelli.
+
+Non c'è nessuna difesa contro chi modifica il salvataggio: il gioco gira nel browser e questa console è dichiarata, non nascosta. L'unica accortezza è che i codici non possono rompere il salvataggio, perché `normalizeProgress` continua a filtrare amici inesistenti e cimeli inventati al caricamento. `test-cheats.mjs` copre stato, moltiplicatori, fisica del salto, sblocchi, alias, il bignamino, comandi rotti, collegamento del tasto e presenza del pannello nel DOM.
 
 ## Raccolta amici
 
@@ -380,7 +386,7 @@ src/
   map.js           cartografia globale, coordinate delle sotto-map, path e stato delle regioni
   avatar.js        scelta dell'amico di riserva e cuori del cambio avatar
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
-  cheats.js        console dei codici: registro dei comandi, moltiplicatori e sblocchi
+  cheats.js        console dei codici: registro con nomi dalla saga, bignamino, moltiplicatori e sblocchi
   commands.js      elenco unico dei comandi, usato dal riepilogo in pausa
   codex.js         schede dei 29 amici, derivate dalla lore del libro
   codex-viewer.js  visore WebGL del modello nella scheda amico
