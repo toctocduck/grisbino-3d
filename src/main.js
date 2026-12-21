@@ -184,6 +184,7 @@ function startLevel(index) {
   cameraRig.reset(g.player.p, g.player.facing);
   camYaw = cameraRig.baseYaw;
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
+  ui.setRule(def.ruleName);
   ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, touchDevice);
   ui.setBoss(null); ui.toast(def.name, 2800);
   const label = def.legacy ? `Archivio · livello ${index - NEW_LEVEL_COUNT + 1}` : `${LEVEL_BLOCKS[def.blockIndex].name} · tappa ${def.levelInBlock}/5`;

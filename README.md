@@ -59,7 +59,7 @@ I nomi A/B/X sono quelli Xbox; su altri controller cambia la serigrafia, non la 
 
 ## HUD di gioco
 
-In alto a sinistra ci sono i cuori pieni per le vite disponibili e vuoti per quelle perse, il numero di fette con l'icona di una fetta di pizza e gli amici liberati sul totale con l'icona di due persone. In alto a destra il nome della tappa è maiuscolo e ingrandito. Le icone sono SVG generati localmente, senza emoji o asset esterni.
+In alto a sinistra ci sono i cuori pieni per le vite disponibili e vuoti per quelle perse, il numero di fette con l'icona di una fetta di pizza e gli amici liberati sul totale con l'icona di due persone. In alto a destra il nome della tappa è maiuscolo e ingrandito. Le icone sono SVG generati localmente, senza emoji o asset esterni. La regola della zona resta visibile nell’HUD per tutta la partita, anche dopo la chiusura del dialogo iniziale. Nei cinque livelli Archivio, che non hanno una regola di zona, il messaggio resta nascosto.
 
 Su touch statistiche e titolo occupano due colonne, Start e Select restano nella riga superiore e boss e suggerimento vengono collocati sotto di essi. In landscape dialoghi e avvisi usano lo spazio centrale tra levetta e pulsanti. Il layout rispetta le safe-area e riduce icone e testi in landscape con altezza ridotta.
 

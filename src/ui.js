@@ -57,7 +57,7 @@ export class UI {
     this.selectedRegionId = null;
     this.mapMode = 'world';
     this.shakeT = 0; this.damageT = 0; this.damageSide = null; this._toast = 0; this._dlg = 0;
-    this._heartsKey = null; this._levelName = null;
+    this._heartsKey = null; this._levelName = null; this._ruleName = null;
   }
   toast(text, ms = 2200) {
     this.toastEl.textContent = text; this.toastEl.classList.add('show');
@@ -73,6 +73,18 @@ export class UI {
     this.bossEl.classList.add('show');
     this.bossEl.querySelector('.n').textContent = name;
     this.bossEl.querySelector('.f').style.width = Math.max(0, frac * 100) + '%';
+  }
+  setRule(ruleName) {
+    const name = String(ruleName || '').trim();
+    const node = this.hud.querySelector('.rule');
+    if (this._ruleName !== name) {
+      const label = name ? `Regola della zona: ${name}` : '';
+      node.textContent = name ? `Regola: ${name}` : '';
+      node.title = label;
+      node.setAttribute('aria-label', label);
+      this._ruleName = name;
+    }
+    node.classList.toggle('hidden', !name);
   }
   shake(seconds) { this.shakeT = seconds; }
   showDamage(side, seconds = 0.72) {

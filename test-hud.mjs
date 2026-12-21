@@ -74,7 +74,7 @@ for (const className of ['hp hud-stat', 'gems hud-stat', 'friends hud-stat']) {
 }
 hud.appendChild(stats);
 const extras = new MockElement('div'); extras.className = 'hud-extras';
-for (const className of ['goal hud-extra hidden', 'timer hud-extra hidden', 'wind hud-extra hidden']) {
+for (const className of ['rule hud-extra hidden', 'goal hud-extra hidden', 'timer hud-extra hidden', 'wind hud-extra hidden']) {
   const node = new MockElement('span'); node.className = className; extras.appendChild(node);
 }
 hud.appendChild(extras);
@@ -141,15 +141,39 @@ test('il nome del livello e gli indicatori secondari seguono lo stato', () => {
   assert.equal(hud.querySelector('.wind').classList.contains('hidden'), true);
 });
 
-test('HTML, CSS e main collegano il titolo e il layout touch senza icone esterne', () => {
+test('la regola della zona resta visibile tra un frame e l’altro e si nasconde senza regola', () => {
+  ui.setRule('Vento laterale');
+  ui.setHud(baseState);
+  const rule = hud.querySelector('.rule');
+  assert.equal(rule.textContent, 'Regola: Vento laterale');
+  assert.equal(rule.title, 'Regola della zona: Vento laterale');
+  assert.equal(rule.getAttribute('aria-label'), 'Regola della zona: Vento laterale');
+  assert.equal(rule.classList.contains('hidden'), false);
+  ui.setRule('Vento laterale');
+  ui.setHud({ ...baseState, gems: 12 });
+  assert.equal(hud.querySelector('.rule'), rule);
+  assert.equal(rule.textContent, 'Regola: Vento laterale');
+  assert.equal(rule.classList.contains('hidden'), false);
+  ui.setRule('');
+  ui.setHud(baseState);
+  assert.equal(rule.classList.contains('hidden'), true);
+  assert.equal(rule.textContent, '');
+  assert.equal(rule.getAttribute('aria-label'), '');
+});
+
+test('HTML, CSS e main collegano titolo, regola e layout touch senza icone esterne', () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
   const html = read('./index.html'), css = read('./src/style.css'), main = read('./src/main.js'), source = read('./src/ui.js');
   const hudHtml = html.slice(html.indexOf('<div id="hud"'), html.indexOf('<div id="toast"'));
   assert.ok(hudHtml.includes('class="hud-stats"'));
   assert.ok(hudHtml.includes('class="lvl"'));
+  assert.ok(hudHtml.includes('class="rule hud-extra hidden"'));
   assert.ok(hudHtml.includes('<div id="boss">'));
   assert.ok(hudHtml.includes('<div id="hint"'));
   assert.ok(main.includes('level: def.name'));
+  assert.ok(main.includes('ui.setRule(def.ruleName)'));
+  assert.ok(source.includes('setRule(ruleName)'));
+  assert.ok(css.includes('#hud .hud-extra.rule'));
   assert.ok(css.includes('text-transform: uppercase'));
   assert.ok(css.includes('grid-template-areas: "stats title" "extras title" "boss boss" "hint hint"'));
   assert.ok(css.includes('.touch-device #hud .lvl'));

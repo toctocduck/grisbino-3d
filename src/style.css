@@ -211,6 +211,11 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 #hud .timer { background: rgba(255, 244, 214, .94); }
 #hud .timer.urgent { background: rgba(255, 120, 120, .96); color: #5a0000; }
 #hud .wind { background: rgba(210, 240, 255, .94); }
+#hud .hud-extra.rule {
+  flex: 1 1 100%; min-width: 0; max-width: 100%; justify-content: flex-start;
+  text-align: left; line-height: 1.25; overflow-wrap: anywhere;
+  background: rgba(255, 233, 176, .96);
+}
 
 #minigame { z-index: 30; background: rgba(20, 10, 30, .88); }
 .minigame-panel { width: min(760px, 96vw); text-align: center; }
