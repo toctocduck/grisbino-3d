@@ -94,11 +94,13 @@ export class UI {
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');
     this.gameover = $('gameover');
     this.codex = $('codex'); this.collection = $('collection'); this.saves = $('saves');
+    this.library = $('library');
     this.waves = $('waves'); this.wavesover = $('wavesover');
     this.cinema = $('cinema'); this.credits = $('credits');
     this.console = $('cheat-console'); this.consoleLog = $('cheat-log'); this.consoleInput = $('cheat-input');
     this.consoleHistory = []; this.consoleIndex = -1;
     this.viewer = null; this.codexIndex = 0; this.collectionIndex = 0;
+    this.bookViewer = null; this.summarizeLibrary = null; this.libraryToken = 0;
     this.collectionButtons = []; this.collectionProgress = null;
     this.waveSquad = []; this.wavesInfo = null;
     this.cut = null; this.cutIndex = 0;
@@ -1050,6 +1052,34 @@ export class UI {
   openSaves(progress, info = {}) {
     this.setSaveStatus(info.text || 'Scarica il salvataggio per conservarlo, oppure carica un file .grisb ricevuto da qualcun altro.', info.tone || '');
     this.show(this.saves, true);
+  }
+
+  /* ---------- il libro: letto dal gioco, capitolo per capitolo ---------- */
+  /**
+   * Il libro pesa 300 KB di testo: i moduli si caricano al primo clic su
+   * «Il libro», non all'avvio del gioco. Il pannello si mostra prima di
+   * impaginare, perché la misura delle facciate ha senso solo da visibile:
+   * chiuso, ogni pagina vale zero righe.
+   */
+  async openLibrary(progress) {
+    if (!this.library) return null;
+    const token = this.libraryToken = (this.libraryToken || 0) + 1;
+    this.show(this.library, true);
+    if (!this.bookViewer) {
+      const [viewer, book] = await Promise.all([import('./book-viewer.js'), import('./book.js')]);
+      // Chiuso mentre i moduli arrivavano: non si apre un pannello fantasma.
+      if (token !== this.libraryToken) return null;
+      this.summarizeLibrary = book.librarySummary;
+      this.bookViewer = new viewer.BookViewer();
+      this.bookViewer.mount({ root: this.library });
+    }
+    return this.bookViewer.open(this.summarizeLibrary(progress));
+  }
+
+  closeLibrary() {
+    this.libraryToken = (this.libraryToken || 0) + 1;
+    this.bookViewer?.close();
+    this.show(this.library, false);
   }
 
   /* ---------- regia dell'apertura: racconto e battute ---------- */
