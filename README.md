@@ -251,6 +251,16 @@ La durata non è fissa: 6-16 secondi per un pannello (13 caratteri al secondo, c
 
 `camera` e `ui` sono parametri del runner, quindi i test girano la regia con due oggetti finti: `test-cinema.mjs` controlla timeline, durate, inquadrature, il salto in avanti, l'assenza dei due vecchi strati e il ritorno della camera; `test-versus.mjs` resta sulle 153 battute e sulle posizioni di camera; `test-cutscenes.mjs` resta sulla copertura dei testi e sulla pixel art (solo rettangoli, coordinate intere, venticinque simboli, tabella completa); `test-cinema.mjs` controlla anche che ogni pannello porti livello, palette e chiave del simbolo e che la card si svuoti fuori dal racconto; `test-panels.mjs` guarda l'illustrazione dentro la card vera.
 
+## Sfondi dei pannelli: shader, CSS e scena viva
+
+Ogni pannello che si apre sopra la partita ha un fondo suo, scelto in base a cosa c'è sotto. Pausa e salvataggi guardano la scena vera, che non si ferma: la camera continua a girare piano attorno a Grisbino (`driftPanelCamera` in `src/main.js`, 0,16 rad al secondo) e i materiali che scorrono nel tempo, gabbie e portale, restano accesi perché `tickShimmer` gira sempre. La finestra resta traslucida (`rgba(24, 16, 24, .74)` per la pausa, `rgba(12, 9, 18, .34)` per i salvataggi) e i pannelli sono di carta piena, quindi il testo resta leggibile. Riprendendo, `updateCamera` rimette l'inquadratura di gioco senza scatti.
+
+Raccolta amici, titoli di coda e console dei codici non hanno una scena 3D da mostrare, quindi hanno un fondale shader vero: `src/backdrop.js` disegna un cielo a dodici bande piatte, due creste di collina quantizzate, pulviscolo, scanline una riga su tre e una vignettatura, tutto su un canvas 320×180 ingrandito con `image-rendering: pixelated`. Il tempo avanza a dodici passi al secondo e solo quando il pannello è aperto: un fondale fermo non costa frame, un ridisegno avviene solo quando cambia il passo. Il tempo si ferma a 0,25 secondi per passo, così una scheda del browser in background non fa saltare l'animazione. Tre modi con tre palette: `shader` per la raccolta (cielo del borgo), `flashback` per i crediti (seppia, grana e lampo del proiettore), `console` per i codici (verde fosforo, righe che salgono e caret che lampeggia). Il colore finale è quantizzato su sedici livelli, quindi anche il fondale sta nella tavolozza degli altri shader.
+
+I collezionabili non usano il canvas: il loro fondo è pixel art animata in CSS, tre strati di rettangoli (scanline, pulviscolo a pixel e cielo a bande) che scorrono a scatti con `steps(8)`. Costa zero contesti WebGL e resta acceso anche su un telefono lento. Le card del racconto tengono la pixel art della regia e ricevono sopra un flashback in CSS: grana del proiettore che si sposta a scatti e un respiro seppia, entrambi spenti da `prefers-reduced-motion`.
+
+Se WebGL non c'è, `Backdrop.attach` fallisce senza rumore, `main.js` mette `no-backdrop` sul body e i pannelli tornano al fondo a bande in CSS: niente schermo nero, solo niente animazione. `test-backdrop.mjs` copre la macchina a stati (mostra, nascondi, cambio pannello, dodici disegni al secondo, dt enorme, assenza di WebGL), la sintassi dello shader (nessun campione, colore quantizzato, parentesi bilanciate, identificatori non riservati) e la mappa stato → sfondo; il resto è dichiarato nel CSS e controllato dai test dei pannelli. La resa su GPU e la compilazione reale dello shader restano da vedere in un browser: nei test il renderer è finto, quindi un errore di compilazione si vedrebbe solo a schermo.
+
 ## Titoli di coda
 
 L'ultima tappa delle dieci zone (`finale-5`, il boss `L’AntiRazzoPupazzo`) non chiude con il solito riepilogo: apre i titoli di coda. La regola sta in `src/credits.js` (`isFinaleLevel`, `creditsFor`), non in `main.js`, e vale solo per l'ultimo livello nuovo: Archivio e lezioni della zona 0 restano sul pannello normale.
@@ -488,6 +498,7 @@ src/
   device.js        rilevamento touch, tablet e Safari
   labels.js        cartellini con nome e barra vita sopra i personaggi
   shimmer.js       shader cangiante di gabbie e portale, orologio condiviso
+  backdrop.js      fondale shader pixel art dei pannelli, tre modi e un orologio a scatti
   weapons.js       armi personali dei 30 amici: nome, suono, gittata, cono, recupero
   models.js        modelli procedurali Lambert: 30 amici, nemici, tetti con gronda
   retro.js         vertex snapping, render target PSX, dithering e psichedelia
@@ -530,6 +541,7 @@ test-panels.mjs   test di riepilogo comandi, raccolta, collezionabili, regia e s
 test-roofs.mjs    test di falde, piramidi, gronda, appoggio sui muri e rotazioni degli edifici
 test-labels.mjs   test di vita, colori, nomi, visibilità e gestione dei cartellini
 test-shimmer.mjs  test di shader cangiante, orologio condiviso, aura e anello del portale
+test-backdrop.mjs test del fondale dei pannelli: modi, palette, scatti di tempo e canvas
 test-weapons.mjs  test delle 30 armi personali, dei coni di colpo, del recupero e dei prop
 test-cheats.mjs   test della console dei codici, dei moltiplicatori e dei comandi
 test-friends.mjs  test dei 30 modelli amico: specie, orecchie, ingombri e avatar

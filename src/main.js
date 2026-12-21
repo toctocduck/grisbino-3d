@@ -28,6 +28,7 @@ import { RetroRenderer } from './retro.js';
 import { damageDirection } from './damage.js';
 import { Nameplates } from './labels.js';
 import { tickShimmer } from './shimmer.js';
+import { Backdrop, backdropScreenFor } from './backdrop.js';
 import { allFriendNames, applyCheatMods, cheatTimeScale, createCheatState, runCheat } from './cheats.js';
 
 const canvas = document.getElementById('c');
@@ -48,6 +49,11 @@ scene.add(sun); scene.add(sun.target);
 const playerLight = new THREE.PointLight(0xffd23a, 0, 22, 2); scene.add(playerLight);
 
 const input = new Input(canvas), audio = new Sound(), ui = new UI(), minigames = new MinigameUI(audio), fx = new Fx(scene, touchDevice);
+// Fondale animato dei pannelli che non hanno una scena 3D da mostrare: uno solo
+// per tutta la partita, agganciato al canvas che sta sotto i pannelli.
+const backdrop = new Backdrop({ canvas: document.getElementById('backdrop') });
+// Senza WebGL il fondale non esiste: i pannelli tornano al fondo statico in CSS.
+if (!backdrop.ok) document.body.classList.add('no-backdrop');
 
 // Audio a due motori: il banco retro Tone.js (audio-bridge) fa musica e alcuni
 // effetti, il sintetizzatore WebAudio di audio.js resta come riserva immediata.
@@ -956,6 +962,28 @@ function chargeCollisions() {
   g.friends.forEach((friend) => { if (!friend.freed && near(friend, 2.3)) friend.free(g); });
 }
 
+/* Pausa e salvataggi non fermano il mondo: la camera ci gira attorno piano,
+   così il pannello sta sopra una scena che continua a vivere invece di un
+   fotogramma congelato. Appena si riprende, updateCamera rimette tutto a posto. */
+let panelYaw = null;
+function driftPanelCamera(dt) {
+  const player = g.player;
+  if (!player || !g.world) return null;
+  const dx = camera.position.x - player.p.x;
+  const dz = camera.position.z - player.p.z;
+  if (panelYaw === null) panelYaw = Math.atan2(dx, dz) || 0;
+  panelYaw += dt * 0.16;
+  // La distanza resta quella dell'inquadratura di gioco, dentro limiti sensati.
+  const distance = Math.max(6, Math.min(11, Math.hypot(dx, dz) || 7.5));
+  camera.position.set(
+    player.p.x + Math.sin(panelYaw) * distance,
+    player.p.y + 3.1,
+    player.p.z + Math.cos(panelYaw) * distance,
+  );
+  camera.lookAt?.(player.p.x, player.p.y + 1.1, player.p.z);
+  return panelYaw;
+}
+
 function updateCamera(dt) {
   const player = g.player; if (!player) return;
   // Con «gigante» e «piccolo» la telecamera arretra e sale, altrimenti la testa
@@ -1307,6 +1335,13 @@ function loop(now) {
     plates.update(camera, g.state === 'play');
     retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });
   } else retro.clear();
+  // Sfondi dei pannelli: shader dove la scena 3D non c'è (raccolta, crediti,
+  // console), scena viva dove c'è (pausa, salvataggi). Il fondale disegna solo
+  // quando il passo di tempo cambia, quindi da fermo non costa niente.
+  const backdropScreen = backdropScreenFor(g.state, { hasWorld: Boolean(g.world) });
+  if (backdropScreen) backdrop.show(backdropScreen); else backdrop.hide();
+  backdrop.update(dt);
+  if (g.state === 'paused' || g.state === 'saves') driftPanelCamera(dt); else panelYaw = null;
   // Il visore della raccolta ha un suo contesto WebGL: va aggiornato anche
   // quando il gioco è in pausa o in un pannello, non solo durante il play.
   ui.updateCodex(dt);

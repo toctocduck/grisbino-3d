@@ -287,6 +287,42 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 #c, #minigame-canvas { image-rendering: crisp-edges; image-rendering: pixelated; }
 .overlay { background: repeating-linear-gradient(to bottom, #4868c8 0 32px, #5478d8 32px 64px); }
 #pause, #complete, #minigame { background: rgba(24, 16, 24, .88); }
+
+/* ---------- sfondi animati dei pannelli ---------- */
+/* Un solo canvas a bassa risoluzione per i pannelli senza scena 3D:
+   raccolta amici, titoli di coda e console dei codici. Lo shader è in backdrop.js. */
+#backdrop {
+  position: fixed; inset: 0; z-index: 6; display: none;
+  width: 100%; height: 100%; background: #0b0710;
+  image-rendering: pixelated;
+}
+#backdrop.on { display: block; }
+/* Col fondale dietro basta un velo: il pannello resta di carta piena. */
+#codex, #credits, #cheat-console { background: rgba(10, 7, 16, .34); }
+/* Pausa e salvataggi guardano la scena vera, che continua a girare. */
+#saves { background: rgba(12, 9, 18, .34); }
+#pause { background: rgba(24, 16, 24, .74); }
+/* Rete di sicurezza: senza WebGL niente shader, ma nemmeno un buco nero. */
+.no-backdrop #codex, .no-backdrop #credits, .no-backdrop #cheat-console, .no-backdrop #saves {
+  background: repeating-linear-gradient(to bottom, #1d2a48 0 16px, #24345a 16px 32px);
+}
+
+/* Collezionabili: pixel art animata in CSS, senza un secondo contesto WebGL.
+   Tre strati: scanline, pulviscolo a pixel e cielo a bande che scorre. */
+#collection.overlay {
+  background-color: #101a2c;
+  background-image:
+    repeating-linear-gradient(to bottom, rgba(24, 16, 24, .26) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+    radial-gradient(circle at 2px 2px, #fff8dc 0 1px, rgba(0, 0, 0, 0) 1.4px),
+    repeating-linear-gradient(to bottom, #24345a 0 16px, #1b2846 16px 32px);
+  background-size: 100% 3px, 16px 16px, 100% 32px;
+  background-position: 0 0, 0 0, 0 0;
+  animation: collection-scroll 2.4s steps(8) infinite;
+}
+@keyframes collection-scroll {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 3px, 0 -64px, 0 32px; }
+}
 .panel, .touch-device .panel, .tablet-device .panel {
   border: 4px solid #fff;
   outline: 4px solid var(--ink);
@@ -599,9 +635,27 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .cinema-chapter { position: absolute; left: 0; right: 0; top: clamp(10px, 2.6vh, 26px); margin: 0; padding: 0 14px; text-align: center; font-size: clamp(10px, 2.2vw, 13px); font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--y); text-shadow: 2px 2px 0 #0a0710; }
 .cinema-card { position: absolute; left: 5vw; right: 5vw; bottom: calc(clamp(38px, 9vh, 78px) + 12px); display: flex; align-items: flex-start; gap: 14px; max-width: 960px; margin: 0 auto; padding: 12px 16px 10px; pointer-events: auto; background: rgba(10, 7, 16, .84); border: 3px solid #2a2036; border-left: 6px solid var(--y); box-shadow: 0 6px 0 rgba(0, 0, 0, .55); }
 /* L'illustrazione del pannello: pixel art su reticolo, rettangoli netti. */
-.cinema-art { flex: 0 0 auto; width: clamp(72px, 15vw, 116px); aspect-ratio: 72 / 60; background: #0f0b14; border: 3px solid #2a2036; box-shadow: inset 0 0 0 2px rgba(255, 248, 220, .12); overflow: hidden; }
+.cinema-art { position: relative; flex: 0 0 auto; width: clamp(72px, 15vw, 116px); aspect-ratio: 72 / 60; background: #0f0b14; border: 3px solid #2a2036; box-shadow: inset 0 0 0 2px rgba(255, 248, 220, .12); overflow: hidden; }
 .cinema-art:empty { display: none; }
 .cinema-art svg { display: block; width: 100%; height: 100%; image-rendering: pixelated; shape-rendering: crispEdges; }
+/* Il racconto è un flashback: grana e lampo del proiettore sopra la pixel art,
+   tutto in CSS e a scatti, senza un secondo canvas da tenere acceso. */
+.cinema-art::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: repeating-linear-gradient(to bottom, rgba(26, 20, 12, .26) 0 1px, rgba(0, 0, 0, 0) 1px 4px);
+  background-size: 100% 4px;
+  animation: flashback-grain 720ms steps(3) infinite;
+}
+.cinema-art svg { animation: flashback-pulse 4.8s steps(6) infinite alternate; }
+@keyframes flashback-grain {
+  from { background-position: 0 0; opacity: .5; }
+  50% { opacity: .78; }
+  to { background-position: 0 4px; opacity: .5; }
+}
+@keyframes flashback-pulse {
+  from { transform: translateY(0); filter: saturate(.94) brightness(.98); }
+  to { transform: translateY(-1px); filter: sepia(.16) brightness(1.05); }
+}
 .cinema-body { flex: 1 1 auto; min-width: 0; }
 .cinema-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
 .cinema-name { font-size: clamp(11px, 2.3vw, 14px); font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--y); }
@@ -637,6 +691,9 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 @media (prefers-reduced-motion: reduce) {
   .cinema-bar, #cinema.phase-vs .cinema-vs-mark { animation: none; }
   .cinema-vs { transition: none; }
+  /* Anche gli sfondi dei pannelli si fermano: chi soffre il movimento vede un
+     fotogramma fermo, non un fondale che scorre. */
+  #collection.overlay, .cinema-art::after, .cinema-art svg { animation: none; }
 }
 
 /* GAME OVER: pannello nero, titolo rosso e un solo pulsante. Il fotogramma
