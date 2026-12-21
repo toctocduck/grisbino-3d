@@ -8,9 +8,12 @@
 //    platform 3D a 64 bit: gigante, piccolissimo, salto lunare, testa enorme,
 //    tempo rallentato, nemici congelati.
 //
-// I codici restano nella sessione, non nel salvataggio. Fanno eccezione i due
-// che toccano l'avanzamento (sblocca, amici) e i cuori: quelli scrivono nel
+// I codici restano nella sessione, non nel salvataggio. Fanno eccezione quelli
+// che toccano l'avanzamento (sblocca) e i cuori: quelli scrivono nel
 // salvataggio, perché il loro mestiere è proprio cambiare l'avanzamento.
+// «amici» invece svela e basta: mostra e arruola tutti e trenta per la sessione,
+// ma non tocca progress.friends, quindi alla partita dopo restano visibili solo
+// gli amici davvero liberati.
 import { LEVELS, CHARACTERS } from './levels.js';
 
 /** Interruttori semplici: on/off, senza valori da ricordare. */
@@ -105,14 +108,6 @@ export function freeFriendsForLevels(progress) {
   return added.length;
 }
 
-/** Libera tutti gli amici della raccolta e ritorna quanti erano nuovi. */
-export function freeAllFriends(progress) {
-  const names = allFriendNames();
-  const before = new Set(Array.isArray(progress.friends) ? progress.friends : []);
-  progress.friends = names;
-  return names.filter((name) => !before.has(name)).length;
-}
-
 /** Ritrova un livello da un numero (1-based) o da un pezzo di nome. */
 export function findLevelIndex(query) {
   const text = String(query ?? '').trim().toLowerCase();
@@ -171,14 +166,17 @@ export const CHEAT_COMMANDS = Object.freeze([
     },
   },
   {
-    id: 'gattabuia', aliases: ['amici', 'compagni', 'friends'], usage: 'gattabuia', family: 'conti', saves: true,
-    summary: 'svuota la gattabuia: libera tutti e 30 gli amici della raccolta',
+    id: 'gattabuia', aliases: ['amici', 'compagni', 'friends'], usage: 'gattabuia', family: 'conti',
+    summary: 'svuota la gattabuia per la sessione: svela tutti e 30 gli amici senza toccare il salvataggio',
     run: (ctx) => {
-      const fresh = freeAllFriends(ctx.progress);
       const total = allFriendNames().length;
-      return ok(fresh > 0
-        ? `Gattabuia svuotata: liberati ${fresh} amici nuovi, ${total} su ${total}.`
-        : `La gattabuia era già vuota: ${total} amici su ${total}.`);
+      const real = Math.min(total, new Set(Array.isArray(ctx.progress.friends) ? ctx.progress.friends : []).size);
+      const already = ctx.state.revealFriends === true;
+      ctx.state.revealFriends = true;
+      const head = already
+        ? `Gattabuia già svuotata per questa sessione: ${total} amici su ${total} visibili e arruolabili.`
+        : `Gattabuia svuotata per questa sessione: ${total} amici su ${total} visibili e arruolabili.`;
+      return ok(`${head} Nel salvataggio restano ${real} liberati davvero: alla prossima partita tornano solo quelli.`);
     },
   },
   {

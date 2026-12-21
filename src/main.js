@@ -15,7 +15,7 @@ import { BASS_WEAPON, weaponFor, withinWeapon } from './weapons.js';
 import { recordCollectible } from './collectibles.js';
 import { cutsceneFor } from './cutscenes.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
-import { deathOutcome, teamWiped } from './avatar.js';
+import { deathOutcome, teamWiped, zoneEntry, reserveCount } from './avatar.js';
 import { MinigameUI } from './minigames.js';
 import { normalizeProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
 import { mulberry32 } from './util.js';
@@ -25,7 +25,7 @@ import { RetroRenderer } from './retro.js';
 import { damageDirection } from './damage.js';
 import { Nameplates } from './labels.js';
 import { tickShimmer } from './shimmer.js';
-import { applyCheatMods, cheatTimeScale, createCheatState, runCheat } from './cheats.js';
+import { allFriendNames, applyCheatMods, cheatTimeScale, createCheatState, runCheat } from './cheats.js';
 
 const canvas = document.getElementById('c');
 const hint = document.getElementById('hint');
@@ -80,7 +80,7 @@ const g = {
   gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], thrown: [], relics: [],
   portal: null, boss: null, bosses: [],
   goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
-  usedAvatars: [], slices: 0, noSliceT: 0, throwCd: 0,
+  usedAvatars: [], fallenAvatars: [], zoneKey: '', slices: 0, noSliceT: 0, throwCd: 0,
   activePowers: emptyActive(), shieldNoise: 0, powerHint: null,
   collectGem(gem) {
     // La fetta raccolta è la munizione: entra nello stesso contatore che si spende.
@@ -255,7 +255,12 @@ function startLevel(index, options = {}) {
   ui.selectedRegionId = def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
   g.relics = []; g.relicTotal = 0;
-  g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.usedAvatars = []; g.noSliceT = 0; g.throwCd = 0;
+  g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0;
+  // Gli amici sono della zona, non della tappa: chi è caduto resta fuori per
+  // tutte e cinque le tappe e torna solo entrando in una zona nuova.
+  const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });
+  g.zoneKey = zone.key; g.fallenAvatars = zone.fallen;
+  g.usedAvatars = [...g.fallenAvatars];
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
@@ -296,6 +301,12 @@ function startLevel(index, options = {}) {
   const beginPlay = () => {
     ui.show(ui.cutscene, false);
     ui.dialog(label, `${def.intro}${def.ruleName ? ` Regola: ${def.ruleName}.` : ''}`, 6500);
+    // Dotazione della zona: gli amici caduti tornano disponibili solo qui,
+    // quando la zona riparte piena.
+    const reserves = reserveCount(availableFriends(), g.usedAvatars, cagedFriends());
+    if (zone.reset && reserves > 0) {
+      ui.toast(`Zona nuova: ${reserves === 1 ? 'un amico disponibile' : `${reserves} amici disponibili`} come riserva. Chi va ko resta fuori per tutta la zona.`, 5200);
+    }
     startMusic(def.music); g.state = 'play'; g.tryOpenPortal(false);
     hintTimer = setTimeout(() => ui.show(hint, false), 9000);
   };
@@ -539,7 +550,7 @@ function openPanel(name) {
   panelReturn = g.state === 'minigame-paused' ? 'minigame' : fromPause ? 'pause' : 'menu';
   if (fromPause) ui.show(ui.pause, false);
   ui.show(ui.menu, false); ui.show(ui.done, false); ui.show(ui.cutscene, false);
-  if (name === 'codex') { g.state = 'codex'; ui.openCodex(progress); }
+  if (name === 'codex') { g.state = 'codex'; ui.openCodex({ ...progress, friends: availableFriends() }); }
   else if (name === 'collection') { g.state = 'collection'; ui.openCollection(progress); }
   else if (name === 'saves') { g.state = 'saves'; ui.openSaves(progress); }
 }
@@ -749,7 +760,7 @@ function refillAtCheckpoint() {
   g.player.respawn();
 }
 
-function swapToReserve(reserve, hearts) {
+function swapToReserve(reserve, hearts, fallen = null) {
   const player = g.player;
   const weapon = weaponFor(reserve.name);
   scene.remove(player.mesh);
@@ -765,8 +776,27 @@ function swapToReserve(reserve, hearts) {
   player.respawn(); player.invuln = 2.2;
   audio.sfx('free');
   fx.burst(player.p.clone().setY(player.p.y + 1.1), reserve.color || 0xffe14a, 20, 6);
-  ui.dialog(reserve.title, `${reserve.name} prende il posto di Grisbino con tre cuori pieni. Arma: ${weapon.name}.`, 4600);
-  ui.toast(`${reserve.name} in campo con 3 cuori. Attacco: ${weapon.name}.`, 3800);
+  ui.dialog(reserve.title, fallen
+    ? `${reserve.name} prende il posto di ${fallen}, ko per il resto della zona. Arma: ${weapon.name}.`
+    : `${reserve.name} prende il posto di Grisbino con tre cuori pieni. Arma: ${weapon.name}.`, 4600);
+  ui.toast(fallen
+    ? `${fallen} è ko: fuori per il resto della zona. In campo ${reserve.name}, 3 cuori.`
+    : `${reserve.name} in campo con 3 cuori. Attacco: ${weapon.name}.`, 3800);
+}
+
+/**
+ * Amici che possono entrare in campo: quelli davvero liberati, oppure tutti e
+ * trenta se il codice «amici» li ha svelati. Lo svelamento vive nella sessione
+ * e non tocca il salvataggio: chi non è stato liberato davvero sparisce alla
+ * partita dopo.
+ */
+function availableFriends() {
+  return cheats.revealFriends === true ? allFriendNames() : progress.friends;
+}
+
+/** Nomi degli amici in gabbia nella tappa corrente: non sono riserve valide. */
+function cagedFriends() {
+  return g.friends.filter((friend) => !friend.freed).map((friend) => friend.def.name);
 }
 
 /**
@@ -776,8 +806,7 @@ function swapToReserve(reserve, hearts) {
  */
 function noTeamLeft() {
   if (!g.player || g.player.avatar) return false;
-  const caged = g.friends.filter((friend) => !friend.freed).map((friend) => friend.def.name);
-  return teamWiped({ used: g.usedAvatars, freed: progress.friends, caged });
+  return teamWiped({ used: g.usedAvatars, freed: availableFriends(), caged: cagedFriends() });
 }
 
 /** GAME OVER: Grisbino e tutti gli amici sono ko. Si torna al menu. */
@@ -789,7 +818,7 @@ function gameOver() {
   ui.setBoss(null);
   const def = LEVELS[g.levelIndex];
   const caged = g.friends.filter((friend) => !friend.freed).length;
-  ui.renderGameOver({ level: def?.name || '', friends: g.usedAvatars.length, caged },
+  ui.renderGameOver({ level: def?.name || '', friends: g.fallenAvatars.length, caged },
     () => { ui.show(ui.gameover, false); toMenu(); });
   ui.show(ui.gameover, true);
   audio.sfx('die');
@@ -797,25 +826,31 @@ function gameOver() {
 
 function handleDeath() {
   if (!g.player) return;
+  // L'amico in campo che esaurisce i cuori è ko: resta fuori per tutta la zona,
+  // anche nelle tappe successive. I cuori di Grisbino, invece, si rinnovano a
+  // ogni tappa.
+  const inField = g.player.avatar;
+  const fallenNow = inField && !g.fallenAvatars.includes(inField) ? inField : null;
+  if (fallenNow) g.fallenAvatars.push(fallenNow);
   // Chi è ancora in gabbia in questa tappa non può entrare in campo: sarebbe
   // prigioniero e soccorritore nello stesso momento.
-  const caged = g.friends.filter((friend) => !friend.freed).map((friend) => friend.def.name);
-  const outcome = deathOutcome(progress.friends, g.usedAvatars, progress.maxHearts, caged);
+  const caged = cagedFriends();
+  const outcome = deathOutcome(availableFriends(), g.usedAvatars, progress.maxHearts, caged);
   if (outcome.reserve) {
     if (!g.usedAvatars.includes(outcome.reserve.name)) g.usedAvatars.push(outcome.reserve.name);
-    swapToReserve(outcome.reserve, outcome.hearts);
+    swapToReserve(outcome.reserve, outcome.hearts, fallenNow);
     return;
   }
   // Nessun amico disponibile: se in campo c'era un amico, rientra Grisbino.
   if (g.player.avatar) { backToGrisbino(); return; }
   // Grisbino in campo e nessuna riserva: se la squadra è già a terra è game over.
-  if (teamWiped({ used: g.usedAvatars, freed: progress.friends, caged })) { gameOver(); return; }
+  if (teamWiped({ used: g.usedAvatars, freed: availableFriends(), caged })) { gameOver(); return; }
   refillAtCheckpoint();
 }
 
 // Tutti gli amici scesi in campo hanno perso i cuori: Grisbino riprende il
-// comando con i cuori massimi. Gli amici restano fuori fino al livello dopo,
-// perché restano nell'elenco degli avatar già usati.
+// comando con i cuori massimi. Gli amici caduti restano fuori per tutta la
+// zona: restano nell'elenco dei caduti, non solo in quello della tappa.
 function backToGrisbino() {
   const player = g.player;
   scene.remove(player.mesh);
@@ -831,7 +866,7 @@ function backToGrisbino() {
   player.hp = player.hpMax;
   player.respawn(); player.invuln = 2.2;
   audio.sfx('die');
-  ui.dialog('Grisbino', 'Gli amici sono caduti tutti. Torno in campo io: loro restano fuori fino al prossimo livello.', 5200);
+  ui.dialog('Grisbino', 'Gli amici sono caduti tutti. Torno in campo io: loro restano fuori per il resto della zona.', 5200);
   ui.toast('Grisbino di nuovo al comando.', 3200);
 }
 

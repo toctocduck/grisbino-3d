@@ -788,7 +788,7 @@ export class UI {
       body.appendChild(element('p', 'gameover-line', 'Grisbino è ko e la squadra è a terra: nessun amico può più prenderne il posto.'));
       if (stats.level) body.appendChild(element('p', 'gameover-level', `Tappa: ${stats.level}`));
       const fallen = Math.max(0, Math.floor(Number(stats.friends) || 0));
-      if (fallen > 0) body.appendChild(element('p', 'gameover-friends', `Amici caduti in questa tappa: ${fallen}`));
+      if (fallen > 0) body.appendChild(element('p', 'gameover-friends', `Amici caduti in questa zona: ${fallen}`));
       const caged = Math.max(0, Math.floor(Number(stats.caged) || 0));
       if (caged > 0) body.appendChild(element('p', 'gameover-caged', `Amici ancora in gabbia: ${caged}, non possono entrare in campo.`));
     }
