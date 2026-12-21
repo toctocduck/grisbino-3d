@@ -33,7 +33,7 @@ La riga di testo con il riepilogo dell'avanzamento è diventata un blocco grafic
 
 Il menu principale ha un emblema disegnato a mano in SVG inline dentro `index.html`: badge scuro con bordo giallo, testa di gatto grigia, cilindro viola e piuma. Accanto sta il lockup in Silkscreen, «T-Boy's» come kicker, «Grisbino» in giallo con doppia ombra, «Adventures in Furryland» come sottotitolo. L'emblema ha `role="img"` e `aria-label`, quindi non è decorazione muta per gli screen reader.
 
-Sotto il marchio una tagline di una riga e il pulsante principale `#btn-play`. Il pulsante non è un doppione delle card della mappa: chiama `resumeLevelIndex(progress)` di `progression.js`, cioè la prima tappa non completata con il lucchetto aperto, Archivio compreso; a partita nuova è la prima lezione, a partita avviata diventa «Continua» con il nome della tappa. I salvataggi vecchi, con le zone avanti e la zona 0 vuota, saltano le lezioni perché `introComplete` li considera già oltre il tutorial. Se tutto è completato e restano solo tappe chiuse da un requisito, il pulsante riapre l'ultima accessibile invece di finire su un lucchetto.
+Sotto il marchio il pulsante principale `#btn-play`, senza tagline: la riga che riassumeva i contenuti (quattro lezioni, 50 tappe, porte bonus, Archivio) è stata tolta nella 0.28.1, insieme alle tre regole `.tag` del CSS. Il pulsante non è un doppione delle card della mappa: chiama `resumeLevelIndex(progress)` di `progression.js`, cioè la prima tappa non completata con il lucchetto aperto, Archivio compreso; a partita nuova è la prima lezione, a partita avviata diventa «Continua» con il nome della tappa. I salvataggi vecchi, con le zone avanti e la zona 0 vuota, saltano le lezioni perché `introComplete` li considera già oltre il tutorial. Se tutto è completato e restano solo tappe chiuse da un requisito, il pulsante riapre l'ultima accessibile invece di finire su un lucchetto.
 
 I tre blocchi dei comandi (desktop, touch, controller) stanno dentro un `<details class="help">`: il testo resta nel DOM e nei test, ma non occupa più il menu. Il link al progetto è fuori dal pannello richiudibile.
 
@@ -601,7 +601,7 @@ test-waves.mjs    test delle ondate, dell'arena a cunicoli, dei cancelli, degli 
 test-intro.mjs    test della zona 0: lezioni, stivali, TURBO, portale e consegna
 test-dream.mjs    test dello shader del sogno: GLSL, uniformi, limiti e ripiego
 test-chat.mjs     test dell'aspetto di ChatGippitì: modello, sagoma, ritratto e verso
-test-menu.mjs     test del menu: emblema, pulsante di ripresa, tagline e comandi richiusi
+test-menu.mjs     test del menu: emblema, pulsante di ripresa, assenza della tagline e comandi richiusi
 test-cinema.mjs   test della regia: timeline, durate, inquadrature, aerea e ritorno al gioco
 test-versus.mjs   test delle 153 battute, dei tempi e delle posizioni di camera
 test-credits.mjs  test dei titoli di coda: sezioni, licenze, font e ultima tappa
