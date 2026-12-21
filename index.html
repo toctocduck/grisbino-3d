@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino. Build 0.27.0: la home passa al boom bap a 88 BPM, stessa melodia e batteria hip hop con swing." />
+  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino. Build 0.28.0: il libro nel gioco, 146 capitoli e 5 epiloghi che si aprono zona per zona, più la pagina delle due introduzioni." />
   <meta name="theme-color" content="#111111" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -104,6 +104,7 @@
         <button id="btn-codex" type="button">Raccolta amici</button>
         <button id="btn-collection" type="button">Collezionabili</button>
         <button id="btn-saves" type="button">Salvataggi</button>
+        <button id="btn-library" type="button">Il libro</button>
         <button id="btn-waves" type="button" disabled>Ondate</button>
       </div>
       <div id="cards"></div>
@@ -130,6 +131,7 @@
         <span id="controller-status"></span>
         </div>
       </details>
+      <p class="project-link"><a href="introduzioni.html" target="_blank" rel="noopener noreferrer">Le due introduzioni del libro</a></p>
       <p class="project-link"><a href="https://github.com/toctocduck/grisbino-3d" target="_blank" rel="noopener noreferrer">Progetto e codice su GitHub</a></p>
     </div>
   </div>
@@ -259,6 +261,40 @@
       <div class="minigame-buttons">
         <button id="minigame-retry" class="hidden" type="button">Riprova</button>
         <button id="minigame-quit" type="button">Esci</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="library" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="library-title">
+    <div class="panel library-panel">
+      <div class="collection-head">
+        <h2 id="library-title">Il libro</h2>
+        <span id="library-count" class="collection-count"></span>
+        <a class="library-intro-link" href="introduzioni.html" target="_blank" rel="noopener noreferrer">Le due introduzioni</a>
+        <button id="btn-library-close" class="close-x" type="button" aria-label="Chiudi il libro">Chiudi</button>
+      </div>
+      <p class="library-help">I capitoli si aprono in ordine di lettura completando una zona al 100%: tutte e cinque le tappe. Frecce per sfogliare, Esc per chiudere.</p>
+      <div class="library-body">
+        <div id="library-toc" class="book-toc" role="group" aria-label="Capitoli ed epiloghi del libro"></div>
+        <div class="book">
+          <div class="book-spread">
+            <div id="book-left" class="book-page">
+              <div id="book-left-text" class="book-page-text"></div>
+              <span id="book-left-number" class="book-page-number" aria-hidden="true"></span>
+            </div>
+            <div id="book-right" class="book-page">
+              <div id="book-right-text" class="book-page-text"></div>
+              <span id="book-right-number" class="book-page-number" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="book-controls">
+            <button id="book-prev" class="book-turn" type="button" aria-label="Pagina precedente">Indietro</button>
+            <span id="book-status" class="book-status" role="status" aria-live="polite"></span>
+            <button id="book-next" class="book-turn" type="button" aria-label="Pagina successiva">Avanti</button>
+          </div>
+          <p id="book-empty" class="book-empty hidden">Ancora niente da leggere: completa una zona al 100%, tutte e cinque le tappe, e i capitoli di quella zona compaiono qui.</p>
+          <div id="book-measure" class="book-measure" aria-hidden="true"></div>
+        </div>
       </div>
     </div>
   </div>

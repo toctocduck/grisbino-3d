@@ -600,7 +600,7 @@ function toMenu() {
   ui.clearDamage();
   ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
   ui.show(ui.gameover, false); ui.show(ui.wavesover, false); ui.show(ui.waves, false);
-  ui.closeCinema(); ui.show(ui.credits, false);
+  ui.closeCinema(); ui.show(ui.credits, false); ui.show(ui.library, false);
   ui.setBoss(null); ui.show(ui.menu, true);
   ui.renderMenu(progress, startLevel, launchMinigame);
   // Musica procedurale della home: parte al primo gesto utente, che sblocca
@@ -820,6 +820,7 @@ function openPanel(name) {
   if (name === 'codex') { g.state = 'codex'; ui.openCodex({ ...progress, friends: progress.friends }); }
   else if (name === 'collection') { g.state = 'collection'; ui.openCollection(progress); }
   else if (name === 'saves') { g.state = 'saves'; ui.openSaves(progress); }
+  else if (name === 'library') { g.state = 'library'; ui.openLibrary(progress); }
   else if (name === 'waves') {
     // Solo a storia finita: il pannello lo dice anche quando il pulsante è
     // spento, così il lucchetto non resta un mistero.
@@ -833,6 +834,7 @@ function openPanel(name) {
 
 function closePanel() {
   ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.waves, false);
+  ui.closeLibrary();
   ui.viewer?.stop();
   const back = panelReturn; panelReturn = null;
   if (back === 'pause' && g.world && g.player) {
@@ -847,6 +849,7 @@ document.getElementById('btn-codex')?.addEventListener('click', () => openPanel(
 document.getElementById('btn-collection')?.addEventListener('click', () => openPanel('collection'));
 document.getElementById('btn-saves')?.addEventListener('click', () => openPanel('saves'));
 document.getElementById('btn-waves')?.addEventListener('click', () => openPanel('waves'));
+document.getElementById('btn-library')?.addEventListener('click', () => openPanel('library'));
 // Pulsante principale: riprende la prima tappa non completata senza passare dalla mappa.
 document.getElementById('btn-play')?.addEventListener('click', () => {
   if (g.state !== 'menu') return;
@@ -854,7 +857,7 @@ document.getElementById('btn-play')?.addEventListener('click', () => {
 });
 document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
-for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close']) {
+for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close', 'btn-library-close']) {
   document.getElementById(id)?.addEventListener('click', closePanel);
 }
 
@@ -947,6 +950,29 @@ function handleSystemInput() {
     input.consume('GamepadStart');
     if (g.state === 'play' || g.state === 'minigame') { setPause(true); return; }
     if (g.state === 'paused' || g.state === 'minigame-paused') { setPause(false); return; }
+  }
+
+  // Nel libro le frecce non spostano il fuoco: sfogliano. Il fuoco lo prende
+  // il clic, perché l'indice ha 151 voci e la navigazione a passi sarebbe un
+  // supplizio.
+  if (g.state === 'library') {
+    if (input.hit('ArrowRight', 'KeyD', 'ArrowDown', 'KeyS')) {
+      input.consume('ArrowRight', 'KeyD', 'ArrowDown', 'KeyS');
+      ui.bookViewer?.nextPage();
+      return;
+    }
+    if (input.hit('ArrowLeft', 'KeyA', 'ArrowUp', 'KeyW')) {
+      input.consume('ArrowLeft', 'KeyA', 'ArrowUp', 'KeyW');
+      ui.bookViewer?.previousPage();
+      return;
+    }
+    if (input.hit('Space')) {
+      input.consume('Space');
+      ui.bookViewer?.nextPage();
+      return;
+    }
+    if (input.hit('GamepadStart')) { input.consume('GamepadStart'); closePanel(); return; }
+    return;
   }
 
   let overlay = null;
@@ -1599,7 +1625,7 @@ addEventListener('keydown', (event) => {
     event.preventDefault(); ui.showWorldMap(progress, startLevel, launchMinigame); return;
   }
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
-  if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves'].includes(g.state)) { closePanel(); return; }
+  if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library'].includes(g.state)) { closePanel(); return; }
   if (g.state === 'cinema' && !event.repeat && ['Space', 'Enter', 'Escape'].includes(event.code)) {
     event.preventDefault();
     if (event.code === 'Escape') finishCinema(); else advanceCinema();
