@@ -200,6 +200,29 @@ export function buildCreature(kind, color, scale = 1) {
   return g;
 }
 
+/**
+ * Corpo umano essenziale condiviso dagli amici: gambe, braccia, torso, collo e
+ * testa. Il carattere di ognuno sta negli accessori del proprio case (cappello,
+ * camice, barba, attrezzi), non in venti sagome diverse da mantenere a mano.
+ */
+function humanoid(b, g, { skin = 0xf0c9a0, top = 0x3a4a6a, bottom = 0x2a2f3a, shoes = 0x241a12, hair = null, headY = 1.22, torsoH = 0.74, iris = 0x111111 } = {}) {
+  for (const s of [-1, 1]) {
+    b(cyl(0.095, 0.085, 0.52, bottom, 7), s * 0.13, 0.26, 0);
+    b(box(0.16, 0.09, 0.26, shoes), s * 0.13, 0.045, 0.05);
+  }
+  b(cyl(0.25, 0.23, torsoH, top, 8), 0, 0.57, 0);
+  for (const s of [-1, 1]) {
+    const arm = b(cyl(0.07, 0.06, 0.48, top, 7), s * 0.29, 0.72, 0);
+    arm.rotation.z = s * 0.16;
+    b(sph(0.075, skin), s * 0.33, 0.5, 0.02);
+  }
+  b(cyl(0.075, 0.085, 0.12, skin, 7), 0, 0.95, 0);
+  b(sph(0.24, skin), 0, headY, 0.02);
+  addEyes(g, headY + 0.01, 0.24, 0.085, 0.055, iris);
+  if (hair) b(sph(0.245, hair, 1.04, 0.7, 1), 0, headY + 0.13, -0.03);
+  return headY;
+}
+
 /** Amici da liberare: forme semplici ma riconoscibili. */
 export function buildFriend(name, color) {
   const g = new THREE.Group();
@@ -309,7 +332,317 @@ export function buildFriend(name, color) {
     }
     case 'Didino': b(sph(0.5, 0xe6d6f2, 1, 1.15, 1), 0, 0.65, 0); b(cone(0.12, 0.5, 0x3aa84a, 5), -0.12, 1.5, 0); b(cone(0.12, 0.55, 0x3aa84a, 5), 0.12, 1.5, 0); b(cone(0.3, 0.45, 0x5a3a2a, 6), 0, 0.5, 0.35).rotation.x = Math.PI; for (const s of [-1, 1]) b(cyl(0.12, 0.12, 0.03, 0x222222, 10), s * 0.18, 0.85, 0.46).rotation.x = Math.PI / 2; break;
     case 'ChatGippitì': b(box(0.7, 0.7, 0.7, 0xf2f2f2), 0, 0.6, 0); b(box(0.12, 0.12, 0.05, 0x44ffd6), -0.15, 0.7, 0.36); b(box(0.12, 0.12, 0.05, 0x44ffd6), 0.15, 0.7, 0.36); b(cyl(0.03, 0.03, 0.3, 0xaaaaaa), 0, 1.1, 0); b(sph(0.07, 0xff4040), 0, 1.3, 0); b(cyl(0.3, 0.3, 0.1, 0x8a8a8a, 8), 0, 0.98, 0); break;
-    default: b(sph(0.42, color, 1, 1.05, 1), 0, 0.55, 0); b(sph(0.32, color), 0, 1.08, 0.08); b(cone(0.11, 0.28, color, 4), -0.2, 1.36, 0.02); b(cone(0.11, 0.28, color, 4), 0.2, 1.36, 0.02); addEyes(g, 1.12, 0.34, 0.13, 0.07); b(sph(0.24, 0xf0c9a0, 1, 0.65, 0.35), 0, 0.55, 0.38); break;
+    case 'Paolone': {
+      // Paolone è un gatto, e si deve vedere: orecchie, muso, baffi e coda.
+      // Il resto è da oste: grembiule, fascia da cuoco e pancia piena.
+      b(sph(0.44, color, 1, 1.12, 1), 0, 0.66, 0);
+      b(sph(0.3, 0xfff0d8, 1, 1.05, 0.45), 0, 0.64, 0.24);
+      b(box(0.4, 0.44, 0.05, 0xf4f0e8), 0, 0.52, 0.4);
+      b(box(0.34, 0.05, 0.04, 0xf4f0e8), 0, 0.76, 0.4);
+      for (const s of [-1, 1]) b(sph(0.13, color, 1, 0.7, 1.2), s * 0.17, 0.12, 0.1);
+      b(sph(0.33, color), 0, 1.3, 0.04);
+      for (const s of [-1, 1]) b(cone(0.13, 0.3, color, 4), s * 0.19, 1.62, 0.02);
+      addEyes(g, 1.34, 0.3, 0.13, 0.06, 0x2a7a3a);
+      b(sph(0.14, 0xfff0d8, 1.3, 0.8, 0.7), 0, 1.2, 0.28);
+      b(sph(0.05, 0xd87a8a, 1.2, 0.8, 0.8), 0, 1.24, 0.4);
+      for (const s of [-1, 1]) for (const y of [1.16, 1.24]) {
+        b(box(0.18, 0.012, 0.012, 0xf4f0e8), s * 0.2, y, 0.34).rotation.y = -s * 0.4;
+      }
+      // Fascia da cuoco annodata dietro, con due lembi.
+      b(cyl(0.3, 0.32, 0.1, 0xf4f0e8, 10), 0, 1.52, 0.02);
+      b(sph(0.07, 0xf4f0e8), 0.24, 1.5, -0.2);
+      b(box(0.07, 0.22, 0.04, 0xf4f0e8), 0.3, 1.4, -0.24).rotation.z = 0.3;
+      // Coda a due tratti, attaccata al corpo.
+      b(cyl(0.05, 0.04, 0.42, color, 6), 0.38, 0.72, -0.3).rotation.z = -0.7;
+      b(cyl(0.04, 0.025, 0.34, color, 6), 0.56, 0.94, -0.32).rotation.z = -0.25;
+      break;
+    }
+    case 'Giorgio': {
+      // Nobiluomo decaduto: marsina viola con code, cilindro e monocolo d'oro.
+      humanoid(b, g, { top: 0x8a6ab8, bottom: 0x3a3050, shoes: 0x1a1a22, hair: 0xd8d4cc });
+      for (const s of [-1, 1]) {
+        b(box(0.15, 0.38, 0.05, 0x7a5aa8), s * 0.1, 0.42, -0.24).rotation.x = 0.18;
+      }
+      b(box(0.14, 0.36, 0.03, 0xf0ece0), 0, 0.72, 0.26);
+      b(box(0.07, 0.2, 0.03, 0x9a2a4a), 0, 0.82, 0.28);
+      b(cyl(0.27, 0.27, 0.03, 0x14141a, 12), 0, 1.44, 0.02);
+      b(cyl(0.17, 0.18, 0.34, 0x14141a, 12), 0, 1.62, 0.02);
+      b(box(0.24, 0.012, 0.24, 0x2a2a34), 0, 1.47, 0.02);
+      b(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 4, 10), mat(0xd9b23a)), 0.09, 1.23, 0.27);
+      b(box(0.012, 0.26, 0.012, 0xd9b23a), 0.15, 1.13, 0.24);
+      break;
+    }
+    case 'Gian': {
+      // Coniglio contabile: due orecchie lunghe, incisivi, occhiali e registro.
+      b(sph(0.32, 0xe8e0d8, 1, 1.15, 1), 0, 0.6, 0);
+      b(cyl(0.3, 0.34, 0.52, 0x7a5a38, 8), 0, 0.56, 0);
+      for (let i = 0; i < 3; i++) b(sph(0.026, 0xe8d8a0), 0, 0.76 - i * 0.13, 0.3);
+      b(sph(0.26, 0xe8e0d8), 0, 1.24, 0.04);
+      for (const s of [-1, 1]) {
+        b(box(0.13, 0.48, 0.09, 0xe8e0d8), s * 0.11, 1.56, 0.02).rotation.z = s * 0.1;
+        b(box(0.07, 0.4, 0.02, 0xf0b8c0), s * 0.11, 1.56, 0.07).rotation.z = s * 0.1;
+      }
+      addEyes(g, 1.26, 0.28, 0.1, 0.055);
+      b(sph(0.085, 0xf0b8c0, 1.2, 0.85, 0.9), 0, 1.14, 0.29);
+      for (const s of [-1, 1]) b(box(0.045, 0.075, 0.03, 0xffffff), s * 0.028, 1.04, 0.28);
+      for (const s of [-1, 1]) b(new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.016, 4, 10), mat(0x2a2a2a)), s * 0.1, 1.26, 0.31);
+      b(box(0.05, 0.02, 0.03, 0x2a2a2a), 0, 1.26, 0.31);
+      // Registro contabile aperto sotto il braccio.
+      b(box(0.3, 0.34, 0.03, 0x2a5a8a), -0.34, 0.46, 0.28).rotation.z = 0.15;
+      b(box(0.24, 0.28, 0.02, 0xf0ece0), -0.34, 0.46, 0.3).rotation.z = 0.15;
+      break;
+    }
+    case 'Marie Antoine': {
+      // Mago spaziale: cappa, cappello a punta con stella e barba bianca.
+      humanoid(b, g, { top: 0x5a3a8a, bottom: 0x3a2a5a, shoes: 0x2a2030, hair: 0xd8d4e8 });
+      b(box(0.5, 0.82, 0.05, 0x4a2f78), 0, 0.6, -0.27).rotation.x = 0.08;
+      b(cyl(0.3, 0.3, 0.03, 0x4a2f78, 12), 0, 1.43, 0.02);
+      b(cone(0.22, 0.44, 0x4a2f78, 8), 0, 1.64, 0.02).rotation.z = 0.1;
+      b(box(0.1, 0.1, 0.02, 0xffd23a), 0.1, 1.62, 0.16).rotation.z = Math.PI / 4;
+      b(sph(0.03, 0xffd23a), -0.06, 1.74, 0.1);
+      b(cone(0.17, 0.42, 0xe8e8f0, 6), 0, 0.98, 0.2).rotation.x = Math.PI;
+      b(box(0.2, 0.05, 0.04, 0xe8e8f0), 0, 1.12, 0.27);
+      break;
+    }
+    case 'Balthazar': {
+      // Strega del bosco: veste verde, cappello a punta, capelli lunghi e lanterna.
+      b(cone(0.42, 1.0, 0x2f6a4a, 9), 0, 0.5, 0);
+      b(cyl(0.4, 0.44, 0.06, 0x1f3a2a, 10), 0, 0.05, 0);
+      b(sph(0.26, 0xd8c8a8), 0, 1.24, 0.04);
+      addEyes(g, 1.26, 0.26, 0.09, 0.05, 0x2a6a3a);
+      b(sph(0.08, 0xc89a7a, 1.1, 0.9, 0.9), 0, 1.16, 0.27);
+      for (const s of [-1, 1]) b(box(0.1, 0.36, 0.09, 0xcfcac0), s * 0.2, 1.1, 0.04);
+      b(cyl(0.37, 0.37, 0.03, 0x1f3a2a, 12), 0, 1.42, 0.02);
+      b(cone(0.22, 0.46, 0x1f3a2a, 8), 0, 1.64, 0.02).rotation.z = -0.12;
+      b(box(0.15, 0.16, 0.14, 0xffd76a, { emissive: 0xffd76a, emissiveIntensity: 0.45 }), 0.36, 0.5, 0.24);
+      b(box(0.18, 0.03, 0.17, 0x3a3a3a), 0.36, 0.59, 0.24);
+      b(box(0.18, 0.03, 0.17, 0x3a3a3a), 0.36, 0.41, 0.24);
+      b(box(0.02, 0.2, 0.02, 0x3a3a3a), 0.36, 0.69, 0.24);
+      break;
+    }
+    case 'Susina': {
+      // Canarina: corpo giallo, becco corto da uccello, ali, coda e fiocco.
+      b(sph(0.36, color, 1, 1.15, 1), 0, 0.6, 0);
+      b(sph(0.25, 0xf0d84a), 0, 1.12, 0.04);
+      b(cone(0.09, 0.22, 0xff9a2a, 6), 0, 1.1, 0.36).rotation.x = Math.PI / 2;
+      addEyes(g, 1.16, 0.28, 0.09, 0.05);
+      for (const s of [-1, 1]) b(sph(0.15, 0xe8c03a, 0.55, 1.15, 0.95), s * 0.33, 0.66, 0);
+      for (let i = 0; i < 3; i++) {
+        const tail = b(box(0.05, 0.34, 0.04, 0xd9a21e), (i - 1) * 0.09, 0.3, -0.38);
+        tail.rotation.x = -0.8;
+        tail.rotation.z = (i - 1) * 0.25;
+      }
+      b(sph(0.09, 0xd23a3a, 1.35, 0.75, 0.6), -0.07, 1.38, 0.02);
+      b(sph(0.09, 0xd23a3a, 1.35, 0.75, 0.6), 0.07, 1.38, 0.02);
+      b(sph(0.045, 0xb82a2a), 0, 1.38, 0.06);
+      for (const s of [-1, 1]) b(cyl(0.02, 0.02, 0.14, 0xff9a2a, 5), s * 0.09, 0.07, 0.08);
+      break;
+    }
+    case 'Jacopo': {
+      // Barbalbero: tronco, rami al posto delle braccia, chioma e radici.
+      b(cyl(0.23, 0.31, 1.0, 0x6a4a2a, 8), 0, 0.5, 0);
+      for (const s of [-1, 1]) {
+        b(cyl(0.06, 0.08, 0.5, 0x6a4a2a, 6), s * 0.3, 0.78, 0).rotation.z = s * 0.65;
+        b(cyl(0.04, 0.05, 0.28, 0x6a4a2a, 5), s * 0.5, 0.95, 0.02).rotation.z = s * 0.35;
+      }
+      b(sph(0.22, 0x8a6a3a), 0, 1.05, 0.12);
+      addEyes(g, 1.07, 0.32, 0.075, 0.05, 0x2a1a10);
+      b(box(0.1, 0.02, 0.03, 0x3a2a1a), 0, 0.98, 0.33);
+      b(sph(0.42, 0x3f9a3a, 1.25, 0.85, 1.15), 0, 1.5, -0.02);
+      b(sph(0.24, 0x2f8a32), -0.34, 1.46, 0.08);
+      b(sph(0.24, 0x2f8a32), 0.34, 1.46, 0.08);
+      b(sph(0.18, 0x4aa83a), 0, 1.66, 0.05);
+      for (let i = -1; i <= 1; i++) b(cone(0.07, 0.26, 0x2f8a32, 6), i * 0.14, 0.88, 0.2).rotation.x = Math.PI;
+      for (const s of [-1, 1]) b(cone(0.1, 0.3, 0x6a4a2a, 6), s * 0.22, 0.12, 0.1).rotation.z = s * 1.3;
+      break;
+    }
+    case 'Alexa': {
+      // Arbusto di capperi: cespuglio, bacche e occhiali spessi ben in vista.
+      b(sph(0.42, 0x5a9a3a, 1, 1.12, 1), 0, 0.6, 0);
+      b(sph(0.27, 0x6aa84a, 1, 1, 1), 0, 1.05, 0.04);
+      b(sph(0.24, 0x4a8a32), -0.32, 0.82, 0.06);
+      b(sph(0.24, 0x4a8a32), 0.32, 0.82, 0.06);
+      addEyes(g, 1.07, 0.29, 0.09, 0.05, 0x1a3a1a);
+      for (const s of [-1, 1]) b(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 4, 10), mat(0x2a2a2a)), s * 0.11, 1.07, 0.32);
+      b(box(0.06, 0.04, 0.05, 0x2a2a2a), 0, 1.07, 0.32);
+      const capers = [[-0.3, 0.8, 0.28], [0.26, 0.72, 0.3], [-0.14, 0.42, 0.38], [0.34, 0.46, 0.22], [0.06, 0.86, 0.32], [-0.36, 0.5, 0.14]];
+      for (const [x, y, z] of capers) b(sph(0.05, 0x6a7a2a), x, y, z);
+      for (const s of [-1, 1]) b(box(0.06, 0.08, 0.26, 0x5a9a3a), s * 0.42, 0.46, 0.12).rotation.z = s * 0.35;
+      break;
+    }
+    case 'Matteo': {
+      // Camioncino parlante: cabina, cassone, quattro ruote e occhi sul vetro.
+      b(box(0.7, 0.45, 0.75, color), 0, 0.72, -0.05);
+      b(box(0.62, 0.6, 0.55, 0xc83232), 0, 0.75, 0.55);
+      b(box(0.44, 0.3, 0.04, 0x9ad4e8), 0, 0.86, 0.83);
+      addEyes(g, 0.9, 0.86, 0.12, 0.06);
+      b(box(0.26, 0.05, 0.03, 0x2a2a2a), 0, 0.68, 0.86);
+      for (const x of [-0.34, 0.34]) for (const z of [-0.28, 0.34]) {
+        b(cyl(0.22, 0.22, 0.12, 0x1a1a1a, 10), x, 0.22, z).rotation.z = Math.PI / 2;
+        b(cyl(0.1, 0.1, 0.14, 0xb8b8c0, 8), x, 0.22, z).rotation.z = Math.PI / 2;
+      }
+      b(cyl(0.045, 0.045, 0.2, 0x8a8a8a, 6), -0.26, 0.92, 0.5);
+      b(box(0.44, 0.1, 0.02, 0xd9b23a), 0, 0.62, -0.44);
+      break;
+    }
+    case 'Sbvrzia': {
+      // Speziale: camice viola, grembiule, occhialoni da laboratorio e fiala.
+      humanoid(b, g, { top: 0x9a5ab8, bottom: 0x4a2a5a, shoes: 0x2a2030, hair: 0x3a2a3a });
+      b(box(0.34, 0.5, 0.04, 0xf0ece0), 0, 0.52, 0.27);
+      b(box(0.3, 0.06, 0.03, 0xf0ece0), 0, 0.78, 0.27);
+      for (const s of [-1, 1]) b(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.024, 4, 10), mat(0x2a2a2a)), s * 0.09, 1.34, 0.24);
+      b(box(0.05, 0.03, 0.04, 0x2a2a2a), 0, 1.34, 0.24);
+      b(box(0.46, 0.03, 0.03, 0x2a2a2a), 0, 1.34, 0.06);
+      b(sph(0.09, 0x9ad4e8, 1, 1.2, 1), -0.38, 0.52, 0.26);
+      b(cyl(0.035, 0.045, 0.06, 0x9ad4e8, 7), -0.38, 0.64, 0.26);
+      b(box(0.18, 0.16, 0.08, 0x5a3a2a), 0.22, 0.5, 0.18).rotation.z = -0.15;
+      break;
+    }
+    case 'Arlecchino': {
+      // Arlecchino mascherato: losanghe, maschera e cappello a due punte.
+      humanoid(b, g, { top: 0xd23a8a, bottom: 0x2a5a8a, shoes: 0x1a1a22, hair: 0x1a1a22 });
+      const losanghe = [[-0.13, 0.82, 0x2a5a8a], [0.13, 0.82, 0xf0d84a], [-0.13, 0.64, 0xf0d84a], [0.13, 0.64, 0x2a5a8a], [-0.13, 0.46, 0x2a5a8a], [0.13, 0.46, 0xf0d84a]];
+      for (const [x, y, c] of losanghe) b(box(0.1, 0.1, 0.02, c), x, y, 0.26).rotation.z = Math.PI / 4;
+      for (const s of [-1, 1]) b(new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.028, 4, 10), mat(0x1a1a22)), s * 0.1, 1.24, 0.28);
+      b(box(0.06, 0.03, 0.04, 0x1a1a22), 0, 1.24, 0.28);
+      b(cone(0.06, 0.16, 0x1a1a22, 6), 0, 1.16, 0.34).rotation.x = Math.PI / 2;
+      b(cyl(0.26, 0.3, 0.07, 0xf0ece0, 10), 0, 0.96, 0.02);
+      b(cyl(0.27, 0.27, 0.03, 0x2a5a8a, 10), 0, 1.45, 0.02);
+      b(cone(0.11, 0.36, 0xd23a8a, 5), -0.16, 1.62, 0.02).rotation.z = 0.7;
+      b(cone(0.11, 0.36, 0xf0d84a, 5), 0.16, 1.62, 0.02).rotation.z = -0.7;
+      b(sph(0.04, 0xf0d84a), -0.28, 1.78, 0.02);
+      b(sph(0.04, 0xd23a8a), 0.28, 1.78, 0.02);
+      break;
+    }
+    case 'Sandrone': {
+      // Burattino di legno, designer di sedie: bombetta, naso grosso, grembiule.
+      humanoid(b, g, { skin: 0xc89a5a, top: 0xb87a4a, bottom: 0x7a5a32, shoes: 0x5a3a22, hair: 0x6a4a2a, iris: 0x2a1a10 });
+      b(sph(0.09, 0xc89a5a, 1, 0.9, 1), 0, 1.18, 0.26);
+      b(cyl(0.28, 0.28, 0.03, 0x3a2a1a, 12), 0, 1.44, 0.02);
+      b(sph(0.2, 0x3a2a1a, 1, 0.85, 1), 0, 1.56, 0.02);
+      b(box(0.34, 0.48, 0.04, 0xd8b88a), 0, 0.54, 0.27);
+      b(box(0.05, 0.34, 0.02, 0xf0d84a), 0.2, 0.5, 0.29).rotation.z = 0.2;
+      for (let i = 0; i < 3; i++) b(box(0.04, 0.01, 0.02, 0x6a4a2a), 0.2, 0.58 - i * 0.06, 0.3);
+      for (const s of [-1, 1]) b(sph(0.09, 0x6a4a2a), s * 0.29, 0.72, 0);
+      break;
+    }
+    case 'Stefano': {
+      // Detective: impermeabile lungo, bavero alzato, fedora e lente.
+      humanoid(b, g, { top: 0x9a7a5a, bottom: 0x4a3a2a, shoes: 0x2a2018, hair: 0x2a2018 });
+      for (const s of [-1, 1]) b(box(0.18, 0.82, 0.36, 0x9a7a5a), s * 0.15, 0.5, -0.02);
+      b(box(0.5, 0.04, 0.03, 0x7a5a3a), 0, 0.62, 0.22);
+      for (const s of [-1, 1]) b(box(0.16, 0.2, 0.05, 0x8a6a4a), s * 0.2, 1.0, 0.14).rotation.z = s * 0.35;
+      b(cyl(0.3, 0.3, 0.03, 0x5a4a3a, 12), 0, 1.43, 0.02);
+      b(cyl(0.18, 0.2, 0.24, 0x5a4a3a, 10), 0, 1.56, 0.02);
+      b(cyl(0.2, 0.2, 0.05, 0x3a2a1a, 10), 0, 1.47, 0.02);
+      b(box(0.16, 0.04, 0.03, 0x3a2a1a), 0, 1.1, 0.26);
+      b(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.015, 4, 10), mat(0xd9b23a)), -0.36, 0.5, 0.3);
+      b(box(0.02, 0.2, 0.02, 0x4a2a12), -0.36, 0.31, 0.3);
+      break;
+    }
+    case 'Elena': {
+      // Collaboratrice metodica: giacca rosa, gonna, coda di cavallo, blocchetto.
+      humanoid(b, g, { top: 0xc85a7a, bottom: 0x3a3a4a, shoes: 0x2a2018, hair: 0x6a3a22 });
+      b(cone(0.28, 0.36, 0x3a3a4a, 8), 0, 0.35, 0);
+      b(sph(0.12, 0x6a3a22, 1, 1.3, 1), 0, 1.32, -0.2);
+      b(box(0.04, 0.14, 0.24, 0x6a3a22), 0, 1.2, -0.26).rotation.x = 0.3;
+      b(box(0.26, 0.32, 0.03, 0xf0ece0), 0.36, 0.46, 0.3).rotation.z = 0.12;
+      b(box(0.24, 0.02, 0.02, 0x8a8a8a), 0.36, 0.54, 0.32).rotation.z = 0.12;
+      b(box(0.03, 0.16, 0.03, 0xd9b23a), 0.36, 0.44, 0.33).rotation.z = 0.5;
+      b(box(0.12, 0.06, 0.03, 0xd9b23a), -0.19, 0.76, 0.24);
+      break;
+    }
+    case 'Bepi': {
+      // Gondoliere veneziano: maglia a righe, fazzoletto rosso e paglietta.
+      humanoid(b, g, { top: 0xe8e0d8, bottom: 0x2a3a5a, shoes: 0x2a2018, hair: 0x2a2018 });
+      for (let i = 0; i < 3; i++) b(box(0.3, 0.07, 0.02, 0x2a5a8a), 0, 0.76 - i * 0.15, 0.26);
+      b(cone(0.12, 0.18, 0xc0392b, 4), 0, 0.92, 0.22).rotation.x = Math.PI;
+      b(cyl(0.3, 0.3, 0.03, 0xe8d8a8, 12), 0, 1.45, 0.02);
+      b(cyl(0.19, 0.2, 0.12, 0xe8d8a8, 12), 0, 1.52, 0.02);
+      b(cyl(0.198, 0.198, 0.035, 0xc0392b, 12), 0, 1.475, 0.02);
+      break;
+    }
+    case 'Pierre': {
+      // Illusionista: marsina nera, cilindro, farfallino rosso e carte in mano.
+      humanoid(b, g, { top: 0x2a2a34, bottom: 0x1a1a22, shoes: 0x14141a, hair: 0x1a1a22 });
+      for (const s of [-1, 1]) b(box(0.15, 0.38, 0.05, 0x2a2a34), s * 0.1, 0.42, -0.24).rotation.x = 0.18;
+      b(box(0.08, 0.3, 0.02, 0xf0ece0), 0, 0.74, 0.25);
+      b(box(0.16, 0.07, 0.05, 0xc0392b), 0, 0.9, 0.26);
+      b(cyl(0.27, 0.27, 0.03, 0x1a1a22, 12), 0, 1.44, 0.02);
+      b(cyl(0.17, 0.18, 0.36, 0x1a1a22, 12), 0, 1.63, 0.02);
+      b(cyl(0.2, 0.2, 0.04, 0xc0392b, 12), 0, 1.48, 0.02);
+      for (const s of [-1, 1]) b(sph(0.085, 0xf0ece0), s * 0.33, 0.5, 0.02);
+      b(box(0.13, 0.1, 0.02, 0xf0ece0), 0.34, 0.6, 0.26).rotation.z = 0.25;
+      b(box(0.13, 0.1, 0.02, 0xf0ece0), 0.37, 0.66, 0.28).rotation.z = 0.4;
+      break;
+    }
+    case 'Padre Picchio': {
+      // Picchio maestro: cresta rossa, becco lungo e dritto, ali barrate.
+      b(sph(0.4, 0x6a4a2a, 1, 1.15, 1), 0, 0.6, 0);
+      b(sph(0.28, 0xd8d0c0), 0, 1.14, 0.04);
+      b(cone(0.085, 0.46, 0x2a2a2a, 6), 0, 1.12, 0.42).rotation.x = Math.PI / 2;
+      b(cone(0.1, 0.32, 0xd23a3a, 6), 0, 1.38, -0.04);
+      addEyes(g, 1.16, 0.28, 0.1, 0.055);
+      for (const s of [-1, 1]) b(sph(0.17, 0x3a2a1a, 0.5, 1.15, 0.95), s * 0.36, 0.66, 0);
+      for (const s of [-1, 1]) for (let i = 0; i < 2; i++) b(box(0.02, 0.07, 0.14, 0xf0ece0), s * 0.42, 0.6 + i * 0.18, 0.02);
+      b(box(0.06, 0.4, 0.05, 0x3a2a1a), 0, 0.32, -0.38).rotation.x = -0.6;
+      b(cyl(0.2, 0.21, 0.06, 0xf0ece0, 10), 0, 0.98, 0.06);
+      for (const s of [-1, 1]) b(cyl(0.02, 0.02, 0.14, 0x8a6a3a, 5), s * 0.11, 0.07, 0.1);
+      break;
+    }
+    case 'Eustachio': {
+      // Capitano del Benaco: giacca blu con bottoni dorati, barba bianca, berretto.
+      humanoid(b, g, { top: 0x3a6a9a, bottom: 0x1f3a5a, shoes: 0x1a1a22, hair: 0xd8d4cc });
+      for (let i = 0; i < 3; i++) b(sph(0.035, 0xd9b23a), 0.16, 0.8 - i * 0.16, 0.24);
+      b(sph(0.28, 0xd8d4cc, 1, 0.9, 0.5), 0, 1.0, 0.16);
+      b(box(0.24, 0.05, 0.04, 0xd8d4cc), 0, 1.14, 0.28);
+      b(cyl(0.3, 0.3, 0.03, 0x1f2a3a, 12), 0, 1.42, 0.02);
+      b(cyl(0.23, 0.24, 0.13, 0xf0ece0, 12), 0, 1.5, 0.02);
+      b(cyl(0.235, 0.235, 0.05, 0x1f2a3a, 12), 0, 1.57, 0.02);
+      b(sph(0.04, 0xd9b23a), 0, 1.5, 0.23);
+      break;
+    }
+    case 'Rosa': {
+      // Compagna pratica: maglia rosa, cintura porta attrezzi, coda di cavallo.
+      humanoid(b, g, { top: 0xe8a0b8, bottom: 0x4a5a6a, shoes: 0x2a2018, hair: 0x8a4a22 });
+      b(box(0.5, 0.07, 0.03, 0x3a2a1a), 0, 0.56, 0.23);
+      b(box(0.06, 0.2, 0.05, 0xb8b8c0), 0.21, 0.44, 0.24);
+      b(sph(0.13, 0x8a4a22, 1, 1.35, 1), 0, 1.4, -0.18);
+      b(box(0.06, 0.26, 0.06, 0x8a4a22), 0, 1.28, -0.25).rotation.x = 0.35;
+      for (const s of [-1, 1]) b(box(0.18, 0.14, 0.26, 0x3a2a1a), s * 0.13, 0.1, 0.05);
+      break;
+    }
+    case 'Lucinda': {
+      // Principessa: gonna ampia, corpetto chiaro, capelli lunghi e tiara.
+      const gown = 0xffd0e0, trim = 0xfff4f8, skin = 0xf6d6b8, hair = 0xf0d078;
+      b(cone(0.46, 0.8, gown, 12), 0, 0.46, 0);
+      b(cyl(0.47, 0.47, 0.06, trim, 12), 0, 0.1, 0);
+      b(cyl(0.2, 0.26, 0.34, 0xffe4ee, 10), 0, 0.94, 0);
+      b(sph(0.055, 0xf0e0c0), 0, 1.02, 0.23);
+      for (const s of [-1, 1]) {
+        b(cyl(0.06, 0.05, 0.34, skin, 7), s * 0.26, 0.9, 0).rotation.z = s * 0.3;
+        b(sph(0.07, trim), s * 0.31, 0.72, 0.04);
+      }
+      b(cyl(0.07, 0.08, 0.1, skin, 7), 0, 1.12, 0);
+      b(sph(0.24, skin), 0, 1.28, 0.02);
+      addEyes(g, 1.3, 0.23, 0.085, 0.05);
+      b(sph(0.26, hair, 1.05, 0.8, 1), 0, 1.4, -0.04);
+      for (const s of [-1, 1]) b(box(0.12, 0.44, 0.1, hair), s * 0.2, 1.18, -0.14);
+      b(cyl(0.19, 0.19, 0.03, 0xd9b23a, 10), 0, 1.5, 0.02);
+      for (let i = -1; i <= 1; i++) b(cone(0.04, i === 0 ? 0.15 : 0.1, 0xd9b23a, 4), i * 0.09, 1.57 + (i === 0 ? 0.03 : 0), 0.02);
+      b(new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.015, 4, 12), mat(0xd9b23a)), 0, 1.08, 0.02).rotation.x = Math.PI / 2;
+      break;
+    }
+    default:
+      // Ospite neutro: nessun orecchio e nessun muso, così un nome senza modello
+      // dedicato non sembra un gatto. Meglio anonimo che fuorviante.
+      b(sph(0.4, color, 1, 1.08, 1), 0, 0.62, 0);
+      b(sph(0.28, color), 0, 1.14, 0.04);
+      addEyes(g, 1.16, 0.26, 0.1, 0.06);
+      b(cyl(0.29, 0.31, 0.12, 0xe8e0d0, 10), 0, 0.94, 0);
+      b(cyl(0.24, 0.24, 0.03, 0x2a2a34, 10), 0, 1.36, 0.02);
+      b(cyl(0.13, 0.15, 0.1, 0x2a2a34, 10), 0, 1.44, 0.02);
+      break;
   }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;

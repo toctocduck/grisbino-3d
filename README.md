@@ -110,6 +110,14 @@ Chi ha già lo strumento nel modello da gabbia (Joe col flauto, Luca col badile,
 
 Le aperture vanno da 57° del colpo d'archetto di Elena ai 360° della cacofonia, quindi il cambio avatar cambia davvero il modo di stare vicino ai nemici: le armi larghe e veloci hanno gittata corta, le armi lunghe hanno coni stretti e recuperi più lenti. Il nome dell'arma compare nel dialogo e nell'avviso quando l'amico entra in campo, e aggiorna l'etichetta del pulsante `ATTACCA`.
 
+## I modelli degli amici
+
+I 29 amici hanno un modello procedurale ciascuno, costruito in `src/models.js` con le stesse forme a bassa complessità del resto del gioco. Non c'è una sagoma condivisa riempita di colore: ognuno ha testa, arti e accessori propri, e due amici non hanno mai la stessa combinazione di pezzi.
+
+I gatti sono due e si vedono: **Brisé** con stivali, coda e orecchie, e **Paolone**, gattone oste con grembiule, fascia da cuoco e coda in due tratti. Tutti gli altri hanno la loro specie o il loro mestiere: Joe è una papera col becco a due mandibole, Luca un corvo, Ciriaco una lumaca, Didino una rapa, ChatGippitì un androide, Gian un coniglio con orecchie lunghe e incisivi, Susina una canarina con ali e coda, Jacopo un albero con rami e radici, Alexa un cespuglio di capperi con occhiali spessi, Matteo un camioncino con quattro ruote, Padre Picchio un picchio con cresta rossa e becco lungo. Gli umani si distinguono per cappello, barba, camice e attrezzi: cilindro e monocolo per Giorgio, cappello a punta con stella e barba bianca per Marie Antoine, veste e lanterna per Balthazar, maschera e losanghe per Arlecchino, bombetta e naso di legno per Sandrone, impermeabile e lente per Stefano, blocchetto per Elena, paglietta e maglia a righe per Bepi, cilindro e carte per Pierre, berretto e bottoni dorati per Eustachio, cintura porta attrezzi per Rosa, gonna e tiara per Lucinda.
+
+Le misure sono pensate per la gabbia alta 1,9: nessun modello supera 1,95 di altezza e nessuno scende sotto il pavimento. Un nome senza modello dedicato non ricade più su una sagoma con orecchie e muso: l'ospite neutro ha berretto e sciarpa, così un errore di nome non produce un altro gatto. `test-friends.mjs` verifica che le orecchie da gatto esistano solo su Brisé e Paolone, che i 29 modelli siano tutti diversi, che nessuno esca dalla gabbia e che ogni avatar si costruisca senza errori.
+
 ## Le tre armi
 
 Grisbino ha tre modi di attaccare. Il **TURBO degli stivali** copre il cono posteriore e rompe casse e gabbie. Il **Colpo di basso** è l'onda ravvicinata frontale. La **fetta-shuriken** è l'unica arma a distanza: parte all'altezza del petto, viaggia per una ventina di unità, ignora le debolezze dei nemici e sparisce al primo bersaglio, su un muro o dopo 1,4 secondi. Non colpisce casse, gabbie o amici.
@@ -371,7 +379,7 @@ src/
   labels.js        cartellini con nome e barra vita sopra i personaggi
   shimmer.js       shader cangiante di gabbie e portale, orologio condiviso
   weapons.js       armi personali dei 29 amici: nome, suono, gittata, cono, recupero
-  models.js        modelli procedurali Lambert a bassa complessità, tetti con gronda
+  models.js        modelli procedurali Lambert: 29 amici, nemici, tetti con gronda
   retro.js         vertex snapping, render target PSX, dithering e psichedelia
   audio.js         effetti e musica sintetizzati con WebAudio
   ui.js, input.js, util.js, style.css
@@ -397,6 +405,7 @@ test-labels.mjs   test di vita, colori, nomi, visibilità e gestione dei cartell
 test-shimmer.mjs  test di shader cangiante, orologio condiviso, aura e anello del portale
 test-weapons.mjs  test delle 29 armi personali, dei coni di colpo, del recupero e dei prop
 test-cheats.mjs   test della console dei codici, dei moltiplicatori e dei comandi
+test-friends.mjs  test dei 29 modelli amico: specie, orecchie, ingombri e avatar
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).
