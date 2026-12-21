@@ -1,4 +1,4 @@
-// Banco retro liquid drum and bass basato su Tone.js.
+// Banco retro (boom bap per il menu) basato su Tone.js.
 //
 // Tone e @tonejs/midi arrivano per iniezione (createAudioEngine li riceve come
 // argomenti) e non come import: così il modulo resta caricabile anche quando il
@@ -85,8 +85,8 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
   };
 
   // --- batteria: campioni sul GM standard, synth per le note fuori mappa --
-  // Un solo Player per tamburo non basta: a 174 BPM i sedicesimi si
-  // accavallano e riavviare lo stesso Player taglia la coda del colpo
+  // Un solo Player per tamburo non basta: nei sedicesimi di build e fantasmi
+  // due colpi si accavallano e riavviare lo stesso Player taglia la coda del colpo
   // precedente a metà, cioè un "tac" secco sopra il groove. Sei voci per
   // tamburo lasciano suonare le code, poi si ricomincia dalla prima.
   const DRUM_VOICES = 6;
@@ -288,7 +288,7 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
 
   function scheduleTrack({ bpm, duration, events }, track = 'custom') {
     stopMusic();
-    const safeBpm = Number(bpm) || 174;
+    const safeBpm = Number(bpm) || 88;
     if (transport.bpm) transport.bpm.value = safeBpm;
     for (const event of events) {
       transport.schedule((time) => trigger(event.instrument, event, time), event.time);
@@ -325,10 +325,10 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     },
 
     /**
-     * Musica della home: trentadue battute di drum and bass procedurale, con
-     * intro, due giri, break, build e drop. Il loop chiude sul fill finale.
+     * Musica della home: trentadue battute di boom bap procedurale a 88 BPM,
+     * con intro, due giri, break, build e drop. Il loop chiude sul fill finale.
      */
-    playMenuMusic({ bars = 32, bpm = 174, root = 45, kit: homeKit = DEFAULT_KIT } = {}) {
+    playMenuMusic({ bars = 32, bpm = 88, root = 45, kit: homeKit = DEFAULT_KIT } = {}) {
       applyKit(homeKit);
       const loop = homeTheme({ bars, bpm, root });
       return scheduleTrack(loop, 'menu');

@@ -9,7 +9,7 @@ import {
   midiToEvents,
   routeForTrack,
 } from './src/audio-arranger.js';
-import { BREAKS, BREAK_DRUMS, DRUM_GLYPHS, breakHits } from './src/dnb-break.js';
+import { BOOM_BAP_BPM, BOOM_BAP_SWING, DRUM_GLYPHS, GROOVES, GROOVE_DRUMS, boomBapHits } from './src/boom-bap.js';
 import { createAudioEngine } from './src/audio-engine.js';
 import { audioBridge } from './src/audio-bridge.js';
 
@@ -178,36 +178,71 @@ await test('il routing manda il canale 10 e i nomi di traccia allo strumento giu
   assert.equal(routeForTrack({ channel: 5, name: 'voce strana' }), 'lead');
 });
 
-await test('i break scritti a mano stanno in sedici sedicesimi con glifi noti', () => {
-  assert.deepEqual(Object.keys(BREAKS).sort(), ['amen', 'roller', 'steppa']);
-  for (const [name, bank] of Object.entries(BREAKS)) {
+await test('i groove boom bap stanno in sedici passi con swing e velocità distinte', () => {
+  assert.deepEqual(Object.keys(GROOVES).sort(), ['drift', 'dust', 'ghost', 'space']);
+  assert.equal(BOOM_BAP_BPM, 88);
+  for (const [name, bank] of Object.entries(GROOVES)) {
     assert.equal(bank.length, 4, `${name}: quattro battute`);
     for (const pattern of bank) {
-      assert.equal(pattern.length, 16, `${name}: sedici passi`);
-      for (const glyph of pattern) assert.ok(glyph === '.' || DRUM_GLYPHS[glyph], `${name}: glifo ${glyph}`);
+      assert.ok(pattern instanceof Map, `${name}: la battuta è una mappa passo-glifo`);
+      for (const [step, glyph] of pattern) {
+        assert.ok(step >= 0 && step < 16, `${name}: passo ${step}`);
+        assert.ok(DRUM_GLYPHS[glyph], `${name}: glifo ${glyph}`);
+      }
     }
-    const hits = breakHits(name, 0);
-    assert.ok(hits.length >= 4, `${name}: batteria troppo rada`);
+    const hits = boomBapHits(name, 0);
+    // Il break resta volutamente quasi vuoto: due colpi bastano.
+    assert.ok(hits.length >= (name === 'space' ? 2 : 4), `${name}: batteria troppo rada`);
     for (const hit of hits) {
-      assert.ok(hit.step >= 0 && hit.step <= 15);
-      assert.ok(BREAK_DRUMS.includes(hit.drum));
-      assert.ok(hit.velocity > 0 && hit.velocity <= 1);
+      assert.ok(hit.step >= 0 && hit.step < 16.4, `${name}: passo fuori griglia ${hit.step}`);
+      assert.ok(GROOVE_DRUMS.includes(hit.drum), `${name}: tamburo ${hit.drum}`);
+      assert.ok(hit.velocity > 0 && hit.velocity <= 1, `${name}: velocity ${hit.velocity}`);
     }
   }
-  // Il ciclo di quattro battute si richiude su sé stesso.
-  assert.deepEqual(breakHits('roller', 4), breakHits('roller', 0));
-  assert.deepEqual(breakHits('amen', 3).map((hit) => hit.step), breakHits('amen', 3).map((hit) => hit.step));
-  assert.throws(() => breakHits('swing', 0));
+  // Il ciclo di quattro battute si richiude su sé stesso: la quinta battuta
+  // riusa il pattern della prima, l'umanizzazione cambia solo di millesimi.
+  assert.deepEqual(boomBapHits('dust', 4, { humanize: false }), boomBapHits('dust', 0, { humanize: false }));
+  assert.notDeepEqual(boomBapHits('dust', 4), boomBapHits('dust', 0), 'l’umanizzazione cambia a ogni giro');
+  // L'umanizzazione è deterministica: due chiamate danno gli stessi eventi.
+  assert.deepEqual(boomBapHits('ghost', 1), boomBapHits('ghost', 1));
+  // Swing: l'hi-hat in levare cade dopo la griglia, la cassa resta ferma.
+  const straight = boomBapHits('dust', 0, { humanize: false });
+  const hat = straight.find((hit) => hit.drum === 'hatClosed');
+  const kick = straight.find((hit) => hit.drum === 'kick');
+  assert.ok(Math.abs(hat.step - (2 + BOOM_BAP_SWING)) < 1e-9, `swing assente: ${hat.step}`);
+  assert.equal(kick.step, 0, 'la cassa non si sposta con lo swing');
+  // Senza swing e senza umanizzazione i passi sono quelli scritti a mano.
+  const exact = boomBapHits('dust', 0, { swing: 0, humanize: false });
+  assert.deepEqual(exact.map((hit) => hit.step), [...GROOVES.dust[0].keys()].sort((a, b) => a - b));
+  // L'umanizzazione è deterministica ma sposta i colpi di pochi millesimi.
+  const humanized = boomBapHits('ghost', 2);
+  assert.ok(humanized.some((hit) => !Number.isInteger(hit.step)), 'nessun colpo fuori griglia');
+  const ghostStraight = boomBapHits('ghost', 2, { humanize: false });
+  assert.equal(humanized.length, ghostStraight.length);
+  humanized.forEach((hit, index) => {
+    assert.ok(Math.abs(hit.step - ghostStraight[index].step) < 0.06, 'umanizzazione fuori scala');
+    assert.ok(Math.abs(hit.velocity - ghostStraight[index].velocity) < 0.06, 'velocity fuori scala');
+  });
+  // Il secondo giro ha un colpo frazionario scritto a mano.
+  assert.ok([...GROOVES.ghost[2].keys()].some((step) => !Number.isInteger(step)), 'manca il passo frazionario');
+  // Il passo frazionario sopravvive alla conversione in secondi del tema.
+  const loop = homeTheme({});
+  const beat = 60 / 88;
+  const offBeat = loop.events.filter((event) => event.instrument === 'drums')
+    .map((event) => (event.time / beat) * 4)
+    .filter((step) => Math.abs(step - Math.round(step)) > 0.02);
+  assert.ok(offBeat.length > 20, `pochi colpi fuori griglia: ${offBeat.length}`);
+  assert.throws(() => boomBapHits('swing', 0), 'groove sconosciuto');
 });
 
-await test('il tema della home è di trentadue battute a 174 BPM con sezioni distinte', () => {
+await test('il tema della home è di trentadue battute a 88 BPM con sezioni distinte', () => {
   const loop = homeTheme({});
-  assert.equal(loop.bpm, 174);
+  assert.equal(loop.bpm, 88);
   assert.equal(loop.bars, 32);
-  assert.ok(Math.abs(loop.duration - (32 * 4 * 60) / 174) < 0.001);
+  assert.ok(Math.abs(loop.duration - (32 * 4 * 60) / 88) < 0.001);
   const counts = loop.events.reduce((acc, event) => ({ ...acc, [event.instrument]: (acc[event.instrument] ?? 0) + 1 }), {});
-  assert.ok(counts.drums > 300, `batteria troppo rada: ${counts.drums}`);
-  assert.ok(counts.bass > 100, `basso troppo fermo: ${counts.bass}`);
+  assert.ok(counts.drums > 220, `batteria troppo rada: ${counts.drums}`);
+  assert.ok(counts.bass > 85, `basso troppo fermo: ${counts.bass}`);
   assert.ok(counts.keys > 200, `pad troppo rado: ${counts.keys}`);
   assert.ok(counts.lead > 50, `motivo troppo rado: ${counts.lead}`);
   for (const event of loop.events) {
@@ -218,19 +253,25 @@ await test('il tema della home è di trentadue battute a 174 BPM con sezioni dis
   }
   const times = loop.events.map((event) => event.time);
   assert.deepEqual(times, [...times].sort((a, b) => a - b), 'gli eventi devono essere ordinati');
-  // Sezioni: intro senza cassa, break senza batteria fitta, drop più denso.
+  // Sezioni: intro senza cassa, break quasi vuoto, drop più denso.
   assert.equal(homeSectionAt(0), 'intro');
   assert.equal(homeSectionAt(3), 'lift');
   assert.equal(homeSectionAt(8), 'a');
   assert.equal(homeSectionAt(14), 'b');
   assert.equal(homeSectionAt(16), 'break');
   assert.equal(homeSectionAt(20), 'drop');
-  const drumAt = (bar) => loop.events.filter((event) => event.instrument === 'drums' && event.time >= bar * 4 * (60 / 174) && event.time < (bar + 1) * 4 * (60 / 174)).length;
+  const beat = 60 / 88;
+  const drumAt = (bar) => loop.events.filter((event) => event.instrument === 'drums' && event.time >= bar * 4 * beat && event.time < (bar + 1) * 4 * beat).length;
   assert.ok(drumAt(20) > drumAt(16), 'il drop deve essere più denso del break');
+  assert.ok(drumAt(8) <= 10, 'il giro boom bap deve restare rado');
   assert.equal(drumAt(0) <= 1, true, 'intro senza break');
   // Velocity diverse: il break non è una griglia piatta.
   const drumVelocities = new Set(loop.events.filter((event) => event.instrument === 'drums').map((event) => event.velocity));
   assert.ok(drumVelocities.size >= 5, `velocity troppo uniformi: ${drumVelocities.size}`);
+  // Il tema conserva il ritardo di swing: qualche colpo non cade sul sedicesimo esatto.
+  const offGrid = loop.events.filter((event) => event.instrument === 'drums')
+    .some((event) => Math.abs((event.time / beat) * 4 - Math.round((event.time / beat) * 4)) > 0.02);
+  assert.ok(offGrid, 'nessun colpo fuori griglia nel tema');
   assert.equal(homeTheme({ bars: 8 }).events.length < loop.events.length, true, 'meno battute, meno eventi');
 });
 
@@ -280,13 +321,13 @@ await test('il motore costruisce la catena e suona la home in loop', async () =>
 
   const info = engine.playMenuMusic();
   assert.equal(info.track, 'menu');
-  assert.equal(info.bpm, 174);
-  assert.equal(transport.bpm.value, 174);
+  assert.equal(info.bpm, 88);
+  assert.equal(transport.bpm.value, 88);
   assert.equal(transport.loop, true);
   assert.equal(transport.loopStart, 0);
-  assert.ok(Math.abs(transport.loopEnd - (32 * 4 * 60) / 174) < 0.01);
+  assert.ok(Math.abs(transport.loopEnd - (32 * 4 * 60) / 88) < 0.01);
   assert.equal(transport.events.length, info.events);
-  assert.ok(info.events > 600);
+  assert.ok(info.events > 550);
   assert.equal(transport.started, 1);
   assert.equal(engine.getState().playing, true);
 

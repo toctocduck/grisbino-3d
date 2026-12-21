@@ -3,9 +3,9 @@
 // audio. L'engine si limita a schedare questi eventi sul Transport.
 
 import { DRUM_MAP } from './audio-samples.js';
-import { breakHits } from './dnb-break.js';
+import { BOOM_BAP_BPM, boomBapHits } from './boom-bap.js';
 
-const BEAT = (bpm) => 60 / Math.max(20, Number(bpm) || 174);
+const BEAT = (bpm) => 60 / Math.max(20, Number(bpm) || BOOM_BAP_BPM);
 
 /** Nome dello strumento dell'engine a cui va una traccia MIDI. */
 export function routeForTrack(track = {}) {
@@ -33,7 +33,7 @@ const noteOf = (note = {}) => ({
  */
 export function midiToEvents(midi, { transpose = 0 } = {}) {
   const header = midi?.header || {};
-  const bpm = Number(header.bpm ?? midi?.bpm ?? 174) || 174;
+  const bpm = Number(header.bpm ?? midi?.bpm ?? BOOM_BAP_BPM) || BOOM_BAP_BPM;
   const rawTracks = Array.isArray(midi?.tracks) ? midi.tracks : [];
   const events = [];
   const usedRoutes = new Map();
@@ -85,7 +85,7 @@ const MOTIF = [
   [7, 10, 0.5, 0.26],
 ];
 
-/** Piano della home: intro, salita, giro roller, giro amen, break, build, drop. */
+/** Piano della home: intro, salita, giro dust, giro ghost, break, build, drop. */
 const HOME_SECTIONS = [
   { until: 2, kind: 'intro' },
   { until: 4, kind: 'lift' },
@@ -103,22 +103,19 @@ export function homeSectionAt(bar) {
   return 'drop';
 }
 
-/** Break usato dal drop: quattro battute di roller, quattro di steppa. */
-function dropBreakName(bar) {
-  return Math.floor((bar - 20) / 4) % 2 === 0 ? 'roller' : 'steppa';
-}
-
 /**
- * Tema drum and bass della home. Sedici battute di giro? No: trentadue, con
- * intro, salita, due giri armonici, break, build e drop, così il loop non
- * ripete lo stesso identico giro per tutto il menu.
+ * Tema della home: boom bap lento e polveroso, armonia e motivo fermi.
  *
- * I tamburi vengono dai break scritti a mano in `dnb-break.js`, il basso è un
- * rolling che cambia figura a ogni sezione, pad e motivo seguono gli accordi.
+ * Trentadue battute a 88 BPM, poco meno di un minuto e mezzo: intro, salita,
+ * due giri di batteria, break, build e drop, così il menu non ripete lo stesso
+ * giro. Accordi e motivo melodico sono quelli di prima, riportati al nuovo
+ * tempo; cambia la batteria, che lascia il drum and bass e diventa hip hop
+ * astratto (cassa rada, rullante sul due e sul quattro, hi-hat swingati,
+ * fantasmi in levare, qualche colpo fuori griglia).
  *
  * @param {{bars?:number, bpm?:number, root?:number}} [options]
  */
-export function homeTheme({ bars = 32, bpm = 174, root = 45 } = {}) {
+export function homeTheme({ bars = 32, bpm = BOOM_BAP_BPM, root = 45 } = {}) {
   const beat = BEAT(bpm);
   const total = Math.max(4, Math.floor(Number(bars) || 32));
   const events = [];
@@ -132,7 +129,7 @@ export function homeTheme({ bars = 32, bpm = 174, root = 45 } = {}) {
     });
   };
   const drums = (bar, name, beatOffset = 0) => {
-    for (const hit of breakHits(name, bar)) {
+    for (const hit of boomBapHits(name, bar)) {
       push('drums', DRUM_MAP[hit.drum] ?? DRUM_MAP.snare, bar * 4 + beatOffset + hit.step * 0.25, 0.08, hit.velocity);
     }
   };
@@ -149,32 +146,31 @@ export function homeTheme({ bars = 32, bpm = 174, root = 45 } = {}) {
       // Nessun tamburo: solo un ride lontano ogni due battute, per non lasciare il vuoto.
       if (bar % 2 === 0) push('drums', DRUM_MAP.ride, base, 0.08, 0.16);
     } else if (kind === 'lift') {
-      for (let step = 0; step < 16; step += 2) {
-        push('drums', DRUM_MAP.hatClosed, base + step * 0.25, 0.08, step % 4 === 0 ? 0.28 : 0.2);
+      // Ingresso boom bap: cassa, pedaliera in levare, un fantasma che chiude.
+      push('drums', DRUM_MAP.kick, base, 0.08, 0.9);
+      for (let step = 2; step < 16; step += 4) {
+        push('drums', DRUM_MAP.hatPedal, base + step * 0.25, 0.08, 0.22);
       }
-      if (bar % 2 === 1) {
-        push('drums', DRUM_MAP.snareGhost, base + 7 * 0.25, 0.08, 0.26);
-        push('drums', DRUM_MAP.kick, base, 0.08, 0.8);
-      }
+      if (bar % 2 === 1) push('drums', DRUM_MAP.snareGhost, base + 3.75, 0.08, 0.24);
     } else if (kind === 'a') {
-      drums(bar, 'roller');
+      drums(bar, 'dust');
     } else if (kind === 'b') {
-      drums(bar, 'amen');
+      drums(bar, 'ghost');
     } else if (kind === 'break') {
-      if (bar % 2 === 1) push('drums', DRUM_MAP.ride, base + 2, 0.08, 0.24);
+      drums(bar, 'space');
     } else if (kind === 'build') {
       // Rullante in sedicesimi che sale, cassa ferma sul battito.
       push('drums', DRUM_MAP.kick, base, 0.08, 1);
-      push('drums', DRUM_MAP.kick, base + 2, 0.08, 0.9);
+      push('drums', DRUM_MAP.kick, base + 2.5, 0.08, 0.86);
       for (let step = 0; step < 16; step++) {
         const rise = 0.18 + step * 0.05;
         push('drums', step % 4 === 0 ? DRUM_MAP.snare : DRUM_MAP.snareGhost, base + step * 0.25, 0.08, rise);
       }
     } else {
-      drums(bar, dropBreakName(bar));
+      drums(bar, 'drift');
     }
 
-    // Fill di chiusura del giro amen, per non entrare nel break a taglio netto.
+    // Fill di chiusura del giro ghost, per non entrare nel break a taglio netto.
     if (kind === 'b' && bar % 4 === 3) {
       push('drums', DRUM_MAP.snare, base + 3.5, 0.08, 0.72);
       push('drums', DRUM_MAP.snare, base + 3.75, 0.08, 0.88);
@@ -184,29 +180,28 @@ export function homeTheme({ bars = 32, bpm = 174, root = 45 } = {}) {
     if (kind === 'intro') {
       if (bar % 2 === 0) push('bass', bassRoot, base, 7.6, 0.8);
     } else if (kind === 'lift') {
-      push('bass', bassRoot, base, 3.5, 0.85);
-      push('bass', bassRoot + 12, base + 3.5, 0.3, 0.5);
+      push('bass', bassRoot, base, 2.2, 0.85);
+      push('bass', bassRoot + 7, base + 2.75, 0.6, 0.55);
     } else if (kind === 'a') {
-      push('bass', bassRoot, base, 1.6, 0.95);
-      push('bass', bassRoot, base + 2.5, 0.5, 0.62);
-      push('bass', bassRoot + 7, base + 3, 0.8, 0.72);
-      push('bass', bassRoot + 12, base + 3.75, 0.25, 0.55);
+      // Basso hip hop: fondamentale lunga, quinta di risposta, ottava in chiusura.
+      push('bass', bassRoot, base, 2, 0.95);
+      push('bass', bassRoot + 7, base + 2.5, 0.5, 0.6);
+      push('bass', bassRoot + 12, base + 3.5, 0.3, 0.5);
     } else if (kind === 'b') {
-      push('bass', bassRoot, base + 0.5, 0.35, 0.8);
-      push('bass', bassRoot + 12, base + 1.5, 0.35, 0.7);
-      push('bass', bassRoot, base + 2.5, 0.9, 0.9);
-      push('bass', bassRoot + 7, base + 3.5, 0.35, 0.66);
+      push('bass', bassRoot, base, 1.2, 0.92);
+      push('bass', bassRoot + 12, base + 1.5, 0.5, 0.62);
+      push('bass', bassRoot, base + 2.5, 0.9, 0.88);
+      push('bass', bassRoot + 7, base + 3.5, 0.4, 0.58);
     } else if (kind === 'break') {
       push('bass', bassRoot, base, 3.9, 0.7);
     } else if (kind === 'build') {
       push('bass', bassRoot, base, 1.9, 0.8);
       push('bass', bassRoot, base + 2.5, 1.4, 0.9);
     } else {
-      push('bass', bassRoot, base, 0.9, 0.98);
-      push('bass', bassRoot + 12, base + 1.5, 0.4, 0.7);
-      push('bass', bassRoot, base + 2, 0.9, 0.92);
-      push('bass', bassRoot + 7, base + 3.5, 0.4, 0.72);
-      push('bass', bassRoot + 12, base + 3.75, 0.2, 0.6);
+      push('bass', bassRoot, base, 1.2, 0.98);
+      push('bass', bassRoot + 12, base + 1.5, 0.4, 0.66);
+      push('bass', bassRoot + 7, base + 2.5, 0.7, 0.72);
+      push('bass', bassRoot + 12, base + 3.5, 0.35, 0.55);
     }
 
     /* ---------- pad e tastiera ---------- */

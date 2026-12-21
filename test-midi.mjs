@@ -72,15 +72,19 @@ function parseMidi(bytes) {
 }
 
 test('il file MIDI della home è un tipo 1 valido con cinque tracce', () => {
-  const { bytes } = buildMidi({});
+  const { bytes, theme } = buildMidi({});
   const info = parseMidi(bytes);
   assert.equal(info.format, 1);
   assert.equal(info.tracks, 5);
   assert.equal(info.division, 480);
   for (const track of info.parsed) assert.equal(track.noteOn, track.noteOff, 'note on e off devono pareggiare');
   const total = info.parsed.reduce((sum, track) => sum + track.noteOn, 0);
-  assert.equal(total, 830);
-  assert.equal(info.parsed[1].noteOn, 380, 'la batteria sta nella seconda traccia');
+  // Il conteggio viene dal tema, non da un numero scritto a mano: se la
+  // batteria cambia, il test segue invece di rompersi.
+  const counts = theme.events.reduce((acc, event) => ({ ...acc, [event.instrument]: (acc[event.instrument] ?? 0) + 1 }), {});
+  assert.equal(total, theme.events.length);
+  assert.equal(info.parsed[1].noteOn, counts.drums ?? 0, 'la batteria sta nella seconda traccia');
+  assert.equal(info.parsed[2].noteOn, counts.bass ?? 0, 'il basso sta nella terza traccia');
 });
 
 test('l’export è deterministico: due chiamate danno gli stessi byte', () => {
@@ -90,7 +94,7 @@ test('l’export è deterministico: due chiamate danno gli stessi byte', () => {
   assert.deepEqual(Array.from(a.bytes), Array.from(b.bytes));
 });
 
-test('il MIDI dichiara 174 BPM e chiude entro le trentadue battute', () => {
+test('il MIDI dichiara 88 BPM e chiude entro le trentadue battute', () => {
   const { bytes, theme } = buildMidi({});
   const info = parseMidi(bytes);
   const end = Math.max(...info.parsed.map((track) => track.ticks));

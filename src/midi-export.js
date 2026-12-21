@@ -1,11 +1,11 @@
 // Scrittura del tema della home in un file MIDI tipo 1: cinque tracce, batteria
 // sul canale 10, basso, tastiera e melodia. Il file serve a riascoltare il tema
-// in un DAW o a riusare il break fuori dal motore del gioco.
+// in un DAW o a ritoccare swing e velocity della batteria fuori dal gioco.
 
 import { homeTheme } from './audio-arranger.js';
 
 const DIVISION = 480;
-const BPM = 174;
+const BPM = 88;
 
 const varint = (value) => {
   let n = Math.max(0, Math.floor(value));
