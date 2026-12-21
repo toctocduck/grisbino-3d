@@ -292,7 +292,7 @@ test('il fondale non consuma un contesto WebGL: è Canvas 2D', () => {
   assert.match(source, /createImageData/);
   assert.match(source, /putImageData/);
   // Il segno che la pagina tiene due contesti WebGL, non tre.
-  const viewer = read('./src/codex-viewer.js');
+  const viewer = read('./src/panel-viewer.js');
   assert.match(viewer, /new THREE\.WebGLRenderer/);
   const main = read('./src/main.js');
   assert.equal((main.match(/new THREE\.WebGLRenderer/g) || []).length, 1, 'un solo renderer nel gioco');
@@ -318,7 +318,7 @@ test('la pagina ha il canvas del fondale e lo collega agli stati giusti', () => 
 
 test('il modello della raccolta gira anche se il fondale si rompe', () => {
   const source = read('./src/main.js');
-  const codex = source.indexOf('ui.updateCodex(dt)');
+  const codex = source.indexOf('ui.updatePanelModel(dt)');
   const show = source.indexOf('backdrop.show(backdropScreen)');
   assert.ok(codex > 0 && show > 0, 'mancano le due chiamate nel loop');
   assert.ok(codex < show, 'il visore va aggiornato prima del fondale');

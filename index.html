@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino. Build 0.22.1: fondale dei pannelli in Canvas 2D, modello della raccolta protetto." />
+  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino. Build 0.23.0: un modello 3D per ognuno dei sessanta cimeli, tutti della stessa misura." />
   <meta name="theme-color" content="#111111" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -172,7 +172,13 @@
         <h2 id="collection-title">Collezionabili</h2>
         <button id="btn-collection-close" class="close-x" type="button" aria-label="Chiudi i collezionabili">Chiudi</button>
       </div>
-      <div id="collection-body" class="collection-body"></div>
+      <div class="collection-layout">
+        <div id="collection-body" class="collection-body"></div>
+        <div class="collection-sheet">
+          <div id="collection-model-wrap" class="collection-model-wrap"></div>
+          <div id="collection-detail" class="collection-detail"></div>
+        </div>
+      </div>
     </div>
   </div>
 

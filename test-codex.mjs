@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CHARACTERS } from './src/levels.js';
-import { CodexViewer } from './src/codex-viewer.js';
+import { PanelViewer } from './src/panel-viewer.js';
 import { FRIEND_LORE, HIDDEN_TEXT, codexEntry, codexComplete, hiddenCodexEntry } from './src/codex.js';
 import { LEVELS } from './src/levels.js';
 
@@ -105,7 +105,7 @@ test('ogni amico liberabile nei livelli compare nella raccolta', () => {
 
 test('il visore della raccolta disegna e ruota il modello', () => {
   const canvas = { width: 0, height: 0, clientWidth: 240, clientHeight: 260 };
-  const viewer = new CodexViewer();
+  const viewer = new PanelViewer();
   assert.equal(viewer.attach(canvas), true);
   assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
   assert.ok(viewer.model);
@@ -142,7 +142,7 @@ test('la scheda di un amico non liberato è cieca: ogni testo diventa ???', () =
 
 test('il visore dei bloccati è una sagoma nera, non un modello colorato', () => {
   const canvas = { width: 0, height: 0, clientWidth: 240, clientHeight: 260 };
-  const viewer = new CodexViewer();
+  const viewer = new PanelViewer();
   assert.equal(viewer.attach(canvas), true);
   assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }, { silhouette: true }), true);
   const meshes = meshesOf(viewer.model);
@@ -161,11 +161,11 @@ test('il visore dei bloccati è una sagoma nera, non un modello colorato', () =>
 
 test('il visore si aggiorna anche fuori dal play e mostra la sagoma dei bloccati', () => {
   const main = read('./src/main.js');
-  assert.equal(main.split('ui.updateCodex(dt)').length - 1, 1);
+  assert.equal(main.split('ui.updatePanelModel(dt)').length - 1, 1);
   const loop = main.slice(main.indexOf('function loop(now)'));
-  assert.ok(loop.includes('ui.updateCodex(dt);'));
+  assert.ok(loop.includes('ui.updatePanelModel(dt);'));
   const ui = read('./src/ui.js');
-  assert.ok(ui.includes('viewer.show(entry, { silhouette: !entry.freed });'));
+  assert.ok(ui.includes('viewer.showFriend(entry, { silhouette: !entry.freed });'));
   assert.ok(!ui.includes('else viewer.stop();'));
   assert.ok(ui.includes('this.viewer?.update(0);'));
 });
@@ -194,7 +194,7 @@ test('un contesto perso spegne il visore, il pannello dopo lo ricostruisce', () 
     width: 0, height: 0, clientWidth: 240, clientHeight: 260,
     addEventListener: (type, handler) => { handlers[type] = handler; },
   };
-  const viewer = new CodexViewer();
+  const viewer = new PanelViewer();
   assert.equal(viewer.attach(canvas), true);
   assert.ok(handlers.webglcontextlost && handlers.webglcontextrestored, 'manca il controllo del contesto');
   const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
@@ -213,7 +213,7 @@ test('un contesto perso spegne il visore, il pannello dopo lo ricostruisce', () 
 
 test('un disegno che esplode non ferma il loop: il visore si spegne', () => {
   const canvas = { width: 0, height: 0, clientWidth: 240, clientHeight: 260 };
-  const viewer = new CodexViewer();
+  const viewer = new PanelViewer();
   assert.equal(viewer.attach(canvas), true);
   assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
   viewer.renderer.render = () => { throw new Error('boom'); };

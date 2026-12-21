@@ -108,7 +108,7 @@ test('nel ritratto del codex porta il suo glitch del prompt', () => {
   assert.ok(avatar.userData.weaponProp.children.length > 0, 'l’arma è vuota');
   assert.equal(avatar.userData.friend, chat.name);
   // Il ritratto ruota in una scena sua: usa lo stesso costruttore del gioco.
-  const viewer = read('./src/codex-viewer.js');
+  const viewer = read('./src/panel-viewer.js');
   assert.match(viewer, /buildFriendAvatar\(character\.name, character\.color, weaponFor\(character\.name\)\)/);
 });
 

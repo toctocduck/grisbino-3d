@@ -259,7 +259,7 @@ Raccolta amici, titoli di coda e console dei codici non hanno una scena 3D da mo
 
 I collezionabili non usano il canvas: il loro fondo è pixel art animata in CSS, tre strati di rettangoli (scanline, pulviscolo a pixel e cielo a bande) che scorrono a scatti con `steps(8)`. Costa zero contesti WebGL e resta acceso anche su un telefono lento. Le card del racconto tengono la pixel art della regia e ricevono sopra un flashback in CSS: grana del proiettore che si sposta a scatti e un respiro seppia, entrambi spenti da `prefers-reduced-motion`.
 
-Se il canvas 2D non c'è, `Backdrop.attach` fallisce senza rumore, `main.js` mette `no-backdrop` sul body e i pannelli tornano al fondo a bande in CSS: niente schermo nero, solo niente animazione. Nel loop `ui.updateCodex(dt)` viene prima del fondale e le sue chiamate stanno in un `try/catch` che al primo errore spegne il fondale (`backdropOff`, `dispose`, `no-backdrop`): un fondale rotto non può più congelare il modello 3D della raccolta. Il visore della raccolta, per la stessa ragione, ascolta `webglcontextlost` e `webglcontextrestored` e si ricostruisce al pannello successivo invece di restare nero per sempre. `test-backdrop.mjs` copre la macchina a stati (mostra, nascondi, cambio pannello, dodici disegni al secondo, dt enorme, assenza di canvas), il disegno stesso (sedici livelli per canale, cielo a bande, colline verdi, scanline, vignettatura, pulviscolo sotto il due per cento) chiamando `paintBackdrop` su un buffer, la mappa stato → sfondo e l'ordine delle istruzioni nel loop. La resa a schermo resta da vedere in un browser: il buffer si può ispezionare, il colore finale sullo schermo no.
+Se il canvas 2D non c'è, `Backdrop.attach` fallisce senza rumore, `main.js` mette `no-backdrop` sul body e i pannelli tornano al fondo a bande in CSS: niente schermo nero, solo niente animazione. Nel loop `ui.updatePanelModel(dt)` viene prima del fondale e le sue chiamate stanno in un `try/catch` che al primo errore spegne il fondale (`backdropOff`, `dispose`, `no-backdrop`): un fondale rotto non può più congelare il modello 3D della raccolta. Il visore della raccolta, per la stessa ragione, ascolta `webglcontextlost` e `webglcontextrestored` e si ricostruisce al pannello successivo invece di restare nero per sempre. `test-backdrop.mjs` copre la macchina a stati (mostra, nascondi, cambio pannello, dodici disegni al secondo, dt enorme, assenza di canvas), il disegno stesso (sedici livelli per canale, cielo a bande, colline verdi, scanline, vignettatura, pulviscolo sotto il due per cento) chiamando `paintBackdrop` su un buffer, la mappa stato → sfondo e l'ordine delle istruzioni nel loop. La resa a schermo resta da vedere in un browser: il buffer si può ispezionare, il colore finale sullo schermo no.
 
 ## Titoli di coda
 
@@ -392,13 +392,21 @@ Un amico non ancora liberato non mostra nulla di sé: nome, titolo, mondo, strum
 
 La scheda nomina anche l'arma personale dell'amico, la stessa che usa quando scende in campo al posto di Grisbino.
 
-Il visore è un secondo contesto WebGL creato su richiesta (`src/codex-viewer.js`), con `alpha: true` per la trasparenza. La rotazione la aggiorna il loop principale con `ui.updateCodex(dt)`, chiamato a ogni frame e non solo durante il gioco: prima restava dentro `step()`, quindi con la raccolta aperta il modello non veniva mai disegnato e il riquadro mostrava solo il gradiente. `openCodex` dimensiona il canvas e disegna subito il primo frame; gli amici non liberati mostrano la sagoma nera del modello, non un riquadro vuoto, e il visore usa lo stesso prop dell'arma che compare in campo. Se WebGL manca o fallisce, il visore si spegne e la scheda resta utilizzabile: il testo non dipende dal 3D.
+Il visore è un secondo contesto WebGL creato su richiesta (`src/panel-viewer.js`), con `alpha: true` per la trasparenza. La rotazione la aggiorna il loop principale con `ui.updatePanelModel(dt)`, chiamato a ogni frame e non solo durante il gioco: prima restava dentro `step()`, quindi con la raccolta aperta il modello non veniva mai disegnato e il riquadro mostrava solo il gradiente. `openCodex` dimensiona il canvas e disegna subito il primo frame; gli amici non liberati mostrano la sagoma nera del modello, non un riquadro vuoto, e il visore usa lo stesso prop dell'arma che compare in campo. Se WebGL manca o fallisce, il visore si spegne e la scheda resta utilizzabile: il testo non dipende dal 3D.
 
 ## Collezionabili
 
-Ogni livello nasconde tre cimeli (quattro nell'Archivio), per un totale di 60, elencati in `src/collectibles.js`: quattro per regione più quattro per ciascun livello dell'Archivio. La rotazione degli indici garantisce che le cinque tappe di una regione coprano tutti e quattro i cimeli. Sono entità `Relic` in `src/entities.js`, con gemma su piedistallo, anello a terra e raccolta a contatto; la classe è distinta dalle fette, che restano gialle e piatte.
+Ogni livello nasconde tre cimeli (quattro nell'Archivio), per un totale di 60, elencati in `src/collectibles.js`: quattro per regione più quattro per ciascun livello dell'Archivio. La rotazione degli indici garantisce che le cinque tappe di una regione coprano tutti e quattro i cimeli. Sono entità `Relic` in `src/entities.js`, con modello su piedistallo, anello a terra e raccolta a contatto; la classe è distinta dalle fette, che restano gialle e piatte.
 
 Raccoglierli scrive `progress.collectibles[id]`, mostrato in `Collezionabili` con nome e descrizione per i trovati e con la regione per i mancanti. `normalizeProgress` elimina id sconosciuti, quindi un salvataggio non può inventarsi cimeli.
+
+## Modelli dei cimeli
+
+I sessanta cimeli non condividono più la stessa gemma. Ognuno ha la sua sagoma in `src/relic-models.js`: una tabella di primitive per slug (plettro, flauto, scontrino, badile, campana, moai, manoscritto, rosario), costruita con scatole, cilindri, coni, sfere, anelli e dodecaedri, facce piatte e niente lisce, nello stile del resto del gioco. Quindici cimeli ricorrono in due regioni con lo stesso oggetto: `RELIC_TWEAKS` aggiunge a ciascuno il pezzo che distingue la seconda versione (l'antenna sul flauto, il nastro sul badile, il timbro sul bob, l'adesivo sulla brochure), così i sessanta id danno sessanta modelli diversi e non cinquantacinque.
+
+La tabella resta disegnata a occhio, quindi il bottone viene 0,20 e il flauto 0,92: `relicExtent` misura i pezzi (compresi gli angoli di Eulero, perché un flauto coricato è largo e non alto) e `buildRelicModel` riscala il gruppo su un ingombro comune di 0,56, appoggiando il punto più basso a `-0,16` e centrando il modello sull'asse di rotazione. Senza questa misura due cimeli sullo stesso piedistallo sembrano di due giochi diversi. I pezzi si spostano, la scala del gruppo resta quella dichiarata, e i test leggono `relicScale` e `relicSize` invece di fidarsi dell'occhio.
+
+Nel pannello `Collezionabili` l'elenco è fatto di bottoni: scegliendone uno, il cimelio compare nel riquadro 3D con la sua scheda (nome, descrizione, stato). I cimeli non ancora trovati mostrano la sagoma nera, come gli amici non liberati: si vede la forma, non i colori. Il canvas del visore è uno solo e viaggia fra la scheda amico e la scheda cimelio, quindi la pagina tiene due contesti WebGL in tutto, quello del gioco e questo.
 
 ## Minigiochi e porte bonus
 
@@ -486,8 +494,9 @@ src/
   cheats.js        console dei codici: registro con nomi dalla saga, bignamino, moltiplicatori e sblocchi
   commands.js      elenco unico dei comandi, usato dal riepilogo in pausa
   codex.js         schede dei 30 amici, derivate dalla lore del libro
-  codex-viewer.js  visore WebGL del modello nella scheda amico
+  panel-viewer.js  visore WebGL condiviso fra la scheda amico e la scheda cimelio
   collectibles.js  cimeli per regione, assegnazione ai livelli, riepilogo
+  relic-models.js  modelli 3D dei sessanta cimeli e misura comune degli ingombri
   cutscenes.js     59 cutscene, scene SVG procedurali e palette delle regioni
   cinema.js        timeline unica dell'apertura: racconto, battute, VS, durate e regia
   versus.js        battute tappa per tappa e posizioni di camera delle inquadrature
@@ -535,6 +544,7 @@ test-slices.mjs   test del contatore unico, del volo della fetta, dei bersagli e
 test-powerups.mjs test di sblocco, cariche, cronometri, effetti, HUD e scudo
 test-savefile.mjs test di hash, round-trip, rifiuto delle manomissioni, limiti e nomi file
 test-collectibles.mjs test di cimeli, copertura delle regioni, registrazione e riepilogo
+test-relic-models.mjs test dei sessanta modelli, varianti, misura comune e visore della scheda
 test-codex.mjs    test di completezza e forma delle 30 schede amico
 test-cutscenes.mjs test di copertura delle 59 cutscene, testi, scene e markup SVG
 test-panels.mjs   test di riepilogo comandi, raccolta, collezionabili, regia e salvataggi

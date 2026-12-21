@@ -1337,10 +1337,11 @@ function loop(now) {
     plates.update(camera, g.state === 'play');
     retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });
   } else retro.clear();
-  // Il visore della raccolta ha un suo contesto WebGL: va aggiornato anche
-  // quando il gioco è in pausa o in un pannello, non solo durante il play, e
-  // prima del fondale: se il fondale sbaglia qualcosa il modello gira lo stesso.
-  ui.updateCodex(dt);
+  // I visori dei pannelli (amici e cimeli) hanno un loro contesto WebGL: vanno
+  // aggiornati anche quando il gioco è in pausa o in un pannello, non solo
+  // durante il play, e prima del fondale: se il fondale sbaglia qualcosa il
+  // modello gira lo stesso.
+  ui.updatePanelModel(dt);
   // Sfondi dei pannelli: disegno dove la scena 3D non c'è (raccolta, crediti,
   // console), scena viva dove c'è (pausa, salvataggi). Il fondale disegna solo
   // quando il passo di tempo cambia, quindi da fermo non costa niente.

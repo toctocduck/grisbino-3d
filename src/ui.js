@@ -4,7 +4,7 @@ import { COLLECTIBLES, collectionSummary } from './collectibles.js';
 import { codexEntry, hiddenCodexEntry } from './codex.js';
 import { cinemaAt } from './cinema.js';
 import { sceneMarkup } from './cutscenes.js';
-import { CodexViewer } from './codex-viewer.js';
+import { PanelViewer } from './panel-viewer.js';
 import { levelLock, completedNewCount, resumeLevelIndex } from './progression.js';
 import { MINIGAMES } from './minigame-core.js';
 import { unlockedCount } from './powerups.js';
@@ -84,7 +84,9 @@ export class UI {
     this.cinema = $('cinema'); this.credits = $('credits');
     this.console = $('cheat-console'); this.consoleLog = $('cheat-log'); this.consoleInput = $('cheat-input');
     this.consoleHistory = []; this.consoleIndex = -1;
-    this.viewer = null; this.codexIndex = 0; this.cut = null; this.cutIndex = 0;
+    this.viewer = null; this.codexIndex = 0; this.collectionIndex = 0;
+    this.collectionButtons = []; this.collectionProgress = null;
+    this.cut = null; this.cutIndex = 0;
     this.cinemaScript = null; this.cinemaKey = null;
     this.touchDevice = touchDevice;
     this.selectedRegionId = null;
@@ -651,15 +653,25 @@ export class UI {
     }).filter(Boolean);
   }
 
-  ensureCodexViewer() {
-    const wrap = $('codex-model-wrap'), canvas = $('codex-model');
-    if (!wrap || !canvas) return null;
+  /**
+   * Un solo canvas e un solo contesto WebGL per due pannelli: il canvas viene
+   * spostato nel contenitore del pannello che si apre. Così la pagina non crea
+   * un terzo contesto per la raccolta dei cimeli e non ne perde uno per strada.
+   */
+  ensureViewer(hostId = 'codex-model-wrap') {
+    const host = $(hostId), canvas = $('codex-model');
+    if (!host || !canvas) return null;
+    if (canvas.parentElement !== host) {
+      // Il DOM dei test è finto: si accetta anche un contenitore senza figli.
+      if (host.insertBefore) host.insertBefore(canvas, host.firstChild || null);
+      else host.appendChild?.(canvas);
+    }
     if (!this.viewer) {
-      try { this.viewer = new CodexViewer(); } catch { this.viewer = null; }
+      try { this.viewer = new PanelViewer(); } catch { this.viewer = null; }
     }
     const ok = this.viewer?.attach(canvas);
-    if (!ok) { wrap.classList.add('hidden'); return null; }
-    wrap.classList.remove('hidden');
+    if (!ok) { host.classList.add('hidden'); return null; }
+    host.classList.remove('hidden');
     return this.viewer;
   }
 
@@ -703,11 +715,11 @@ export class UI {
     }
     const headline = $('codex-count');
     if (headline) headline.textContent = `Amici liberati: ${entries.filter((entry) => entry.freed).length}/${entries.length}`;
-    const viewer = this.ensureCodexViewer();
+    const viewer = this.ensureViewer('codex-model-wrap');
     if (viewer) {
       // Il modello gira per tutti: chi non è liberato diventa una sagoma nera,
       // così si legge il profilo senza vedere colori, vestiti o attrezzi.
-      viewer.show(entry, { silhouette: !entry.freed });
+      viewer.showFriend(entry, { silhouette: !entry.freed });
       $('codex-model-wrap')?.classList.toggle('locked', !entry.freed);
     }
     return entries;
@@ -715,6 +727,7 @@ export class UI {
 
   openCodex(progress, index = null) {
     if (Number.isInteger(index)) this.codexIndex = index;
+    this.ensureViewer('codex-model-wrap');
     this.renderCodex(progress);
     this.show(this.codex, true);
     // Il pannello è appena visibile: dimensiona e disegna subito, senza
@@ -724,8 +737,10 @@ export class UI {
     this.viewer?.update(0);
   }
 
-  updateCodex(dt) {
-    if (!this.codex || this.codex.classList.contains('hidden')) return;
+  /** Il modello di un pannello gira anche fuori dal gioco: vale per entrambi. */
+  updatePanelModel(dt) {
+    const open = (node) => Boolean(node) && !node.classList.contains('hidden');
+    if (!open(this.codex) && !open(this.collection)) return;
     this.viewer?.update(dt);
   }
 
@@ -743,6 +758,9 @@ export class UI {
     const summary = collectionSummary(progress);
     if (!host) return summary;
     const found = progress?.collectibles || {};
+    this.collectionProgress = progress;
+    if (!Number.isInteger(this.collectionIndex) || this.collectionIndex < 0 || this.collectionIndex >= COLLECTIBLES.length) this.collectionIndex = 0;
+    this.collectionButtons = [];
     host.replaceChildren();
     host.appendChild(element('p', 'collection-summary', `Cimeli trovati: ${summary.found}/${summary.total} · mancanti: ${summary.missing}`));
     const groups = new Map();
@@ -756,24 +774,73 @@ export class UI {
       section.appendChild(element('h3', '', `${this._regionLabel(region)} · ${bucket.found}/${bucket.total}`));
       const list = element('ul', 'collection-list');
       for (const item of items) {
+        const index = COLLECTIBLES.indexOf(item);
         const has = found[item.id] === true;
-        const row = element('li', has ? 'relic found' : 'relic');
-        row.appendChild(element('span', 'relic-dot', ''));
+        const row = element('li');
+        // Ogni cimelio si può scegliere: il pannello mostra il suo modello 3D.
+        const card = element('button', `relic${has ? ' found' : ''}${index === this.collectionIndex ? ' active' : ''}`);
+        card.type = 'button';
+        card.dataset.relicId = item.id;
+        card.setAttribute('aria-label', has ? `${item.name}: mostra il modello` : 'Cimelio non ancora trovato');
+        card.appendChild(element('span', 'relic-dot', ''));
         const text = element('span', 'relic-text');
         text.appendChild(element('b', '', has ? item.name : 'Cimelio non trovato'));
         text.appendChild(element('small', '', has ? item.desc : 'Si sblocca raccogliendolo in una tappa della regione.'));
-        row.appendChild(text);
+        card.appendChild(text);
+        card.addEventListener('click', () => this.selectCollection(index));
+        this.collectionButtons[index] = card;
+        row.appendChild(card);
         list.appendChild(row);
       }
       section.appendChild(list);
       host.appendChild(section);
     }
+    this.renderCollectionDetail(progress);
     return summary;
   }
 
+  /**
+   * Il cimelio scelto: modello 3D nel visore e scheda accanto. Chi non è ancora
+   * stato trovato mostra la sagoma nera, come gli amici non liberati.
+   */
+  renderCollectionDetail(progress = this.collectionProgress) {
+    const item = COLLECTIBLES[this.collectionIndex];
+    if (!item) return null;
+    const found = progress?.collectibles || {};
+    const has = found[item.id] === true;
+    const viewer = this.ensureViewer('collection-model-wrap');
+    if (viewer) viewer.showRelic(item, { silhouette: !has });
+    $('collection-model-wrap')?.classList.toggle('locked', !has);
+    const detail = $('collection-detail');
+    if (!detail) return item;
+    detail.replaceChildren();
+    detail.appendChild(element('h3', '', has ? item.name : 'Cimelio non trovato'));
+    detail.appendChild(element('p', 'collection-meta', this._regionLabel(item.region)));
+    detail.appendChild(element('p', 'collection-desc', has
+      ? item.desc
+      : 'Si sblocca raccogliendolo in una tappa della regione. Finché non lo trovi, il modello resta una sagoma.'));
+    detail.appendChild(element('p', 'collection-status', has
+      ? 'Trovato: modello e scheda sbloccati.'
+      : 'Mancante: la sagoma dice la forma, non i colori.'));
+    return item;
+  }
+
+  selectCollection(index, progress = this.collectionProgress) {
+    if (!Number.isInteger(index) || index < 0 || index >= COLLECTIBLES.length) return null;
+    this.collectionIndex = index;
+    this.collectionButtons.forEach((card, i) => card?.classList.toggle('active', i === index));
+    return this.renderCollectionDetail(progress);
+  }
+
   openCollection(progress) {
+    this.ensureViewer('collection-model-wrap');
     this.renderCollection(progress);
     this.show(this.collection, true);
+    // Il pannello è appena visibile: dimensiona e disegna subito, senza
+    // aspettare il primo frame del loop.
+    const canvas = $('codex-model');
+    this.viewer?.resize(canvas?.clientWidth || 240, canvas?.clientHeight || 220);
+    this.viewer?.update(0);
   }
 
   /* ---------- salvataggi ---------- */

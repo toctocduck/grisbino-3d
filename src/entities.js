@@ -3,6 +3,7 @@ import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPorta
 import { cageShimmer, portalShimmer, disposeShimmer } from './shimmer.js';
 import { MINIGAMES } from './minigame-core.js';
 import { collectiblesForLevel } from './collectibles.js';
+import { buildRelicModel } from './relic-models.js';
 
 const hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const FART_RANGE = 3.2;
@@ -145,8 +146,10 @@ export class Relic {
   constructor(g, pos, def) {
     this.def = def; this.pos = pos.clone(); this.baseY = pos.y; this.t = Math.random() * 6; this.dead = false;
     const group = new THREE.Group();
-    // Gemma su un piedistallo: si distingue dalle fette, che restano gialle e piatte.
-    const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32), new THREE.MeshStandardMaterial({ color: 0xfff2b0, emissive: 0x6a5a20, roughness: 0.35, metalness: 0.15 }));
+    // Il cimelio ha il suo modello, non più la gemma uguale per tutti: plettro,
+    // flauto, badile, moai. Il piedistallo e l'alone restano, così un cimelio si
+    // legge da lontano come raccoglibile e non come decorazione.
+    const stone = buildRelicModel(def);
     stone.position.y = 0.95; group.add(stone);
     const halo = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 16), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
     halo.rotation.x = -Math.PI / 2; halo.position.y = 0.06; group.add(halo);
