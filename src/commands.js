@@ -13,6 +13,7 @@ export const COMMANDS = {
     { keys: ['1', '2', '3'], text: 'poteri temporanei, una carica per uso' },
     { keys: ['P', 'Esc'], text: 'pausa' },
     { keys: ['M'], text: 'audio on/off' },
+    { keys: ['\\'], text: 'console dei codici, in pausa' },
   ],
   touch: [
     { keys: ['Levetta'], text: 'muoviti sulle isole' },
@@ -24,6 +25,7 @@ export const COMMANDS = {
     { keys: ['Icone poteri'], text: 'tocca per attivare un potere' },
     { keys: ['Start'], text: 'pausa' },
     { keys: ['Select'], text: 'audio on/off' },
+    { keys: ['Codici'], text: 'console dei codici, dal pannello pausa' },
   ],
   controller: [
     { keys: ['Stick sinistro', 'D-pad'], text: 'muoviti' },

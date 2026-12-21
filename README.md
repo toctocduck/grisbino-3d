@@ -61,6 +61,7 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 | Entrare in una porta bonus | `E`, `F` o click | B/Cerchio vicino alla porta |
 | Pausa | `P` o `Esc` | Start |
 | Audio | `M` | Select |
+| Console dei codici | `\` | pulsante `Codici` nel pannello pausa |
 | Menu e dialoghi | Tab, Invio o click | D-pad per il focus e A/Cross per attivare |
 
 Grisbino è grigio con la pancia bianca. Il deltaplano compare soltanto mentre la planata è attiva e scompare quando tocca terra, interrompe la planata o attiva il TURBO. Il TURBO emette una nuvoletta verde e una puzzetta sintetizzata a ogni scatto. All’attivazione, la puzzetta ferisce anche i nemici in un cono posteriore di circa 140°, con gittata di 3,2 unità e altezza massima di 2,2; i boss hanno gittata 4,8. Ogni attivazione colpisce una volta per nemico e usa il cooldown TURBO esistente.
@@ -261,6 +262,42 @@ I test costruiscono e popolano ogni landmark di tutte le 55 tappe in modalità l
 
 La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, menu e mappa), oppure touch, controller e menu quando il dispositivo è touch. L'elenco vive in `src/commands.js`, in un posto solo, e `ui.renderPauseCommands()` lo costruisce a ogni apertura: aggiungere un tasto significa modificare un array. Il pannello pausa contiene anche le scorciatoie a raccolta amici e salvataggi.
 
+## Console dei codici
+
+Il gioco ha una pseudo console come quella di certi RPG enormi: si preme `\` e il gioco va in pausa, con una riga di comando pronta. Scrivi il codice, `Invio` esegue, `Esc`, `\` o `chiudi` riportano al punto di prima. Le frecce su e giù richiamano i codici già scritti; il registro resta a schermo finché non ricarichi la pagina. Su telefono e tablet la console si apre dal pannello pausa con il pulsante `Codici`, perché il tasto `\` non esiste.
+
+La console non è una sequenza di tasti alla PlayStation: è una riga di testo, quindi i codici si leggono e si correggono. `src/cheats.js` contiene il registro dei comandi; `main.js` fornisce le azioni sul mondo (salto di tappa, avatar, pioggia di fette), `player.js` legge i moltiplicatori di fisica e `ui.js` disegna il pannello.
+
+| Codice | Effetto | Scrive nel salvataggio |
+|---|---|---|
+| `comandi` | elenca i codici disponibili | no |
+| `sblocca` | sblocca tutte le 55 tappe e le dieci zone, liberando gli amici che le ultime tappe richiedono | sì |
+| `amici` | libera tutti gli amici della raccolta | sì |
+| `fette` | fette-shuriken illimitate (interruttore) | no |
+| `dio` | invulnerabilità, le cadute nel vuoto non tolgono cuori (interruttore) | no |
+| `cuori` | cinque cuori come massimo, e subito pieni | sì |
+| `pizza [numero]` | aggiunge fette e munizioni (default 30) | no |
+| `vai <numero o nome>` | salta a una tappa, anche bloccata | no |
+| `gigante` | Grisbino alto due volte e mezzo, con salto più lungo (interruttore) | no |
+| `piccolo` | Grisbino minuscolo, più veloce ma salta meno (interruttore) | no |
+| `luna` | salto lunare: salto ×2,2 e gravità ×0,45 (interruttore) | no |
+| `testa` | testa ×2,1, il resto del corpo invariato (interruttore) | no |
+| `turbo` | velocità ×2,5 (interruttore) | no |
+| `congelati` | ferma i nemici dove sono (interruttore) | no |
+| `lento` | tempo al 35 per cento (interruttore) | no |
+| `disco` | luci da festa sulla scena (interruttore) | no |
+| `pioggia [numero]` | fa piovere fette sopra la testa (default 24) | no |
+| `avatar <nome>` | gioca con un amico, con la sua arma | no |
+| `miracolo` | cuori pieni, munizioni piene, subito | no |
+| `reset` | spegne tutti i codici attivi, sblocchi esclusi | no |
+| `chiudi` | chiude la console e riprende il gioco | no |
+
+Due famiglie, come nei platform 3D a 64 bit. I codici banali sistemano i conti: `sblocca` segna completate tutte e 55 le tappe e libera gli amici che la tappa finale pretende, quindi le dieci zone si aprono a cascata perché ogni blocco guarda l'ultima tappa del precedente; `amici` riempie la raccolta senza doppioni; `fette` toglie il consumo delle munizioni; `cuori` porta il massimo a cinque. I codici strampalati cambiano la fisica e le proporzioni: `gigante` e `piccolo` si escludono a vicenda, `luna` alza il salto e abbassa la gravità, `testa` ingrandisce solo la testa, `turbo` moltiplica la velocità, `lento` rallenta il tempo del gioco e non l'interfaccia, `congelati` ferma solo i nemici lasciando attive fette, casse e portali, `disco` colora le luci esistenti senza aggiungere geometria.
+
+Le regole di persistenza sono esplicite: i codici di fisica vivono nella sessione e spariscono al ricaricamento, mentre `sblocca`, `amici` e `cuori` scrivono nel salvataggio perché il loro mestiere è cambiare l'avanzamento. `runCheat` restituisce `save: true` solo per quei tre, e `main.js` chiama `persist()` solo in quel caso. Il codice `vai` forza l'ingresso anche in una tappa bloccata, senza sbloccare il resto; `avatar` riusa `buildFriendAvatar` e l'arma personale dell'amico, quindi non inventa modelli.
+
+Non c'è nessuna difesa contro chi modifica il salvataggio: il gioco gira nel browser e questa console è dichiarata, non nascosta. L'unica accortezza è che i codici non possono rompere il salvataggio, perché `normalizeProgress` continua a filtrare amici inesistenti e cimeli inventati al caricamento. `test-cheats.mjs` copre stato, moltiplicatori, fisica del salto, sblocchi, alias, comandi rotti, collegamento del tasto e presenza del pannello nel DOM.
+
 ## Raccolta amici
 
 Il menu apre `Raccolta amici`: 29 schede, una per amico, con modello 3D che gira nella scheda. Le descrizioni stanno in `src/codex.js` e rielaborano la lore del libro: chi è il personaggio, il suo ruolo nella band, il mondo in cui compare e una battuta. Le schede restano leggibili anche per gli amici non ancora liberati, mentre il modello resta al buio: la conoscenza della lore non è un premio di gioco.
@@ -321,6 +358,7 @@ src/
   map.js           cartografia globale, coordinate delle sotto-map, path e stato delle regioni
   avatar.js        scelta dell'amico di riserva e cuori del cambio avatar
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
+  cheats.js        console dei codici: registro dei comandi, moltiplicatori e sblocchi
   commands.js      elenco unico dei comandi, usato dal riepilogo in pausa
   codex.js         schede dei 29 amici, derivate dalla lore del libro
   codex-viewer.js  visore WebGL del modello nella scheda amico
@@ -358,6 +396,7 @@ test-roofs.mjs    test di falde, piramidi, gronda, appoggio sui muri e rotazioni
 test-labels.mjs   test di vita, colori, nomi, visibilità e gestione dei cartellini
 test-shimmer.mjs  test di shader cangiante, orologio condiviso, aura e anello del portale
 test-weapons.mjs  test delle 29 armi personali, dei coni di colpo, del recupero e dei prop
+test-cheats.mjs   test della console dei codici, dei moltiplicatori e dei comandi
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

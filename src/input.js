@@ -56,12 +56,22 @@ export class Input {
     this.gameboyButtons = [...document.querySelectorAll('.gameboy-key[data-code]')];
 
     const stop = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+    // Chi scrive nella console dei codici non sta giocando: niente tasti al
+    // gioco e niente preventDefault, altrimenti lo spazio non si può digitare.
+    const typing = (target) => {
+      const tag = target?.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable === true;
+    };
     addEventListener('keydown', (event) => {
+      if (typing(event.target)) return;
       if (stop.includes(event.code)) event.preventDefault();
       if (!event.repeat) this.pressed.add(event.code);
       this.keys.add(event.code);
     });
-    addEventListener('keyup', (event) => this.keys.delete(event.code));
+    addEventListener('keyup', (event) => {
+      if (typing(event.target)) return;
+      this.keys.delete(event.code);
+    });
     addEventListener('blur', () => this.reset());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.reset(); });
 

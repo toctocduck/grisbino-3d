@@ -35,6 +35,10 @@ export class Player {
     // Poteri temporanei: moltiplicatori di movimento e scudo, decisi da main a ogni frame.
     this.boost = { speed: 1, jump: 1 };
     this.shielded = false;
+    // Codici della console: la fisica legge solo questi campi, così i trucchi
+    // non devono conoscere né le regole del livello né il resto del giocatore.
+    this.cheatScale = 1; this.cheatSpeed = 1; this.cheatJump = 1; this.cheatGravity = 1; this.cheatHead = 1;
+    this.godMode = false;
     this.onShield = typeof options.onShield === 'function' ? options.onShield : null;
     this.facing = 0; this.reset(world.start);
     this.t = 0;
@@ -63,6 +67,8 @@ export class Player {
     return true;
   }
   hurt(fromX, fromZ) {
+    // Modalità dio: il colpo arriva, il cuore no.
+    if (this.godMode) return false;
     // Lo scudo di mozzarella assorbe il colpo senza togliere cuori e senza spinta.
     if (this.shielded) { if (this.onShield) this.onShield(fromX, fromZ); return false; }
     if (this.invuln > 0) return false;
@@ -117,7 +123,7 @@ export class Player {
       ev.slap = true; this.slapAnim = 0.3; this.strikeAnim = 0.3;
     }
 
-    const speed = SPEED * Math.max(0.2, Number(this.boost?.speed) || 1);
+    const speed = SPEED * Math.max(0.2, Number(this.boost?.speed) || 1) * Math.max(0.1, Number(this.cheatSpeed) || 1);
     let targetX = mx * speed, targetZ = mz * speed;
     if (this.charging > 0) {
       let steer = 0;
@@ -133,8 +139,8 @@ export class Player {
     this.v.x += (targetX - this.v.x) * k; this.v.z += (targetZ - this.v.z) * k;
 
     // salto: normale, doppio, planata; gravità e spinta possono essere modificate dal blocco
-    const gravity = GRAV * (this.rules.gravityScale ?? 1);
-    const jump = JUMP * (this.rules.jumpScale ?? 1) * Math.max(0.2, Number(this.boost?.jump) || 1);
+    const gravity = GRAV * (this.rules.gravityScale ?? 1) * Math.max(0.05, Number(this.cheatGravity) || 1);
+    const jump = JUMP * (this.rules.jumpScale ?? 1) * Math.max(0.2, Number(this.boost?.jump) || 1) * Math.max(0.2, Number(this.cheatJump) || 1);
     if (this.grounded) { this.coyote = 0.1; this.airJump = true; this.gliding = false; }
     if (input.hit('Space')) {
       if (this.coyote > 0) { this.v.y = jump; this.coyote = 0; this.grounded = false; ev.jumped = 'jump'; }
@@ -192,7 +198,10 @@ export class Player {
     this.strikeAnim = Math.max(0, (this.strikeAnim || 0) - dt);
     const s = this.slapAnim > 0 ? 1 + Math.sin((this.slapAnim / 0.3) * Math.PI) * 0.25 : 1;
     this.slapAnim = Math.max(0, (this.slapAnim || 0) - dt);
-    m.scale.set(s, s, s);
+    const cheat = Math.max(0.05, Number(this.cheatScale) || 1);
+    m.scale.set(s * cheat, s * cheat, s * cheat);
+    // Testa gigante: solo la testa, e solo se il modello ne ha una distinta dal corpo.
+    if (u.head && u.head !== u.body && u.head.isObject3D) u.head.scale.setScalar(Math.max(0.1, Number(this.cheatHead) || 1));
     m.visible = this.invuln <= 0 || Math.floor(this.t * 20) % 2 === 0;
   }
 }

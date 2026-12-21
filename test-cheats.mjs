@@ -1,0 +1,336 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import {
+  CHEAT_COMMANDS, CHEAT_FLAGS, allFriendNames, applyCheatMods, cheatHelp, cheatMods,
+  cheatSaveCommands, cheatTimeScale, createCheatState, findCommand, findFriendName,
+  findLevelIndex, freeAllFriends, freeFriendsForLevels, friendsNeededForLevels, parseCheat,
+  resetCheats, runCheat, unlockAllLevels,
+} from './src/cheats.js';
+import { CHARACTERS, LEVELS } from './src/levels.js';
+import { levelLock, normalizeProgress } from './src/progression.js';
+import { Player } from './src/player.js';
+
+let passed = 0;
+function test(name, callback) {
+  callback();
+  passed++;
+  console.log(`ok ${passed} - ${name}`);
+}
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const makeWorld = () => ({ start: new THREE.Vector3(0, 0, 0), boxes: [], killY: -20 });
+const idleInput = () => ({
+  movement: () => ({ x: 0, y: 0 }),
+  hit: (...codes) => codes.includes('Space'),
+  down: (...codes) => codes.includes('Space'),
+});
+const emptyProgress = () => normalizeProgress(null);
+const context = (extra = {}) => ({ state: createCheatState(), progress: emptyProgress(), ...extra });
+
+test('i codici partono spenti e i valori sono neutri', () => {
+  const state = createCheatState();
+  assert.deepEqual(Object.keys(state).sort(), [...CHEAT_FLAGS].sort());
+  assert.ok(CHEAT_FLAGS.every((flag) => state[flag] === false));
+  const mods = cheatMods(state);
+  assert.deepEqual({ ...mods }, { scale: 1, speed: 1, jump: 1, gravity: 1, head: 1, time: 1 });
+  assert.equal(cheatTimeScale(state), 1);
+});
+
+test('i codici strampalati cambiano scala, salto, gravità e tempo', () => {
+  const giant = cheatMods({ giant: true });
+  assert.equal(giant.scale, 2.4);
+  assert.ok(giant.jump > 1);
+  const tiny = cheatMods({ tiny: true });
+  assert.equal(tiny.scale, 0.34);
+  assert.ok(tiny.speed > 1);
+  const both = cheatMods({ giant: true, tiny: true });
+  assert.equal(both.scale, 2.4, 'il gigante vince sul piccolo, come nei trucchi originali');
+  const moon = cheatMods({ moon: true });
+  assert.equal(moon.gravity, 0.45);
+  assert.equal(moon.jump, 2.2);
+  assert.equal(cheatMods({ head: true }).head, 2.1);
+  assert.equal(cheatMods({ turbo: true }).speed, 2.5);
+  assert.equal(cheatMods({ slow: true }).time, 0.35);
+});
+
+test('applyCheatMods copia i valori sul giocatore, dio compreso', () => {
+  const player = new Player(makeWorld());
+  applyCheatMods(player, { giant: true, moon: true, head: true, god: true });
+  assert.equal(player.cheatScale, 2.4);
+  assert.equal(player.cheatGravity, 0.45);
+  assert.equal(player.cheatHead, 2.1);
+  assert.equal(player.godMode, true);
+  applyCheatMods(player, createCheatState());
+  assert.equal(player.cheatScale, 1);
+  assert.equal(player.godMode, false);
+  assert.equal(applyCheatMods(null, createCheatState()), null);
+});
+
+test('in modalità dio il colpo arriva ma il cuore resta', () => {
+  const player = new Player(makeWorld());
+  player.hp = 3;
+  assert.equal(player.hurt(0, 0), true);
+  assert.equal(player.hp, 2);
+  player.godMode = true;
+  assert.equal(player.hurt(0, 0), false);
+  assert.equal(player.hp, 2);
+});
+
+test('salto lunare e turbo si sentono nella fisica del giocatore', () => {
+  const normal = new Player(makeWorld());
+  normal.grounded = true;
+  normal.update(1 / 60, idleInput(), 0);
+  const moon = new Player(makeWorld());
+  moon.grounded = true;
+  moon.cheatJump = 2.2;
+  moon.update(1 / 60, idleInput(), 0);
+  assert.ok(moon.v.y > normal.v.y * 2, 'il salto lunare deve salire più del doppio');
+  const fast = new Player(makeWorld());
+  fast.cheatSpeed = 2.5;
+  const slow = new Player(makeWorld());
+  const move = { movement: () => ({ x: 1, y: 0 }), hit: () => false, down: () => false };
+  for (let i = 0; i < 20; i++) { fast.update(1 / 60, move, 0); slow.update(1 / 60, move, 0); }
+  assert.ok(Math.abs(fast.v.x) > Math.abs(slow.v.x) * 1.5);
+});
+
+test('parseCheat riconosce comando, alias e argomenti', () => {
+  assert.equal(parseCheat('sblocca').command.id, 'sblocca');
+  assert.equal(parseCheat('  UNLOCK ').command.id, 'sblocca');
+  assert.equal(parseCheat('vai 12').args[0], '12');
+  assert.equal(parseCheat('avatar marie antoine').args.join(' '), 'marie antoine');
+  assert.equal(parseCheat('').command, null);
+  assert.equal(parseCheat('nonsense').command, null);
+  assert.equal(findCommand('help').id, 'comandi');
+  assert.equal(findCommand('boh'), null);
+});
+
+test('ogni comando ha uso, descrizione e alias non ambigui', () => {
+  assert.ok(CHEAT_COMMANDS.length >= 20, `pochi codici: ${CHEAT_COMMANDS.length}`);
+  const names = new Set();
+  for (const command of CHEAT_COMMANDS) {
+    assert.ok(command.usage && command.summary && typeof command.run === 'function', command.id);
+    for (const name of [command.id, ...command.aliases]) {
+      assert.ok(!names.has(name), `nome ripetuto: ${name}`);
+      names.add(name);
+    }
+  }
+  assert.equal(cheatHelp().split('\n').length, CHEAT_COMMANDS.length);
+  assert.ok(cheatHelp().includes('sblocca'));
+});
+
+test('riga vuota e codice sconosciuto non rompono la console', () => {
+  const ctx = context();
+  assert.equal(runCheat('', ctx).ok, false);
+  assert.equal(runCheat('   ', ctx).ok, false);
+  const unknown = runCheat('pippo', ctx);
+  assert.equal(unknown.ok, false);
+  assert.ok(unknown.text.includes('pippo'));
+  assert.equal(unknown.save, false);
+});
+
+test('sblocca apre tutte le tappe e il salvataggio va scritto', () => {
+  const ctx = context();
+  assert.equal(levelLock(LEVELS.length - 1, ctx.progress).locked, true);
+  const result = runCheat('sblocca', ctx);
+  assert.equal(result.ok, true);
+  assert.equal(result.save, true, 'il comando deve chiedere il salvataggio');
+  for (let index = 0; index < LEVELS.length; index++) assert.equal(levelLock(index, ctx.progress).locked, false, `tappa ${index}`);
+  assert.equal(runCheat('sblocca', ctx).text.includes('già'), true);
+});
+
+test('amici libera tutti i ventinove senza doppioni', () => {
+  const ctx = context();
+  const result = runCheat('amici', ctx);
+  assert.equal(result.ok, true);
+  assert.equal(result.save, true);
+  assert.equal(ctx.progress.friends.length, 29);
+  assert.equal(new Set(ctx.progress.friends).size, 29);
+  const names = Object.values(CHARACTERS).map((character) => character.name);
+  assert.deepEqual([...ctx.progress.friends].sort(), [...new Set(names)].sort());
+  assert.ok(runCheat('compagni', ctx).text.includes('già'));
+});
+
+test('le funzioni di sblocco sono pure e contano bene', () => {
+  const progress = emptyProgress();
+  assert.equal(unlockAllLevels(progress), LEVELS.length);
+  assert.equal(unlockAllLevels(progress), 0);
+  assert.equal(progress.friends.length, 0, 'sblocca da solo non regala amici');
+  assert.ok(friendsNeededForLevels(progress) > 0, 'le ultime tappe chiedono ancora amici');
+  const fresh = emptyProgress();
+  assert.equal(freeAllFriends(fresh), allFriendNames().length);
+  assert.equal(freeAllFriends(fresh), 0);
+  assert.equal(allFriendNames().length, 29);
+});
+
+test('sblocca libera anche gli amici che le ultime tappe pretendono', () => {
+  const progress = emptyProgress();
+  const required = Math.max(...LEVELS.map((level) => Number(level.requires) || 0));
+  assert.ok(required > 0, 'almeno una tappa deve chiedere amici');
+  assert.equal(friendsNeededForLevels(progress), required);
+  unlockAllLevels(progress);
+  assert.equal(freeFriendsForLevels(progress), required);
+  assert.equal(progress.friends.length, required);
+  assert.equal(freeFriendsForLevels(progress), 0, 'la seconda volta non aggiunge doppioni');
+  assert.equal(new Set(progress.friends).size, required);
+  for (let index = 0; index < LEVELS.length; index++) assert.equal(levelLock(index, progress).locked, false, `tappa ${index}`);
+});
+
+test('fette, dio, cuori e reset cambiano lo stato giusto', () => {
+  const player = new Player(makeWorld());
+  player.hp = 1;
+  const ctx = context({ player });
+  assert.equal(runCheat('fette', ctx).ok, true);
+  assert.equal(ctx.state.infiniteAmmo, true);
+  assert.equal(runCheat('fette', ctx).ok, true);
+  assert.equal(ctx.state.infiniteAmmo, false);
+  assert.equal(runCheat('dio', ctx).ok, true);
+  assert.equal(ctx.state.god, true);
+  const hearts = runCheat('cuori', ctx);
+  assert.equal(hearts.save, true);
+  assert.equal(ctx.progress.maxHearts, 5);
+  assert.equal(player.hpMax, 5);
+  assert.equal(player.hp, 5);
+  ctx.state.giant = true; ctx.state.moon = true; ctx.state.disco = true;
+  assert.equal(runCheat('reset', ctx).ok, true);
+  assert.ok(CHEAT_FLAGS.every((flag) => ctx.state[flag] === false));
+  assert.equal(ctx.progress.maxHearts, 5, 'reset non tocca gli sblocchi');
+});
+
+test('gigante e piccolo si escludono a vicenda', () => {
+  const ctx = context();
+  runCheat('gigante', ctx);
+  assert.equal(ctx.state.giant, true);
+  runCheat('piccolo', ctx);
+  assert.equal(ctx.state.tiny, true);
+  assert.equal(ctx.state.giant, false);
+  runCheat('gigante', ctx);
+  assert.equal(ctx.state.giant, true);
+  assert.equal(ctx.state.tiny, false);
+});
+
+test('i codici di fisica non scrivono nel salvataggio', () => {
+  const ctx = context();
+  for (const line of ['gigante', 'luna', 'testa', 'turbo', 'lento', 'congelati', 'disco']) {
+    assert.equal(runCheat(line, ctx).save, false, line);
+  }
+  assert.ok(!JSON.stringify(ctx.progress).includes('giant'));
+  assert.deepEqual([...cheatSaveCommands()], ['sblocca', 'amici', 'cuori']);
+});
+
+test('vai trova la tappa per numero e per nome e la forza', () => {
+  const jumps = [];
+  const ctx = context({ actions: { jumpToLevel: (index) => jumps.push(index) } });
+  assert.equal(runCheat('vai 3', ctx).ok, true);
+  assert.equal(jumps[0], 2);
+  assert.equal(runCheat('vai natale-2', ctx).ok, true);
+  assert.equal(LEVELS[jumps[1]].id, 'natale-2');
+  assert.equal(runCheat('vai ghirlande', ctx).ok, true);
+  assert.equal(LEVELS[jumps[2]].id, 'natale-1');
+  assert.equal(findLevelIndex('12'), 11);
+  assert.equal(findLevelIndex('tappa inesistente'), -1);
+  assert.equal(runCheat('vai zzz', ctx).ok, false);
+  assert.equal(runCheat('vai', context()).ok, false, 'senza livello in corso il codice avvisa');
+});
+
+test('avatar accetta nomi parziali e senza accenti', () => {
+  const swapped = [];
+  const ctx = context({ actions: { swapAvatar: (name) => swapped.push(name) } });
+  const result = runCheat('avatar brise', ctx);
+  assert.equal(result.ok, true);
+  assert.equal(swapped[0], 'Brisé');
+  assert.equal(findFriendName('MARIE'), 'Marie Antoine');
+  assert.equal(findFriendName('nessuno'), null);
+  assert.equal(runCheat('avatar', ctx).ok, false);
+});
+
+test('pioggia e pizza passano dai numeri giusti', () => {
+  const rain = [];
+  const pizza = [];
+  const ctx = context({ actions: { rainSlices: (n) => rain.push(n), addPizza: (n) => (pizza.push(n), n) } });
+  assert.equal(runCheat('pioggia 10', ctx).ok, true);
+  assert.equal(rain[0], 10);
+  assert.equal(runCheat('pioggia', ctx).ok, true);
+  assert.equal(rain[1], 24);
+  assert.equal(runCheat('pioggia 999', ctx).ok, true);
+  assert.equal(rain[2], 80);
+  assert.equal(runCheat('pizza', ctx).ok, true);
+  assert.equal(pizza[0], 30);
+  assert.equal(runCheat('pizza 5', ctx).ok, true);
+  assert.equal(pizza[1], 5);
+});
+
+test('chiudi chiede la chiusura, miracolo ricarica', () => {
+  const close = runCheat('chiudi', context());
+  assert.equal(close.close, true);
+  let healed = 0;
+  const ctx = context({ actions: { refill: () => healed++ } });
+  assert.equal(runCheat('miracolo', ctx).ok, true);
+  assert.equal(healed, 1);
+  assert.equal(runCheat('miracolo', context()).ok, false);
+});
+
+test('un comando che esplode diventa un messaggio, non un crash', () => {
+  // Senza salvataggio «cuori» non ha dove scrivere: l'errore deve restare
+  // dentro la console, con la riga che lo spiega.
+  const result = runCheat('cuori', { state: createCheatState(), progress: null });
+  assert.equal(result.ok, false);
+  assert.ok(result.text.includes('cuori'));
+  assert.equal(result.close, false);
+  assert.equal(result.save, false);
+});
+
+test('resetCheats azzera anche uno stato pasticciato', () => {
+  const state = { ...createCheatState(), god: true, giant: true, disco: 'sì' };
+  resetCheats(state);
+  assert.ok(CHEAT_FLAGS.every((flag) => state[flag] === false));
+  assert.deepEqual(resetCheats(null), createCheatState());
+});
+
+test('la console è collegata al gioco: tasto, pausa e codice in esecuzione', () => {
+  const main = read('./src/main.js');
+  assert.ok(main.includes("event.code === 'Backslash'"));
+  assert.ok(main.includes("event.code === 'IntlBackslash'"));
+  assert.ok(main.includes("g.state = 'console'"));
+  assert.ok(main.includes('const cheatReturn = ') === false);
+  assert.ok(main.includes('runCheat(raw, cheatContext())'));
+  assert.ok(main.includes('applyCheatMods(player, cheats)'));
+  assert.ok(main.includes('cheatTimeScale(cheats)'));
+  assert.ok(main.includes('cheats.infiniteAmmo'));
+  assert.ok(main.includes('cheats.freeze'));
+  assert.ok(main.includes('cheats.god'));
+  assert.ok(main.includes("getElementById('btn-pause-cheats')"));
+  assert.ok(main.includes('if (result.save) persist();'));
+  assert.ok(main.includes("(consoleKey || event.code === 'Escape')"), 'dentro la console anche il tasto \\ richiude');
+  assert.ok(main.includes("['play', 'menu', 'minigame-paused'].includes(g.state)"), 'la console ricorda da dove è partita');
+  assert.ok(main.includes("if (cheatReturn === 'minigame-paused')"), 'la pausa del minigioco sopravvive alla console');
+});
+
+test('gigante e piccolo sistemano anche la telecamera', () => {
+  const main = read('./src/main.js');
+  assert.ok(main.includes('const cameraHeight = cameraRig.options.height;'));
+  assert.ok(main.includes('cameraRig.options.distance = camDistance * (cheatScale > 1.2'));
+  assert.ok(main.includes('cameraRig.options.height = cameraHeight *'));
+});
+
+test('console e interfaccia esistono nel DOM e nei fogli di stile', () => {
+  const html = read('./index.html');
+  for (const id of ['cheat-console', 'cheat-log', 'cheat-form', 'cheat-input', 'cheat-close', 'btn-pause-cheats']) {
+    assert.ok(html.includes(`id="${id}"`), `manca #${id}`);
+  }
+  assert.ok(html.includes('kbd>\\</kbd>'), 'il tasto va spiegato nei comandi');
+  const ui = read('./src/ui.js');
+  assert.ok(ui.includes('openConsole()'));
+  assert.ok(ui.includes('consoleWrite('));
+  assert.ok(ui.includes("this.consoleInput?.focus()"));
+  const css = read('./src/style.css');
+  assert.ok(css.includes('#cheat-console'));
+  assert.ok(css.includes('.console-log'));
+});
+
+test('il README documenta la console e i codici', () => {
+  const readme = read('./README.md');
+  assert.ok(readme.includes('console dei codici'));
+  for (const command of CHEAT_COMMANDS) assert.ok(readme.includes(`\`${command.id}`), `codice non documentato: ${command.id}`);
+});
+
+console.log(`\n${passed} test sui codici superati`);

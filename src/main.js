@@ -4,9 +4,9 @@ import { World } from './world.js';
 import { Player } from './player.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
-import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
+import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT, CHARACTERS, findFriend } from './levels.js';
 import { Fx, Gem, populate, fartAttack, Shuriken } from './entities.js';
-import { addAmmo, spendAmmo } from './ammo.js';
+import { AMMO_MAX, addAmmo, spendAmmo } from './ammo.js';
 import { POWERUPS, POWERUP_IDS, emptyActive, tickPowerups, effectState, activatePower as usePower, awardPower, powerupHud } from './powerups.js';
 import { buildFriendAvatar, buildCat } from './models.js';
 import { BASS_WEAPON, weaponFor, withinWeapon } from './weapons.js';
@@ -23,6 +23,7 @@ import { RetroRenderer } from './retro.js';
 import { damageDirection } from './damage.js';
 import { Nameplates } from './labels.js';
 import { tickShimmer } from './shimmer.js';
+import { applyCheatMods, cheatTimeScale, createCheatState, runCheat } from './cheats.js';
 
 const canvas = document.getElementById('c');
 const hint = document.getElementById('hint');
@@ -58,8 +59,9 @@ const loadSave = () => {
 const progress = loadSave();
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(progress)); } catch { /* storage non disponibile */ } };
 
+const cheats = createCheatState();
 const g = {
-  scene, ui, audio, fx, input, touchDevice, tabletDevice, progress, state: 'menu', levelIndex: 0, world: null, player: null,
+  scene, ui, audio, fx, input, touchDevice, tabletDevice, progress, cheats, state: 'menu', levelIndex: 0, world: null, player: null,
   gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], shurikens: [], relics: [],
   portal: null, boss: null, bosses: [],
   gemCount: 0, goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
@@ -181,6 +183,7 @@ function hintShurikenOnce() {
 }
 
 const cameraRig = new ThirdPersonCamera(camera);
+const cameraHeight = cameraRig.options.height;
 let camYaw = 0;
 let camDistance = cameraRig.options.distance;
 let hintTimer = 0;
@@ -223,10 +226,11 @@ function skyTexture(top, bottom) {
   return texture;
 }
 
-function startLevel(index) {
+function startLevel(index, options = {}) {
   if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length) { toMenu(); return; }
   const lock = levelLock(index, progress);
-  if (lock.locked) { ui.toast(lock.reason, 3500); toMenu(); return; }
+  // Il codice «vai» entra anche nelle tappe chiuse: è il suo mestiere.
+  if (lock.locked && options.force !== true) { ui.toast(lock.reason, 3500); toMenu(); return; }
   if (minigames.active) minigames.stop();
   clearTimeout(hintTimer); audio.init(); input.reset(); clearLevel();
   const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
@@ -243,6 +247,7 @@ function startLevel(index) {
   g.world = new World(scene, def, { lowPower: touchDevice });
   g.player = new Player(g.world, { rules, hpMax: progress.maxHearts, onHurt: playerHurt, onShield: shieldBlock });
   g.player.weapon = BASS_WEAPON;
+  applyCheatMods(g.player, cheats);
   announceWeapon(BASS_WEAPON);
   // Il primo tratto del percorso è la direzione iniziale, non un asse fisso.
   const firstPath = g.world.path?.[1];
@@ -317,6 +322,123 @@ function setPause(on) {
   quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
   if (on) { ui.show(hint, false); document.exitPointerLock?.(); audio.stopMusic(); }
   else { audio.init(); audio.startMusic(LEVELS[g.levelIndex].music); }
+}
+
+/* ---------- console dei codici ---------- */
+// La console è volutamente una riga di comando e non una sequenza di tasti:
+// si apre con \ , mette in pausa e legge un codice per riga. Gli effetti
+// strampalati passano da applyCheatMods; quelli sul mondo da cheatActions.
+
+let cheatReturn = 'play';
+let cheatHintWasVisible = false;
+let discoPhase = 0;
+let discoWas = false;
+
+const cheatActions = {
+  addPizza(amount) {
+    const before = g.ammo;
+    g.ammo = addAmmo(g.ammo, amount);
+    g.gemCount += amount; g.goalCount += amount;
+    g.tryOpenPortal(false);
+    return g.ammo - before;
+  },
+  jumpToLevel(index) {
+    closeConsole();
+    startLevel(index, { force: true });
+  },
+  rainSlices(amount) {
+    if (!g.player) return 0;
+    const base = g.player.p;
+    for (let i = 0; i < amount; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 1.5 + Math.random() * 6;
+      const pos = new THREE.Vector3(
+        base.x + Math.sin(angle) * radius,
+        base.y + 6 + Math.random() * 5,
+        base.z + Math.cos(angle) * radius,
+      );
+      g.gems.push(new Gem(g, pos, 1));
+    }
+    g.gemTotal += amount;
+    audio.sfx('gem');
+    return amount;
+  },
+  swapAvatar(name) {
+    const character = findFriend(name) || Object.values(CHARACTERS).find((entry) => entry.name === name);
+    if (!character || !g.player) return false;
+    const player = g.player;
+    const weapon = weaponFor(character.name);
+    scene.remove(player.mesh);
+    player.setAvatar(buildFriendAvatar(character.name, character.color, weapon), character.name);
+    player.weapon = weapon;
+    player.mesh.position.copy(player.p);
+    scene.add(player.mesh);
+    announceWeapon(weapon, character.name);
+    audio.sfx('free');
+    fx.burst(player.p.clone().setY(player.p.y + 1.1), character.color, touchDevice ? 10 : 18, 5);
+    ui.toast(`${character.name} in campo: ordine della console.`, 2600);
+    return true;
+  },
+  refill() {
+    if (!g.player) return false;
+    g.player.hp = g.player.hpMax;
+    g.ammo = AMMO_MAX;
+    audio.sfx('powerup');
+    return true;
+  },
+};
+
+function cheatContext() {
+  return { state: cheats, progress, persist, player: g.player, game: g, actions: cheatActions };
+}
+
+function openConsole() {
+  if (g.state === 'console') return true;
+  if (!['play', 'paused', 'minigame-paused', 'menu'].includes(g.state)) return false;
+  cheatReturn = ['play', 'menu', 'minigame-paused'].includes(g.state) ? g.state : 'paused';
+  const wasPlay = g.state === 'play';
+  cheatHintWasVisible = Boolean(hint && !hint.classList.contains('hidden'));
+  input.reset(); document.exitPointerLock?.();
+  g.state = 'console';
+  ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(hint, false);
+  if (wasPlay) audio.stopMusic();
+  ui.openConsole();
+  if (!ui.consoleLog?.children.length) ui.consoleWrite('Console dei codici. «comandi» elenca tutto, «chiudi» o Esc per uscire.', 'out');
+  applyCheatMods(g.player, cheats);
+  return true;
+}
+
+function closeConsole() {
+  if (g.state !== 'console') return;
+  ui.closeConsole();
+  if (cheatReturn === 'minigame-paused') { g.state = 'minigame-paused'; ui.show(ui.pause, true); return; }
+  if (cheatReturn === 'paused') { g.state = 'paused'; ui.renderPauseCommands(); ui.show(ui.pause, true); return; }
+  if (cheatReturn === 'menu') {
+    g.state = 'menu';
+    ui.renderMenu(progress, startLevel, launchMinigame);
+    ui.show(ui.menu, true);
+    return;
+  }
+  g.state = 'play';
+  // La riga dei comandi torna visibile solo se lo era: la console non deve
+  // resuscitare un suggerimento che il timer aveva già ritirato.
+  ui.show(hint, cheatHintWasVisible);
+  audio.init(); audio.startMusic(LEVELS[g.levelIndex].music);
+}
+
+function submitCheat(line) {
+  if (g.state !== 'console') return;
+  const raw = String(line ?? '').trim();
+  if (!raw) { ui.consoleWrite('Riga vuota: scrivi un codice, oppure «comandi».', 'err'); return; }
+  ui.consoleRemember(raw);
+  ui.consoleWrite(raw, 'in');
+  const result = runCheat(raw, cheatContext());
+  if (result.text) ui.consoleWrite(result.text, result.ok ? 'out' : 'err');
+  // Solo i codici che toccano l'avanzamento scrivono su disco.
+  if (result.save) persist();
+  applyCheatMods(g.player, cheats);
+  if (result.close) closeConsole();
+  else if (g.state === 'menu') ui.renderMenu(progress, startLevel, launchMinigame);
 }
 
 function failLevel(reason) {
@@ -543,8 +665,8 @@ function announceWeapon(weapon, owner = null) {
 
 function throwSlice() {
   if (!g.player || g.throwCd > 0) return;
-  // Con «Fette illimitate» il lancio non tocca il contatore delle munizioni.
-  if (!effectState(g.activePowers).infiniteAmmo) {
+  // Con «Fette illimitate», o col codice «fette», il lancio non tocca il contatore.
+  if (!effectState(g.activePowers).infiniteAmmo && !cheats.infiniteAmmo) {
     const spent = spendAmmo(g.ammo);
     if (!spent.fired) {
       if (g.noAmmoT <= 0) { audio.sfx('clang'); ui.toast('Fette finite: raccoglile in giro.', 1800); g.noAmmoT = 2.5; }
@@ -566,6 +688,11 @@ function chargeCollisions() {
 
 function updateCamera(dt) {
   const player = g.player; if (!player) return;
+  // Con «gigante» e «piccolo» la telecamera arretra e sale, altrimenti la testa
+  // del modello finirebbe fuori campo: il codice cambia il modello, non le collisioni.
+  const cheatScale = Math.max(0.3, Number(player.cheatScale) || 1);
+  cameraRig.options.distance = camDistance * (cheatScale > 1.2 ? 1.55 : cheatScale < 0.8 ? 0.95 : 1);
+  cameraRig.options.height = cameraHeight * (cheatScale > 1.2 ? 1.7 : 1);
   const swipe = {
     yaw: input.yaw + ((input.down('ArrowLeft') ? 1 : 0) - (input.down('ArrowRight') ? 1 : 0)) * dt * 1.8,
     pitch: input.pitch + ((input.down('ArrowUp') ? -1 : 0) + (input.down('ArrowDown') ? 1 : 0)) * dt * 1.2,
@@ -692,6 +819,9 @@ function shieldBlock() {
 function step(dt) {
   ui.updateDamage(dt);
   const player = g.player, def = LEVELS[g.levelIndex], rules = def.rules || {};
+  // I codici valgono un frame alla volta: cambiare un interruttore dalla
+  // console basta, non serve ricreare il giocatore.
+  applyCheatMods(player, cheats);
   g.time += dt;
   if (rules.timeLimit && g.time >= rules.timeLimit) { failLevel('Tempo scaduto. Riprova.'); return; }
   g.world.update(dt, g);
@@ -711,13 +841,17 @@ function step(dt) {
   chargeCollisions();
   if (events.fell) {
     // Caduta nel vuoto: si torna al checkpoint con lo stesso personaggio.
-    ui.showDamage('bottom');
-    player.hp--; audio.sfx('hurt');
-    if (player.hp <= 0) refillAtCheckpoint(); else player.respawn();
+    if (cheats.god) { ui.toast('Modalità dio: caduta senza danni.', 1500); player.respawn(); }
+    else {
+      ui.showDamage('bottom');
+      player.hp--; audio.sfx('hurt');
+      if (player.hp <= 0) refillAtCheckpoint(); else player.respawn();
+    }
   }
   if (player.hp <= 0) handleDeath();
   for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'shurikens', 'relics']) {
-    g[key].forEach((entity) => entity.update?.(dt, g));
+    // «Congelati» ferma solo i nemici: le fette e i portali devono continuare.
+    g[key].forEach((entity) => { if (cheats.freeze && key === 'enemies') return; entity.update?.(dt, g); });
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
   }
   fx.update(dt);
@@ -731,7 +865,7 @@ function step(dt) {
   if (visibleBoss) ui.setBoss(visibleBoss.name, visibleBoss.hp / visibleBoss.hpMax); else ui.setBoss(null);
   const powers = effectState(g.activePowers);
   ui.setHud({
-    hp: player.hp, hpMax: player.hpMax, gems: g.gemCount, ammo: g.ammo, ammoInfinite: powers.infiniteAmmo,
+    hp: player.hp, hpMax: player.hpMax, gems: g.gemCount, ammo: g.ammo, ammoInfinite: powers.infiniteAmmo || cheats.infiniteAmmo,
     powerups: powerupHud(progress, g.activePowers), friends: g.freedNow, friendsTotal: def.friends.length,
     level: def.name, gemGoal: g.gemGoal, goalCount: g.goalCount, timeLeft: rules.timeLimit ? Math.max(0, rules.timeLimit - g.time) : undefined,
     wind: events.wind, windEnabled: Boolean(rules.wind),
@@ -751,6 +885,16 @@ addEventListener('orientationchange', () => setTimeout(resize, 150));
 window.visualViewport?.addEventListener('resize', resize);
 resize();
 addEventListener('keydown', (event) => {
+  const typing = event.target?.tagName === 'INPUT' || event.target?.tagName === 'TEXTAREA' || event.target?.isContentEditable === true;
+  // Il tasto della console è \ (e la variante delle tastiere internazionali).
+  const consoleKey = event.code === 'Backslash' || event.code === 'IntlBackslash';
+  if (g.state === 'console') {
+    // Dentro la console Esc e \ chiudono, il resto è testo digitato.
+    if ((consoleKey || event.code === 'Escape') && !event.repeat) { event.preventDefault(); closeConsole(); }
+    return;
+  }
+  if (!typing && consoleKey && !event.repeat) { event.preventDefault(); openConsole(); return; }
+  if (typing) return;
   if (event.code === 'KeyM' && !event.repeat) toggleMute();
   if (event.code === 'Escape' && g.state === 'menu' && ui.mapMode === 'zone' && !event.repeat) {
     event.preventDefault(); ui.showWorldMap(progress, startLevel, launchMinigame); return;
@@ -764,6 +908,24 @@ addEventListener('keydown', (event) => {
   }
 });
 
+// La console dei codici si apre anche dal pannello pausa: sul telefono non
+// esiste il tasto \ e senza questa via i codici resterebbero irraggiungibili.
+document.getElementById('btn-pause-cheats')?.addEventListener('click', () => openConsole());
+document.getElementById('cheat-close')?.addEventListener('click', () => closeConsole());
+document.getElementById('cheat-form')?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const field = document.getElementById('cheat-input');
+  const line = field?.value || '';
+  if (field) field.value = '';
+  submitCheat(line);
+});
+document.getElementById('cheat-input')?.addEventListener('keydown', (event) => {
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+  event.preventDefault();
+  const field = event.currentTarget;
+  if (field) field.value = ui.consoleHistoryEntry(event.key === 'ArrowUp' ? -1 : 1);
+});
+
 let last = performance.now();
 let psyche = 0, psycheTime = 0;
 function loop(now) {
@@ -772,8 +934,18 @@ function loop(now) {
   input.pollGamepads(dt);
   handleSystemInput();
   tickShimmer(dt);
-  if (g.state === 'play') { step(dt); updateCamera(dt); }
+  // «Lento» rallenta il mondo, non l'interfaccia: il tempo passa solo per il gioco.
+  const tick = dt * cheatTimeScale(cheats);
+  if (g.state === 'play') { step(tick); updateCamera(tick); }
   else if (g.state === 'minigame') minigames.update(dt, input);
+  // «Disco» colora le luci esistenti: nessuna geometry in più, solo luce a caso.
+  if (cheats.disco && g.world) {
+    discoPhase += dt * 0.9; discoWas = true;
+    hemi.color.setHSL(discoPhase % 1, 0.9, 0.62);
+    sun.color.setHSL((discoPhase + 0.5) % 1, 0.92, 0.6);
+  } else if (discoWas) {
+    discoWas = false; hemi.color.setHex(0xffffff); sun.color.setHex(0xffffff);
+  }
   // Fine livello: lo sfondo va in aberrazione cromatica finché resta la conferma.
   const closing = g.state === 'complete' || g.state === 'failed';
   psyche += ((closing ? 1 : 0) - psyche) * Math.min(1, dt * 2.4);

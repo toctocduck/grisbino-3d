@@ -106,7 +106,7 @@ test('il modello è una fetta piatta con crosta e pomodoro', () => {
 
 test('main legge Q, spende una fetta e mostra le munizioni nell’HUD', () => {
   const main = read('./src/main.js'), ui = read('./src/ui.js'), html = read('./index.html'), css = read('./src/style.css');
-  assert.ok(main.includes("import { addAmmo, spendAmmo } from './ammo.js';"));
+  assert.match(main, /import \{[^}]*addAmmo[^}]*spendAmmo[^}]*\} from '\.\/ammo\.js';/);
   assert.ok(main.includes('new Shuriken(g, g.player)'));
   assert.ok(main.includes('const THROW_COOLDOWN = 0.45;'));
   assert.ok(main.includes('if (!g.player || g.throwCd > 0) return;'));
@@ -116,7 +116,7 @@ test('main legge Q, spende una fetta e mostra le munizioni nell’HUD', () => {
   assert.ok(main.includes("if (input.hit('KeyQ')) throwSlice();"));
   assert.ok(main.includes("ui.toast('Fette finite: raccoglile in giro.', 1800);"));
   assert.ok(main.includes('g.ammo = addAmmo(g.ammo, 1);'));
-  assert.ok(main.includes('ammo: g.ammo, ammoInfinite: powers.infiniteAmmo'));
+  assert.ok(main.includes('ammo: g.ammo, ammoInfinite: powers.infiniteAmmo || cheats.infiniteAmmo'));
   assert.ok(main.includes('hintShurikenOnce();'));
   assert.ok(main.includes("touchDevice ? 'FETTA lancia una fetta-shuriken: una fetta per lancio.' : 'Q lancia una fetta-shuriken: una fetta per lancio.'"));
   assert.ok(ui.includes("this._setIconStat('.ammo', 'shuriken', ammoInfinite ? '∞' : ammo"));
