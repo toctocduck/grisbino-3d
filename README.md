@@ -105,6 +105,12 @@ Il wrapper nativo in [`android-wrapper/`](android-wrapper/) apre soltanto `https
 
 Nemici diversi hanno punti deboli diversi: alcuni cedono solo al TURBO degli stivali, altri solo al Colpo di basso, e il gioco lo ricorda con un suggerimento la prima volta. Anche il colpo posteriore della puzzetta usa la debolezza TURBO: non ferisce quindi i nemici che cedono soltanto al Colpo di basso. Il contatto frontale durante lo scatto resta attivo.
 
+## Morte per danno e amici di riserva
+
+Se i cuori finiscono per colpa di un nemico, e non per una caduta nel vuoto, Grisbino lascia il posto a un amico già liberato: entra in campo l'ultimo liberato non ancora usato in quella tappa, con tre cuori pieni. L'avatar riparte dall'ultimo checkpoint con il modello dell'amico e il deltaplano al seguito; fette raccolte, obiettivi del livello e stato del portale non cambiano. Con Joe e Alex liberi entra prima Alex, poi Joe; quando le riserve finiscono si torna al recupero dei cuori di Grisbino.
+
+La caduta nel vuoto consuma un cuore e riporta al checkpoint con lo stesso personaggio, anche se era l'ultimo cuore. Le riserve usate si azzerano a ogni livello, mentre l'elenco degli amici liberati resta nel salvataggio. Se l'amico scelto è libero in quel livello, il suo modello in gabbia non resta a mezz'aria. Il cuore massimo guadagnato nei minigiochi vale solo per Grisbino: l'amico di riserva resta a tre cuori.
+
 ## Progressione e livelli
 
 L'avventura contiene **50 tappe**, disposte in **10 regioni da 5** sulla mappa di Furryland. La mappa globale mostra isole, sentieri e regioni; selezionando una regione si apre la sua sotto-mappa con cinque nodi lungo un percorso illustrato. Le regioni bloccate restano consultabili, ma i livelli disabilitati rispettano ancora `levelLock()`. Nelle prime quattro tappe puoi scegliere l'ordine. La quinta richiede tutte e quattro. La regione successiva richiede la quinta tappa precedente.
@@ -140,6 +146,7 @@ I test costruiscono e popolano ogni landmark di tutte le 55 tappe in modalità l
 - Rompi le casse, accendi gli **amplificatori** (checkpoint) e salta sui trampolini.
 - Libera gli **amici** nelle gabbie sulle isole laterali: servono doppio salto e planata.
 - Sconfiggi tutti i boss richiesti e soddisfa gli eventuali obiettivi di amici o fette: si apre il portale e il livello è concluso.
+- Se esaurisci i cuori contro un nemico, l'ultimo amico liberato prende il posto di Grisbino con tre cuori.
 - Nei livelli a tempo, allo scadere del cronometro puoi riprovare o tornare al menu.
 
 ## Minigiochi e porte bonus
@@ -171,6 +178,7 @@ src/
   entities.js      gemme, casse, nemici, boss, amici, checkpoint, portali, porte
   levels.js        50 livelli nuovi, 10 regioni e 5 livelli legacy
   map.js           cartografia globale, coordinate delle sotto-map, path e stato delle regioni
+  avatar.js        scelta dell'amico di riserva e cuori del cambio avatar
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
   minigame-core.js logica pura dei tre minigiochi
   minigames.js     rendering canvas 2D e input dei minigiochi
@@ -188,6 +196,7 @@ test-damage.mjs    test di direzione del danno, callback, timeout e overlay
 test-retro.mjs     test di risoluzione, shader e sequenza di rendering
 test-features.mjs  test di Grisbino, TURBO, menu, portali, amici, landmark e acque
 test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HUD
+test-avatar.mjs   test della riserva, del cambio avatar e della morte per danno
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

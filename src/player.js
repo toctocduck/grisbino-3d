@@ -26,6 +26,7 @@ export class Player {
     this.mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.glider = buildHangGlider(); this.mesh.add(this.glider); this.mesh.userData.glider = this.glider;
     this.spawn = new THREE.Vector3();
+    this.avatar = null;
     this.hpMax = clamp(Math.floor(options.hpMax) || 3, 3, 5); this.hp = this.hpMax;
     this.facing = 0; this.reset(world.start);
     this.t = 0;
@@ -39,6 +40,19 @@ export class Player {
   respawn() {
     this.p.copy(this.spawn); this.v.set(0, 0, 0); this.invuln = 1.5; this.charging = 0; this.gliding = false;
     if (this.glider) this.glider.visible = false;
+  }
+  /**
+   * Cambia il modello giocabile senza ricreare il Player: fisica, checkpoint e
+   * inventario restano gli stessi. Il deltaplano segue il nuovo corpo.
+   */
+  setAvatar(mesh, name = null) {
+    if (!mesh) return false;
+    this.mesh.remove(this.glider);
+    mesh.add(this.glider);
+    this.glider.visible = false;
+    mesh.userData = { ...(mesh.userData || {}), glider: this.glider };
+    this.mesh = mesh; this.avatar = name || null;
+    return true;
   }
   hurt(fromX, fromZ) {
     if (this.invuln > 0) return false;
@@ -134,7 +148,7 @@ export class Player {
   }
 
   _animate(dt, moving) {
-    const m = this.mesh, u = m.userData;
+    const m = this.mesh, u = m.userData || {};
     m.position.copy(this.p); m.rotation.y = this.facing;
     const gliderActive = this.gliding && !this.grounded && this.charging <= 0;
     this.glider.visible = gliderActive;
@@ -142,11 +156,15 @@ export class Player {
     this.glider.rotation.z = gliderActive ? Math.sin(this.t * 9) * 0.08 : 0;
     const hv = Math.hypot(this.v.x, this.v.z);
     const ph = this.t * (6 + hv);
-    u.legs.forEach((l, i) => { l.rotation.x = this.grounded && hv > 0.5 ? Math.sin(ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.7 : this.grounded ? 0 : -0.5; });
-    u.tail.rotation.x = Math.sin(this.t * 5) * 0.25 - (this.gliding ? 0.6 : 0);
-    u.body.position.y = this.grounded ? Math.abs(Math.sin(ph)) * 0.06 * (hv > 0.5 ? 1 : 0) : 0;
-    u.body.rotation.x = this.charging > 0 ? 0.5 : this.gliding ? -0.35 : this.grounded ? 0 : clamp(-this.v.y * 0.02, -0.3, 0.3);
-    u.body.rotation.z = this.gliding ? Math.sin(this.t * 14) * 0.05 : 0;
+    const legs = Array.isArray(u.legs) ? u.legs : [];
+    const body = u.body || null;
+    legs.forEach((l, i) => { l.rotation.x = this.grounded && hv > 0.5 ? Math.sin(ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.7 : this.grounded ? 0 : -0.5; });
+    if (u.tail) u.tail.rotation.x = Math.sin(this.t * 5) * 0.25 - (this.gliding ? 0.6 : 0);
+    if (body) {
+      body.position.y = this.grounded ? Math.abs(Math.sin(ph)) * 0.06 * (hv > 0.5 ? 1 : 0) : 0;
+      body.rotation.x = this.charging > 0 ? 0.5 : this.gliding ? -0.35 : this.grounded ? 0 : clamp(-this.v.y * 0.02, -0.3, 0.3);
+      body.rotation.z = this.gliding ? Math.sin(this.t * 14) * 0.05 : 0;
+    }
     const s = this.slapAnim > 0 ? 1 + Math.sin((this.slapAnim / 0.3) * Math.PI) * 0.25 : 1;
     this.slapAnim = Math.max(0, (this.slapAnim || 0) - dt);
     m.scale.set(s, s, s);

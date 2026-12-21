@@ -123,6 +123,11 @@ const CHARACTERS = {
   lucinda: { name: 'Lucinda', title: 'Lucinda, principessa', color: 0xffd8e8, line: 'Il rapimento era scomodo. Il bob è peggio.' },
 };
 
+/** Ritrova un amico già liberato per nome, così l'avatar riusa lo stesso modello. */
+export function findFriend(name) {
+  return Object.values(CHARACTERS).find((character) => character.name === name) || null;
+}
+
 const BLOCK_DEFS = [
   {
     id: 'band', name: 'La band di Borgotrebbia', ruleName: 'Alterna colpo di basso e TURBO', rules: { alternateWeak: true },

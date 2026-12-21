@@ -6,6 +6,8 @@ import { Sound } from './audio.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
 import { Fx, Gem, populate, fartAttack } from './entities.js';
+import { buildFriendAvatar } from './models.js';
+import { deathOutcome } from './avatar.js';
 import { MinigameUI } from './minigames.js';
 import { normalizeProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
 import { mulberry32 } from './util.js';
@@ -52,6 +54,7 @@ const g = {
   gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [],
   portal: null, boss: null, bosses: [],
   gemCount: 0, goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false,
+  usedAvatars: [],
   collectGem(gem) { g.gemCount += gem.value; g.goalCount += gem.value; audio.sfx('gem'); g.tryOpenPortal(); },
   hintOnce(text) { if (!g.hints.has(text)) { g.hints.add(text); ui.toast(text); } },
   onFriendFreed(friend) {
@@ -159,7 +162,7 @@ function startLevel(index) {
   const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
   ui.selectedRegionId = def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
-  g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set();
+  g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.usedAvatars = [];
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
   scene.fog = new THREE.Fog(def.fog, darkness ? 10 : 36, darkness ? 52 : 130);
@@ -255,7 +258,7 @@ function launchMinigame(def, returnTo = 'play') {
         else { progress.bonus.pizzaBank = (Number(progress.bonus.pizzaBank) || 0) + reward.pizza; messages.push(`+${reward.pizza} fette nel prossimo livello`); }
       }
       if (reward.heartGained) {
-        if (returnState === 'play' && g.player) { g.player.hpMax = progress.maxHearts; g.player.hp = Math.min(g.player.hpMax, g.player.hp + 1); }
+        if (returnState === 'play' && g.player && !g.player.avatar) { g.player.hpMax = progress.maxHearts; g.player.hp = Math.min(g.player.hpMax, g.player.hp + 1); }
         messages.push(`Cuore massimo ${progress.maxHearts}/5`);
       }
       persist();
@@ -361,6 +364,40 @@ function updateCamera(dt) {
   playerLight.position.copy(player.p).add(new THREE.Vector3(0, 3, 0));
 }
 
+// Morte per danno nemico: se c'è un amico liberato, prende il posto di Grisbino
+// con tre cuori pieni. Senza riserve si riparte dal checkpoint come prima.
+function refillAtCheckpoint() {
+  audio.sfx('die');
+  ui.toast('Ko! Riparti dall’ultimo checkpoint.');
+  g.player.hp = g.player.hpMax;
+  g.player.respawn();
+}
+
+function swapToReserve(reserve, hearts) {
+  const player = g.player;
+  scene.remove(player.mesh);
+  player.setAvatar(buildFriendAvatar(reserve.name, reserve.color), reserve.name);
+  player.mesh.position.copy(player.p);
+  scene.add(player.mesh);
+  // Se lo stesso amico è libero in questo livello, il suo modello non resta a mezz'aria.
+  const freed = g.friends.find((friend) => friend.freed && friend.def.name === reserve.name);
+  if (freed) freed.mesh.visible = false;
+  player.hpMax = hearts; player.hp = hearts;
+  player.respawn(); player.invuln = 2.2;
+  audio.sfx('free');
+  fx.burst(player.p.clone().setY(player.p.y + 1.1), reserve.color || 0xffe14a, 20, 6);
+  ui.dialog(reserve.title, `${reserve.name} prende il posto di Grisbino con tre cuori pieni.`, 4200);
+  ui.toast(`${reserve.name} in campo con 3 cuori.`, 3600);
+}
+
+function handleDeath() {
+  if (!g.player) return;
+  const outcome = deathOutcome(progress.friends, g.usedAvatars, g.player.hpMax);
+  if (!outcome.reserve) { refillAtCheckpoint(); return; }
+  if (!g.usedAvatars.includes(outcome.reserve.name)) g.usedAvatars.push(outcome.reserve.name);
+  swapToReserve(outcome.reserve, outcome.hearts);
+}
+
 function step(dt) {
   ui.updateDamage(dt);
   const player = g.player, def = LEVELS[g.levelIndex], rules = def.rules || {};
@@ -377,12 +414,12 @@ function step(dt) {
   if (events.slap) slapEffect();
   chargeCollisions();
   if (events.fell) {
+    // Caduta nel vuoto: si torna al checkpoint con lo stesso personaggio.
     ui.showDamage('bottom');
     player.hp--; audio.sfx('hurt');
-    if (player.hp <= 0) { audio.sfx('die'); ui.toast('Ko! Riparti dall’ultimo checkpoint.'); player.hp = player.hpMax; }
-    player.respawn();
+    if (player.hp <= 0) refillAtCheckpoint(); else player.respawn();
   }
-  if (player.hp <= 0) { audio.sfx('die'); ui.toast('Ko! Riparti dall’ultimo checkpoint.'); player.hp = player.hpMax; player.respawn(); }
+  if (player.hp <= 0) handleDeath();
   for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs']) {
     g[key].forEach((entity) => entity.update?.(dt, g));
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });

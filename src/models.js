@@ -197,6 +197,19 @@ export function buildFriend(name, color) {
   return g;
 }
 
+/**
+ * Avatar giocabile di un amico liberato. Riusa il modello da gabbia, ma lo chiude
+ * in un gruppo con il rig minimo che Player._animate si aspetta di trovare.
+ */
+export function buildFriendAvatar(name, color) {
+  const g = new THREE.Group();
+  const body = buildFriend(name, color);
+  g.add(body);
+  g.userData = { body, legs: [], tail: new THREE.Object3D(), head: body, friend: name };
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
 export function buildCage() {
   const g = new THREE.Group();
   const bar = 0x3b3f4a;

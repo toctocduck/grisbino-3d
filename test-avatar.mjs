@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { Player } from './src/player.js';
+import { buildFriendAvatar } from './src/models.js';
+import { findFriend } from './src/levels.js';
+import { pickReserve, deathOutcome, AVATAR_HEARTS } from './src/avatar.js';
+
+let passed = 0;
+function test(name, callback) {
+  callback();
+  passed++;
+  console.log(`ok ${passed} - ${name}`);
+}
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const makeWorld = () => ({ start: new THREE.Vector3(0, 0, 0), boxes: [], killY: -20 });
+const idleInput = () => ({
+  movement: () => ({ x: 0, y: 0 }),
+  hit: () => false,
+  down: () => false,
+});
+
+test('la riserva è l’ultimo amico liberato non ancora sceso in campo', () => {
+  assert.equal(pickReserve([], []), null);
+  assert.equal(pickReserve(['Joe'], []).name, 'Joe');
+  assert.equal(pickReserve(['Joe', 'Alex'], []).name, 'Alex');
+  assert.equal(pickReserve(['Joe', 'Alex'], ['Alex']).name, 'Joe');
+  assert.equal(pickReserve(['Joe', 'Alex'], ['Alex', 'Joe']), null);
+  assert.equal(pickReserve(['Joe', 'Alex'], []).title, 'Alex, genio informatico');
+});
+
+test('nomi sconosciuti o elenchi non validi non inventano una riserva', () => {
+  assert.equal(pickReserve(['Fantasma'], []), null);
+  assert.equal(pickReserve(['Fantasma', 'Joe'], []).name, 'Joe');
+  assert.equal(pickReserve(null, null), null);
+  assert.equal(pickReserve(undefined), null);
+  assert.equal(pickReserve(['Joe'], ['Joe']), null);
+});
+
+test('la morte per danno sceglie la riserva con tre cuori, altrimenti ricarica i cuori attuali', () => {
+  const withReserve = deathOutcome(['Joe'], [], 5);
+  assert.equal(withReserve.reserve.name, 'Joe');
+  assert.equal(withReserve.hearts, AVATAR_HEARTS);
+  assert.equal(withReserve.hearts, 3);
+  const alone = deathOutcome([], [], 5);
+  assert.equal(alone.reserve, null);
+  assert.equal(alone.hearts, 5);
+  assert.equal(deathOutcome([], [], 0).hearts, 3);
+});
+
+test('findFriend ritrova i personaggi liberabili per nome', () => {
+  assert.equal(findFriend('Joe').color, 0xffd83a);
+  assert.equal(findFriend('Frate Ivan').name, 'Frate Ivan');
+  assert.equal(findFriend('Nessuno'), null);
+});
+
+test('buildFriendAvatar espone il rig minimo usato dall’animazione', () => {
+  const mesh = buildFriendAvatar('Joe', 0xffd83a);
+  assert.ok(mesh.userData.body);
+  assert.equal(mesh.userData.friend, 'Joe');
+  assert.ok(Array.isArray(mesh.userData.legs));
+  assert.equal(mesh.userData.legs.length, 0);
+  assert.ok(mesh.userData.tail && mesh.userData.tail.rotation);
+  assert.equal(mesh.children.length, 1);
+});
+
+test('setAvatar sostituisce il corpo, conserva deltaplano e non azzera posizione né cuori', () => {
+  const player = new Player(makeWorld(), { hpMax: 4 });
+  player.p.set(3, 2, -4);
+  const glider = player.glider;
+  const oldMesh = player.mesh;
+  assert.equal(player.avatar, null);
+  assert.ok(oldMesh.children.includes(glider));
+  const mesh = buildFriendAvatar('Alex', 0x2a2f3a);
+  assert.equal(player.setAvatar(mesh, 'Alex'), true);
+  assert.equal(player.mesh, mesh);
+  assert.equal(player.avatar, 'Alex');
+  assert.ok(mesh.children.includes(glider));
+  assert.equal(mesh.userData.glider, glider);
+  assert.equal(glider.visible, false);
+  assert.equal(oldMesh.children.includes(glider), false);
+  assert.deepEqual([player.p.x, player.p.y, player.p.z], [3, 2, -4]);
+  assert.equal(player.hpMax, 4);
+  assert.equal(player.setAvatar(null), false);
+  assert.equal(player.mesh, mesh);
+});
+
+test('l’animazione gira su un avatar senza zampe e senza coda reale', () => {
+  const player = new Player(makeWorld(), {});
+  player.setAvatar(buildFriendAvatar('Ciriaco', 0x9ad48a), 'Ciriaco');
+  player.grounded = true;
+  player.v.set(2, 0, 0);
+  for (let i = 0; i < 5; i++) player.update(1 / 60, idleInput(), 0);
+  assert.equal(player.mesh.userData.body.position.y >= 0, true);
+  player.gliding = true; player.grounded = false; player.v.set(0, -1, 0);
+  player.update(1 / 60, idleInput(), 0);
+  assert.ok(Number.isFinite(player.mesh.rotation.y));
+});
+
+test('la morte per danno passa dal cambio avatar, la caduta no', () => {
+  const main = read('./src/main.js');
+  assert.ok(main.includes("import { deathOutcome } from './avatar.js';"));
+  assert.ok(main.includes("import { buildFriendAvatar } from './models.js';"));
+  assert.ok(main.includes('if (player.hp <= 0) handleDeath();'));
+  assert.ok(main.includes('if (player.hp <= 0) refillAtCheckpoint(); else player.respawn();'));
+  assert.ok(main.includes('const outcome = deathOutcome(progress.friends, g.usedAvatars, g.player.hpMax);'));
+  assert.ok(main.includes('player.hpMax = hearts; player.hp = hearts;'));
+  assert.ok(main.includes('player.respawn(); player.invuln = 2.2;'));
+  assert.ok(main.includes('g.usedAvatars = [];'));
+  assert.ok(main.includes('!g.player.avatar'));
+});
+
+console.log(`\n${passed} test avatar di riserva superati.`);
