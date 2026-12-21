@@ -35,7 +35,7 @@ Il menu principale ha un emblema disegnato a mano in SVG inline dentro `index.ht
 
 Sotto il marchio il pulsante principale `#btn-play`, senza tagline: la riga che riassumeva i contenuti (quattro lezioni, 50 tappe, porte bonus, Archivio) è stata tolta nella 0.28.1, insieme alle tre regole `.tag` del CSS. Il pulsante non è un doppione delle card della mappa: chiama `resumeLevelIndex(progress)` di `progression.js`, cioè la prima tappa non completata con il lucchetto aperto, Archivio compreso; a partita nuova è la prima lezione, a partita avviata diventa «Continua» con il nome della tappa. I salvataggi vecchi, con le zone avanti e la zona 0 vuota, saltano le lezioni perché `introComplete` li considera già oltre il tutorial. Se tutto è completato e restano solo tappe chiuse da un requisito, il pulsante riapre l'ultima accessibile invece di finire su un lucchetto.
 
-I tre blocchi dei comandi (desktop, touch, controller) stanno dentro un `<details class="help">`: il testo resta nel DOM e nei test, ma non occupa più il menu. Il link al progetto è fuori dal pannello richiudibile.
+I due blocchi dei comandi (tastiera e mouse, controller) stanno dentro un `<details class="help">`: il testo resta nel DOM e nei test, ma non occupa più il menu. Il link al progetto è fuori dal pannello richiudibile.
 
 ## Ritratto di Grisbino
 
@@ -153,7 +153,7 @@ Tre poteri, uno per tipo di minigioco. Il primo si sblocca vincendo una porta di
 | Fette illimitate | Rally Sbvrro-bombe | i lanci non consumano le fette in mano e il contatore mostra `∞` | 15 s |
 | Vento in coda | Volo radente | velocità +45% e salto +12% | 18 s |
 
-Si attivano con `1`, `2` e `3`, con LB/RB/LT sul controller oppure toccando la loro icona nel HUD su mobile. Ogni attivazione spende una carica; chiedere un potere già attivo viene rifiutato senza costare nulla. Un potere per tipo alla volta, e i cronometri si fermano in pausa e durante i minigiochi.
+Si attivano con `1`, `2` e `3`, oppure con LB/RB/LT sul controller. Ogni attivazione spende una carica; chiedere un potere già attivo viene rifiutato senza costare nulla. Un potere per tipo alla volta, e i cronometri si fermano in pausa e durante i minigiochi.
 
 Limiti dichiarati: lo scudo non protegge dalla caduta nel vuoto né dal cronometro di livello, che restano le due cause di sconfitta più frequenti; la carica spesa non torna se il livello viene riavviato; i poteri non sono utilizzabili dentro i minigiochi, dove le regole restano quelle del gioco. Il tetto di 5 evita di accumulare decine di cariche rigiocando le porte più facili.
 
@@ -161,7 +161,7 @@ Limiti dichiarati: lo scudo non protegge dalla caduta nel vuoto né dal cronomet
 
 In alto a sinistra ci sono i cuori pieni per le vite disponibili e vuoti per quelle perse: sette per Grisbino in ogni zona, tre per un amico in campo, il numero di fette in mano con l'icona di una fetta di pizza, che è anche il conteggio delle munizioni, e gli amici liberati sul totale con l'icona di due persone. Sotto compaiono le icone dei poteri sbloccati, con le cariche a riposo e i secondi residui quando sono attivi; la riga sparisce finché non vinci il primo minigioco. In alto a destra il nome della tappa è maiuscolo e ingrandito. Le icone sono SVG generati localmente, senza emoji o asset esterni. La regola della zona resta visibile nell’HUD per tutta la partita, anche dopo la chiusura del dialogo iniziale. Nei cinque livelli Archivio, che non hanno una regola di zona, il messaggio resta nascosto.
 
-Su touch statistiche e titolo occupano due colonne, Start e Select restano nella riga superiore e boss e suggerimento vengono collocati sotto di essi. In landscape dialoghi e avvisi usano lo spazio centrale tra levetta e pulsanti. Il layout rispetta le safe-area e riduce icone e testi in landscape con altezza ridotta.
+La build apk ha un layout touch suo, che il sito web non usa più: statistiche e titolo su due colonne, Start e Select nella riga superiore, boss e suggerimento sotto, dialoghi e avvisi nello spazio centrale in landscape, safe-area rispettate e icone ridotte in landscape basso.
 
 ## Indicatore di danno
 
@@ -211,29 +211,23 @@ Il piazzamento non è più casuale e basta. Prima di decorare, `planProps()` cal
 
 `auditProps()` in `src/props.js` rifà tutti questi controlli su un mondo già costruito e restituisce l'elenco dei problemi. `test-props.mjs` lo esegue su tutti i 63 livelli e su due semi alternativi per i primi diciotto, e poi verifica a parte che il gatto non entri in una casa, che il tetto regga, che l'amplificatore non abbia niente intorno, che i decori non coprano amplificatore, trampolini, porta e portale, e che il margine di gemme non scenda sotto l'obiettivo. Nel sandbox non c'è un browser né una GPU, quindi la resa visiva non è verificata: sono verificati i dati, la geometria e la fisica.
 
-## Comandi mobile
+## Accesso da telefono: solo PC
 
-Sui dispositivi touch i controlli compaiono durante il gioco e nei minigiochi:
+Il gioco è un platformer 3D da browser desktop e da telefono era ingiocabile: la versione web per Android e iOS è stata stralciata nella 0.30.0. Non è una resa, è un blocco. `src/boot.js` è l'unico modulo che `index.html` carica: legge user agent, `navigator.userAgentData.platform` e `navigator.maxTouchPoints`, e su Android o iOS non importa nemmeno `./main.js`, quindi renderer WebGL, texture e mondo non vengono costruiti. Su PC il boot importa `main.js` come prima.
 
-- `Levetta analogica` per muoversi; swipe sullo sfondo per inclinare leggermente la camera;
-- `SALTO/PLANA`: salto, doppio salto e planata tenendo premuto; azione principale nei minigiochi;
-- `TURBO`: scatto in avanti immediato, con nuvoletta, suono e colpo posteriore della puzzetta; nascosto nei minigiochi;
-- `ATTACCA`: Colpo di basso immediato, o l'arma dell'amico in campo, e azione nei minigiochi;
-- `Start`: pausa, anche nei minigiochi; `Select`: audio.
+Il controllo sta fuori da `main.js` perché quel file costruisce il renderer appena viene valutato: caricarlo per poi nasconderlo avrebbe comunque scaricato tutto il gioco e occupato la GPU del telefono. La regola vive in `src/mobile-gate.js` ed è pura, con user agent, punti di contatto e piattaforma passati come argomenti. `isMobileOs()` riconosce Android, iPhone, iPad, iPod, Windows Phone, BlackBerry e Opera Mini, tratta come iPadOS il Mac con più di un punto di contatto che non sia un browser iOS dichiarato, e lascia fuori i PC con schermo tattile: un portatile touch con tastiera e mouse deve poter giocare.
 
-I tre pulsanti usano pointer event e multitouch, senza gesture a doppio tocco o ritardi artificiali. Nei minigiochi restano levetta, `SALTO/PLANA` e `ATTACCA`.
+Su telefono la pagina non sparisce, cambia mestiere. La classe `mobile-gate` su `<html>` spegne menu, pulsante Gioca, card della mappa, raccolte, libro, console dei codici, canvas, HUD e dialoghi; resta `#mobile-gate`, un pannello che dice che serve un PC con WebGL 2, elenca i comandi veri (tastiera e controller) e linka le due introduzioni e il repository. Chi forza il "sito desktop" dal browser di Android vede partire il gioco senza pad touch: la pagina è desktop, i comandi touch non esistono più, quindi resta ingiocabile. È il prezzo dichiarato di non mantenere due interfacce.
 
-Su PC il mouse attiva una visuale libera a 360°: non ci sono limite di yaw, ritorno al centro o riallineamento automatico durante avanzo e TURBO. L'angolazione resta stabile anche dopo pausa; il pitch resta limitato per evitare capovolgimenti e il cambio livello reimposta la camera dietro a Grisbino. Su dispositivi touch senza mouse e quando si usa lo stick destro restano l'offset limitato e il ritorno al centro dopo circa 2,2 secondi. Il movimento laterale non forza l'allineamento assistito.
-
-Il layout rispetta le safe-area dei bordi e del notch. Su touch sono ridotte decorazioni ed effetti; la risoluzione 3D interna resta limitata su ogni dispositivo, mentre camera e FOV si adattano all'orientamento verticale. Il gioco va in pausa quando l'app passa in background.
+Il codice touch non è stato cancellato: `input.js` (levetta, `touchKeys`, swipe), `minigames.js`, le regole `.gameboy-*` e `.touch-device` di `style.css` e il gruppo `COMMANDS.touch` restano nel repository perché servono alla build apk, che vive su un branch separato. Le interfacce che parlano di tocco leggono `touchUi` da `src/device.js`, che sul sito è costante `false`: così un portatile con schermo tattile riceve i testi e la camera del PC, mentre il rilevamento hardware (`touchDevice`, `tabletDevice`) resta disponibile per la build apk, che riporta `touchUi` al valore vero. Nel riepilogo della pausa il gruppo touch non compare più: ci sono sempre tastiera e controller. Se il branch apk continua ad aprire il sito pubblicato invece di portarsi il proprio build, il blocco da telefono vale anche lì e va allineato prima di ricompilare l'APK.
 
 ## Tablet
 
-iPad, tablet Android senza `Mobile` nello user agent e schermi coarse con lato minore di almeno 600 px ricevono la classe `tablet-device`. Il layout usa controlli e HUD più grandi, dialoghi adattati e minigiochi con pannello centrale in landscape. La detection non si basa solo sulla larghezza, così un phone in landscape non viene trattato come tablet. Sono verificati i casi mock e i flussi headless phone/tablet, non il rendering su tablet fisici.
+La classe `tablet-device` e il suo layout (controlli e HUD più grandi, dialoghi adattati, minigiochi con pannello centrale in landscape) restano nel CSS per la build apk. Sul sito web non si vedono: da tablet il boot ferma la pagina come su un telefono. La detection non si basa solo sulla larghezza, così un telefono in landscape non viene trattato come tablet.
 
 ## Controller e compatibilità
 
-Il polling usa `navigator.getGamepads()` a ogni frame, deadzone radiale 0,18 e edge detection dei pulsanti. Il menu mostra se l'API è assente, disponibile o se un controller è connesso. Se l'API manca, tastiera e touch continuano a funzionare.
+Il polling usa `navigator.getGamepads()` a ogni frame, deadzone radiale 0,18 e edge detection dei pulsanti. Il menu mostra se l'API è assente, disponibile o se un controller è connesso. Se l'API manca, resta la tastiera.
 
 - [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API) dichiara la Gamepad API ampiamente disponibile, con possibili differenze nelle singole funzionalità, e raccomanda il polling a ogni frame.
 - [WebKit](https://webkit.org/blog/7477/new-web-features-in-safari-10-1/) documenta il supporto da Safari 10.1 su macOS e iOS 10.3, con controller MFi su iOS. Questo non certifica ogni combinazione di iPadOS, browser e controller.
@@ -243,9 +237,9 @@ Sono supportati gli indici della mappatura standard, non layout proprietari non 
 
 ## Safari e wrapper Android
 
-Su Safari touch il rilevamento usa anche `navigator.maxTouchPoints`, così iPad con trackpad conservano i controlli touch. Sono gestiti viewport dinamico, safe-area, `webkitAudioContext` e ripresa dell'audio dopo un gesto. Il render target a bassa risoluzione riduce il costo del 3D, ma non sostituisce un benchmark: la resa sui dispositivi reali è ancora da verificare.
+Il rilevamento delle capacità di Safari (`navigator.maxTouchPoints`, viewport dinamico, safe-area, `webkitAudioContext`, ripresa dell'audio dopo un gesto) resta nel codice per la build apk, ma sul sito non serve più a mostrare i controlli: da iOS arriva la pagina informativa. Il render target a bassa risoluzione riduce il costo del 3D, ma non sostituisce un benchmark: la resa sui dispositivi reali resta da verificare.
 
-Il wrapper nativo in [`android-wrapper/`](android-wrapper/) apre soltanto `https://toctocduck.github.io/grisbino-3d/`. Il workflow `.github/workflows/android-apk.yml` compila un APK debug e lo pubblica come artifact Actions. Richiede Android 6.0 o successivo e Android System WebView. I salvataggi del wrapper sono separati da quelli del browser e la pagina su GitHub Pages deve essere aggiornata per ricevere le nuove versioni web.
+Il wrapper nativo in [`android-wrapper/`](android-wrapper/) apre soltanto `https://toctocduck.github.io/grisbino-3d/`, che dalla 0.30.0 è la pagina informativa: il wrapper va puntato a un build proprio o allineato al branch apk, altrimenti nell'APK non si gioca. Il workflow `.github/workflows/android-apk.yml` compila un APK debug e lo pubblica come artifact Actions. Richiede Android 6.0 o successivo e Android System WebView. I salvataggi del wrapper sono separati da quelli del browser e la pagina su GitHub Pages deve essere aggiornata per ricevere le nuove versioni web.
 
 Nemici diversi hanno punti deboli diversi: alcuni cedono solo al TURBO degli stivali, altri solo al Colpo di basso, e il gioco lo ricorda con un suggerimento la prima volta. Anche il colpo posteriore della puzzetta usa la debolezza TURBO: non ferisce quindi i nemici che cedono soltanto al Colpo di basso. Il contatto frontale durante lo scatto resta attivo.
 
@@ -255,7 +249,7 @@ Grisbino è un gatto, quindi ha **sette vite per zona**, non tre e non cinque. L
 
 Quando le sette vite finiscono, il comando passa a un amico liberato **in questa zona** ancora in piedi, che entra con tre cuori pieni, la sua arma e il deltaplano. La fila scende soltanto: prima l'ultimo liberato, poi il penultimo, e il gatto non torna più. Un amico caduto esce dalla fila per il resto della zona; se resta in piedi alla fine della tappa, alla tappa dopo è di nuovo arruolabile, perché non è morto. Il passaggio è gestito da `deathOutcome()` e `pickReserve()`, e `main.js` ricostruisce `g.usedAvatars` dai caduti della zona a ogni ingresso.
 
-Quando cade anche l'ultimo amico non resta nessuno: compare la schermata GAME OVER!, con la zona, la tappa appena persa, gli amici caduti, quelli ancora in gabbia e la tappa da cui si riparte. I pulsanti sono due, «Ricomincia la zona» e «Torna al menu», e nessuno dei due è un «Riprova» sulla singola tappa: la zona ricomincia dalla sua prima tappa, con sette vite piene e la panchina vuota, perché i prigionieri tornano in gabbia. Il salvataggio non viene toccato: la raccolta, gli stivali, i cimeli e i record dei livelli restano. La schermata è `#gameover` in `index.html`, disegnata da `renderGameOver(stats, onRestart, onMenu)` in `src/ui.js` e aperta da `gameOver()` in `src/main.js`, che mette il gioco in stato `gameover`, ferma la musica e nasconde HUD e controlli touch. `restartZone()` trova la prima tappa con `zoneFirstLevelIndex()` e la avvia con `force: true`, così il blocco delle tappe non blocca il riavvio.
+Quando cade anche l'ultimo amico non resta nessuno: compare la schermata GAME OVER!, con la zona, la tappa appena persa, gli amici caduti, quelli ancora in gabbia e la tappa da cui si riparte. I pulsanti sono due, «Ricomincia la zona» e «Torna al menu», e nessuno dei due è un «Riprova» sulla singola tappa: la zona ricomincia dalla sua prima tappa, con sette vite piene e la panchina vuota, perché i prigionieri tornano in gabbia. Il salvataggio non viene toccato: la raccolta, gli stivali, i cimeli e i record dei livelli restano. La schermata è `#gameover` in `index.html`, disegnata da `renderGameOver(stats, onRestart, onMenu)` in `src/ui.js` e aperta da `gameOver()` in `src/main.js`, che mette il gioco in stato `gameover`, ferma la musica e nasconde HUD e suggerimento. `restartZone()` trova la prima tappa con `zoneFirstLevelIndex()` e la avvia con `force: true`, così il blocco delle tappe non blocca il riavvio.
 
 Gli amici sono della zona, non della tappa, e una zona sono le cinque tappe di un blocco. La panchina si riempie liberando le gabbie della zona: `zoneFriendNames()` in `src/avatar.js` raccoglie i prigionieri del blocco, `zonePool()` tiene solo quelli liberati davvero, e `g.zoneFreed` cresce a ogni gabbia aperta e si azzera quando la zona riparte. Al primo livello Grisbino entra quindi senza nessuno in panchina, anche se il salvataggio ricorda trenta amici liberati in altre regioni: la raccolta resta intatta e mostra tutti, la panchina no. Chi arriva da fuori non prende il posto del gatto, e questo toglie il paracadute che rendeva la morte quasi impossibile. Il codice «gattabuia» svela i compagni della zona corrente, non quelli del resto del gioco.
 
@@ -285,7 +279,7 @@ Sotto la regia i personaggi sono quelli già in scena e si muovono: `Player.idle
 
 I testi vengono da `cutsceneFor` (`src/cutscenes.js`, riscritture originali della lore nel registro di un racconto per bambini che però non nasconde il lato grottesco e greve del ciclo) e da `versusScript`: l'amico chiede aiuto, il boss lo insulta, Grisbino risponde. Le 153 righe delle battute sono scritte a mano, una per tappa, con i nomi veri dei personaggi; restano due reti di sicurezza per un livello aggiunto in fretta (le battute per tipo di boss e le formule generiche dell'amico scelte dal hash dell'id). I pannelli narrati hanno anche un'illustrazione, a sinistra della card: `src/cutscene-art.js` la compone in pixel art, senza curve. Il disegno è un solo simbolo per pannello (lo stivale, il lucchetto, il basso, la fetta di pizza, il distintivo, il fiocco di neve) su una griglia 72×60, con il simbolo disegnato a mano su 16×16 e ingrandito di tre volte: le righe colorate diventano rettangoli, il contorno prende l'inchiostro della regione, il cielo resta a bande piatte e il CSS lo mostra con `image-rendering: pixelated`. La scelta del simbolo sta nella tabella `PANEL_ART` (una riga per livello, un simbolo per pannello), non nel caso: lo stesso pannello mostra sempre lo stesso oggetto, e un livello aggiunto senza voce ricade prima sulle parole chiave del testo e poi sulla scena. La vecchia arte procedurale, che per ogni pannello ridisegnava lo stesso profilo di case, è stata sostituita: `sceneMarkup` ora è `panelArt`. Il simbolo compare solo durante il racconto; su battute e cartello VS la card resta di solo testo, perché lì la scena da guardare è la partita vera.
 
-La durata non è fissa: 6-16 secondi per un pannello (13 caratteri al secondo, con un tetto per chi legge piano) e 2-3,2 secondi per battuta (30 caratteri al secondo), quindi una riga da cento caratteri non scorre più veloce di una da cinquanta. `Spazio`, `Invio` o `Avanti` passano al segmento dopo, `Esc`, `Start` o `Salta tutto` chiudono e portano al gioco; chi non tocca nulla arriva comunque in fondo, perché ogni segmento ha il suo tetto. Racconto e versus si ricordano separatamente (`seenCutscenes`, `seenVersus`), così una tappa ripetuta dopo un ko non ricomincia dal principio. Alla fine la camera torna dietro Grisbino con `cameraRig.reset`, HUD, comandi touch e suggerimento tornano visibili, e il primo tasto premuto non fa saltare il gatto.
+La durata non è fissa: 6-16 secondi per un pannello (13 caratteri al secondo, con un tetto per chi legge piano) e 2-3,2 secondi per battuta (30 caratteri al secondo), quindi una riga da cento caratteri non scorre più veloce di una da cinquanta. `Spazio`, `Invio` o `Avanti` passano al segmento dopo, `Esc`, `Start` o `Salta tutto` chiudono e portano al gioco; chi non tocca nulla arriva comunque in fondo, perché ogni segmento ha il suo tetto. Racconto e versus si ricordano separatamente (`seenCutscenes`, `seenVersus`), così una tappa ripetuta dopo un ko non ricomincia dal principio. Alla fine la camera torna dietro Grisbino con `cameraRig.reset`, HUD e suggerimento tornano visibili, e il primo tasto premuto non fa saltare il gatto.
 
 `camera` e `ui` sono parametri del runner, quindi i test girano la regia con due oggetti finti: `test-cinema.mjs` controlla timeline, durate, inquadrature, il salto in avanti, l'assenza dei due vecchi strati e il ritorno della camera; `test-versus.mjs` resta sulle 153 battute e sulle posizioni di camera; `test-cutscenes.mjs` resta sulla copertura dei testi e sulla pixel art (solo rettangoli, coordinate intere, venticinque simboli, tabella completa); `test-cinema.mjs` controlla anche che ogni pannello porti livello, palette e chiave del simbolo e che la card si svuoti fuori dal racconto; `test-panels.mjs` guarda l'illustrazione dentro la card vera.
 
@@ -390,7 +384,7 @@ Ogni livello dichiara `atmosphere`: colore della luce emisferica, distanza della
 
 ## Riepilogo comandi in pausa
 
-La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, menu e mappa), oppure touch, controller e menu quando il dispositivo è touch. L'elenco vive in `src/commands.js`, in un posto solo, e `ui.renderPauseCommands()` lo costruisce a ogni apertura: aggiungere un tasto significa modificare un array. Il pannello pausa contiene anche le scorciatoie a raccolta amici e salvataggi.
+La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, menu e mappa), anche su un dispositivo touch: il sito da telefono non offre più il gioco, quindi il gruppo touch non compare. L'elenco vive in `src/commands.js`, in un posto solo, e `ui.renderPauseCommands()` lo costruisce a ogni apertura: aggiungere un tasto significa modificare un array. Il pannello pausa contiene anche le scorciatoie a raccolta amici e salvataggi.
 
 ## Console dei codici
 
@@ -478,7 +472,7 @@ Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione c
 - **Rally Sbvrro-bombe** (Bomb Rally): muoviti con `A/D` o le frecce e premi `Spazio` o `E` vicino alla bomba per respingerla. Primo a cinque punti contro la CPU.
 - **Volo radente** (Air Grind): `Spazio`, `W` o `Su` per saltare, `S` o `Giù` per abbassarti. Schiva rocce e sbarre, raccogli fette e raggiungi il traguardo con tre vite.
 
-Su touch i minigiochi usano levetta, `SALTO/PLANA` e `ATTACCA`; Start sospende il gioco. La levetta controlla le direzioni e, in Volo radente, salto e abbassamento.
+Nella build apk, su touch, i minigiochi usano levetta, `SALTO/PLANA` e `ATTACCA`; Start sospende il gioco. La levetta controlla le direzioni e, in Volo radente, salto e abbassamento.
 
 Le porte hanno difficoltà crescente, dai tier 1 ai 7. Anello e disco sono gialli, con base color bronzo; dopo la vittoria le tonalità gialle sono più chiare. Il portale d'uscita principale conserva invece l'anello magenta. Prima della scoperta la mappa mostra soltanto una porta nascosta, senza rivelare il minigioco. Dopo la prima visita puoi rigiocare dalla regione corrispondente. La prima vittoria dà `25 × tier` fette. Non dà più cuori: il massimo di Grisbino è fisso a sette, quindi `grantDoorReward()` restituisce `heartGained: false` e il pannello non promette più un cuore. Ogni vittoria aggiunge anche le cariche del potere legato a quel tipo di minigioco: la prima sblocca il potere, le successive si sommano fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano le fette del primo premio, ma continuano a dare cariche. Le fette bonus non contano negli obiettivi «indizi».
 
@@ -543,6 +537,8 @@ Il limite da dichiarare: qui non c'è browser né uscita audio, quindi la resa t
 src/
   assets/grisbino-sfondo-menu.svg  illustrazione pastello del menu, JPEG incorporata
   assets/grisbino-ritratto.svg     ritratto con basso e sbvrropizza, PNG su fondo trasparente
+  boot.js          doorman: su Android e iOS non importa il gioco e mostra la pagina informativa
+  mobile-gate.js   riconoscimento di telefoni e tablet, puro e testabile
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
   camera.js        rig in terza persona, mouse libero a 360° e assistente touch/gamepad
   slices.js        fette raccolte come munizioni: raccolta, spesa del tiro ed etichetta HUD
@@ -573,7 +569,7 @@ src/
   savefile.js      formato .grisb, hash FNV-1a, validazione e nomi file
   minigame-core.js logica pura dei tre minigiochi
   minigames.js     rendering canvas 2D e input dei minigiochi
-  device.js        rilevamento touch, tablet e Safari
+  device.js        rilevamento touch, tablet e Safari (serve alla build apk)
   labels.js        cartellini con nome e barra vita sopra i personaggi
   shimmer.js       shader cangiante di gabbie e portale, orologio condiviso
   backdrop.js      fondale pixel art dei pannelli in Canvas 2D, tre modi e un orologio a scatti
@@ -598,14 +594,14 @@ src/
 public/
   introduzioni.html  le due prefazioni, una sotto l'altra, in stile retro
 test-core.mjs      test Node di dati, progressione, portale e minigiochi
-test-input.mjs     test dei tre pulsanti touch, levetta, tablet e gamepad mock
+test-input.mjs     test di levetta, tablet, gamepad mock e assenza del pad touch dal sito
 test-camera.mjs    test del rig e dei limiti della camera
 test-map.mjs       test di regioni, sotto-map, path, navigazione, sblocchi e porte
 test-movement.mjs  test di movimento relativo alla camera
 test-damage.mjs    test di direzione del danno, callback, timeout e overlay
 test-retro.mjs     test di risoluzione, shader e sequenza di rendering
 test-features.mjs  test di Grisbino, TURBO, menu, portali, amici, landmark e acque
-test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HUD
+test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HUD (apk)
 test-avatar.mjs   test della riserva, del cambio avatar e della catena di morte senza ritorno del gatto
 test-gameover.mjs test della fine della fila, della schermata GAME OVER e del riavvio della zona
 test-zone.mjs     test della persistenza degli amici per zona, della squadra di zona e del codice «amici»
@@ -640,6 +636,7 @@ test-midi.mjs     test del file MIDI esportato: header, tracce, note e coerenza 
 test-voices.mjs   test dei versi: specie, generi, registri e sintesi su un contesto finto
 test-book.mjs     test del libro: capitoli, sblocchi, impaginazione e lettore su un DOM finto
 test-props.mjs    test dei collider dei prop, delle zone riservate e del piazzamento su tutti i livelli
+test-mobile.mjs   test del blocco da telefono: riconoscimento dei sistemi, pagina informativa e doorman
 ```
 
 Il tema della home si esporta anche in MIDI: `npm run midi` (cioè `node scripts/export-midi.mjs`) scrive `src/assets/home-theme.mid` dai dati di `homeTheme()`, quindi il file non può divergere dalla traccia che suona il gioco. Il binario non è versionato: si rigenera dal codice, che resta l'unica fonte. `test-midi.mjs` rilegge i byte prodotti e ne verifica header, numero di tracce, note on e off appaiati, fine del giro e determinismo. Il file è tipo 1, cinque tracce, 480 tick per battito: batteria sul canale 10, basso, tastiera e melodia con i program change di base, leggibile in qualsiasi DAW.
@@ -653,7 +650,7 @@ Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).
 - Firma dei salvataggi con chiave condivisa, se in futuro arriverà un backend
 - Modelli e texture fatti a mano al posto di quelli procedurali
 - Più boss-fight e mosse (il basso come arma a distanza)
-- Test su dispositivi mobile e controller reali, inclusa la WebView Android
+- Test su controller reali e sulla WebView Android dell'APK, con il branch apk allineato al blocco da telefono
 - Bilanciamento dei tier più alti
 
 ## Licenza

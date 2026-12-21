@@ -11,7 +11,7 @@ import { levelLock, resumeLevelIndex } from './progression.js';
 import { bootStageLabel, bootsShownFor } from './intro.js';
 import { MINIGAMES } from './minigame-core.js';
 import { sliceLabel } from './slices.js';
-import { touchDevice } from './device.js';
+import { touchUi } from './device.js';
 import {
   MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, ZONE_VIEWBOX,
   mapRegionState, currentMapRegion, zoneStopPoints, zoneRoutePath,
@@ -105,7 +105,7 @@ export class UI {
     this.waveSquad = []; this.wavesInfo = null;
     this.cut = null; this.cutIndex = 0;
     this.cinemaScript = null; this.cinemaKey = null;
-    this.touchDevice = touchDevice;
+    this.touchDevice = touchUi;
     this.selectedRegionId = null;
     this.mapMode = 'world';
     this.shakeT = 0; this.damageT = 0; this.damageSide = null; this._toast = 0; this._dlg = 0;
@@ -706,7 +706,7 @@ export class UI {
     const host = $('pause-commands');
     if (!host) return [];
     host.replaceChildren();
-    const groups = commandGroups({ touch: this.touchDevice });
+    const groups = commandGroups();
     for (const group of groups) {
       const block = element('div', 'cmd-group');
       block.appendChild(element('h3', '', group.title));
