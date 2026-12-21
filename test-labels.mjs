@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  PLATE_WIDTH, PLATE_HEIGHT, PLATE_SCALE, PLATE_MAX_DISTANCE,
+  PLATE_WIDTH, PLATE_HEIGHT, PLATE_SCALE, PLATE_MAX_DISTANCE, PLATE_SUPERSAMPLE,
   hpRatio, hpColor, plateName, plateKey, plateVisible, drawPlate, Nameplates,
 } from './src/labels.js';
 
@@ -105,6 +105,8 @@ test('disegno: nome centrato e barra proporzionale alla vita', () => {
   assert.ok(note.calls.some((call) => call.name === 'fillText' && call.args[0] === 'in gabbia'));
   assert.ok(!note.calls.some((call) => call.name === 'fillRect' && call.args[1] === 42), 'senza vita niente barra');
   assert.equal(PLATE_HEIGHT, 64);
+  // Le lettere hanno il doppio dei texel: il nome resta leggibile da lontano.
+  assert.equal(PLATE_SUPERSAMPLE, 2);
   assert.ok(PLATE_SCALE.x > PLATE_SCALE.y);
 });
 

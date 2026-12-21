@@ -3,6 +3,12 @@ import * as THREE from 'three';
 /** Tessera del cartellino: 4:1, così nome e barra restano leggibili anche da lontano. */
 export const PLATE_WIDTH = 256;
 export const PLATE_HEIGHT = 64;
+/**
+ * La tessera viene disegnata a doppia risoluzione e poi campionata dal filtro
+ * della texture: il nome resta leggibile quando il cartellino è lontano,
+ * invece di ridursi a colonne di quadretti.
+ */
+export const PLATE_SUPERSAMPLE = 2;
 export const PLATE_SCALE = { x: 3, y: 0.75 };
 export const PLATE_MAX_DISTANCE = 34;
 
@@ -96,14 +102,21 @@ function createCanvas(width, height) {
 /** Tessera 3D: sprite con una texture ridisegnata solo quando lo stato cambia. */
 export class Nameplate {
   constructor(options = {}) {
-    const canvas = options.canvas || createCanvas(PLATE_WIDTH, PLATE_HEIGHT);
+    const canvas = options.canvas || createCanvas(PLATE_WIDTH * PLATE_SUPERSAMPLE, PLATE_HEIGHT * PLATE_SUPERSAMPLE);
     this.canvas = canvas;
     this.context = canvas?.getContext?.('2d') || null;
+    // Il disegno resta in coordinate logiche 256×64: a ingrandire ci pensa il
+    // contesto, così le lettere hanno il doppio dei texel.
+    this.context?.scale?.(PLATE_SUPERSAMPLE, PLATE_SUPERSAMPLE);
     this.texture = canvas ? new THREE.CanvasTexture(canvas) : null;
     if (this.texture) {
       this.texture.magFilter = THREE.NearestFilter;
-      this.texture.minFilter = THREE.NearestFilter;
-      this.texture.generateMipmaps = false;
+      // Da vicino il pixel resta netto; da lontano il filtro con mipmap evita
+      // che il campionamento salti intere colonne di lettere. I nomi degli
+      // shader di three cambiano, quindi il ripiego tiene il gioco acceso
+      // anche con un renderer che non li espone.
+      this.texture.minFilter = THREE.LinearMipmapLinearFilter ?? THREE.LinearFilter ?? THREE.NearestFilter;
+      this.texture.generateMipmaps = true;
       this.texture.colorSpace = THREE.SRGBColorSpace;
     }
     this.material = new THREE.SpriteMaterial({
