@@ -37,7 +37,7 @@ test('Grisbino conserva il Colpo di basso, anche quando l’arma non è indicata
 
 test('ogni amico giocabile ha un’arma dedicata, con nome unico', () => {
   const names = Object.values(CHARACTERS).map((character) => character.name);
-  assert.equal(names.length, 29);
+  assert.equal(names.length, 30);
   const weapons = names.map((name) => weaponFor(name));
   assert.ok(weapons.every((weapon) => weapon.id !== 'generic'), 'nessun amico deve ricadere sull’arma generica');
   assert.equal(new Set(weapons.map((weapon) => weapon.name)).size, names.length);

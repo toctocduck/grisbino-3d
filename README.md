@@ -98,6 +98,7 @@ Le regole di ingaggio restano quelle del Colpo di basso: l'arma colpisce nemici,
 | Matteo | Clacson intonato | clacson intonato | 3.4 | 69° | 0.80 s |
 | Padre Picchio | Beccata | tamburo del monastero | 2.8 | 69° | 0.60 s |
 | Paolone | Padellata di sbvrropizza | forno e basso di riserva | 3.0 | 103° | 0.75 s |
+| Povia | Ritornello | chitarra acustica | 4.0 | 155° | 0.90 s |
 | Pierre | Numero di sparizione | organetto da Luna Park | 3.3 | 360° | 1.00 s |
 | Rosa | Scampanellata | campanelli | 3.2 | 360° | 0.65 s |
 | Sandrone | Sedia volante | sega e martello | 3.8 | 103° | 1.00 s |
@@ -106,17 +107,17 @@ Le regole di ingaggio restano quelle del Colpo di basso: l'arma colpisce nemici,
 | Susina | Trillo sopra tutti | canarino solista | 2.9 | 360° | 0.60 s |
 | Tom | Colpo di timpano | percussioni | 2.9 | 80° | 0.95 s |
 
-Chi ha già lo strumento nel modello da gabbia (Joe col flauto, Luca col badile, Tom col timpano, Alex con la chitarra, Ciriaco col pianoforte, Brisé con i guanti nelle zampe) lo usa direttamente; gli altri ricevono il prop in mano, nella forma dell'arma e nel suo colore.
+Chi ha già lo strumento nel modello da gabbia (Joe col flauto, Luca col badile, Tom col timpano, Alex con la chitarra, Ciriaco col pianoforte, Brisé con i guanti nelle zampe, Povia con la chitarra acustica) lo usa direttamente; gli altri ricevono il prop in mano, nella forma dell'arma e nel suo colore.
 
 Le aperture vanno da 57° del colpo d'archetto di Elena ai 360° della cacofonia, quindi il cambio avatar cambia davvero il modo di stare vicino ai nemici: le armi larghe e veloci hanno gittata corta, le armi lunghe hanno coni stretti e recuperi più lenti. Il nome dell'arma compare nel dialogo e nell'avviso quando l'amico entra in campo, e aggiorna l'etichetta del pulsante `ATTACCA`.
 
 ## I modelli degli amici
 
-I 29 amici hanno un modello procedurale ciascuno, costruito in `src/models.js` con le stesse forme a bassa complessità del resto del gioco. Non c'è una sagoma condivisa riempita di colore: ognuno ha testa, arti e accessori propri, e due amici non hanno mai la stessa combinazione di pezzi.
+I 30 amici hanno un modello procedurale ciascuno, costruito in `src/models.js` con le stesse forme a bassa complessità del resto del gioco. Non c'è una sagoma condivisa riempita di colore: ognuno ha testa, arti e accessori propri, e due amici non hanno mai la stessa combinazione di pezzi.
 
-I gatti sono due e si vedono: **Brisé** con guanti chiari, coda e orecchie, e **Paolone**, gattone oste con grembiule, fascia da cuoco e coda in due tratti. Tutti gli altri hanno la loro specie o il loro mestiere: Joe è una papera col becco a due mandibole, Luca un corvo, Ciriaco una lumaca, Didino una rapa, ChatGippitì un androide, Gian un coniglio con orecchie lunghe e incisivi, Susina una canarina con ali e coda, Jacopo un albero con rami e radici, Alexa un cespuglio di capperi con occhiali spessi, Matteo un camioncino con quattro ruote, Padre Picchio un picchio con cresta rossa e becco lungo. Gli umani si distinguono per cappello, barba, camice e attrezzi: cilindro, capelli castani, barba e pancia per Giorgio, cappello a punta con stella e barba bianca per Marie Antoine, veste e lanterna per Balthazar, maschera e losanghe per Arlecchino, bombetta e naso di legno per Sandrone, impermeabile e lente per Stefano, blocchetto per Elena, paglietta e maglia a righe per Bepi, cilindro e carte per Pierre, berretto e bottoni dorati per Eustachio, cintura porta attrezzi per Rosa, gonna e tiara per Lucinda.
+I gatti sono due e si vedono: **Brisé** con guanti chiari, coda e orecchie, e **Paolone**, gattone oste con grembiule, fascia da cuoco e coda in due tratti. Tutti gli altri hanno la loro specie o il loro mestiere: Joe è una papera col becco a due mandibole, Luca un corvo, Ciriaco una lumaca, Didino una rapa, ChatGippitì un androide, Gian un coniglio con orecchie lunghe e incisivi, Susina una canarina con ali e coda, Jacopo un albero con rami e radici, Alexa un cespuglio di capperi con occhiali spessi, Matteo un camioncino con quattro ruote, Padre Picchio un picchio con cresta rossa e becco lungo, Povia un cantautore con coppola, sciarpa e chitarra acustica. Gli umani si distinguono per cappello, barba, camice e attrezzi: cilindro, capelli castani, barba e pancia per Giorgio, cappello a punta con stella e barba bianca per Marie Antoine, veste e lanterna per Balthazar, maschera e losanghe per Arlecchino, bombetta e naso di legno per Sandrone, impermeabile e lente per Stefano, blocchetto per Elena, paglietta e maglia a righe per Bepi, cilindro e carte per Pierre, berretto e bottoni dorati per Eustachio, cintura porta attrezzi per Rosa, gonna e tiara per Lucinda.
 
-Le misure sono pensate per la gabbia alta 1,9: nessun modello supera 1,95 di altezza e nessuno scende sotto il pavimento. Un nome senza modello dedicato non ricade più su una sagoma con orecchie e muso: l'ospite neutro ha berretto e sciarpa, così un errore di nome non produce un altro gatto. `test-friends.mjs` verifica che le orecchie da gatto esistano solo su Brisé e Paolone, che i 29 modelli siano tutti diversi, che nessuno esca dalla gabbia e che ogni avatar si costruisca senza errori.
+Le misure sono pensate per la gabbia alta 1,9: nessun modello supera 1,95 di altezza e nessuno scende sotto il pavimento. Un nome senza modello dedicato non ricade più su una sagoma con orecchie e muso: l'ospite neutro ha berretto e sciarpa, così un errore di nome non produce un altro gatto. `test-friends.mjs` verifica che le orecchie da gatto esistano solo su Brisé e Paolone, che i 30 modelli siano tutti diversi, che nessuno esca dalla gabbia e che ogni avatar si costruisca senza errori.
 
 ## Le tre armi
 
@@ -300,7 +301,7 @@ La console non è una sequenza di tasti alla PlayStation: è una riga di testo, 
 |---|---|---|
 | `bignamino` | elenca tutti i codici divisi per famiglia, con gli alias | no |
 | `grimaldello` | apre tutte le 55 tappe e le dieci zone, liberando gli amici che le ultime tappe richiedono | sì |
-| `gattabuia` | svuota la gattabuia: libera tutti e 29 gli amici della raccolta | sì |
+| `gattabuia` | svuota la gattabuia: libera tutti e 30 gli amici della raccolta | sì |
 | `sbvrropizza` | sbvrropizza infinita: i tiri non consumano le fette raccolte (interruttore) | no |
 | `guanti` | i guanti di Brisé: invulnerabilità, le cadute nel vuoto non tolgono cuori (interruttore) | no |
 | `gattone` | il pranzo di Paolone: cinque cuori come massimo, e subito pieni | sì |
@@ -330,9 +331,9 @@ Non c'è nessuna difesa contro chi modifica il salvataggio: il gioco gira nel br
 
 ## Raccolta amici
 
-Il menu apre `Raccolta amici`: 29 schede, una per amico, con modello 3D che gira nella scheda. Le descrizioni stanno in `src/codex.js` e rielaborano la lore del libro: chi è il personaggio, il suo ruolo nella band, il mondo in cui compare e una battuta.
+Il menu apre `Raccolta amici`: 30 schede, una per amico, con modello 3D che gira nella scheda. Le descrizioni stanno in `src/codex.js` e rielaborano la lore del libro: chi è il personaggio, il suo ruolo nella band, il mondo in cui compare e una battuta.
 
-Un amico non ancora liberato non mostra nulla di sé: nome, titolo, mondo, strumento, arma, lore e battuta diventano `???` in ogni punto della scheda, compresa l'etichetta per i lettori di schermo, e la striscia colorata diventa nera. Anche il modello è una sagoma nera, dipinta con un solo materiale `MeshBasicMaterial` non illuminato su ogni pezzo, su un fondo chiaro che la rende leggibile: si vede il profilo, non i colori, i vestiti o gli attrezzi. La vista ricava i testi da `hiddenCodexEntry()` in `src/codex.js`, che restituisce una copia mascherata senza toccare la scheda vera, mentre il visore riceve `silhouette: !entry.freed`. Il conteggio `Amici liberati: X/29` resta visibile perché non rivela nessuno.
+Un amico non ancora liberato non mostra nulla di sé: nome, titolo, mondo, strumento, arma, lore e battuta diventano `???` in ogni punto della scheda, compresa l'etichetta per i lettori di schermo, e la striscia colorata diventa nera. Anche il modello è una sagoma nera, dipinta con un solo materiale `MeshBasicMaterial` non illuminato su ogni pezzo, su un fondo chiaro che la rende leggibile: si vede il profilo, non i colori, i vestiti o gli attrezzi. La vista ricava i testi da `hiddenCodexEntry()` in `src/codex.js`, che restituisce una copia mascherata senza toccare la scheda vera, mentre il visore riceve `silhouette: !entry.freed`. Il conteggio `Amici liberati: X/30` resta visibile perché non rivela nessuno.
 
 La scheda nomina anche l'arma personale dell'amico, la stessa che usa quando scende in campo al posto di Grisbino.
 
@@ -404,7 +405,7 @@ src/
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
   cheats.js        console dei codici: registro con nomi dalla saga, bignamino, moltiplicatori e sblocchi
   commands.js      elenco unico dei comandi, usato dal riepilogo in pausa
-  codex.js         schede dei 29 amici, derivate dalla lore del libro
+  codex.js         schede dei 30 amici, derivate dalla lore del libro
   codex-viewer.js  visore WebGL del modello nella scheda amico
   collectibles.js  cimeli per regione, assegnazione ai livelli, riepilogo
   cutscenes.js     55 cutscene, scene SVG procedurali e palette delle regioni
@@ -414,8 +415,8 @@ src/
   device.js        rilevamento touch, tablet e Safari
   labels.js        cartellini con nome e barra vita sopra i personaggi
   shimmer.js       shader cangiante di gabbie e portale, orologio condiviso
-  weapons.js       armi personali dei 29 amici: nome, suono, gittata, cono, recupero
-  models.js        modelli procedurali Lambert: 29 amici, nemici, tetti con gronda
+  weapons.js       armi personali dei 30 amici: nome, suono, gittata, cono, recupero
+  models.js        modelli procedurali Lambert: 30 amici, nemici, tetti con gronda
   retro.js         vertex snapping, render target PSX, dithering e psichedelia
   audio.js         effetti e musica sintetizzati con WebAudio (motore di riserva)
   audio-samples.js campioni procedurali di tamburi, pad, note e impatti, senza file
@@ -437,15 +438,15 @@ test-slices.mjs   test del contatore unico, del volo della fetta, dei bersagli e
 test-powerups.mjs test di sblocco, cariche, cronometri, effetti, HUD e scudo
 test-savefile.mjs test di hash, round-trip, rifiuto delle manomissioni, limiti e nomi file
 test-collectibles.mjs test di cimeli, copertura delle regioni, registrazione e riepilogo
-test-codex.mjs    test di completezza e forma delle 29 schede amico
+test-codex.mjs    test di completezza e forma delle 30 schede amico
 test-cutscenes.mjs test di copertura delle 55 cutscene, testi, scene e markup SVG
 test-panels.mjs   test di riepilogo comandi, raccolta, collezionabili, cutscene e salvataggi
 test-roofs.mjs    test di falde, piramidi, gronda, appoggio sui muri e rotazioni degli edifici
 test-labels.mjs   test di vita, colori, nomi, visibilità e gestione dei cartellini
 test-shimmer.mjs  test di shader cangiante, orologio condiviso, aura e anello del portale
-test-weapons.mjs  test delle 29 armi personali, dei coni di colpo, del recupero e dei prop
+test-weapons.mjs  test delle 30 armi personali, dei coni di colpo, del recupero e dei prop
 test-cheats.mjs   test della console dei codici, dei moltiplicatori e dei comandi
-test-friends.mjs  test dei 29 modelli amico: specie, orecchie, ingombri e avatar
+test-friends.mjs  test dei 30 modelli amico: specie, orecchie, ingombri e avatar
 test-arena.mjs    test di mappe-arena, lift, trappole, scivolamento e atmosfere
 test-audio.mjs    test del banco campioni, del routing MIDI, del loop DnB e del fallback audio
 ```

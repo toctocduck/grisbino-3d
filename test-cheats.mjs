@@ -179,13 +179,13 @@ test('sblocca apre tutte le tappe e il salvataggio va scritto', () => {
   assert.equal(runCheat('sblocca', ctx).text.includes('già'), true);
 });
 
-test('amici libera tutti i ventinove senza doppioni', () => {
+test('amici libera tutti i trenta senza doppioni', () => {
   const ctx = context();
   const result = runCheat('amici', ctx);
   assert.equal(result.ok, true);
   assert.equal(result.save, true);
-  assert.equal(ctx.progress.friends.length, 29);
-  assert.equal(new Set(ctx.progress.friends).size, 29);
+  assert.equal(ctx.progress.friends.length, 30);
+  assert.equal(new Set(ctx.progress.friends).size, 30);
   const names = Object.values(CHARACTERS).map((character) => character.name);
   assert.deepEqual([...ctx.progress.friends].sort(), [...new Set(names)].sort());
   assert.ok(runCheat('compagni', ctx).text.includes('già'));
@@ -200,7 +200,7 @@ test('le funzioni di sblocco sono pure e contano bene', () => {
   const fresh = emptyProgress();
   assert.equal(freeAllFriends(fresh), allFriendNames().length);
   assert.equal(freeAllFriends(fresh), 0);
-  assert.equal(allFriendNames().length, 29);
+  assert.equal(allFriendNames().length, 30);
 });
 
 test('sblocca libera anche gli amici che le ultime tappe pretendono', () => {

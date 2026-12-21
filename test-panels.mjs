@@ -120,16 +120,16 @@ test('su touch la pausa mostra i comandi touch al posto della tastiera', () => {
 
 test('la raccolta amici mostra schede, scheda scelta e conteggio', () => {
   const entries = ui.renderCodex(progress);
-  assert.equal(entries.length, 29);
+  assert.equal(entries.length, 30);
   assert.equal(entries.filter((entry) => entry.freed).length, 2);
   const list = document.getElementById('codex-list');
-  assert.equal(list.children.length, 29);
+  assert.equal(list.children.length, 30);
   assert.equal(list.children[0].classList.contains('active'), true);
   const lockedCard = list.children.find((card) => card.classList.contains('locked'));
   assert.ok(lockedCard);
   const detail = document.getElementById('codex-detail');
   assert.ok(detail.children.length >= 4);
-  assert.equal(document.getElementById('codex-count').textContent, 'Amici liberati: 2/29');
+  assert.equal(document.getElementById('codex-count').textContent, 'Amici liberati: 2/30');
   // Clic su una scheda: cambia la selezione e la scheda di dettaglio.
   const target = list.children[1];
   const before = flatText(detail);
