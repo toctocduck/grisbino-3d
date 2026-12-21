@@ -11,6 +11,7 @@ import { normalizeProgress, levelLock, nextLevelIndex, portalStatus, portalStatu
 import { mulberry32 } from './util.js';
 import { touchDevice, tabletDevice, safari } from './device.js';
 import { ThirdPersonCamera } from './camera.js';
+import { RetroRenderer } from './retro.js';
 
 const canvas = document.getElementById('c');
 const hint = document.getElementById('hint');
@@ -18,18 +19,14 @@ const touchControls = document.getElementById('touch-controls');
 document.documentElement?.classList.toggle('touch-device', touchDevice);
 document.documentElement?.classList.toggle('tablet-device', tabletDevice);
 document.documentElement?.classList.toggle('safari', safari);
-const pixelRatioCap = touchDevice ? (safari ? 1.25 : 1.5) : (safari ? 1.5 : 2);
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touchDevice, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = touchDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = false;
+const retro = new RetroRenderer(renderer);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
-const hemi = new THREE.HemisphereLight(0xffffff, 0x6a5a4a, 1.1); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffffff, 2.0);
-const shadowSize = touchDevice ? (safari ? 512 : 1024) : (safari ? 1024 : 2048);
-sun.castShadow = true; sun.shadow.mapSize.set(shadowSize, shadowSize); sun.shadow.bias = -0.0005;
-Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 140 });
+const hemi = new THREE.HemisphereLight(0xffffff, 0x6a5a4a, 0.75); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.15);
+sun.castShadow = false;
 scene.add(sun); scene.add(sun.target);
 const playerLight = new THREE.PointLight(0xffd23a, 0, 22, 2); scene.add(playerLight);
 
@@ -127,12 +124,21 @@ function clearLevel() {
 }
 
 function skyTexture(top, bottom) {
-  const canvas = document.createElement('canvas'); canvas.width = 2; canvas.height = 256;
-  const context = canvas.getContext('2d'), gradient = context.createLinearGradient(0, 0, 0, 256);
-  gradient.addColorStop(0, '#' + top.toString(16).padStart(6, '0'));
-  gradient.addColorStop(1, '#' + bottom.toString(16).padStart(6, '0'));
-  context.fillStyle = gradient; context.fillRect(0, 0, 2, 256);
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; return texture;
+  const bands = 16;
+  const canvas = document.createElement('canvas'); canvas.width = 2; canvas.height = bands;
+  const context = canvas.getContext('2d');
+  const channels = (color) => [(color >> 16) & 255, (color >> 8) & 255, color & 255];
+  const from = channels(top), to = channels(bottom);
+  for (let y = 0; y < bands; y++) {
+    const t = y / (bands - 1);
+    const rgb = from.map((value, index) => Math.round(value + (to[index] - value) * t));
+    context.fillStyle = `rgb(${rgb.join(',')})`; context.fillRect(0, y, 2, 1);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.NearestFilter; texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  return texture;
 }
 
 function startLevel(index) {
@@ -146,9 +152,9 @@ function startLevel(index) {
   g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set();
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
-  scene.fog = new THREE.Fog(def.fog, darkness ? 14 : 50, darkness ? 68 : 190);
-  hemi.intensity = darkness ? 0.32 : 1.1; sun.intensity = darkness ? 0.5 : 2.0;
-  playerLight.intensity = darkness ? 2.4 : 0;
+  scene.fog = new THREE.Fog(def.fog, darkness ? 10 : 36, darkness ? 52 : 130);
+  hemi.intensity = darkness ? 0.28 : 0.75; sun.intensity = darkness ? 0.35 : 1.15;
+  playerLight.intensity = darkness ? 1.6 : 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
   g.player = new Player(g.world, { rules, hpMax: progress.maxHearts });
   // Il primo tratto del percorso è la direzione iniziale, non un asse fisso.
@@ -383,7 +389,7 @@ function step(dt) {
 
 function resize() {
   const width = Math.max(1, innerWidth), height = Math.max(1, innerHeight);
-  renderer.setSize(width, height, false); camera.aspect = width / height;
+  retro.setSize(width, height); camera.aspect = width / height;
   camera.fov = camera.aspect < 0.8 ? 74 : camera.aspect < 1.2 ? 66 : 60;
   camDistance = camera.aspect < 0.8 ? 8.2 : camera.aspect < 1.2 ? 7.2 : 6.2;
   cameraRig.options.distance = camDistance;
@@ -410,7 +416,7 @@ function loop(now) {
   handleSystemInput();
   if (g.state === 'play') { step(dt); updateCamera(dt); }
   else if (g.state === 'minigame') minigames.update(dt, input);
-  if (g.world) renderer.render(scene, camera); else renderer.clear();
+  if (g.world) retro.render(scene, camera); else retro.clear();
   input.endFrame();
 }
 toMenu(); requestAnimationFrame(loop);

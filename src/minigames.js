@@ -10,13 +10,20 @@ const hash = (text) => {
 
 export const MINIGAME_DIRECTION_THRESHOLD = 0.35;
 export const MINIGAME_JUMP_THRESHOLD = 0.65;
+export const MINIGAME_CANVAS_WIDTH = 320;
+export const MINIGAME_CANVAS_HEIGHT = 180;
+export const MINIGAME_CONTEXT_SCALE = 0.5;
 
 export class MinigameUI {
   constructor(audio) {
     this.audio = audio;
     this.overlay = $('minigame');
     this.canvas = $('minigame-canvas');
+    this.canvas.width = MINIGAME_CANVAS_WIDTH; this.canvas.height = MINIGAME_CANVAS_HEIGHT;
     this.ctx = this.canvas.getContext('2d');
+    // Le coordinate di gioco restano 640×360, rasterizzate su un canvas 320×180.
+    this.ctx.scale(MINIGAME_CONTEXT_SCALE, MINIGAME_CONTEXT_SCALE);
+    this.ctx.imageSmoothingEnabled = false;
     this.title = $('minigame-title');
     this.help = $('minigame-help');
     this.status = $('minigame-status');
@@ -121,9 +128,9 @@ export class MinigameUI {
     const ctx = this.ctx;
     ctx.fillStyle = 'rgba(10, 10, 20, .68)'; ctx.fillRect(0, 0, 640, 360);
     ctx.textAlign = 'center'; ctx.fillStyle = this.game.won ? '#ffd23a' : '#ff8a8a';
-    ctx.font = 'bold 42px sans-serif'; ctx.fillText(this.game.won ? 'VITTORIA' : 'SCONFITTA', 320, 160);
-    ctx.fillStyle = '#fff'; ctx.font = '24px sans-serif'; ctx.fillText(`Punteggio ${this.game.score}`, 320, 205);
-    ctx.font = '16px sans-serif'; ctx.fillText('Riprova o torna indietro', 320, 245);
+    ctx.font = 'bold 42px monospace'; ctx.fillText(this.game.won ? 'VITTORIA' : 'SCONFITTA', 320, 160);
+    ctx.fillStyle = '#fff'; ctx.font = '24px monospace'; ctx.fillText(`Punteggio ${this.game.score}`, 320, 205);
+    ctx.font = '16px monospace'; ctx.fillText('Riprova o torna indietro', 320, 245);
   }
 
   render() {
@@ -135,17 +142,17 @@ export class MinigameUI {
       ctx.fillStyle = '#2a1a2a'; ctx.fillRect(0, 280, 640, 80);
       this._cat(180, 280, '#8d939c');
       this._cat(460, 280, '#b84a5a', false, true);
-      ctx.textAlign = 'center'; ctx.font = 'bold 28px sans-serif';
+      ctx.textAlign = 'center'; ctx.font = 'bold 28px monospace';
       ctx.fillStyle = game.phase === 'go' ? '#44ff88' : game.phase === 'wait' ? '#ffd23a' : '#ff8a8a';
       ctx.fillText(game.phase === 'go' ? 'ORA!' : game.phase === 'wait' ? 'ASPETTA...' : 'ROUND FINITO', 320, 92);
-      ctx.fillStyle = '#fff'; ctx.font = '22px sans-serif'; ctx.fillText(`${game.playerWins} - ${game.cpuWins}`, 320, 140);
+      ctx.fillStyle = '#fff'; ctx.font = '22px monospace'; ctx.fillText(`${game.playerWins} - ${game.cpuWins}`, 320, 140);
       ctx.beginPath(); ctx.arc(320, 190, 28, 0, Math.PI * 2); ctx.fillStyle = game.phase === 'go' ? '#44ff88' : '#ffd23a'; ctx.fill();
     } else if (this.def.type === 'bomb') {
       this._background('#5aa7d8', '#d8f3ff');
       ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.setLineDash([10, 12]); ctx.beginPath(); ctx.moveTo(0, 180); ctx.lineTo(640, 180); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#d23a3a'; ctx.fillRect(game.cpuX - game.cpuWidth / 2, 66, game.cpuWidth, 20);
       ctx.fillStyle = '#ffd23a'; ctx.fillRect(game.playerX - game.playerWidth / 2, 286, game.playerWidth, 20);
-      ctx.fillStyle = '#2a1a10'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#2a1a10'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
       ctx.fillText('CPU', game.cpuX, 52); ctx.fillText('GRISBINO', game.playerX, 326);
       if (game.ball) {
         const ball = game.ball;
@@ -153,7 +160,7 @@ export class MinigameUI {
         ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ball.x + 7, ball.y - 8); ctx.quadraticCurveTo(ball.x + 18, ball.y - 22, ball.x + 10, ball.y - 28); ctx.stroke();
         ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.arc(ball.x + 10, ball.y - 29, 4, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = '#2a1a10'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(`${game.playerPoints} - ${game.cpuPoints}`, 320, 172);
+      ctx.fillStyle = '#2a1a10'; ctx.font = 'bold 30px monospace'; ctx.fillText(`${game.playerPoints} - ${game.cpuPoints}`, 320, 172);
     } else {
       this._background('#5a3a8a', '#ffb48a');
       ctx.fillStyle = 'rgba(255,255,255,.18)';

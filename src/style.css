@@ -1,6 +1,6 @@
-:root { --y: #ffd23a; --r: #d23a3a; --ink: #2a1a10; --paper: #fff4d6; }
+:root { --y: #f8d800; --r: #c83232; --ink: #181018; --paper: #fff8dc; }
 * { box-sizing: border-box; }
-html, body { margin: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #111; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: var(--ink); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { margin: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #111; font-family: "Silkscreen", "Courier New", monospace; color: var(--ink); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { position: fixed; inset: 0; }
 button, summary, .card { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:focus-visible, summary:focus-visible, .card:focus-visible { outline: 3px solid #44ddff; outline-offset: 3px; }
@@ -40,12 +40,12 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 }
 
 /* titolo retro, stile cabinato anni '80 */
-.logo { margin: 0; text-align: center; font-family: "Press Start 2P", "Courier New", monospace; font-weight: 900; text-transform: uppercase; line-height: 1.3; letter-spacing: 0; color: var(--r); text-shadow: 3px 3px 0 var(--y); text-decoration: none; }
+.logo { margin: 0; text-align: center; font-family: "Silkscreen", "Courier New", monospace; font-weight: 900; text-transform: uppercase; line-height: 1.3; letter-spacing: 0; color: var(--r); text-shadow: 3px 3px 0 var(--y); text-decoration: none; }
 .logo .l1 { display: block; font-size: clamp(20px, 5.2vw, 44px); color: var(--r); background: none; -webkit-text-stroke: 0; filter: none; text-decoration: none; }
 .logo .l2 { display: block; margin-top: 12px; font-size: clamp(8px, 2vw, 14px); color: #2a6ad2; text-shadow: 2px 2px 0 var(--y); animation: none; text-decoration: none; }
 .tag { text-align: center; }
 
-/* Controlli Game Boy. Il contenitore vuoto lascia passare il tocco alla camera. */
+/* Controlli touch. Il contenitore vuoto lascia passare il tocco alla camera. */
 #touch-controls { position: fixed; inset: 0; z-index: 40; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #touch-system-buttons { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); transform: rotate(-18deg); display: flex; gap: 12px; pointer-events: auto; }
 .touch-system { min-width: 68px; min-height: 44px; padding: 6px 10px; border-width: 2px; border-radius: 999px; background: rgba(42, 26, 16, .9); color: var(--paper); text-align: center; font-size: 10px; font-weight: 800; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
@@ -218,6 +218,55 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
   .tablet-device .minigame-panel { width: 100%; max-width: 760px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); margin: auto; }
   .tablet-device #dialog { bottom: calc(28px + env(safe-area-inset-bottom)); max-width: 52vw; }
 }
+
+/* Finestre SNES squadrate sopra il rendering PSX. Safe center e scroll restano invariati. */
+#c, #minigame-canvas { image-rendering: crisp-edges; image-rendering: pixelated; }
+.overlay { background: repeating-linear-gradient(to bottom, #4868c8 0 32px, #5478d8 32px 64px); }
+#pause, #complete, #minigame { background: rgba(24, 16, 24, .88); }
+.panel, .touch-device .panel, .tablet-device .panel {
+  border: 4px solid #fff;
+  outline: 4px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 8px 8px 0 rgba(24, 16, 24, .55);
+}
+.logo { font-weight: 700; text-shadow: 4px 4px 0 var(--y); }
+#hud span, .touch-device #hud span {
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-weight: 700;
+  text-shadow: none;
+}
+#hud .hp { color: var(--r); }
+#hud .goal { background: #b8e8ff; }
+#hud .timer { background: var(--paper); }
+#hud .timer.urgent { background: #ff8888; color: #580000; }
+#hud .wind { background: #d8f0ff; }
+#toast, #dialog { border-radius: 0; box-shadow: 4px 4px 0 var(--ink); transition: none; }
+#toast { background: var(--y); color: var(--ink); }
+#dialog { background: var(--paper); }
+#boss { text-shadow: 2px 2px 0 #000; }
+#boss .bar { border-radius: 0; background: #381818; box-shadow: 3px 3px 0 #000; }
+#boss .f { background: repeating-linear-gradient(90deg, #ff6868 0 8px, #c83232 8px 10px); transition: none; }
+#hint { padding: 4px 8px; background: rgba(24, 16, 24, .78); text-shadow: 2px 2px 0 #000; }
+.card, button { border-radius: 0; box-shadow: 3px 3px 0 var(--ink); }
+.card { background: #fffdf0; }
+kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; }
+.menu-summary, .map-world-panel, .map-region-detail, .world-map-scroll,
+.world-map, .map-region, .door-undiscovered { border-radius: 0; }
+.menu-summary { box-shadow: 3px 3px 0 var(--ink); }
+.map-world-panel, .map-region-detail { box-shadow: 4px 4px 0 rgba(24, 16, 24, .35); }
+.world-map { background: repeating-linear-gradient(to bottom, #b9d8c8 0 8px, #b2d2c2 8px 16px); }
+.map-region { box-shadow: 4px 4px 0 rgba(24, 16, 24, .65); }
+.map-region.current { box-shadow: 0 0 0 4px var(--y), 4px 4px 0 rgba(24, 16, 24, .65); }
+.map-region-number, .stop-marker { border-radius: 0; text-shadow: 2px 2px 0 #000; }
+.map-route-shadow, .map-route { stroke-linecap: butt; stroke-linejoin: miter; }
+.region-stop-item:not(:last-child)::after { border-radius: 0; }
+.region-rule { border-left-width: 6px; }
+#minigame-canvas { border-radius: 0; box-shadow: 4px 4px 0 #000; }
+.touch-system, .gameboy-action, .joystick-ring, #joystick-knob { border-radius: 50%; }
+.touch-system, .gameboy-action { font-family: inherit; font-weight: 700; text-shadow: 2px 2px 0 rgba(24, 16, 24, .65); }
 
 
 /* Levetta analogica touch e pulsanti di sistema sempre dentro l'area visibile. */

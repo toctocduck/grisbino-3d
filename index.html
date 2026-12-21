@@ -11,7 +11,7 @@
   <title>T-BOY's GRISBINO - ADVENTURES IN FURRYLAND</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -29,7 +29,7 @@
     <span class="touch-only">Levetta per muoverti · swipe per inclinare la camera, che poi torna al centro</span>
   </div>
 
-  <div id="touch-controls" class="touch-only hidden" aria-label="Controlli stile Game Boy">
+  <div id="touch-controls" class="touch-only hidden" aria-label="Controlli touch">
     <div id="touch-system-buttons">
       <button id="touch-mute" class="touch-system" type="button" aria-label="Select: attiva o disattiva audio" aria-pressed="false">Select</button>
       <button id="touch-pause" class="touch-system" type="button" aria-label="Start: metti in pausa">Start</button>
@@ -56,7 +56,7 @@
         <kbd>Shift</kbd> Carica degli stivali, scatto in avanti · <kbd>E</kbd> o click Colpo di basso, onda sonora ravvicinata · <kbd>P</kbd> pausa · <kbd>M</kbd> audio
       </div>
       <div class="controls touch-only">
-        <b>Comandi Game Boy</b><br />
+        <b>Comandi touch</b><br />
         <kbd>Levetta</kbd> muoviti · swipe sullo sfondo per inclinare la camera, che poi torna al centro<br />
         <kbd>SALTO/PLANA</kbd> salta; premi di nuovo per il doppio salto, tieni premuto per planare<br />
         <kbd>CARICA</kbd> scatto in avanti · <kbd>ATTACCA</kbd> Colpo di basso immediato<br />
@@ -82,7 +82,7 @@
     <div class="panel minigame-panel">
       <h2 id="minigame-title"></h2>
       <p id="minigame-help"></p>
-      <canvas id="minigame-canvas" width="640" height="360" aria-label="Area del minigioco"></canvas>
+      <canvas id="minigame-canvas" width="320" height="180" aria-label="Area del minigioco"></canvas>
       <div id="minigame-status" aria-live="polite"></div>
       <div class="minigame-buttons">
         <button id="minigame-retry" class="hidden" type="button">Riprova</button>

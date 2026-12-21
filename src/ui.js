@@ -46,9 +46,9 @@ export class UI {
   }
   shake(seconds) { this.shakeT = seconds; }
   setHud(state) {
-    this.hud.querySelector('.hp').textContent = '♥'.repeat(Math.max(0, state.hp)) + '♡'.repeat(Math.max(0, state.hpMax - state.hp));
-    this.hud.querySelector('.gems').textContent = `🍕 ${state.gems}`;
-    this.hud.querySelector('.friends').textContent = `👥 ${state.friends}/${state.friendsTotal}`;
+    this.hud.querySelector('.hp').textContent = `HP ${Math.max(0, state.hp)}/${Math.max(0, state.hpMax)}`;
+    this.hud.querySelector('.gems').textContent = `Fette ${state.gems}`;
+    this.hud.querySelector('.friends').textContent = `Amici ${state.friends}/${state.friendsTotal}`;
     this.hud.querySelector('.lvl').textContent = state.level;
     const goal = this.hud.querySelector('.goal');
     goal.classList.toggle('hidden', !state.gemGoal);
@@ -59,7 +59,7 @@ export class UI {
     timer.classList.toggle('urgent', Number.isFinite(state.timeLeft) && state.timeLeft <= 30);
     const wind = this.hud.querySelector('.wind');
     wind.classList.toggle('hidden', !state.windEnabled);
-    wind.textContent = Math.abs(state.wind || 0) < 0.08 ? 'Vento: calma' : `Vento ${state.wind > 0 ? '→' : '←'} ${Math.abs(state.wind).toFixed(1)}`;
+    wind.textContent = Math.abs(state.wind || 0) < 0.08 ? 'Vento: calma' : `Vento ${state.wind > 0 ? '+' : '-'}${Math.abs(state.wind).toFixed(1)}`;
   }
   show(el, on) { if (el) el.classList.toggle('hidden', !on); }
 
@@ -218,7 +218,7 @@ export class UI {
     if (!region.legacy) {
       const doors = element('section', 'region-doors');
       doors.appendChild(element('h3', '', 'Porte bonus lungo il sentiero'));
-      const doorAction = this.touchDevice ? 'Tocca B vicino alla porta' : 'Premi E, clicca o usa B sul controller vicino alla porta';
+      const doorAction = this.touchDevice ? 'Tocca ATTACCA vicino alla porta' : 'Premi E, clicca o usa B sul controller vicino alla porta';
       doors.appendChild(element('p', '', `${doorAction} nelle tappe 2 e 4. Dopo la prima scoperta puoi rigiocare qui.`));
       entries.filter((entry) => entry.level.minigame).forEach((entry) => {
         const door = entry.level.minigame, record = entry.doorRecord;
@@ -272,9 +272,9 @@ export class UI {
   renderComplete(stats, hasNext, onNext, onMenu) {
     const body = $('complete-body'); body.replaceChildren();
     body.appendChild(element('h2', '', `${stats.name} completato!`));
-    body.appendChild(element('p', '', `🍕 Fette di sbvrropizza: ${stats.gems} / ${stats.gemTotal}`));
-    body.appendChild(element('p', '', `👥 Amici liberati: ${stats.friends} / ${stats.friendsTotal}`));
-    body.appendChild(element('p', '', `⏱ Tempo: ${stats.time}`));
+    body.appendChild(element('p', '', `Fette di sbvrropizza: ${stats.gems} / ${stats.gemTotal}`));
+    body.appendChild(element('p', '', `Amici liberati: ${stats.friends} / ${stats.friendsTotal}`));
+    body.appendChild(element('p', '', `Tempo: ${stats.time}`));
     if (stats.ruleName) body.appendChild(element('p', 'complete-rule', `Regola: ${stats.ruleName}`));
     const next = $('btn-next'); next.textContent = 'Prossimo livello'; next.style.display = hasNext ? '' : 'none'; next.onclick = onNext;
     $('btn-menu').onclick = onMenu;

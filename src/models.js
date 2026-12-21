@@ -1,16 +1,21 @@
 import * as THREE from 'three';
+import { applyVertexSnap } from './retro.js';
 
 const cache = new Map();
 export function mat(color, opts = {}) {
   const k = color + JSON.stringify(opts);
-  if (!cache.has(k)) cache.set(k, new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85, metalness: 0, ...opts }));
+  if (!cache.has(k)) {
+    const material = new THREE.MeshLambertMaterial({ color, flatShading: true, ...opts });
+    cache.set(k, applyVertexSnap(material));
+  }
   return cache.get(k);
 }
 const shadow = (m) => { m.castShadow = true; return m; };
-export const sph = (r, c, sx = 1, sy = 1, sz = 1, o) => { const m = shadow(new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mat(c, o))); m.scale.set(sx, sy, sz); return m; };
+const lowSegments = (value, fallback = 8) => Math.max(3, Math.min(8, Math.round(Number.isFinite(value) ? value : fallback)));
+export const sph = (r, c, sx = 1, sy = 1, sz = 1, o) => { const m = shadow(new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat(c, o))); m.scale.set(sx, sy, sz); return m; };
 export const box = (w, h, d, c, o) => shadow(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, o)));
-export const cyl = (rt, rb, h, c, seg = 10, o) => shadow(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(c, o)));
-export const cone = (r, h, c, seg = 10, o) => shadow(new THREE.Mesh(new THREE.ConeGeometry(r, h, seg), mat(c, o)));
+export const cyl = (rt, rb, h, c, seg = 8, o) => shadow(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, lowSegments(seg)), mat(c, o)));
+export const cone = (r, h, c, seg = 8, o) => shadow(new THREE.Mesh(new THREE.ConeGeometry(r, h, lowSegments(seg)), mat(c, o)));
 const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
 
 function addEyes(g, y, z, spread, size = 0.09, iris = 0x111111) {
@@ -184,9 +189,9 @@ export function buildAmp(active) {
 
 export function buildPortal() {
   const g = new THREE.Group();
-  const ring = shadow(new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.2, 10, 28), mat(0xff3bd1, { emissive: 0xff3bd1, emissiveIntensity: 0.9 })));
+  const ring = shadow(new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.2, 6, 16), mat(0xff3bd1, { emissive: 0xff3bd1, emissiveIntensity: 0.9 })));
   ring.position.y = 1.8; g.add(ring);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.4, 16), new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
   disc.position.y = 1.8; g.add(disc);
   g.add(at(cyl(1.6, 1.8, 0.3, 0x3a2a4a, 14), 0, 0.15, 0));
   g.userData = { ring, disc };

@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import {
+  RETRO_COLOR_LEVELS, retroUniforms, retroResolution,
+  applyVertexSnap, RetroRenderer,
+} from './src/retro.js';
+import { mat, sph, cyl, cone } from './src/models.js';
+
+let passed = 0;
+function test(name, callback) {
+  callback();
+  passed++;
+  console.log(`ok ${passed} - ${name}`);
+}
+
+test('risoluzione interna limitata a 240×480 con aspect ratio conservato', () => {
+  assert.deepEqual(retroResolution(1280, 720), { width: 427, height: 240 });
+  assert.deepEqual(retroResolution(3440, 1440), { width: 480, height: 201 });
+  assert.deepEqual(retroResolution(390, 844), { width: 222, height: 480 });
+  assert.deepEqual(retroResolution(1000, 1000), { width: 240, height: 240 });
+  assert.deepEqual(retroResolution(0, Number.NaN), { width: 1, height: 1 });
+});
+
+test('materiali Lambert flat e geometrie a bassa complessità', () => {
+  const material = mat(0x123456);
+  assert.ok(material instanceof THREE.MeshLambertMaterial);
+  assert.equal(material.flatShading, true);
+  assert.equal(material.roughness, undefined);
+  assert.equal(material.metalness, undefined);
+  assert.deepEqual(sph(1, 0xffffff).geometry.args.slice(1), [8, 6]);
+  assert.equal(cyl(1, 1, 1, 0xffffff, 14).geometry.args[3], 8);
+  assert.equal(cone(1, 1, 0xffffff, 12).geometry.args[2], 8);
+  assert.equal(cone(1, 1, 0xffffff, 4).geometry.args[2], 4);
+});
+
+test('vertex snapping iniettato dopo project_vertex e applicato una sola volta', () => {
+  const material = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  applyVertexSnap(material);
+  const compile = material.onBeforeCompile;
+  applyVertexSnap(material);
+  assert.equal(material.onBeforeCompile, compile);
+  const shader = { uniforms: {}, vertexShader: 'void main() {\n#include <project_vertex>\n}' };
+  material.onBeforeCompile(shader, {});
+  assert.equal(shader.uniforms.uRetroResolution, retroUniforms.uRetroResolution);
+  assert.ok(shader.vertexShader.includes('uniform vec2 uRetroResolution;'));
+  assert.ok(shader.vertexShader.includes('#include <project_vertex>\n      if (gl_Position.w > 0.0)'));
+  assert.ok(shader.vertexShader.includes('floor(retroNdc * retroGrid + 0.5)'));
+  assert.equal(material.customProgramCacheKey(), 'grisbino-retro-vertex-v1');
+});
+
+test('render target Nearest, post-processing colore e doppia passata', () => {
+  assert.equal(RETRO_COLOR_LEVELS, 31);
+  const renderer = new THREE.WebGLRenderer({ canvas: {}, antialias: false });
+  const retro = new RetroRenderer(renderer);
+  assert.equal(renderer.options.antialias, false);
+  assert.equal(renderer.outputColorSpace, THREE.SRGBColorSpace);
+  assert.equal(renderer.toneMapping, THREE.NoToneMapping);
+  assert.equal(retro.target.texture.minFilter, THREE.NearestFilter);
+  assert.equal(retro.target.texture.magFilter, THREE.NearestFilter);
+  assert.equal(retro.target.texture.colorSpace, THREE.LinearSRGBColorSpace);
+  assert.equal(retro.postMaterial.uniforms.tDiffuse.value, retro.target.texture);
+  assert.equal(retro.postMaterial.depthTest, false);
+  assert.equal(retro.postMaterial.toneMapped, false);
+  assert.ok(retro.postMaterial.fragmentShader.includes('#include <colorspace_fragment>'));
+  assert.ok(retro.postMaterial.fragmentShader.includes('retroDither'));
+  assert.ok(retro.postMaterial.fragmentShader.includes('uRetroColorLevels'));
+
+  retro.setSize(1280, 720);
+  assert.equal(retro.target.width, 427); assert.equal(retro.target.height, 240);
+  assert.equal(retroUniforms.uRetroResolution.value.x, 427);
+  assert.equal(retroUniforms.uRetroResolution.value.y, 240);
+  assert.equal(renderer.pixelRatio, 1);
+  assert.equal(renderer.canvas.width, 1280); assert.equal(renderer.canvas.height, 720);
+  assert.equal(renderer.updateStyle, false);
+
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 16 / 9);
+  retro.render(scene, camera);
+  assert.equal(renderer.renders.length, 2);
+  assert.equal(renderer.renders[0].scene, scene);
+  assert.equal(renderer.renders[0].target, retro.target);
+  assert.equal(renderer.renders[1].scene, retro.postScene);
+  assert.equal(renderer.renders[1].camera, retro.postCamera);
+  assert.equal(renderer.renders[1].target, null);
+  retro.clear();
+  assert.deepEqual(renderer.clears, [retro.target, null]);
+
+  retro.setSize(3440, 1440);
+  assert.equal(retro.target.width, 480); assert.equal(retro.target.height, 201);
+});
+
+test('integrazione PSX, font SNES, canvas 320×180 e layout scorrevole', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const html = read('./index.html'), css = read('./src/style.css'), main = read('./src/main.js');
+  const minigames = read('./src/minigames.js'), ui = read('./src/ui.js');
+  assert.ok(html.includes('family=Silkscreen:wght@400;700'));
+  assert.ok(!html.includes('Press+Start+2P'));
+  assert.ok(html.includes('id="minigame-canvas" width="320" height="180"'));
+  assert.ok(main.includes('antialias: false'));
+  assert.ok(main.includes('renderer.shadowMap.enabled = false'));
+  assert.ok(main.includes('retro.setSize(width, height)'));
+  assert.ok(main.includes('retro.render(scene, camera)'));
+  assert.ok(main.includes('texture.magFilter = THREE.NearestFilter'));
+  assert.ok(minigames.includes('this.ctx.scale(MINIGAME_CONTEXT_SCALE, MINIGAME_CONTEXT_SCALE)'));
+  assert.ok(!minigames.includes('sans-serif'));
+  assert.ok(ui.includes('`HP ${Math.max(0, state.hp)}'));
+  assert.ok(ui.includes('`Fette ${state.gems}`'));
+  assert.ok(ui.includes('`Amici ${state.friends}/${state.friendsTotal}`'));
+  assert.ok(!/[♥♡🍕👥⏱]/u.test(ui));
+  assert.ok(css.includes('align-items: safe center'));
+  assert.ok(css.includes('image-rendering: pixelated'));
+  assert.ok(css.includes('.touch-system, .gameboy-action, .joystick-ring, #joystick-knob { border-radius: 50%; }'));
+});
+
+console.log(`\n${passed} test rendering retro superati con lo stub Three.`);
