@@ -23,7 +23,9 @@ Il menu principale usa `src/assets/grisbino-sfondo-menu.svg`, che incorpora la J
 
 ## Ritratto di Grisbino
 
-`src/assets/grisbino-ritratto.svg` e' un ritratto a figura intera nello stile pastello dell'illustrazione del menu: pelliccia grigia e pancia chiara, occhi verdi, naso rosa, stivali, cintura e tracolla marroni, basso elettrico a quattro corde sulle spalle e una fetta di sbvrropizza in una zampa. Lo sfondo e' trasparente, quindi l'immagine si sovrappone al corpo crema del sito senza riquadri. Il file e' un SVG con il PNG RGBA incorporato in base64 (420x426), perche' il repository pubblica testo: il PNG da solo non verrebbe conservato intatto dal push.
+`src/assets/grisbino-ritratto.svg` e' un ritratto a figura intera di Grisbino: pelliccia grigia con petto chiaro, occhi verdi, naso rosa, stivali, cintura e tracolla marroni, basso elettrico a quattro corde appeso alla tracolla e una fetta di sbvrropizza nella zampa libera. Lo sfondo e' trasparente, quindi l'immagine si sovrappone al corpo crema del sito senza riquadri. Il file e' un SVG con il PNG RGBA incorporato in base64 (420x427), perche' il repository pubblica testo: il PNG da solo non verrebbe conservato intatto dal push.
+
+Il disegno nasce dal generatore di immagini del progetto e non e' una tavola dipinta a mano: il generatore restituisce illustrazioni pulite, con contorni netti e campiture uniformi, e non riesce a imitare la gouache dell'illustrazione del menu. L'allineamento allo sfondo e' quindi fatto a codice sul PNG finale: la tavolozza viene avvicinata ai colori del dipinto (k-means sulla JPEG del menu, miscelazione verso il colore piu' vicino), i contorni neri sono spostati verso il seppia, i bordi sono ammorbiditi con una sfocatura leggera e sopra viene aggiunta una grana di carta con pennellate orizzontali. Resta un disegno piu' nitido del dipinto: la differenza di tecnica si vede, l'armonia di colore no.
 
 La prima versione dell'asset mostrava una chitarra acustica e una maglietta grigia, entrambe fuori dal personaggio; e' stata sostituita da questa. Nessun altro elemento e' stato aggiunto alla pagina, l'asset resta disponibile per un uso futuro.
 
