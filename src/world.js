@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { mulberry32 } from './util.js';
 import { mat } from './models.js';
+import {
+  EDGE_PAD_DECOR, EDGE_PAD_SOLID, DECOR_GAP, DECOR_RING_PAD, SOLID_GAP,
+  SNAP_ROTATION, colliderFor, insidePlatform, isSolidProp, placementProblem, propBox, quarterOf, reservedCircles,
+} from './props.js';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
@@ -36,6 +40,12 @@ export class World {
     this.walls = [];
     this.gates = [];
     this.spawnPoints = [];
+    // Collider dei prop solidi: sono box come quelli delle isole, ma tracciati a
+    // parte per poterli controllare e spostare le entità che ci finiscono dentro.
+    this.propBoxes = [];
+    this.reservedCircles = [];
+    this.springSpots = [];
+    this.doorSpot = null;
     this.time = 0;
     this.build();
   }
@@ -90,7 +100,11 @@ export class World {
     this.killY = lowestY - (def.water ? 4 : 16);
     this.setupPlatformRules(rng);
     this.setupTraps(rng);
+    // Prima di decorare si sa dove finiranno amplificatore, trampolini, porta,
+    // amici, portale e trappole: i prop non devono coprire nessuno di questi.
+    this.planProps();
     this.decorate(rng);
+    this.buildPropColliders();
   }
 
   buildIslands(rng) {
@@ -590,6 +604,90 @@ export class World {
     return scale;
   }
 
+  /**
+   * Zone riservate calcolate una volta sola: amplificatore, trampolini, porta
+   * bonus, amici in gabbia, portale, boss e trappole. Prima stavano sparse tra
+   * populate e decorate, ora sono qui e i prop le rispettano.
+   */
+  planProps() {
+    this.springSpots = this.path ? this.path.flatMap((p, i) => {
+      if (p.crumble || i === 0 || i % 3 !== 0) return [];
+      return [{ x: p.x - p.w / 2 + 1.2, y: p.y, z: p.z - p.d / 2 + 1.2, platform: p }];
+    }) : [];
+    this.doorSpot = null;
+    if (this.def.minigame && this.path && this.path.length) {
+      const usable = this.path.filter((p) => !p.crumble);
+      const host = usable[Math.floor(usable.length * 0.6)] || this.path[0];
+      this.doorSpot = { x: host.x - host.w / 2 + 1.4, y: host.y, z: host.z + host.d / 2 - 1.4, platform: host };
+    }
+    this.reservedCircles = reservedCircles(this);
+  }
+
+  /**
+   * Prova a mettere un prop sull'isola: pesca una posizione, controlla ingombro,
+   * zone riservate e vicini, e per gli edifici prova anche due scale più piccole
+   * invece di piantarli fuori dall'isola. Restituisce null se non c'è posto.
+   */
+  placeProp(platform, kind, solid, solids, rng) {
+    const base = 0.85 + rng() * 0.6; // stessa distribuzione di buildProp
+    const factors = solid ? [1, 0.82, 0.68] : [1];
+    const span = platform.role === 'arena' ? 1.0 : 0.9;
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const x = platform.x + (rng() - 0.5) * Math.max(1, platform.w - 1.6) * span;
+      const z = platform.z + (rng() - 0.5) * Math.max(1, platform.d - 1.6) * span;
+      for (const factor of factors) {
+        const scale = solid ? Math.round(base * factor * 100) / 100 : 1;
+        const rot = Math.floor(rng() * 4);
+        const box = propBox(kind, x, platform.y, z, scale, rot);
+        const problem = placementProblem(box, platform, {
+          reserved: this.reservedCircles,
+          solids,
+          pad: solid ? EDGE_PAD_SOLID : EDGE_PAD_DECOR,
+          gap: solid ? SOLID_GAP : DECOR_GAP,
+          decor: !solid,
+          ringPad: DECOR_RING_PAD,
+        });
+        if (problem) continue;
+        return { kind, x, y: platform.y, z, scale: solid ? scale : undefined, rot, solid };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * I landmark del titolo stanno in quattro slot fissi davanti alla partenza.
+   * Se uno slot finisce sull'amplificatore (mappe-arena) si sposta di poco, senza
+   * mai perdere la faccia rivolta verso il centro dell'isola.
+   */
+  placeLandmark(platform, kind, slot, solids, rng) {
+    const scale = 0.78;
+    const rot = quarterOf(Math.atan2(platform.x - slot.x, platform.z - slot.z));
+    const step = 0.8;
+    const candidates = [{ x: slot.x, z: slot.z }];
+    for (let ring = 1; ring <= 3; ring++) {
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        candidates.push({ x: slot.x + dx * step * ring, z: slot.z + dz * step * ring });
+      }
+    }
+    const forward = { x: platform.x - slot.x, z: platform.z - slot.z };
+    for (const point of candidates) {
+      const ahead = (point.x - platform.x) * -forward.x + (point.z - platform.z) * -forward.z;
+      if (ahead <= 0) continue;
+      const box = propBox(kind, point.x, platform.y, point.z, scale, rot);
+      const problem = placementProblem(box, platform, {
+        reserved: this.reservedCircles,
+        solids,
+        pad: EDGE_PAD_DECOR,
+        gap: DECOR_GAP,
+        decor: false,
+      });
+      if (problem) continue;
+      return { kind, landmark: true, scale, x: point.x, y: platform.y, z: point.z, rot, solid: isSolidProp(kind) };
+    }
+    // Ripiego: lo slot originale, così il landmark esiste sempre.
+    return { kind, landmark: true, scale, x: slot.x, y: platform.y, z: slot.z, rot, solid: isSolidProp(kind) };
+  }
+
   decorate(rng) {
     const def = this.def;
     for (const p of this.platforms) {
@@ -597,14 +695,16 @@ export class World {
       if (p.role === 'start') continue;
       const baseCount = p.crumble ? 0 : p.role === 'arena' ? 6 : p.role === 'branch' ? 0 : p.role === 'ground' ? 10 : Math.floor(rng() * 3);
       const count = this.lowPower ? Math.ceil(baseCount * 0.5) : baseCount;
+      const solids = [];
       for (let i = 0; i < count; i++) {
         const kind = def.props[Math.floor(rng() * def.props.length)];
-        const edge = p.role === 'arena';
-        let px = p.x + (rng() - 0.5) * (p.w - 1.6) * (edge ? 1.0 : 0.9);
-        let pz = p.z + (rng() - 0.5) * (p.d - 1.6) * (edge ? 1.0 : 0.9);
-        if (p.role === 'arena' && Math.hypot(px - p.x, pz - p.z) < 8) continue;
-        if (p.role === 'ground' && Math.hypot(px - this.arena.x, pz - this.arena.z) < 22) continue;
-        p.props.push({ kind, x: px, y: p.y, z: pz });
+        const solid = isSolidProp(kind);
+        // Un edificio su una piattaforma che si muove resterebbe indietro: niente.
+        if (solid && p.motion) continue;
+        const placed = this.placeProp(p, kind, solid, solids, rng);
+        if (!placed) continue;
+        if (solid) solids.push(propBox(placed.kind, placed.x, placed.y, placed.z, placed.scale, placed.rot));
+        p.props.push(placed);
       }
     }
     // Gli oggetti citati dai titoli sono garantiti, anche su dispositivi low-power.
@@ -617,13 +717,14 @@ export class World {
     // Il primo landmark sta nel semipiano iniziale della camera, non dietro al giocatore.
     const slots = [[4.5, 3.5], [4.5, -3.5], [-4.5, 3.5], [-4.5, -3.5]].map(([forward, side]) => [fx * forward + rx * side, fz * forward + rz * side]);
     if (landmarks.length > slots.length) throw new RangeError(`Troppi landmark per ${def.id}: ${landmarks.length}`);
+    const landmarkSolids = [];
     landmarks.forEach((kind, index) => {
-      const slot = slots[index];
-      host.props.push({
-        kind, landmark: true, scale: 0.78,
-        x: host.x + slot[0] * host.w / 16, y: host.y, z: host.z + slot[1] * host.d / 16,
-      });
+      const slot = { x: host.x + slots[index][0] * host.w / 16, z: host.z + slots[index][1] * host.d / 16 };
+      const placed = this.placeLandmark(host, kind, slot, landmarkSolids, rng);
+      host.props.push(placed);
+      if (isSolidProp(kind)) landmarkSolids.push(propBox(placed.kind, placed.x, placed.y, placed.z, placed.scale, placed.rot));
     });
+
     if (this.waterY !== null) {
       const water = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), mat(def.water, { transparent: true, opacity: 0.84 }));
       water.rotation.x = -Math.PI / 2;
@@ -642,6 +743,68 @@ export class World {
       c.scale.set(8 + rng() * 10, 2 + rng() * 2, 5 + rng() * 6);
       this.group.add(c);
     }
+  }
+
+  /**
+   * Collider degli edifici: entrano in `boxes`, quindi valgono per il giocatore
+   * (muri da urtare, tetti calpestabili) e per tutto ciò che interroga il mondo.
+   */
+  buildPropColliders() {
+    this.propBoxes = [];
+    for (const p of this.platforms) {
+      for (const prop of p.props || []) {
+        const box = colliderFor(prop);
+        if (!box) continue;
+        box.platform = p;
+        this.propBoxes.push(box);
+        this.boxes.push(box);
+      }
+    }
+  }
+
+  /** Collider di un prop che contiene il punto (x, z), entro il raggio dato. */
+  propBoxAt(x, z, y, r = 0) {
+    for (const b of this.propBoxes) {
+      if (Math.abs(b.y0 - y) > 2.5) continue;
+      const nx = Math.max(b.x0, Math.min(x, b.x1));
+      const nz = Math.max(b.z0, Math.min(z, b.z1));
+      if (Math.hypot(x - nx, z - nz) < r + 0.001) return b;
+    }
+    return null;
+  }
+
+  /**
+   * Sposta un'entità fuori dai collider dei prop: esce dalla faccia più vicina,
+   * altrimenti si avvicina al centro dell'isola. Restituisce null se non c'è
+   * spazio (in quel caso chi chiama decide se scartare l'entità).
+   */
+  clearOfProps(pos, platform, radius = 0.4) {
+    let x = pos.x, z = pos.z;
+    for (let step = 0; step < 8; step++) {
+      const box = this.propBoxAt(x, z, pos.y, radius);
+      if (!box) return { x, z };
+      const faces = [
+        { x: box.x0 - radius, z }, { x: box.x1 + radius, z },
+        { x, z: box.z0 - radius }, { x, z: box.z1 + radius },
+      ].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+      const free = faces.find((f) => insidePlatform({ x0: f.x, x1: f.x, z0: f.z, z1: f.z }, platform, 0.35)
+        && !this.propBoxAt(f.x, f.z, pos.y, radius));
+      if (free) { x = free.x; z = free.z; continue; }
+      const dx = platform.x - x, dz = platform.z - z;
+      const len = Math.hypot(dx, dz) || 1;
+      x += (dx / len) * 0.5; z += (dz / len) * 0.5;
+      if (Math.hypot(x - platform.x, z - platform.z) < 1) break;
+    }
+    // Ultima spiaggia: cerca a griglia il punto libero più vicino sull'isola.
+    let best = null;
+    for (let gx = platform.x - platform.w / 2 + 0.4; gx <= platform.x + platform.w / 2 - 0.4 + 1e-6; gx += 0.4) {
+      for (let gz = platform.z - platform.d / 2 + 0.4; gz <= platform.z + platform.d / 2 - 0.4 + 1e-6; gz += 0.4) {
+        if (this.propBoxAt(gx, gz, pos.y, radius)) continue;
+        const distance = Math.hypot(gx - pos.x, gz - pos.z);
+        if (!best || distance < best.distance) best = { x: gx, z: gz, distance };
+      }
+    }
+    return best ? { x: best.x, z: best.z } : null;
   }
 
   // Particelle atmosferiche per zona: petali, neve, sabbia, braci, pioggia.

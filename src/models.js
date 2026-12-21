@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { applyVertexSnap } from './retro.js';
+import { SNAP_ROTATION } from './props.js';
 
 const cache = new Map();
 export function mat(color, opts = {}) {
@@ -984,9 +985,6 @@ export function buildSpring() {
   g.userData.pad = pad;
   return g;
 }
-
-/** Prop con una faccia riconoscibile (porta, vetrina): ruotati a quarti di giro. */
-const SNAP_ROTATION = new Set(['house', 'mansion', 'school', 'convent', 'monastery', 'restaurant', 'bookshelf', 'stage']);
 
 export function buildProp(kind, rng, scale = null) {
   const g = new THREE.Group();

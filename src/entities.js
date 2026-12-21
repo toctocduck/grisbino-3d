@@ -527,20 +527,31 @@ export function populate(g, def, rng) {
       const object = buildProp(pr.kind, rng, pr.scale);
       object.position.set(pr.x, pr.y, pr.z);
       object.userData.platform = p;
-      if (pr.landmark) {
-        object.userData.landmark = pr.kind;
-        object.rotation.y = Math.atan2(p.x - pr.x, p.z - pr.z);
-      }
+      if (pr.landmark) object.userData.landmark = pr.kind;
+      // La rotazione la decide il mondo (quarti di giro per gli edifici), così
+      // il collider e il modello restano d'accordo.
+      if (typeof pr.rot === 'number') object.rotation.y = pr.rot * Math.PI / 2;
+      else if (typeof pr.angle === 'number') object.rotation.y = pr.angle;
+      if (pr.solid) object.userData.collider = true;
       g.scene.add(object); g.decor.push(object);
     }
   }
+
+  // Nessuna entità raccoglibile deve nascere dentro un edificio: se il prop la
+  // copre si sposta verso la faccia libera più vicina, altrimenti si rinuncia.
+  const clearSpot = (pos, platform, radius) => {
+    if (!platform || !w.clearOfProps) return pos;
+    const spot = w.clearOfProps(pos, platform, radius);
+    return spot ? new THREE.Vector3(spot.x, pos.y, spot.z) : null;
+  };
 
   const ringGems = (p, n, r, val = 1) => {
     if (p.crumble) return;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      const gem = new Gem(g, new THREE.Vector3(p.x + Math.cos(a) * r, p.y + 0.9, p.z + Math.sin(a) * r), val);
-      g.gems.push(attach(gem, p));
+      const pos = clearSpot(new THREE.Vector3(p.x + Math.cos(a) * r, p.y + 0.9, p.z + Math.sin(a) * r), p, 0.45);
+      if (!pos) continue;
+      g.gems.push(attach(new Gem(g, pos, val), p));
     }
   };
   w.platforms.forEach((p, i) => {
@@ -560,8 +571,9 @@ export function populate(g, def, rng) {
 
   w.path.slice(1).forEach((p, i) => {
     if (p.crumble || i % 2 !== 0) return;
-    const crate = new Crate(g, new THREE.Vector3(p.x + (rng() - 0.5) * p.w * 0.4, p.y, p.z + (rng() - 0.5) * p.d * 0.4 + 1.5));
-    g.crates.push(attach(crate, p));
+    const pos = clearSpot(new THREE.Vector3(p.x + (rng() - 0.5) * p.w * 0.4, p.y, p.z + (rng() - 0.5) * p.d * 0.4 + 1.5), p, 0.7);
+    if (!pos) return;
+    g.crates.push(attach(new Crate(g, pos), p));
   });
 
   let enemySerial = 0;
@@ -571,16 +583,15 @@ export function populate(g, def, rng) {
     for (let k = 0; k < n; k++) {
       const enemyDef = { ...def.enemy };
       if (rules.alternateWeak) enemyDef.weak = enemySerial++ % 2 === 0 ? 'slap' : 'charge';
-      const enemy = new Enemy(g, enemyDef, new THREE.Vector3(p.x + (rng() - 0.5) * p.w * 0.5, p.y, p.z + (rng() - 0.5) * p.d * 0.5));
-      g.enemies.push(attach(enemy, p));
+      const pos = clearSpot(new THREE.Vector3(p.x + (rng() - 0.5) * p.w * 0.5, p.y, p.z + (rng() - 0.5) * p.d * 0.5), p, 0.6);
+      if (!pos) continue;
+      g.enemies.push(attach(new Enemy(g, enemyDef, pos), p));
     }
   });
 
-  w.path.forEach((p, i) => {
-    if (p.crumble || i === 0 || i % 3 !== 0) return;
-    const spring = new Spring(g, new THREE.Vector3(p.x - p.w / 2 + 1.2, p.y, p.z - p.d / 2 + 1.2));
-    g.springs.push(attach(spring, p));
-  });
+  for (const spot of w.springSpots || []) {
+    g.springs.push(attach(new Spring(g, new THREE.Vector3(spot.x, spot.y, spot.z)), spot.platform));
+  }
 
   def.friends.forEach((friend, i) => {
     const pos = w.friendSpots[i];
@@ -597,7 +608,7 @@ export function populate(g, def, rng) {
       if (!spot) return;
       const angle = (i / relicDefs.length) * Math.PI * 2 + 0.7;
       const radius = Math.min(spot.w, spot.d) * 0.26;
-      const pos = new THREE.Vector3(spot.x + Math.cos(angle) * radius, spot.y, spot.z + Math.sin(angle) * radius);
+      const pos = clearSpot(new THREE.Vector3(spot.x + Math.cos(angle) * radius, spot.y, spot.z + Math.sin(angle) * radius), spot, 0.55) || new THREE.Vector3(spot.x, spot.y, spot.z);
       g.relics.push(attach(new Relic(g, pos, relicDef), spot));
     });
   }
@@ -621,11 +632,9 @@ export function populate(g, def, rng) {
   g.boss = g.bosses[0] || null;
   g.portal = new Portal(g, new THREE.Vector3(arena.x, arena.y, arena.z + arena.d / 2 - 3));
 
-  if (def.minigame) {
-    const usable = w.path.filter((p) => !p.crumble);
-    const host = usable[Math.floor(usable.length * 0.6)] || w.path[0];
-    const pos = new THREE.Vector3(host.x - host.w / 2 + 1.4, host.y, host.z + host.d / 2 - 1.4);
-    g.doors.push(attach(new BonusDoor(g, def.minigame, pos), host));
+  if (def.minigame && w.doorSpot) {
+    const pos = new THREE.Vector3(w.doorSpot.x, w.doorSpot.y, w.doorSpot.z);
+    g.doors.push(attach(new BonusDoor(g, def.minigame, pos), w.doorSpot.platform));
   }
   g.gemTotal = g.gems.reduce((sum, gem) => sum + gem.value, 0);
 }
