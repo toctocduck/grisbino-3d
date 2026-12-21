@@ -1,0 +1,183 @@
+// Amici persistenti per zona: la dotazione si azzera solo entrando in una zona
+// nuova, chi va ko resta fuori per tutte e cinque le tappe, e la raccolta non
+// cambia. La simulazione usa le stesse funzioni pure del gioco.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+import {
+  AVATAR_HEARTS, deathOutcome, pickReserve, reserveCount, teamWiped, zoneEntry, zoneKeyFor,
+} from './src/avatar.js';
+import { LEVELS, LEVEL_BLOCKS } from './src/levels.js';
+
+let passed = 0;
+const test = async (name, fn) => {
+  await fn();
+  passed += 1;
+  console.log(`ok ${passed} - ${name}`);
+};
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+await test('la zona è il blocco: cinque tappe, un solo conto degli amici', () => {
+  const first = LEVEL_BLOCKS[0].levels[0];
+  const third = LEVEL_BLOCKS[0].levels[2];
+  const other = LEVEL_BLOCKS[1].levels[2];
+  assert.equal(zoneKeyFor(first), 'block:0');
+  assert.equal(zoneKeyFor(third), 'block:0', 'tappe diverse, stessa zona');
+  assert.equal(zoneKeyFor(other), 'block:1');
+  const legacy = LEVELS.find((level) => level.legacy);
+  assert.ok(legacy, 'serve almeno una tappa dell’Archivio');
+  assert.equal(zoneKeyFor(legacy), `legacy:${legacy.id}`, 'ogni tappa d’Archivio è zona a sé');
+  assert.equal(zoneKeyFor(null), '');
+});
+
+await test('la zona riparte piena solo entrando nella sua prima tappa o in una zona nuova', () => {
+  const first = LEVEL_BLOCKS[0].levels[0];
+  const second = LEVEL_BLOCKS[0].levels[1];
+  const fourth = LEVEL_BLOCKS[0].levels[3];
+  const otherFirst = LEVEL_BLOCKS[1].levels[0];
+  const otherThird = LEVEL_BLOCKS[1].levels[2];
+
+  const opening = zoneEntry({ level: first, previousKey: '', fallen: [] });
+  assert.deepEqual(opening, { key: 'block:0', reset: true, fallen: [] });
+
+  const carried = zoneEntry({ level: second, previousKey: 'block:0', fallen: ['Alex'] });
+  assert.equal(carried.reset, false, 'dentro la zona i caduti restano fuori');
+  assert.deepEqual(carried.fallen, ['Alex']);
+  assert.notEqual(carried.fallen, ['Alex'], 'la lista di ritorno è una copia');
+
+  const later = zoneEntry({ level: fourth, previousKey: 'block:0', fallen: ['Alex', 'Joe'] });
+  assert.deepEqual(later.fallen, ['Alex', 'Joe']);
+
+  const newZone = zoneEntry({ level: otherFirst, previousKey: 'block:0', fallen: ['Alex', 'Joe'] });
+  assert.equal(newZone.reset, true, 'zona nuova, dotazione piena');
+  assert.deepEqual(newZone.fallen, []);
+  assert.equal(newZone.key, 'block:1');
+
+  const jumpIn = zoneEntry({ level: otherThird, previousKey: 'block:0', fallen: ['Alex'] });
+  assert.equal(jumpIn.reset, true, 'entrare in una zona dal menù rifà la dotazione');
+
+  const replayFirst = zoneEntry({ level: first, previousKey: 'block:0', fallen: ['Alex'] });
+  assert.equal(replayFirst.reset, true, 'ripartire dalla prima tappa della zona rifà la dotazione');
+
+  const legacy = LEVELS.find((level) => level.legacy);
+  const archive = zoneEntry({ level: legacy, previousKey: `legacy:${legacy.id}`, fallen: ['Alex'] });
+  assert.equal(archive.reset, true, 'l’Archivio non eredita i caduti');
+});
+
+await test('reserveCount conta solo chi può entrare davvero', () => {
+  assert.equal(reserveCount(['Joe', 'Alex']), 2);
+  assert.equal(reserveCount(['Joe', 'Alex'], ['Joe']), 1);
+  assert.equal(reserveCount(['Joe', 'Alex'], [], ['Alex']), 1);
+  assert.equal(reserveCount(['Joe', 'Joe', 'Alex']), 2, 'niente doppioni');
+  assert.equal(reserveCount(['Joe', 'Sconosciuto']), 1, 'i nomi inventati non contano');
+  assert.equal(reserveCount([], [], []), 0);
+  assert.equal(reserveCount(null), 0);
+});
+
+await test('una zona intera: l’amico che non cade resta, chi cade esce per sempre', () => {
+  // Due amici liberati prima della zona.
+  const freed = ['Joe', 'Alex'];
+  let fallen = [];
+  let key = '';
+  const enter = (level) => {
+    const zone = zoneEntry({ level, previousKey: key, fallen });
+    key = zone.key; fallen = zone.fallen;
+    let used = [...fallen];
+    return { used, get usedList() { return used; }, add(name) { used = [...used, name]; } };
+  };
+  const zone = LEVEL_BLOCKS[0];
+
+  // Tappa 1: Alex scende in campo e non cade. La tappa si chiude con Alex vivo.
+  let level = enter(zone.levels[0]);
+  assert.deepEqual(level.usedList, []);
+  assert.equal(reserveCount(freed, level.usedList), 2);
+  const first = deathOutcome(freed, level.usedList, 4, []);
+  assert.equal(first.reserve.name, 'Alex');
+  assert.equal(first.hearts, AVATAR_HEARTS);
+  level.add(first.reserve.name);
+  assert.equal(reserveCount(freed, level.usedList), 1);
+
+  // Tappa 2: Grisbino riparte e Alex è ancora arruolabile, perché non è caduto.
+  level = enter(zone.levels[1]);
+  assert.deepEqual(level.usedList, [], 'i cuori di Grisbino e l’amico tornano a inizio tappa');
+  assert.equal(reserveCount(freed, level.usedList), 2);
+
+  // Grisbino va ko, Alex entra e cade: Alex è ko per tutta la zona.
+  level.add('Alex'); fallen = ['Alex'];
+  assert.equal(pickReserve(freed, fallen)?.name, 'Joe', 'a Grisbino subentra Joe');
+
+  // Tappa 3: Alex non è più arruolabile, Joe sì.
+  level = enter(zone.levels[2]);
+  assert.deepEqual(level.usedList, ['Alex']);
+  assert.equal(reserveCount(freed, level.usedList), 1);
+  const third = deathOutcome(freed, level.usedList, 4, []);
+  assert.equal(third.reserve.name, 'Joe');
+
+  // Joe cade: la squadra è a terra e la prossima morte di Grisbino chiude la zona.
+  fallen = ['Alex', 'Joe'];
+  level = enter(zone.levels[3]);
+  assert.deepEqual(level.usedList, ['Alex', 'Joe']);
+  assert.equal(pickReserve(freed, level.usedList), null);
+  assert.equal(teamWiped({ used: level.usedList, freed }), true);
+  assert.equal(deathOutcome(freed, level.usedList, 4, []).grisbino, true);
+
+  // Zona dopo: tutti e due tornano disponibili.
+  const next = enter(LEVEL_BLOCKS[1].levels[0]);
+  assert.deepEqual(next.usedList, [], 'zona nuova, dotazione piena');
+  assert.equal(reserveCount(freed, next.usedList), 2);
+});
+
+await test('gli amici in gabbia non contano, nemmeno dopo un ko', () => {
+  const freed = ['Joe', 'Alex'];
+  const caged = ['Alex'];
+  assert.equal(reserveCount(freed, [], caged), 1);
+  assert.equal(deathOutcome(freed, [], 4, caged).reserve.name, 'Joe');
+  assert.equal(deathOutcome(freed, ['Joe'], 4, caged).reserve, null);
+  assert.equal(teamWiped({ used: ['Joe'], freed, caged }), true);
+});
+
+await test('main.js tiene i caduti nella zona e riparte dai cuori di Grisbino', () => {
+  const main = read('./src/main.js');
+  assert.ok(main.includes("import { deathOutcome, teamWiped, zoneEntry, reserveCount } from './avatar.js';"));
+  assert.ok(main.includes('fallenAvatars: [], zoneKey: '), 'manca lo stato di zona');
+  assert.ok(main.includes('const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });'));
+  assert.ok(main.includes('g.zoneKey = zone.key; g.fallenAvatars = zone.fallen;'));
+  assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'), 'la tappa deve ereditare i caduti della zona');
+  assert.ok(!main.includes('g.usedAvatars = [];'), 'il vecchio azzeramento per tappa non deve restare');
+
+  // L'amico in campo che esaurisce i cuori finisce tra i caduti della zona.
+  const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('function backToGrisbino()'));
+  const recordAt = death.indexOf('const fallenNow = inField && !g.fallenAvatars.includes(inField) ? inField : null;');
+  const pushAt = death.indexOf('if (fallenNow) g.fallenAvatars.push(fallenNow);');
+  const outcomeAt = death.indexOf('deathOutcome(availableFriends()');
+  assert.ok(recordAt > 0 && pushAt > recordAt, 'il ko dell’amico non viene registrato');
+  assert.ok(outcomeAt > pushAt, 'prima si registra il caduto, poi si sceglie il sostituto');
+  assert.ok(death.includes('swapToReserve(outcome.reserve, outcome.hearts, fallenNow);'), 'il sostituto deve sapere chi è caduto');
+  assert.ok(main.includes('fuori per il resto della zona'), 'manca l’avviso del ko');
+  assert.ok(!death.includes('progress.friends.push'), 'il ko non deve toccare la raccolta');
+
+  // Il game over conta i caduti della zona, non della singola tappa.
+  const over = main.slice(main.indexOf('function gameOver()'), main.indexOf('function handleDeath()'));
+  assert.ok(over.includes('friends: g.fallenAvatars.length'));
+  // All'ingresso in una zona nuova si annuncia la dotazione.
+  assert.ok(main.includes('reserveCount(availableFriends(), g.usedAvatars, cagedFriends())'));
+  assert.ok(main.includes('Chi va ko resta fuori per tutta la zona.'));
+});
+
+await test('il codice amici svela per la sessione e non scrive nel salvataggio', () => {
+  const cheats = read('./src/cheats.js');
+  const command = cheats.slice(cheats.indexOf("id: 'gattabuia'"), cheats.indexOf("id: 'sbvrropizza'"));
+  assert.ok(command.includes('revealFriends = true'), 'il codice non svela niente');
+  assert.ok(!command.includes('saves: true'), 'lo svelamento non deve salvare');
+  assert.ok(!command.includes('progress.friends ='), 'il codice non deve toccare la raccolta');
+  assert.ok(command.includes('Nel salvataggio restano'), 'il messaggio deve dire cosa resta davvero');
+
+  const main = read('./src/main.js');
+  assert.ok(main.includes('function availableFriends()'));
+  assert.ok(main.includes('cheats.revealFriends === true ? allFriendNames() : progress.friends'));
+  assert.ok(main.includes('ui.openCodex({ ...progress, friends: availableFriends() })'), 'la raccolta deve mostrare gli svelati');
+  // La raccolta non viene mai scritta dal codice: si mostra una copia.
+  assert.ok(!main.includes('progress.friends ='), 'main non deve riscrivere la lista degli amici');
+});
+
+console.log(`\n${passed} test sulla persistenza degli amici per zona superati`);

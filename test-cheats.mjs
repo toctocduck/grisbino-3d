@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {
   CHEAT_COMMANDS, CHEAT_FAMILIES, CHEAT_FLAGS, allFriendNames, applyCheatMods, cheatCatalog,
   cheatHelp, cheatMods, cheatSaveCommands, cheatTimeScale, createCheatState, findCommand,
-  findFriendName, findLevelIndex, freeAllFriends, freeFriendsForLevels, friendsNeededForLevels,
+  findFriendName, findLevelIndex, freeFriendsForLevels, friendsNeededForLevels,
   parseCheat, resetCheats, runCheat, unlockAllLevels,
 } from './src/cheats.js';
 import { CHARACTERS, LEVELS } from './src/levels.js';
@@ -179,16 +179,25 @@ test('sblocca apre tutte le tappe e il salvataggio va scritto', () => {
   assert.equal(runCheat('sblocca', ctx).text.includes('già'), true);
 });
 
-test('amici libera tutti i trenta senza doppioni', () => {
+test('amici svela i trenta per la sessione senza scrivere nel salvataggio', () => {
   const ctx = context();
+  const before = JSON.stringify(ctx.progress);
   const result = runCheat('amici', ctx);
   assert.equal(result.ok, true);
-  assert.equal(result.save, true);
-  assert.equal(ctx.progress.friends.length, 30);
-  assert.equal(new Set(ctx.progress.friends).size, 30);
-  const names = Object.values(CHARACTERS).map((character) => character.name);
-  assert.deepEqual([...ctx.progress.friends].sort(), [...new Set(names)].sort());
+  assert.equal(result.save, false, 'lo svelamento non deve salvare');
+  assert.equal(ctx.state.revealFriends, true);
+  assert.equal(ctx.progress.friends.length, 0, 'il salvataggio resta con i soli amici veri');
+  assert.equal(JSON.stringify(ctx.progress), before, 'progress non viene toccato');
+  const total = allFriendNames().length;
+  assert.ok(result.text.includes(`${total} amici su ${total}`), result.text);
+  assert.ok(result.text.includes('Nel salvataggio restano 0'));
   assert.ok(runCheat('compagni', ctx).text.includes('già'));
+  // Con qualche amico vero il messaggio dice quanti restano nel salvataggio.
+  const ctx2 = context();
+  ctx2.progress.friends = ['Joe', 'Alex'];
+  assert.ok(runCheat('amici', ctx2).text.includes('restano 2'));
+  assert.deepEqual(ctx2.progress.friends, ['Joe', 'Alex']);
+  assert.equal(Object.values(CHARACTERS).length >= total, true);
 });
 
 test('le funzioni di sblocco sono pure e contano bene', () => {
@@ -198,8 +207,6 @@ test('le funzioni di sblocco sono pure e contano bene', () => {
   assert.equal(progress.friends.length, 0, 'sblocca da solo non regala amici');
   assert.ok(friendsNeededForLevels(progress) > 0, 'le ultime tappe chiedono ancora amici');
   const fresh = emptyProgress();
-  assert.equal(freeAllFriends(fresh), allFriendNames().length);
-  assert.equal(freeAllFriends(fresh), 0);
   assert.equal(allFriendNames().length, 30);
 });
 
@@ -255,7 +262,7 @@ test('i codici di fisica non scrivono nel salvataggio', () => {
     assert.equal(runCheat(line, ctx).save, false, line);
   }
   assert.ok(!JSON.stringify(ctx.progress).includes('giant'));
-  assert.deepEqual([...cheatSaveCommands()], ['grimaldello', 'gattabuia', 'gattone']);
+  assert.deepEqual([...cheatSaveCommands()], ['grimaldello', 'gattone']);
 });
 
 test('vai trova la tappa per numero e per nome e la forza', () => {

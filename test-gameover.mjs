@@ -68,7 +68,7 @@ await test('la UI sa disegnare la schermata e collegare il pulsante', () => {
 
 await test('main.js usa la regola e apre la schermata solo con la squadra a terra', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { deathOutcome, teamWiped } from './avatar.js';"));
+  assert.ok(main.includes("import { deathOutcome, teamWiped, zoneEntry, reserveCount } from './avatar.js';"));
   assert.ok(main.includes('function noTeamLeft()'), 'manca il controllo della squadra');
   assert.ok(main.includes('function gameOver()'), 'manca la funzione del game over');
   assert.ok(main.includes("g.state = 'gameover';"), 'lo stato di gioco non cambia');
@@ -80,7 +80,7 @@ await test('main.js usa la regola e apre la schermata solo con la squadra a terr
 
   // Dentro handleDeath il game over viene prima del ritorno al checkpoint.
   const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('function backToGrisbino()'));
-  const wipeAt = death.indexOf('if (teamWiped({ used: g.usedAvatars, freed: progress.friends, caged })) { gameOver(); return; }');
+  const wipeAt = death.indexOf('if (teamWiped({ used: g.usedAvatars, freed: availableFriends(), caged })) { gameOver(); return; }');
   const refillAt = death.indexOf('refillAtCheckpoint();');
   assert.ok(wipeAt > 0, 'handleDeath non controlla la squadra a terra');
   assert.ok(refillAt > wipeAt, 'il checkpoint deve restare l’ultima risorsa');
@@ -160,7 +160,7 @@ await test('renderGameOver scrive il pannello e collega il pulsante, su un DOM f
   assert.equal(body.children[0].className, 'gameover-line');
   assert.ok(body.children[0].textContent.includes('la squadra è a terra'));
   assert.equal(body.children[1].textContent, 'Tappa: Il basso di Grisbino');
-  assert.equal(body.children[2].textContent, 'Amici caduti in questa tappa: 2');
+  assert.equal(body.children[2].textContent, 'Amici caduti in questa zona: 2');
   assert.equal(body.children[3].textContent, 'Amici ancora in gabbia: 1, non possono entrare in campo.');
 
   const button = document.getElementById('btn-gameover-menu');
