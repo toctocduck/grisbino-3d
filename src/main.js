@@ -721,7 +721,6 @@ function step(dt) {
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
   }
   fx.update(dt);
-  ui.updateCodex(dt);
   if (g.state !== 'play') return;
   g.portal.update(dt, g);
   if (g.state !== 'play') return;
@@ -784,6 +783,9 @@ function loop(now) {
     plates.update(camera, g.state === 'play');
     retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });
   } else retro.clear();
+  // Il visore della raccolta ha un suo contesto WebGL: va aggiornato anche
+  // quando il gioco è in pausa o in un pannello, non solo durante il play.
+  ui.updateCodex(dt);
   input.endFrame();
 }
 toMenu(); requestAnimationFrame(loop);

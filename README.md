@@ -267,7 +267,7 @@ Il menu apre `Raccolta amici`: 29 schede, una per amico, con modello 3D che gira
 
 La scheda nomina anche l'arma personale dell'amico, la stessa che usa quando scende in campo al posto di Grisbino.
 
-Il visore è un secondo contesto WebGL creato su richiesta (`src/codex-viewer.js`), con `alpha: true` per la trasparenza e rotazione nel loop principale tramite `ui.updateCodex(dt)`. Se WebGL manca o fallisce, il visore si spegne e la scheda resta utilizzabile: il testo non dipende dal 3D.
+Il visore è un secondo contesto WebGL creato su richiesta (`src/codex-viewer.js`), con `alpha: true` per la trasparenza. La rotazione la aggiorna il loop principale con `ui.updateCodex(dt)`, chiamato a ogni frame e non solo durante il gioco: prima restava dentro `step()`, quindi con la raccolta aperta il modello non veniva mai disegnato e il riquadro mostrava solo il gradiente. `openCodex` dimensiona il canvas e disegna subito il primo frame; gli amici non liberati mostrano la sagoma scura del modello, non un riquadro vuoto, e il visore usa lo stesso prop dell'arma che compare in campo. Se WebGL manca o fallisce, il visore si spegne e la scheda resta utilizzabile: il testo non dipende dal 3D.
 
 ## Collezionabili
 

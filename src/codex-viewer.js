@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { buildFriendAvatar } from './models.js';
+import { weaponFor } from './weapons.js';
 
 export class CodexViewer {
   constructor() {
@@ -37,7 +38,7 @@ export class CodexViewer {
     if (!this.ok || !character?.name) return false;
     if (this.model) { this.scene.remove(this.model); this.model = null; }
     try {
-      this.model = buildFriendAvatar(character.name, character.color);
+      this.model = buildFriendAvatar(character.name, character.color, weaponFor(character.name));
     } catch {
       this.model = null;
       return false;
@@ -46,6 +47,8 @@ export class CodexViewer {
     this.model.rotation.y = 0;
     this.scene.add(this.model);
     this.t = 0;
+    // Primo frame immediato: la scheda non deve restare vuota fino al loop.
+    this.update(0);
     return true;
   }
 

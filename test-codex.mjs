@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { CHARACTERS } from './src/levels.js';
+import { CodexViewer } from './src/codex-viewer.js';
 import { FRIEND_LORE, codexEntry, codexComplete } from './src/codex.js';
 import { LEVELS } from './src/levels.js';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 let passed = 0;
 function test(name, callback) {
@@ -51,6 +55,31 @@ test('ogni amico liberabile nei livelli compare nella raccolta', () => {
   for (const level of LEVELS) for (const friend of level.friends || []) used.add(friend.name);
   for (const name of used) assert.ok(names.has(name), `amico non in raccolta: ${name}`);
   assert.ok(used.size >= 20, `pochi amici usati: ${used.size}`);
+});
+
+test('il visore della raccolta disegna e ruota il modello', () => {
+  const canvas = { width: 0, height: 0, clientWidth: 240, clientHeight: 260 };
+  const viewer = new CodexViewer();
+  assert.equal(viewer.attach(canvas), true);
+  assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
+  assert.ok(viewer.model);
+  assert.ok(viewer.renderer.renders.length >= 1, 'nessun render al primo frame');
+  assert.ok(viewer.model.userData.weaponProp, 'prop dell’arma assente nel visore');
+  viewer.update(0.5);
+  assert.ok(viewer.model.rotation.y > 0);
+  assert.equal(viewer.show(null), false);
+  assert.equal(viewer.attach(null), true);
+});
+
+test('il visore si aggiorna anche fuori dal play e mostra la sagoma dei bloccati', () => {
+  const main = read('./src/main.js');
+  assert.equal(main.split('ui.updateCodex(dt)').length - 1, 1);
+  const loop = main.slice(main.indexOf('function loop(now)'));
+  assert.ok(loop.includes('ui.updateCodex(dt);'));
+  const ui = read('./src/ui.js');
+  assert.ok(ui.includes('viewer.show(entry);'));
+  assert.ok(!ui.includes('else viewer.stop();'));
+  assert.ok(ui.includes('this.viewer?.update(0);'));
 });
 
 console.log(`\n${passed} test sulla raccolta amici superati`);

@@ -603,7 +603,9 @@ export class UI {
     if (headline) headline.textContent = `Amici liberati: ${entries.filter((entry) => entry.freed).length}/${entries.length}`;
     const viewer = this.ensureCodexViewer();
     if (viewer) {
-      if (entry.freed) viewer.show(entry); else viewer.stop();
+      // Il modello gira per tutti: se l'amico non è liberato resta al buio,
+      // così si vede la sagoma invece di un riquadro vuoto.
+      viewer.show(entry);
       $('codex-model-wrap')?.classList.toggle('locked', !entry.freed);
     }
     return entries;
@@ -613,6 +615,11 @@ export class UI {
     if (Number.isInteger(index)) this.codexIndex = index;
     this.renderCodex(progress);
     this.show(this.codex, true);
+    // Il pannello è appena visibile: dimensiona e disegna subito, senza
+    // aspettare il primo frame del loop.
+    const canvas = $('codex-model');
+    this.viewer?.resize(canvas?.clientWidth || 240, canvas?.clientHeight || 260);
+    this.viewer?.update(0);
   }
 
   updateCodex(dt) {
