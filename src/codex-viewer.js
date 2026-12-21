@@ -15,6 +15,9 @@ export class CodexViewer {
 
   /** Collega il canvas e prepara scena, luci e camera. Idempotente. */
   attach(canvas) {
+    // Tentativo precedente andato storto (contesto rifiutato o perso): si
+    // riparte da zero invece di restare spenti per sempre.
+    if (this.renderer && !this.ok) this.reset();
     if (this.renderer || !canvas) return this.ok;
     this.canvas = canvas;
     try {
@@ -27,11 +30,35 @@ export class CodexViewer {
       const key = new THREE.DirectionalLight(0xffffff, 1.05);
       key.position.set(2.4, 4.2, 3.2);
       this.scene.add(key);
+      this.watchContext(canvas);
       this.ok = true;
     } catch {
       this.ok = false;
     }
     return this.ok;
+  }
+
+  /**
+   * Un contesto WebGL si può perdere (troppi contesti, GPU che si riavvia,
+   * scheda in background). Senza questo avviso il visore continuerebbe a
+   * credersi vivo e la scheda resterebbe nera.
+   */
+  watchContext(canvas) {
+    canvas.addEventListener?.('webglcontextlost', (event) => {
+      event?.preventDefault?.();
+      this.ok = false;
+    });
+    canvas.addEventListener?.('webglcontextrestored', () => {
+      this.ok = Boolean(this.renderer);
+    });
+  }
+
+  /** Dimentica tutto: il prossimo attach riparte con un contesto nuovo. */
+  reset() {
+    this.renderer?.dispose?.();
+    this.renderer = null; this.scene = null; this.camera = null; this.model = null;
+    this.silhouetteMaterial = null; this.ok = false; this.width = 0; this.height = 0;
+    return false;
   }
 
   /**
@@ -90,7 +117,13 @@ export class CodexViewer {
     this.model.rotation.y = this.t * 0.7;
     this.model.position.y = Math.sin(this.t * 1.6) * 0.04;
     if (!this.width || !this.height) this.resize(this.canvas?.clientWidth || 240, this.canvas?.clientHeight || 260);
-    this.renderer.render(this.scene, this.camera);
+    // Un disegno che fallisce non deve fermare il loop del gioco: il visore si
+    // spegne e il prossimo renderCodex prova a ricostruirlo.
+    try {
+      this.renderer.render(this.scene, this.camera);
+    } catch {
+      this.ok = false;
+    }
   }
 
   stop() {

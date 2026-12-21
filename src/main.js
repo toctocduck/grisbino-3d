@@ -50,10 +50,12 @@ const playerLight = new THREE.PointLight(0xffd23a, 0, 22, 2); scene.add(playerLi
 
 const input = new Input(canvas), audio = new Sound(), ui = new UI(), minigames = new MinigameUI(audio), fx = new Fx(scene, touchDevice);
 // Fondale animato dei pannelli che non hanno una scena 3D da mostrare: uno solo
-// per tutta la partita, agganciato al canvas che sta sotto i pannelli.
+// per tutta la partita, agganciato al canvas che sta sotto i pannelli. Disegna
+// in Canvas 2D, quindi non toglie un contesto WebGL al modello della raccolta.
 const backdrop = new Backdrop({ canvas: document.getElementById('backdrop') });
-// Senza WebGL il fondale non esiste: i pannelli tornano al fondo statico in CSS.
-if (!backdrop.ok) document.body.classList.add('no-backdrop');
+let backdropOff = !backdrop.ok;
+// Senza canvas 2D il fondale non esiste: i pannelli tornano al fondo statico in CSS.
+if (backdropOff) document.body.classList.add('no-backdrop');
 
 // Audio a due motori: il banco retro Tone.js (audio-bridge) fa musica e alcuni
 // effetti, il sintetizzatore WebAudio di audio.js resta come riserva immediata.
@@ -1335,16 +1337,28 @@ function loop(now) {
     plates.update(camera, g.state === 'play');
     retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });
   } else retro.clear();
-  // Sfondi dei pannelli: shader dove la scena 3D non c'è (raccolta, crediti,
+  // Il visore della raccolta ha un suo contesto WebGL: va aggiornato anche
+  // quando il gioco è in pausa o in un pannello, non solo durante il play, e
+  // prima del fondale: se il fondale sbaglia qualcosa il modello gira lo stesso.
+  ui.updateCodex(dt);
+  // Sfondi dei pannelli: disegno dove la scena 3D non c'è (raccolta, crediti,
   // console), scena viva dove c'è (pausa, salvataggi). Il fondale disegna solo
   // quando il passo di tempo cambia, quindi da fermo non costa niente.
-  const backdropScreen = backdropScreenFor(g.state, { hasWorld: Boolean(g.world) });
-  if (backdropScreen) backdrop.show(backdropScreen); else backdrop.hide();
-  backdrop.update(dt);
+  if (!backdropOff) {
+    const backdropScreen = backdropScreenFor(g.state, { hasWorld: Boolean(g.world) });
+    try {
+      if (backdropScreen) backdrop.show(backdropScreen); else backdrop.hide();
+      backdrop.update(dt);
+    } catch (error) {
+      // Un fondale rotto non ferma il gioco: si spegne una volta sola e i
+      // pannelli tornano al fondo statico in CSS.
+      backdropOff = true;
+      backdrop.dispose();
+      document.body.classList.add('no-backdrop');
+      console.warn('fondale spento:', error);
+    }
+  }
   if (g.state === 'paused' || g.state === 'saves') driftPanelCamera(dt); else panelYaw = null;
-  // Il visore della raccolta ha un suo contesto WebGL: va aggiornato anche
-  // quando il gioco è in pausa o in un pannello, non solo durante il play.
-  ui.updateCodex(dt);
   input.endFrame();
 }
 toMenu(); requestAnimationFrame(loop);

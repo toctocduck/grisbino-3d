@@ -188,4 +188,40 @@ test('la vista non stampa nome, mondo né scheda degli amici non liberati', () =
   assert.equal(css.includes('grayscale(1) brightness(.28)'), false, 'la sagoma non è più il modello spento');
 });
 
+test('un contesto perso spegne il visore, il pannello dopo lo ricostruisce', () => {
+  const handlers = {};
+  const canvas = {
+    width: 0, height: 0, clientWidth: 240, clientHeight: 260,
+    addEventListener: (type, handler) => { handlers[type] = handler; },
+  };
+  const viewer = new CodexViewer();
+  assert.equal(viewer.attach(canvas), true);
+  assert.ok(handlers.webglcontextlost && handlers.webglcontextrestored, 'manca il controllo del contesto');
+  const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+  handlers.webglcontextlost(event);
+  assert.equal(event.defaultPrevented, true, 'il contesto perso va dichiarato recuperabile');
+  assert.equal(viewer.ok, false, 'senza contesto il visore non è vivo');
+  assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), false, 'senza contesto non si mostra nulla');
+  // Il pannello dopo riparte da zero invece di restare nero per sempre.
+  const broken = viewer.renderer;
+  assert.equal(viewer.attach(canvas), true);
+  assert.notEqual(viewer.renderer, broken, 'il visore non deve riusare il contesto perso');
+  assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
+  handlers.webglcontextrestored();
+  assert.equal(viewer.ok, true);
+});
+
+test('un disegno che esplode non ferma il loop: il visore si spegne', () => {
+  const canvas = { width: 0, height: 0, clientWidth: 240, clientHeight: 260 };
+  const viewer = new CodexViewer();
+  assert.equal(viewer.attach(canvas), true);
+  assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
+  viewer.renderer.render = () => { throw new Error('boom'); };
+  viewer.update(0.1);
+  assert.equal(viewer.ok, false);
+  // Ricostruito, torna a girare senza portarsi dietro l'errore.
+  assert.equal(viewer.attach(canvas), true);
+  assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
+});
+
 console.log(`\n${passed} test sulla raccolta amici superati`);
