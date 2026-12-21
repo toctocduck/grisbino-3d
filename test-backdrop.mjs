@@ -189,6 +189,8 @@ test('gli stili danno un fondo a ogni pannello, senza coprire la scena', () => {
   assert.match(css, /#backdrop \{[^}]*position: fixed/);
   assert.match(css, /#backdrop \{[^}]*image-rendering: pixelated/);
   assert.match(css, /#backdrop\.on \{ display: block; \}/);
+  // Il fondale non deve rubare i click ai pannelli che stanno sopra.
+  assert.match(css, /#backdrop \{[^}]*pointer-events: none/);
   // Pannelli col fondale shader: velo leggero, il fondale è già scuro.
   assert.match(css, /#codex, #credits, #cheat-console \{[^}]*background: rgba\(10, 7, 16, \.34\)/);
   // Pannelli con la scena 3D: trasparenti abbastanza da vederla girare.

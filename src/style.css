@@ -294,7 +294,7 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 #backdrop {
   position: fixed; inset: 0; z-index: 6; display: none;
   width: 100%; height: 100%; background: #0b0710;
-  image-rendering: pixelated;
+  image-rendering: pixelated; pointer-events: none;
 }
 #backdrop.on { display: block; }
 /* Col fondale dietro basta un velo: il pannello resta di carta piena. */
