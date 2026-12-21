@@ -5,6 +5,15 @@ body { position: fixed; inset: 0; }
 button, summary, .card { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:focus-visible, summary:focus-visible, .card:focus-visible { outline: 3px solid #44ddff; outline-offset: 3px; }
 #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#damage-indicator { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+#damage-indicator .damage-edge { position: absolute; display: block; opacity: 0; transition: opacity 140ms ease-out; }
+#damage-indicator.active .damage-edge.active { opacity: 1; }
+#damage-indicator .damage-top, #damage-indicator .damage-bottom { left: 0; right: 0; height: 20vh; min-height: 72px; max-height: 180px; }
+#damage-indicator .damage-left, #damage-indicator .damage-right { top: 0; bottom: 0; width: 20vw; min-width: 72px; max-width: 180px; }
+#damage-indicator .damage-top { top: 0; background: linear-gradient(to bottom, rgba(255, 92, 92, .34), rgba(255, 92, 92, .10) 45%, rgba(255, 92, 92, 0)); }
+#damage-indicator .damage-right { right: 0; background: linear-gradient(to left, rgba(255, 92, 92, .34), rgba(255, 92, 92, .10) 45%, rgba(255, 92, 92, 0)); }
+#damage-indicator .damage-bottom { bottom: 0; background: linear-gradient(to top, rgba(255, 92, 92, .34), rgba(255, 92, 92, .10) 45%, rgba(255, 92, 92, 0)); }
+#damage-indicator .damage-left { left: 0; background: linear-gradient(to right, rgba(255, 92, 92, .34), rgba(255, 92, 92, .10) 45%, rgba(255, 92, 92, 0)); }
 .touch-device body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .touch-only { display: none; }
 .hidden { display: none !important; }

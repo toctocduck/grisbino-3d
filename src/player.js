@@ -19,6 +19,7 @@ export class Player {
   constructor(world, options = {}) {
     this.world = world;
     this.rules = options.rules || {};
+    this.onHurt = typeof options.onHurt === 'function' ? options.onHurt : null;
     this.p = new THREE.Vector3(); this.v = new THREE.Vector3();
     // Grisbino è grigio con la pancia bianca; il deltaplano è un accessorio separato.
     this.mesh = buildCat({ fur: 0x8d939c, belly: 0xf4f0e8 });
@@ -44,6 +45,7 @@ export class Player {
     this.hp--; this.invuln = 1.6;
     const dx = this.p.x - fromX, dz = this.p.z - fromZ, l = Math.hypot(dx, dz) || 1;
     this.v.x = (dx / l) * 9; this.v.z = (dz / l) * 9; this.v.y = 7; this.grounded = false; this.charging = 0;
+    if (this.onHurt) this.onHurt(fromX, fromZ);
     return true;
   }
   _overlap(b) {

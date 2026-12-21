@@ -32,7 +32,7 @@ L’APK è una build debug, non pubblicata su Play Store. Richiede Android 6.0 o
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # output statico in dist/
-npm test         # test Node di progressione, input, camera, mappa, minigiochi, rendering retro e caratteristiche di Grisbino
+npm test         # test Node di progressione, input, camera, mappe, danno, minigiochi, rendering retro e caratteristiche di Grisbino
 ```
 
 Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/pages.yml`: in Settings → Pages serve *Source: GitHub Actions*.
@@ -54,6 +54,10 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 Grisbino è grigio con la pancia bianca. Il deltaplano compare soltanto mentre la planata è attiva e scompare quando tocca terra, interrompe la planata o attiva il TURBO. Il TURBO emette una nuvoletta verde e una puzzetta sintetizzata a ogni scatto.
 
 I nomi A/B/X sono quelli Xbox; su altri controller cambia la serigrafia, non la posizione nella mappatura standard. Il colpo e il TURBO da controller sono immediati.
+
+## Indicatore di danno
+
+Quando un nemico o un’onda del boss infligge danno, un leggero gradiente rosso compare per 0,72 secondi sul bordo dello schermo più vicino alla sorgente. La direzione è calcolata sul piano XZ rispetto allo yaw della camera, non rispetto al facing di Grisbino: ruotando la vista cambia quindi il lato segnalato. Una caduta nel vuoto segnala il bordo inferiore. L’indicatore non appare durante l’invulnerabilità, non viene usato nei minigiochi e viene cancellato in pausa, menu, sconfitta e completamento.
 
 ## Comandi mobile
 
@@ -145,6 +149,7 @@ src/
   assets/grisbino-sfondo-menu.svg  illustrazione pastello del menu, JPEG incorporata
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
   camera.js        rig in terza persona, offset manuale e riallineamento
+  damage.js        direzione della sorgente del danno rispetto alla camera
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo
   world.js         generatore procedurale, piattaforme mobili e che crollano
   entities.js      gemme, casse, nemici, boss, amici, checkpoint, portali, porte
@@ -162,9 +167,10 @@ test-core.mjs      test Node di dati, progressione, portale e minigiochi
 test-input.mjs     test dei tre pulsanti touch, levetta, tablet e gamepad mock
 test-camera.mjs    test del rig e dei limiti della camera
 test-map.mjs       test di regioni, sotto-map, path, navigazione, sblocchi e porte
-test-movement.mjs  test di movimento e collisioni
+test-movement.mjs  test di movimento relativo alla camera
+test-damage.mjs    test di direzione del danno, callback, timeout e overlay
 test-retro.mjs     test di risoluzione, shader e sequenza di rendering
-test-features.mjs  test di pelo, pancia, deltaplano, puzzetta e etichetta TURBO
+test-features.mjs  test di Grisbino, TURBO e illustrazione del menu
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

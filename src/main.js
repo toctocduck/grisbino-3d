@@ -12,6 +12,7 @@ import { mulberry32 } from './util.js';
 import { touchDevice, tabletDevice, safari } from './device.js';
 import { ThirdPersonCamera } from './camera.js';
 import { RetroRenderer } from './retro.js';
+import { damageDirection } from './damage.js';
 
 const canvas = document.getElementById('c');
 const hint = document.getElementById('hint');
@@ -88,6 +89,7 @@ const g = {
   complete() {
     if (g.state !== 'play' || !g.portal?.active) return;
     g.state = 'complete'; input.reset(); audio.sfx('win'); audio.stopMusic(); document.exitPointerLock?.();
+    ui.clearDamage();
     ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
     const def = LEVELS[g.levelIndex];
     const previous = progress.best[def.id] || { gems: 0, friends: 0 };
@@ -111,7 +113,14 @@ let camYaw = 0;
 let camDistance = cameraRig.options.distance;
 let hintTimer = 0;
 
+function playerHurt(fromX, fromZ) {
+  if (!g.player) return;
+  const side = damageDirection(fromX, fromZ, g.player.p.x, g.player.p.z, camYaw);
+  if (side) ui.showDamage(side);
+}
+
 function clearLevel() {
+  ui.clearDamage();
   for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors']) {
     g[key].forEach((entity) => entity.dispose?.(g)); g[key] = [];
   }
@@ -157,7 +166,7 @@ function startLevel(index) {
   hemi.intensity = darkness ? 0.28 : 0.75; sun.intensity = darkness ? 0.35 : 1.15;
   playerLight.intensity = darkness ? 1.6 : 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
-  g.player = new Player(g.world, { rules, hpMax: progress.maxHearts });
+  g.player = new Player(g.world, { rules, hpMax: progress.maxHearts, onHurt: playerHurt });
   // Il primo tratto del percorso è la direzione iniziale, non un asse fisso.
   const firstPath = g.world.path?.[1];
   if (firstPath) {
@@ -187,6 +196,7 @@ function toMenu() {
   clearTimeout(hintTimer);
   if (minigames.active) minigames.stop();
   g.state = 'menu'; input.reset(); audio.stopMusic(); document.exitPointerLock?.();
+  ui.clearDamage();
   ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
   ui.setBoss(null); ui.show(ui.menu, true);
   ui.renderMenu(progress, startLevel, launchMinigame);
@@ -196,6 +206,7 @@ function setPause(on) {
   const minigamePause = g.state === 'minigame' || g.state === 'minigame-paused';
   if (!minigamePause && g.state !== 'play' && g.state !== 'paused') return;
   input.reset();
+  if (on) ui.clearDamage();
   const quitButton = document.getElementById('btn-quit');
   if (minigamePause) {
     g.state = on ? 'minigame-paused' : 'minigame';
@@ -217,6 +228,7 @@ function setPause(on) {
 function failLevel(reason) {
   if (g.state !== 'play') return;
   g.state = 'failed'; input.reset(); audio.stopMusic(); document.exitPointerLock?.();
+  ui.clearDamage();
   ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
   ui.renderFailure(reason, () => { ui.show(ui.done, false); startLevel(g.levelIndex); }, () => { ui.show(ui.done, false); toMenu(); });
   ui.show(ui.done, true);
@@ -227,7 +239,7 @@ function launchMinigame(def, returnTo = 'play') {
   const returnState = returnTo === 'menu' ? 'menu' : 'play';
   if (returnState === 'play' && (!g.world || !g.player || !['play', 'minigame'].includes(g.state))) return;
   if (minigames.active) minigames.stop();
-  audio.init(); input.reset(); audio.stopMusic();
+  audio.init(); input.reset(); audio.stopMusic(); ui.clearDamage();
   g.state = 'minigame'; document.exitPointerLock?.();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
   ui.show(ui.hud, false); ui.show(touchControls, touchDevice); ui.show(hint, false); ui.setBoss(null);
@@ -349,6 +361,7 @@ function updateCamera(dt) {
 }
 
 function step(dt) {
+  ui.updateDamage(dt);
   const player = g.player, def = LEVELS[g.levelIndex], rules = def.rules || {};
   g.time += dt;
   if (rules.timeLimit && g.time >= rules.timeLimit) { failLevel('Tempo scaduto. Riprova.'); return; }
@@ -363,6 +376,7 @@ function step(dt) {
   if (events.slap) slapEffect();
   chargeCollisions();
   if (events.fell) {
+    ui.showDamage('bottom');
     player.hp--; audio.sfx('hurt');
     if (player.hp <= 0) { audio.sfx('die'); ui.toast('Ko! Riparti dall’ultimo checkpoint.'); player.hp = player.hpMax; }
     player.respawn();

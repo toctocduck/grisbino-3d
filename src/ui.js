@@ -24,11 +24,12 @@ const timeText = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.max(0, 
 export class UI {
   constructor() {
     this.hud = $('hud'); this.toastEl = $('toast'); this.dialogEl = $('dialog'); this.bossEl = $('boss');
+    this.damageEl = $('damage-indicator');
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');
     this.touchDevice = touchDevice;
     this.selectedRegionId = null;
     this.mapMode = 'world';
-    this.shakeT = 0; this._toast = 0; this._dlg = 0;
+    this.shakeT = 0; this.damageT = 0; this.damageSide = null; this._toast = 0; this._dlg = 0;
   }
   toast(text, ms = 2200) {
     this.toastEl.textContent = text; this.toastEl.classList.add('show');
@@ -46,6 +47,28 @@ export class UI {
     this.bossEl.querySelector('.f').style.width = Math.max(0, frac * 100) + '%';
   }
   shake(seconds) { this.shakeT = seconds; }
+  showDamage(side, seconds = 0.72) {
+    if (!this.damageEl || !['top', 'right', 'bottom', 'left'].includes(side)) return;
+    this.damageSide = side;
+    this.damageT = Math.max(0.05, Number(seconds) || 0.72);
+    this.damageEl.setAttribute('data-active-side', side);
+    this.damageEl.classList.add('active');
+    for (const edge of this.damageEl.querySelectorAll?.('.damage-edge') || []) {
+      edge.classList.toggle('active', edge.dataset.side === side);
+    }
+  }
+  updateDamage(dt) {
+    if (this.damageT <= 0) return;
+    this.damageT -= Math.max(0, Number(dt) || 0);
+    if (this.damageT <= 0) this.clearDamage();
+  }
+  clearDamage() {
+    this.damageT = 0; this.damageSide = null;
+    if (!this.damageEl) return;
+    this.damageEl.classList.remove('active');
+    this.damageEl.setAttribute('data-active-side', '');
+    for (const edge of this.damageEl.querySelectorAll?.('.damage-edge') || []) edge.classList.remove('active');
+  }
   setHud(state) {
     this.hud.querySelector('.hp').textContent = `HP ${Math.max(0, state.hp)}/${Math.max(0, state.hpMax)}`;
     this.hud.querySelector('.gems').textContent = `Fette ${state.gems}`;
