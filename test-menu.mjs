@@ -109,12 +109,12 @@ test('il marchio è un emblema disegnato, non solo testo', () => {
   assert.ok(html.includes('<span class="l2">Adventures in Furryland</span>'), 'manca il sottotitolo');
 });
 
-test('la tagline del menu sta in una riga', () => {
-  const tag = html.match(/<p class="tag">([\s\S]*?)<\/p>/);
-  assert.ok(tag, 'manca la tagline');
-  const text = tag[1].replace(/\s+/g, ' ').trim();
-  assert.ok(!text.includes('<i>'), 'niente corsivi nella tagline');
-  assert.ok(text.length <= 120, `tagline troppo lunga: ${text.length} caratteri`);
+test('la tagline del menu non c’è più, con le sue regole CSS', () => {
+  // Tolta su richiesta: era un riassunto dei contenuti che nessuno leggeva.
+  assert.equal(html.includes('class="tag"'), false, 'tagline ancora nel menu');
+  assert.equal(html.includes('quattro lezioni, 50 tappe'), false, 'testo della tagline ancora in pagina');
+  assert.equal(css.includes('.tag {'), false, 'regola .tag rimasta nel CSS');
+  assert.equal(css.includes('.touch-device .tag'), false, 'regola .tag touch rimasta nel CSS');
 });
 
 test('i comandi sono richiusi in un details, non un muro di testo', () => {

@@ -36,7 +36,6 @@ button:focus-visible, summary:focus-visible, .card:focus-visible { outline: 3px 
 .panel { background: var(--paper); border: 4px solid var(--ink); border-radius: 22px; padding: 22px 26px; width: min(760px, 94vw); box-shadow: 0 8px 0 var(--ink); margin: 20px; }
 .panel.small { width: min(420px, 92vw); text-align: center; }
 h1 { margin: 0; font-size: clamp(34px, 7vw, 58px); color: var(--r); text-shadow: 3px 3px 0 var(--y); letter-spacing: 1px; }
-.tag { margin: 4px 0 14px; opacity: .8; }
 #cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
 .card, button { font: inherit; cursor: pointer; border: 3px solid var(--ink); border-radius: 14px; background: #fff; padding: 10px 12px; text-align: left; transition: transform .1s; }
 .card h3 { margin: 0 0 2px; font-size: 17px; } .card p { margin: 0 0 6px; font-size: 13px; opacity: .8; } .card small { font-weight: 700; }
@@ -59,7 +58,6 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .logo { margin: 0; text-align: left; font-family: "Silkscreen", "Courier New", monospace; font-weight: 900; text-transform: uppercase; line-height: 1.05; letter-spacing: 1px; color: var(--r); text-decoration: none; }
 .logo .l1 { display: block; font-size: clamp(30px, 6.4vw, 54px); color: var(--y); text-shadow: 3px 3px 0 var(--ink), 6px 6px 0 #d23a3a; background: none; -webkit-text-stroke: 0; filter: none; text-decoration: none; }
 .logo .l2 { display: block; margin-top: 8px; font-size: clamp(9px, 1.9vw, 13px); letter-spacing: 2.6px; color: #2a6ad2; text-shadow: none; animation: none; text-decoration: none; }
-.tag { margin: 10px 0 0; text-align: center; font-size: 14px; opacity: .8; }
 .menu-actions { display: flex; justify-content: center; margin: 14px 0 6px; }
 .btn-play { display: flex; flex-direction: column; align-items: center; gap: 2px; width: min(380px, 100%); padding: 10px 24px 12px; border-width: 4px; border-radius: 18px; background: var(--y); box-shadow: 0 6px 0 var(--ink); text-align: center; }
 .btn-play-label { font-family: "Silkscreen", "Courier New", monospace; font-size: clamp(20px, 4vw, 28px); text-transform: uppercase; letter-spacing: 2px; color: #2a1a10; }
@@ -103,7 +101,6 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .touch-device .logo-mark { width: 68px; height: 68px; }
 .touch-device .logo .l1 { font-size: clamp(24px, 8.4vw, 40px); text-shadow: 2px 2px 0 var(--ink), 4px 4px 0 #d23a3a; }
 .touch-device .logo .l2 { margin-top: 6px; }
-.touch-device .tag { font-size: 12px; line-height: 1.45; }
 
 @media (max-width: 600px) {
   .touch-device #cards { grid-template-columns: 1fr; gap: 8px; }
