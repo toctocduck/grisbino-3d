@@ -23,7 +23,9 @@ Il menu principale usa `src/assets/grisbino-sfondo-menu.svg`, che incorpora la J
 
 ## Ritratto di Grisbino
 
-`src/assets/grisbino-ritratto.svg` e' un ritratto a figura intera dello stesso personaggio, disegnato nello stile pastello dell'illustrazione del menu: pelliccia grigia con petto chiaro, occhi verdi, naso rosa, stivali, cintura e tracolla marroni, chitarra acustica arancione. Lo sfondo e' trasparente, quindi l'immagine si sovrappone al corpo crema del sito senza riquadri. Il file e' un SVG con il PNG RGBA incorporato in base64 (320x402), perche' il repository pubblica testo: il PNG da solo non verrebbe conservato intatto dal push. Nessun altro elemento e' stato aggiunto alla pagina, l'asset e' disponibile per un uso futuro.
+`src/assets/grisbino-ritratto.svg` e' un ritratto a figura intera nello stile pastello dell'illustrazione del menu: pelliccia grigia e pancia chiara, occhi verdi, naso rosa, stivali, cintura e tracolla marroni, basso elettrico a quattro corde sulle spalle e una fetta di sbvrropizza in una zampa. Lo sfondo e' trasparente, quindi l'immagine si sovrappone al corpo crema del sito senza riquadri. Il file e' un SVG con il PNG RGBA incorporato in base64 (420x426), perche' il repository pubblica testo: il PNG da solo non verrebbe conservato intatto dal push.
+
+La prima versione dell'asset mostrava una chitarra acustica e una maglietta grigia, entrambe fuori dal personaggio; e' stata sostituita da questa. Nessun altro elemento e' stato aggiunto alla pagina, l'asset resta disponibile per un uso futuro.
 
 ## Page e APK
 
@@ -200,7 +202,7 @@ La chiave resta `grisbino3d:v1` per non perdere i dati esistenti; il contenuto v
 ```
 src/
   assets/grisbino-sfondo-menu.svg  illustrazione pastello del menu, JPEG incorporata
-  assets/grisbino-ritratto.svg     ritratto di Grisbino su fondo trasparente, PNG incorporato
+  assets/grisbino-ritratto.svg     ritratto con basso e sbvrropizza, PNG su fondo trasparente
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
   camera.js        rig in terza persona, mouse libero a 360° e assistente touch/gamepad
   ammo.js          munizioni delle fette-shuriken, tetto e costo del lancio
