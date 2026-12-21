@@ -116,6 +116,14 @@ test('il calcolo della mappa non muta il salvataggio', () => {
   assert.equal(JSON.stringify(progress), before);
 });
 
+test('i pannelli più alti del viewport non vengono tagliati sopra', () => {
+  const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
+  const overlay = css.match(/\.overlay\s*\{([^}]*)\}/)?.[1] || '';
+  assert.ok(/align-items:\s*flex-start/.test(overlay), 'manca il fallback per i browser senza safe center');
+  assert.ok(/align-items:\s*safe center/.test(overlay), 'manca il centraggio sicuro');
+  assert.ok(/overflow:\s*auto/.test(overlay), 'il pannello deve poter scorrere');
+});
+
 test('UI e stili sostituiscono i vecchi blocchi con mappa e dettaglio accessibili', () => {
   const ui = readFileSync(new URL('./src/ui.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');

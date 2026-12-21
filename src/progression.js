@@ -1,12 +1,17 @@
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
 
+const FRIEND_NAME_ALIASES = new Map([['Sburzia', 'Sbvrzia']]);
+const normalizeFriendNames = (names) => [...new Set(names
+  .filter((name) => typeof name === 'string')
+  .map((name) => FRIEND_NAME_ALIASES.get(name) || name))];
+
 export function normalizeProgress(raw) {
   const value = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   return {
     ...value,
     version: 2,
     best: value.best && typeof value.best === 'object' && !Array.isArray(value.best) ? value.best : {},
-    friends: Array.isArray(value.friends) ? [...new Set(value.friends.filter((name) => typeof name === 'string'))] : [],
+    friends: Array.isArray(value.friends) ? normalizeFriendNames(value.friends) : [],
     minigames: value.minigames && typeof value.minigames === 'object' && !Array.isArray(value.minigames) ? value.minigames : {},
     bonus: value.bonus && typeof value.bonus === 'object' && !Array.isArray(value.bonus) ? value.bonus : {},
     maxHearts: Math.max(3, Math.min(5, Math.floor(Number(value.maxHearts)) || 3)),

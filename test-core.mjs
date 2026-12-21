@@ -81,6 +81,13 @@ test('migrazione preserva il vecchio salvataggio e deduplica gli amici', () => {
   assert.deepEqual(normalizeProgress([]).friends, []);
 });
 
+test('i contenuti usano sbvr e il vecchio nome nei salvataggi viene migrato', () => {
+  assert.ok(!/sbur/i.test(JSON.stringify(LEVELS)));
+  assert.ok(!/sbur/i.test(JSON.stringify(MINIGAMES)));
+  const progress = normalizeProgress({ friends: ['Sburzia', 'Sbvrzia', 'Alex'] });
+  assert.deepEqual(progress.friends, ['Sbvrzia', 'Alex']);
+});
+
 test('primi quattro livelli apribili, quinto bloccato fino a quattro completamenti', () => {
   const progress = empty();
   for (let i = 0; i < 4; i++) assert.equal(levelLock(i, progress).locked, false);
@@ -164,7 +171,7 @@ test('Duello lampo: due partenze anticipate fanno perdere', () => {
   assert.equal(game.won, false);
 });
 
-test('Rally Sburro-bombe: respinta, punti e vittoria a cinque', () => {
+test('Rally Sbvrro-bombe: respinta, punti e vittoria a cinque', () => {
   const game = createMinigame('bomb', 1, 11);
   game.serveTimer = 0;
   game.ball = { x: game.playerX, y: 265, vx: 0, vy: 200, r: 11 };
@@ -182,7 +189,7 @@ test('Rally Sburro-bombe: respinta, punti e vittoria a cinque', () => {
   assert.equal(game.won, true);
 });
 
-test('Rally Sburro-bombe: cinque errori fanno perdere', () => {
+test('Rally Sbvrro-bombe: cinque errori fanno perdere', () => {
   const game = createMinigame('bomb', 1, 11);
   game.cpuPoints = 4;
   game.serveTimer = 0;

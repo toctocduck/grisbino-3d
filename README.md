@@ -102,7 +102,7 @@ I livelli sono generati da un `seed`. Le oscillazioni delle piattaforme mobili s
 
 ## Come si gioca
 
-- Raccogli le **fette di sburropizza** (gialle 1, rosse 5, verdi 10, viola 25).
+- Raccogli le **fette di sbvrropizza** (gialle 1, rosse 5, verdi 10, viola 25).
 - Rompi le casse, accendi gli **amplificatori** (checkpoint) e salta sui trampolini.
 - Libera gli **amici** nelle gabbie sulle isole laterali: servono doppio salto e planata.
 - Sconfiggi tutti i boss richiesti e soddisfa gli eventuali obiettivi di amici o fette: si apre il portale e il livello è concluso.
@@ -113,7 +113,7 @@ I livelli sono generati da un `seed`. Le oscillazioni delle piattaforme mobili s
 Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione comprende tre giochi ispirati alla struttura dei sub-game da cabinato, con implementazioni e temi originali:
 
 - **Duello lampo** (Quick Draw): aspetta «ORA!» e premi `Spazio`, `E` o `Invio`; una partenza anticipata assegna il round alla CPU. Vince chi ottiene due round.
-- **Rally Sburro-bombe** (Bomb Rally): muoviti con `A/D` o le frecce e premi `Spazio` o `E` vicino alla bomba per respingerla. Primo a cinque punti contro la CPU.
+- **Rally Sbvrro-bombe** (Bomb Rally): muoviti con `A/D` o le frecce e premi `Spazio` o `E` vicino alla bomba per respingerla. Primo a cinque punti contro la CPU.
 - **Volo radente** (Air Grind): `Spazio`, `W` o `Su` per saltare, `S` o `Giù` per abbassarti. Schiva rocce e sbarre, raccogli fette e raggiungi il traguardo con tre vite.
 
 Su touch i minigiochi usano levetta, A e B; Start sospende il gioco. La levetta controlla le direzioni e, in Volo radente, salto e abbassamento.
