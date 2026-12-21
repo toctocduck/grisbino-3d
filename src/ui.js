@@ -80,9 +80,11 @@ export class UI {
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');
     this.gameover = $('gameover');
     this.codex = $('codex'); this.collection = $('collection'); this.saves = $('saves'); this.cutscene = $('cutscene');
+    this.versus = $('versus'); this.credits = $('credits');
     this.console = $('cheat-console'); this.consoleLog = $('cheat-log'); this.consoleInput = $('cheat-input');
     this.consoleHistory = []; this.consoleIndex = -1;
     this.viewer = null; this.codexIndex = 0; this.cut = null; this.cutIndex = 0;
+    this.versusScript = null; this.versusIndex = -1; this.versusPhase = null;
     this.touchDevice = touchDevice;
     this.selectedRegionId = null;
     this.mapMode = 'world';
@@ -765,6 +767,83 @@ export class UI {
   openSaves(progress, info = {}) {
     this.setSaveStatus(info.text || 'Scarica il salvataggio per conservarlo, oppure carica un file .grisb ricevuto da qualcun altro.', info.tone || '');
     this.show(this.saves, true);
+  }
+
+  /* ---------- introduzione animata (versus) ---------- */
+  /**
+   * Prepara la cornice della scenetta: nomi ai lati, riga in basso e pulsante
+   * di salto. La regia vera sta in main.js, che muove la camera.
+   */
+  renderVersus(script, onSkip) {
+    this.versusScript = script || null;
+    this.versusIndex = -1; this.versusPhase = null;
+    if (!script) return null;
+    const title = $('versus-title');
+    if (title) title.textContent = `${script.name} · ${script.bossName}`;
+    const hero = $('versus-hero');
+    if (hero) hero.textContent = 'Grisbino';
+    const boss = $('versus-boss');
+    if (boss) boss.textContent = script.bossName;
+    const who = $('versus-who');
+    if (who) who.textContent = '';
+    const line = $('versus-line');
+    if (line) line.textContent = '';
+    const skip = $('versus-skip');
+    if (skip) skip.onclick = () => onSkip?.();
+    if (this.versus) this.versus.className = 'overlay';
+    return script;
+  }
+
+  /** Aggiorna una sola volta per battuta: il testo non viene riscritto a ogni fotogramma. */
+  paintVersus(frame) {
+    if (!this.versus || !frame) return null;
+    if (this.versus.className !== `overlay shot-${frame.shot || 'wide'}`) this.versus.className = `overlay shot-${frame.shot || 'wide'}`;
+    if (frame.index === this.versusIndex && frame.phase === this.versusPhase) return frame;
+    this.versusIndex = frame.index; this.versusPhase = frame.phase;
+    const who = $('versus-who'), line = $('versus-line');
+    if (frame.phase === 'line' && frame.beat) {
+      if (who) who.textContent = frame.beat.name;
+      if (line) line.textContent = frame.beat.text;
+    } else if (frame.phase === 'vs') {
+      if (who) who.textContent = 'VS';
+      if (line) line.textContent = this.versusScript ? `Grisbino contro ${this.versusScript.bossName}` : '';
+    } else {
+      if (who) who.textContent = '';
+      if (line) line.textContent = '';
+    }
+    return frame;
+  }
+
+  /* ---------- titoli di coda ---------- */
+  /**
+   * Titoli di coda a fine avventura: sezioni, righe e riepilogo della partita.
+   * Il pannello scorre da solo se è più alto dello schermo.
+   */
+  renderCredits(credits, stats = {}, onMenu) {
+    if (!credits) return null;
+    const title = $('credits-title');
+    if (title) title.textContent = credits.title;
+    const sub = $('credits-sub');
+    if (sub) {
+      const travelled = stats.travelled ? `Tappe completate: ${stats.travelled}. ` : '';
+      const time = stats.time ? `Tempo nell’ultima tappa: ${stats.time}. ` : '';
+      sub.textContent = `${credits.subtitle} ${travelled}${time}`.trim();
+    }
+    const body = $('credits-body');
+    if (body) {
+      body.replaceChildren();
+      for (const section of credits.sections || []) {
+        const block = element('section', 'credits-section');
+        block.appendChild(element('h3', '', section.title));
+        for (const line of section.lines || []) block.appendChild(element('p', '', line));
+        body.appendChild(block);
+      }
+    }
+    const footer = $('credits-footer');
+    if (footer) footer.textContent = credits.footer || '';
+    const button = $('btn-credits-menu');
+    if (button) button.onclick = () => onMenu?.();
+    return credits;
   }
 
   /* ---------- cutscene ---------- */

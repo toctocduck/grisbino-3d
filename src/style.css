@@ -616,3 +616,45 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .console-input { flex: 1 1 auto; min-width: 0; padding: 8px 10px; border: 3px solid #2a4a3a; border-radius: 10px; background: #0b0f0c; color: #d8f0d0; font-family: inherit; font-size: 14px; }
 .console-input:focus-visible { outline: 3px solid #44ddff; outline-offset: 2px; }
 .console-form button { flex: 0 0 auto; padding: 8px 16px; font-weight: 800; }
+
+/* ---------- introduzione animata: Grisbino, l'amico e il boss ---------- */
+/* Non è un pannello: la scena 3D resta visibile sotto. Due bande nere fanno da
+   letterbox, i nomi entrano dai lati e la battuta resta in basso, come nei
+   versus dei picchiaduro a 64 bit. */
+#versus { z-index: 60; display: block; background: transparent; overflow: hidden; pointer-events: none; }
+#versus.hidden { display: none; }
+#versus .versus-bars { position: absolute; inset: 0; pointer-events: none; }
+#versus .versus-bar { position: absolute; left: 0; right: 0; height: 11vh; min-height: 48px; background: #0a0710; }
+#versus .versus-bar-top { top: 0; animation: versus-bar-top 320ms steps(4, end) both; }
+#versus .versus-bar-bottom { bottom: 0; animation: versus-bar-bottom 320ms steps(4, end) both; }
+.versus-stage { position: absolute; inset: 0; }
+.versus-title { position: absolute; left: 0; right: 0; top: calc(11vh + 10px); margin: 0; text-align: center; font-size: clamp(11px, 2.4vw, 15px); font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--y); text-shadow: 2px 2px 0 #0a0710; }
+.versus-plates { position: absolute; left: 0; right: 0; top: 20vh; display: flex; align-items: center; justify-content: space-between; gap: 2vw; padding: 0 4vw; }
+.versus-plate { display: block; max-width: 42vw; padding: 8px 18px; font-size: clamp(13px, 2.8vw, 22px); font-weight: 800; line-height: 1.25; text-transform: uppercase; color: #fff8dc; background: #1a1020; border: 3px solid #fff8dc; box-shadow: 5px 5px 0 rgba(10, 7, 16, .8); }
+.versus-plate-hero { transform: skewX(-8deg); border-color: var(--y); color: var(--y); animation: versus-in-left 360ms steps(5, end) both; }
+.versus-plate-boss { transform: skewX(8deg); border-color: #ff4a4a; color: #ffb0b0; text-align: right; animation: versus-in-right 360ms steps(5, end) both; }
+.versus-vs { flex: 0 0 auto; font-size: clamp(20px, 5.5vw, 40px); font-weight: 800; color: #ff4a4a; text-shadow: 3px 3px 0 #0a0710; opacity: .55; animation: versus-pulse 900ms steps(2, end) infinite; }
+#versus.shot-friend .versus-plate-boss, #versus.shot-friend .versus-plate-hero { opacity: .45; }
+.versus-who { position: absolute; left: 0; right: 0; bottom: calc(11vh + 58px); margin: 0; text-align: center; font-size: clamp(11px, 2.2vw, 14px); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--y); text-shadow: 2px 2px 0 #0a0710; }
+.versus-line { position: absolute; left: 6vw; right: 6vw; bottom: calc(11vh + 14px); margin: 0; text-align: center; font-size: clamp(12px, 2.6vw, 16px); line-height: 1.55; color: #fff8dc; text-shadow: 2px 2px 0 #0a0710; }
+.versus-skip { position: absolute; right: 12px; bottom: calc(11vh + 8px); pointer-events: auto; font-size: 12px; padding: 8px 12px; min-height: 40px; background: #1a1020; color: #fff8dc; border: 3px solid #fff8dc; border-radius: 0; text-align: center; }
+@keyframes versus-bar-top { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+@keyframes versus-bar-bottom { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes versus-in-left { from { transform: translateX(-60%) skewX(-8deg); opacity: 0; } to { transform: translateX(0) skewX(-8deg); opacity: 1; } }
+@keyframes versus-in-right { from { transform: translateX(60%) skewX(8deg); opacity: 0; } to { transform: translateX(0) skewX(8deg); opacity: 1; } }
+@keyframes versus-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) {
+  #versus .versus-bar, .versus-plate, .versus-vs { animation: none; }
+}
+
+/* ---------- titoli di coda ---------- */
+#credits { z-index: 65; background: rgba(10, 7, 16, .86); }
+.credits-panel { width: min(720px, 94vw); background: #0f0b14; border-color: var(--y); box-shadow: 0 8px 0 #000; color: #f4f0e8; }
+.credits-title { margin: 0 0 4px; font-size: clamp(22px, 5vw, 34px); letter-spacing: 2px; color: var(--y); text-shadow: 3px 3px 0 #000; }
+.credits-sub { margin: 0 0 12px; font-size: 13px; color: #c8c0d8; }
+.credits-body { max-height: min(58vh, 420px); overflow-y: auto; padding-right: 6px; }
+.credits-section { margin: 0 0 14px; }
+.credits-section h3 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--y); }
+.credits-section p { margin: 0 0 3px; font-size: 12px; line-height: 1.55; color: #e8e2d2; }
+.credits-footer { margin: 12px 0 0; font-size: 11px; color: #a8a0b8; }
+.credits-panel button { display: block; width: 100%; margin-top: 14px; min-height: 48px; text-align: center; font-weight: 800; font-size: 17px; }

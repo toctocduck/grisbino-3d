@@ -14,6 +14,8 @@ import { buildFriendAvatar, buildCat } from './models.js';
 import { BASS_WEAPON, weaponFor, withinWeapon } from './weapons.js';
 import { recordCollectible } from './collectibles.js';
 import { cutsceneFor } from './cutscenes.js';
+import { versusScript, createVersusRunner } from './versus.js';
+import { creditsFor } from './credits.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
 import { deathOutcome, teamWiped, zoneEntry, reserveCount } from './avatar.js';
 import { MinigameUI } from './minigames.js';
@@ -177,8 +179,13 @@ const g = {
     }
     persist();
     const seconds = Math.floor(g.time), time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    const stats = { name: def.name, gems: g.goalCount, gemTotal: g.gemTotal, friends: g.freedNow, friendsTotal: def.friends.length, time, ruleName: def.ruleName };
+    // Ultima tappa: il portale finale non porta a una schermata di riepilogo,
+    // porta ai titoli di coda. La conferma normale resta per le altre 58.
+    const credits = creditsFor(def);
+    if (credits) { openCredits(credits, stats); return; }
     const next = nextLevelIndex(g.levelIndex, progress);
-    ui.renderComplete({ name: def.name, gems: g.goalCount, gemTotal: g.gemTotal, friends: g.freedNow, friendsTotal: def.friends.length, time, ruleName: def.ruleName }, next >= 0,
+    ui.renderComplete(stats, next >= 0,
       () => { ui.show(ui.done, false); startLevel(next); },
       () => { ui.show(ui.done, false); toMenu(); });
     ui.show(ui.done, true);
@@ -363,15 +370,93 @@ function startLevel(index, options = {}) {
     startMusic(def.music); g.state = 'play'; g.tryOpenPortal(false);
     hintTimer = setTimeout(() => ui.show(hint, false), 9000);
   };
-  g.cutsceneDone = beginPlay;
+  // Dopo i pannelli narrati, il versus: Grisbino, l'amico in gabbia e il boss
+  // si scambiano tre battute con la camera dentro la scena 3D.
+  const playLevel = () => startVersus(def, beginPlay);
+  g.cutsceneDone = playLevel;
   const cut = seenCutscenes.has(def.id) ? null : cutsceneFor(def);
   if (cut) {
     seenCutscenes.add(def.id);
     g.state = 'cutscene'; input.reset();
     ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
-    ui.renderCutscene(cut, null, beginPlay);
+    ui.renderCutscene(cut, null, playLevel);
     ui.show(ui.cutscene, true);
-  } else beginPlay();
+  } else playLevel();
+}
+
+/* ---------- introduzione animata: Grisbino, l'amico e il boss ---------- */
+let versus = null;
+const seenVersus = new Set();
+
+/**
+ * Prepara la scenetta usando i modelli già in scena: Grisbino alla partenza,
+ * il primo amico ancora in gabbia e il boss nell'arena. Niente duplicati, così
+ * quello che si vede nel versus è esattamente quello che si combatte dopo.
+ * Il tempo si ferma: `g.state` diventa 'versus' e il mondo non viene aggiornato.
+ */
+function startVersus(def, onDone) {
+  const script = seenVersus.has(def.id) ? null : versusScript(def);
+  const boss = g.bosses?.find((entry) => !entry.dead) || g.bosses?.[0] || null;
+  const friend = g.friends?.find((entry) => !entry.freed) || g.friends?.[0] || null;
+  if (!script || !boss || !friend || !g.player) { onDone(); return false; }
+  seenVersus.add(def.id);
+  const point = (entity) => ({ x: entity.pos.x, y: entity.pos.y, z: entity.pos.z });
+  const lookAtPlayer = (entity) => Math.atan2(g.player.p.x - entity.pos.x, g.player.p.z - entity.pos.z);
+  const hero = { pos: { x: g.player.p.x, y: g.player.p.y, z: g.player.p.z }, facing: g.player.facing };
+  const bossTarget = { pos: point(boss), facing: lookAtPlayer(boss) };
+  const wide = {
+    pos: {
+      x: (hero.pos.x + bossTarget.pos.x) / 2,
+      y: Math.max(hero.pos.y, bossTarget.pos.y) + 0.8,
+      z: (hero.pos.z + bossTarget.pos.z) / 2,
+    },
+    facing: hero.facing,
+  };
+  const targets = { hero, friend: { pos: point(friend), facing: lookAtPlayer(friend) }, boss: bossTarget, wide };
+  // Regia in versus.js: qui passano la camera 3D e la UI veri, i test usano finti.
+  const runner = createVersusRunner({ script, targets, camera, ui, onDone: () => finishVersus() });
+  versus = { script, onDone, targets, runner };
+  g.state = 'versus'; input.reset();
+  document.exitPointerLock?.();
+  // HUD fuori dai piedi: nella scenetta contano solo i personaggi e le battute.
+  ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.hud, false); ui.setBoss(null);
+  ui.renderVersus(script, () => finishVersus());
+  ui.show(ui.versus, true);
+  return true;
+}
+
+/** Chiude la scenetta, riporta la camera dietro Grisbino e fa partire il livello. */
+function finishVersus() {
+  if (!versus) return;
+  const onDone = versus.onDone;
+  versus = null;
+  ui.show(ui.versus, false);
+  // Il tasto che ha saltato la scena non deve far saltare anche Grisbino.
+  input.reset();
+  ui.show(ui.hud, true);
+  if (g.player) { cameraRig.reset(g.player.p, g.player.facing); camYaw = cameraRig.baseYaw; }
+  onDone?.();
+}
+
+/** Un fotogramma della regia: taglio secco tra le tre inquadrature, poi il VS. */
+function updateVersus(dt) {
+  versus?.runner?.update(dt);
+}
+
+/* ---------- titoli di coda ---------- */
+/** Dopo l'ultima tappa il gioco non torna al menu da solo: mostra i crediti. */
+function openCredits(credits, stats = {}) {
+  g.state = 'credits'; input.reset(); stopMusic(); document.exitPointerLock?.();
+  ui.clearDamage();
+  ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.hud, false);
+  ui.show(ui.done, false); ui.setBoss(null);
+  audio.sfx('win');
+  ui.renderCredits(credits, { ...stats, travelled: completedCount() }, () => {
+    ui.show(ui.credits, false);
+    toMenu();
+  });
+  ui.show(ui.credits, true);
+  return credits;
 }
 
 const seenCutscenes = new Set();
@@ -383,6 +468,8 @@ function toMenu() {
   ui.clearDamage();
   ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
   ui.show(ui.gameover, false);
+  ui.show(ui.versus, false); ui.show(ui.credits, false);
+  versus = null;
   ui.setBoss(null); ui.show(ui.menu, true);
   ui.renderMenu(progress, startLevel, launchMinigame);
   // Musica procedurale della home: parte al primo gesto utente, che sblocca
@@ -696,6 +783,13 @@ document.addEventListener('pointerdown', () => primeAudio(), { passive: true, ca
 document.addEventListener('visibilitychange', () => { if (document.hidden && (g.state === 'play' || g.state === 'minigame')) setPause(true); });
 
 function handleSystemInput() {
+  // La scenetta del versus si salta con un tasto qualsiasi dei tre che contano:
+  // Spazio (anche A del pad), Invio o Esc.
+  if (g.state === 'versus' && input.hit('Space', 'Enter', 'Escape', 'GamepadStart')) {
+    input.consume('Space', 'Enter', 'Escape', 'GamepadStart');
+    finishVersus();
+    return;
+  }
   if (input.hit('GamepadSelect')) {
     input.consume('GamepadSelect');
     toggleMute();
@@ -716,6 +810,7 @@ function handleSystemInput() {
   else if (g.state === 'collection') overlay = ui.collection;
   else if (g.state === 'saves') overlay = ui.saves;
   else if (g.state === 'cutscene') overlay = ui.cutscene;
+  else if (g.state === 'credits') overlay = ui.credits;
   if (!overlay) return;
 
   const direction = (input.hit('KeyS', 'ArrowDown', 'KeyD', 'ArrowRight') ? 1 : 0)
@@ -1080,6 +1175,7 @@ addEventListener('keydown', (event) => {
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
   if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves'].includes(g.state)) { closePanel(); return; }
   if (event.code === 'Escape' && !event.repeat && g.state === 'cutscene') { g.cutsceneDone?.(); return; }
+  if (!event.repeat && g.state === 'versus' && ['Space', 'Enter', 'Escape'].includes(event.code)) { event.preventDefault(); finishVersus(); return; }
   if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) {
     if (g.state === 'play' || g.state === 'minigame') setPause(true);
     else if (g.state === 'paused' || g.state === 'minigame-paused') setPause(false);
@@ -1115,6 +1211,7 @@ function loop(now) {
   // «Lento» rallenta il mondo, non l'interfaccia: il tempo passa solo per il gioco.
   const tick = dt * cheatTimeScale(cheats);
   if (g.state === 'play') { step(tick); updateCamera(tick); }
+  else if (g.state === 'versus') updateVersus(dt);
   else if (g.state === 'minigame') minigames.update(dt, input);
   // «Disco» colora le luci esistenti: nessuna geometry in più, solo luce a caso.
   if (cheats.disco && g.world) {
