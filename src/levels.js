@@ -11,6 +11,7 @@ export const LEGACY_LEVELS = [
     sky: [0x7fc8ff, 0xffe9b8], fog: 0xcfeaff,
     grass: 0x69c24a, earth: 0x8a5a3a,
     props: ['house', 'tree'], landmarks: ['house'],
+    atmosphere: { weather: 'petali', hemi: 0xfff4de, fogNear: 34, fogFar: 120 }, traps: ['topo', 'latte'],
     enemy: { kind: 'guard', name: 'Guardia comunale', color: 0x3e6ab8, weak: 'both', speed: 2.6, hp: 1, density: 0.55 },
     boss: { kind: 'sindaca', name: 'Taraskatia, la sindaca', color: 0xc24a9a, hp: 4 },
     friends: [
@@ -28,6 +29,7 @@ export const LEGACY_LEVELS = [
     sky: [0xffb48a, 0xfff0d0], fog: 0xffe2c4,
     grass: 0xb9c85a, earth: 0x7a4f35,
     props: ['lantern', 'tree'], landmarks: ['monastery'],
+    atmosphere: { weather: 'foglie', hemi: 0xffe6c8, fogNear: 30, fogFar: 105 }, traps: ['topo', 'latte'],
     enemy: { kind: 'bigot', name: 'Neo-bigotto', color: 0x6a5a7a, weak: 'slap', speed: 2.2, hp: 1, density: 0.6 },
     boss: { kind: 'bigot', name: 'Il Gran Neo-bigotto', color: 0x4a3a5a, hp: 5 },
     friends: [
@@ -45,6 +47,7 @@ export const LEGACY_LEVELS = [
     sky: [0xff9a5a, 0xffdca0], fog: 0xffd2a0,
     grass: 0xd9b46a, earth: 0x9a5a35,
     props: ['cactus', 'rock'], landmarks: ['saloon', 'sheriffStar'],
+    atmosphere: { weather: 'sabbia', hemi: 0xffdca8, fogNear: 30, fogFar: 112 }, traps: ['latte', 'topo'],
     enemy: { kind: 'coyote', name: 'Il solito coyote', color: 0xb98a5a, weak: 'charge', speed: 3.4, hp: 1, density: 0.65 },
     boss: { kind: 'cat', name: 'Brisé, il gatto coi guanti', color: 0x3a3a46, hp: 5 },
     friends: [
@@ -62,6 +65,7 @@ export const LEGACY_LEVELS = [
     sky: [0x9a7aff, 0xffc0f0], fog: 0xe6d0ff,
     grass: 0x5ac8a0, earth: 0x4a3a6a,
     props: ['antenna', 'rapa'], landmarks: ['antenna', 'rapa'],
+    atmosphere: { weather: 'braci', hemi: 0xd8c8ff, fogNear: 26, fogFar: 92 }, traps: ['topo', 'latte'],
     enemy: { kind: 'cultist', name: 'Cultista del 5G', color: 0x6a3a9a, weak: 'both', speed: 3.0, hp: 1, density: 0.65 },
     boss: { kind: 'rapajoe', name: 'Rapa Joe, super-cultista', color: 0xeadcf5, hp: 6 },
     friends: [
@@ -79,6 +83,7 @@ export const LEGACY_LEVELS = [
     sky: [0x2a1a3a, 0xff7a4a], fog: 0xc0583a,
     grass: 0xc8502e, earth: 0x6a2a1a,
     props: ['rock', 'antenna'], landmarks: ['colony', 'rocket'],
+    atmosphere: { weather: 'polvere', hemi: 0xffb090, fogNear: 22, fogFar: 80 }, traps: ['latte', 'topo'],
     requires: 5,
     enemy: { kind: 'drone', name: 'Drone marziano', color: 0xb8bcc8, weak: 'slap', speed: 3.2, hp: 1, density: 0.7 },
     boss: { kind: 'magnate', name: 'Il Magnate di Marte', color: 0xe8e0d8, hp: 7 },
@@ -134,6 +139,7 @@ const BLOCK_DEFS = [
     sky: [0x7fc8ff, 0xffe9b8], fog: 0xcfeaff, grass: 0x69c24a, earth: 0x8a5a3a, props: ['house', 'tree', 'lantern'], islands: 8,
     enemy: { kind: 'guard', name: 'Guardia', color: 0x3e6ab8, weak: 'both', speed: 2.5, hp: 1, density: 0.48 },
     boss: { kind: 'guard', name: 'Il Capobanda del Gattone', color: 0x8a3a3a, hp: 7 }, music: { root: 55, bpm: 112, pat: 0 },
+    atmosphere: { weather: 'petali', hemi: 0xfff4de, fogNear: 34, fogFar: 120 }, traps: ['topo', 'latte'],
     levels: [
       { name: 'Il basso di Grisbino', sub: 'Il palco e le prime prove', chapter: 'I', friend: 'alex', landmarks: ['stage'], intro: 'Grisbino riunisce Alex a Borgotrebbia sul palco delle prime prove. Libera Alex e inizia a rimettere in piedi la band.' },
       { name: 'Furto a Borgotrebbia', sub: 'Il bottino e le guardie', chapter: 'II', friend: 'joe', weak: 'slap', landmarks: ['loot'], intro: 'Dopo il furto a Borgotrebbia, Grisbino deve attraversare le isole e liberare Joe.' },
@@ -147,6 +153,7 @@ const BLOCK_DEFS = [
     sky: [0xffb48a, 0xfff0d0], fog: 0xffe2c4, grass: 0xb9c85a, earth: 0x7a4f35, props: ['house', 'lantern', 'tree'], landmarks: ['mansion'], islands: 9,
     enemy: { kind: 'guard', name: 'Custode della magione', color: 0x6a5a7a, weak: 'both', speed: 2.4, hp: 1, density: 0.52 },
     boss: { kind: 'cultist', name: 'Lo Spettro della Candela', color: 0xc85a2a, hp: 8 }, music: { root: 49, bpm: 102, pat: 1 },
+    atmosphere: { weather: 'braci', hemi: 0xffdcb4, fogNear: 28, fogFar: 100 }, traps: ['latte', 'topo'],
     levels: [
       { name: 'La biblioteca di Giorgio Lodigiani', sub: 'I manoscritti nella biblioteca della magione', chapter: 'XIX', friend: 'giorgio', landmarks: ['bookshelf'], intro: 'Giorgio Lodigiani custodisce i manoscritti nella biblioteca della magione. Liberalo e apri il portale.' },
       { name: 'Il colpo a palazzo Lodigiani', sub: 'Luca e la sicurezza della magione', chapter: 'XX', friend: 'luca', landmarks: ['loot'], intro: 'Dopo il colpo a palazzo Lodigiani, Luca sorveglia i corridoi della magione. Liberalo e apri il portale.' },
@@ -160,6 +167,7 @@ const BLOCK_DEFS = [
     sky: [0x8ac8ff, 0xf4f0ff], fog: 0xe8f0ff, grass: 0xd8ecd8, earth: 0x6a5a7a, props: ['lantern', 'tree', 'house'], islands: 9,
     enemy: { kind: 'croc', name: 'Coccodrillo in gonnella', color: 0x5a9a5a, weak: 'slap', speed: 2.5, hp: 1, density: 0.5 },
     boss: { kind: 'cultist', name: 'Il Fantasma glassato', color: 0x9ad8ff, hp: 8 }, music: { root: 60, bpm: 108, pat: 2 },
+    atmosphere: { weather: 'neve', hemi: 0xeaf4ff, fogNear: 26, fogFar: 96 }, traps: ['latte', 'topo'],
     levels: [
       { name: 'Ghirlande di caramelle', sub: 'Le ghirlande di Marie Antoine', chapter: 'XXX', friend: 'marie', landmarks: ['candyGarland'], intro: 'Marie Antoine ha appeso ghirlande di caramelle sulle isole. Liberalo e attraversa le piattaforme mobili.' },
       { name: 'Il babà del re dei sogni', sub: 'Ciriaco e il babà sulle isole mobili', chapter: 'XXXI', friend: 'ciriaco', landmarks: ['baba'], intro: 'Ciriaco custodisce il babà sulle isole mobili. Liberalo e fai attenzione ai salti.' },
@@ -173,6 +181,7 @@ const BLOCK_DEFS = [
     sky: [0x2a1a4a, 0x8a5aa8], fog: 0x3a2a5a, grass: 0x3a7a5a, earth: 0x3a2a3a, props: ['tree', 'lantern', 'rapa'], islands: 10,
     enemy: { kind: 'magic', name: 'Creatura del bosco', color: 0x7a4ab8, weak: 'both', speed: 2.7, hp: 1, density: 0.55 },
     boss: { kind: 'tree', name: 'Sindacopo, il barbalbero', color: 0x6a4a2a, hp: 9 }, music: { root: 46, bpm: 96, pat: 1 },
+    atmosphere: { weather: 'spore', hemi: 0xa08ccc, fogNear: 18, fogFar: 62 }, traps: ['latte', 'topo'],
     levels: [
       { name: 'La caccia alle fette della strega', sub: 'Balthazar e le fette nel Bosco', chapter: 'VII', friend: 'balthazar', landmarks: ['lantern'], intro: 'Balthazar ha nascosto le fette nel Bosco. Segui la lanterna e liberala.' },
       { name: 'La mantide col rossetto', sub: 'La mantide e il sentiero del Bosco', chapter: 'XLIV', friend: 'marie', weak: 'charge', landmarks: ['tree'], enemy: { kind: 'mantis', name: 'Mantide col rossetto', color: 0x5a9a4a }, boss: { kind: 'mantis', name: 'La mantide col rossetto', color: 0x5a9a4a }, intro: 'La mantide col rossetto blocca il sentiero. Usa il TURBO degli stivali e libera Marie Antoine.' },
@@ -186,6 +195,7 @@ const BLOCK_DEFS = [
     sky: [0xff9a5a, 0xffdca0], fog: 0xffd2a0, grass: 0xd9b46a, earth: 0x9a5a35, props: ['cactus', 'rock', 'house'], islands: 10,
     enemy: { kind: 'coyote', name: 'Bandito del Saloon', color: 0xb98a5a, weak: 'charge', speed: 3.2, hp: 1, density: 0.58 },
     boss: { kind: 'cat', name: 'Brisé, il gatto coi guanti', color: 0x3a3a46, hp: 9 }, music: { root: 58, bpm: 124, pat: 2 },
+    atmosphere: { weather: 'sabbia', hemi: 0xffd7a2, fogNear: 30, fogFar: 112 }, traps: ['topo', 'latte'],
     levels: [
       { name: 'Loschi affari a Pittolo', sub: 'Didino e i banditi di Pittolo', chapter: 'LX', friend: 'didino', landmarks: ['saloon'], intro: 'Didino e i banditi vogliono incastrare Grisbino a Pittolo. Libera Didino prima che scada il tempo.' },
       { name: 'Il carico di sogni di Matteo', sub: 'Matteo e il carico luminoso', chapter: 'LXI', friend: 'matteo', landmarks: ['truck'], intro: 'Matteo trasporta sogni luminosi su Pittolo. Libera Matteo prima che scada il tempo.' },
@@ -199,6 +209,7 @@ const BLOCK_DEFS = [
     sky: [0xff7a5a, 0xffd86a], fog: 0xffc89a, grass: 0xc88a4a, earth: 0x6a3a2a, props: ['rock', 'lantern', 'antenna'], islands: 8,
     enemy: { kind: 'guard', name: 'Avversario del torneo', color: 0xa83a3a, weak: 'both', speed: 3.0, hp: 1, density: 0.55 },
     boss: { kind: 'guard', name: 'Il Campione delle Quattro Ganasce', color: 0xd23a3a, hp: 12 }, music: { root: 52, bpm: 132, pat: 0 },
+    atmosphere: { weather: 'scintille', hemi: 0xffc9a0, fogNear: 32, fogFar: 120 }, traps: ['latte', 'topo'],
     levels: [
       { name: 'La palestra di Arlecchino', sub: 'Arlecchino e i primi avversari', chapter: 'LXIX', friend: 'arlecchino', intro: 'Arlecchino si allena con Grisbino sul ring. Sconfiggi i due avversari e liberalo.' },
       { name: 'Sbvrrolutto e sbvrrolatte', sub: 'Rosa e le due bottiglie', chapter: 'LXX', friend: 'rosa', weak: 'slap', landmarks: ['bottles'], intro: 'Due bottiglie misteriose sono sul ring. Libera Rosa e sconfiggi i due avversari.' },
@@ -212,6 +223,7 @@ const BLOCK_DEFS = [
     sky: [0x3a4a7a, 0x9a7ab8], fog: 0x6a5a8a, grass: 0x4a7a6a, earth: 0x3a3a4a, props: ['house', 'lantern', 'antenna'], islands: 10,
     enemy: { kind: 'detective', name: 'Ombra del covo', color: 0x4a4a5a, weak: 'slap', speed: 2.8, hp: 1, density: 0.5 },
     boss: { kind: 'spider', name: 'Il Topo-Ragno', color: 0x8a3ab8, hp: 10 }, music: { root: 50, bpm: 104, pat: 1 },
+    atmosphere: { weather: 'pioggia', hemi: 0xb9c2e2, fogNear: 22, fogFar: 80 }, traps: ['topo', 'latte'],
     levels: [
       { name: 'Il primo caso di Stefano', sub: 'Stefano e la prima mappa di indizi', chapter: 'LXXIII', friend: 'stefano', intro: 'Stefano cerca le fette-indizio per il suo primo caso. Raccoglile e apri il portale.' },
       { name: 'Il caso di Elena', sub: 'Elena e la lettera piena di indizi', chapter: 'LXXIV', friend: 'elena', landmarks: ['letter'], intro: 'Elena ha lasciato una lettera piena di indizi. Raccogli le fette-indizio e apri il portale.' },
@@ -225,6 +237,7 @@ const BLOCK_DEFS = [
     sky: [0x5a7a8a, 0xc86ab8], fog: 0x8a7a9a, grass: 0x5a9a7a, earth: 0x4a3a5a, props: ['antenna', 'rock', 'house'], islands: 11,
     enemy: { kind: 'croc', name: 'Coccodrillo del covo', color: 0x4a8a5a, weak: 'charge', speed: 3.0, hp: 1, density: 0.6 },
     boss: { kind: 'rapajoe', name: 'Rapa Joe, super-cultista', color: 0xeadcf5, hp: 11 }, music: { root: 52, bpm: 128, pat: 0 },
+    atmosphere: { weather: 'scintille', hemi: 0x9ad8e8, fogNear: 20, fogFar: 76 }, traps: ['latte', 'topo'],
     levels: [
       { name: 'Puzza di silicio', sub: 'I server e il vento del covo', chapter: 'LXXVI', friend: 'alex', landmarks: ['server'], intro: 'Alex entra nei server del covo. Il vento laterale spinge Grisbino verso il vuoto.' },
       { name: 'Lacrime di coccodrillo', sub: 'Elena e i coccodrilli del covo', chapter: 'LXXVIII', friend: 'elena', weak: 'slap', landmarks: ['bar', 'tears'], intro: 'Elena vuole entrare nel bar del covo da cliente. Il vento, però, non era nel piano.' },
@@ -238,6 +251,7 @@ const BLOCK_DEFS = [
     sky: [0x9a8a7a, 0xe8d8b8], fog: 0xc8b8a8, grass: 0x8a9a5a, earth: 0x6a4a3a, props: ['lantern', 'tree', 'rock'], islands: 11,
     enemy: { kind: 'bigot', name: 'Neo-bigotto', color: 0x6a5a7a, weak: 'slap', speed: 2.7, hp: 1, density: 0.58 },
     boss: { kind: 'bigot', name: 'Navi, il doppelganger', color: 0x3a2a4a, hp: 12 }, music: { root: 49, bpm: 106, pat: 1 },
+    atmosphere: { weather: 'foglie', hemi: 0xffe2c2, fogNear: 30, fogFar: 106 }, traps: ['topo', 'latte'],
     levels: [
       { name: 'Ritorno a Gossolombolo', sub: 'Frate Ivan e le isole che crollano', chapter: 'CIV', friend: 'ivan', landmarks: ['house'], intro: 'Frate Ivan torna a Gossolombolo. Attraversa le isole prima che crollino.' },
       { name: 'Carpaneto Shinken', sub: 'Padre Picchio e il monastero', chapter: 'CVI', friend: 'picchio', landmarks: ['monastery'], intro: 'Padre Picchio custodisce la sfida di Carpaneto Shinken. Attraversa le isole del monastero e liberalo.' },
@@ -251,6 +265,7 @@ const BLOCK_DEFS = [
     sky: [0x2a1a3a, 0xff7a4a], fog: 0xc0583a, grass: 0xc8502e, earth: 0x6a2a1a, props: ['rock', 'antenna', 'tree'], islands: 12,
     enemy: { kind: 'drone', name: 'Drone della colonia', color: 0xb8bcc8, weak: 'slap', speed: 3.2, hp: 1, density: 0.62 },
     boss: { kind: 'magnate', name: 'L’AntiRazzoPupazzo', color: 0x8a5aff, hp: 14 }, music: { root: 46, bpm: 136, pat: 2 },
+    atmosphere: { weather: 'neve', hemi: 0xffd2b4, fogNear: 20, fogFar: 86 }, traps: ['topo', 'latte'],
     levels: [
       { name: 'Rosso Marte', sub: 'Alex e il razzo pupazzo', chapter: 'CXXVIII', friend: 'alex', landmarks: ['rocket', 'colony'], intro: 'Alex parte per Marte sul razzo pupazzo. La bassa gravità cambia i salti.' },
       { name: 'Il gioco di ChatGippitì', sub: 'ChatGippitì e il ghiaccio della colonia', chapter: 'CXXX', friend: 'chat', weak: 'charge', landmarks: ['colony'], sky: [0x8ac8ff, 0xffffff], fog: 0xe8f4ff, grass: 0xd8f0ff, earth: 0x7a8a9a, props: ['rock', 'tree'], intro: 'ChatGippitì è prigioniero nella colonia. Sul ghiaccio ogni frenata è più lunga.' },
@@ -330,6 +345,14 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
       color: bossOverride.color ?? (final ? block.boss.color : enemyColor),
       hp: Math.max(2, Math.ceil(baseBossHp / bossCount)),
     },
+    atmosphere: {
+      ...block.atmosphere,
+      hemi: mixColor(block.atmosphere.hemi, tintTarget, tintAmount * 0.4),
+      fogNear: Math.max(12, block.atmosphere.fogNear - levelIndex * 2),
+      fogFar: Math.max(40, block.atmosphere.fogFar - levelIndex * 4),
+    },
+    traps: level.traps || block.traps,
+    bossMap: final || Boolean(level.boss) || bossCount >= 2,
     friends,
     minigame,
     music: { root: block.music.root + [0, 2, -2, 3, -1][levelIndex], bpm: block.music.bpm + levelIndex * 3, pat: (block.music.pat + levelIndex) % 3 },

@@ -4,7 +4,20 @@ import { mat } from './models.js';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-/** Livello procedurale a isole fluttuanti, con regole opzionali per piattaforma. */
+// Atmosfera per zona: particelle leggere, deterministiche, animate in update.
+const WEATHER = {
+  petali: { color: 0xffd6e6, size: 0.24, fall: 0.9, drift: 0.9, count: 120 },
+  foglie: { color: 0xd9a35c, size: 0.28, fall: 1.2, drift: 1.3, count: 110 },
+  neve: { color: 0xffffff, size: 0.2, fall: 1.4, drift: 0.6, count: 160 },
+  sabbia: { color: 0xe8c890, size: 0.18, fall: 0.35, drift: 2.4, count: 150 },
+  braci: { color: 0xff9a4a, size: 0.16, fall: -0.7, drift: 0.9, count: 90 },
+  spore: { color: 0xa8e8c8, size: 0.2, fall: -0.3, drift: 0.6, count: 100 },
+  scintille: { color: 0xfff2a8, size: 0.13, fall: -0.55, drift: 1.7, count: 120 },
+  pioggia: { color: 0x9ab8d8, size: 0.1, fall: 6.5, drift: 0.3, count: 220 },
+  polvere: { color: 0xe8d8c0, size: 0.16, fall: 0.2, drift: 1.0, count: 100 },
+};
+
+/** Livello procedurale: isole fluttuanti oppure mappa-arena per i boss. */
 export class World {
   constructor(scene, def, options = {}) {
     this.scene = scene; this.def = def;
@@ -14,6 +27,10 @@ export class World {
     this.platforms = [];
     this.moving = [];
     this.crumbling = [];
+    this.lifts = [];
+    this.traps = [];
+    this.weather = null;
+    this.bossMap = def.bossMap === true;
     this.time = 0;
     this.build();
   }
@@ -36,12 +53,35 @@ export class World {
     return p;
   }
 
+  // Terreno pieno per le mappe-arena: niente isole sospese, solo terra sotto i piedi.
+  addGround(x, y, z, w, d) {
+    const box = { x0: x - w / 2, x1: x + w / 2, y0: y - 5, y1: y, z0: z - d / 2, z1: z + d / 2, solid: true };
+    const p = { x, y, z, w, d, role: 'ground', box, shake: 0, props: [] };
+    this.platforms.push(p); this.boxes.push(box);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 5, d), mat(this.def.earth));
+    slab.position.set(x, y - 2.5, z); slab.receiveShadow = true;
+    this.group.add(slab);
+    p.top = slab; p.under = slab; p.underHeight = 5;
+    return p;
+  }
+
   free(x, z, w, d, margin = 2.5) {
     return !this.platforms.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + margin && Math.abs(q.z - z) < (q.d + d) / 2 + margin);
   }
 
   build() {
     const def = this.def; const rng = mulberry32(def.seed);
+    if (this.bossMap) this.buildBossMap(rng); else this.buildIslands(rng);
+    const lowestY = Math.min(...this.platforms.map((p) => p.y));
+    this.waterY = def.water ? lowestY - 2 : null;
+    this.killY = lowestY - (def.water ? 4 : 16);
+    this.setupPlatformRules(rng);
+    this.setupTraps(rng);
+    this.decorate(rng);
+  }
+
+  buildIslands(rng) {
+    const def = this.def;
     let cur = this.addPlatform(0, 0, 0, 16, 16, 'start');
     this.start = new THREE.Vector3(0, 0.05, 0);
     let last = DIRS[Math.floor(rng() * 4)];
@@ -88,15 +128,61 @@ export class World {
     const midIdx = Math.floor(this.path.length / 2);
     const mid = this.path[midIdx];
     this.checkpointSpot = new THREE.Vector3(mid.x + mid.w / 2 - 1, mid.y, mid.z);
-    const lowestY = Math.min(...this.platforms.map((p) => p.y));
-    this.waterY = def.water ? lowestY - 2 : null;
-    this.killY = lowestY - (def.water ? 4 : 16);
-    this.setupPlatformRules(rng);
-    this.decorate(rng);
+  }
+
+  // Mappa dei boss: ingresso, corridoio, piazza centrale e due terrazze,
+  // come un livello di Mario 64 ambientato nella zona, non una catena di isole.
+  buildBossMap(rng) {
+    const def = this.def;
+    const start = this.addPlatform(0, 0, 0, 14, 14, 'start');
+    this.start = new THREE.Vector3(0, 0.05, 0);
+    if (!def.water) this.addGround(0, -0.3, 22, 96, 96);
+    const walk = this.addPlatform(0, 0, 11, 10, 10, 'path');
+    this.path = [start, walk];
+    const arena = this.addPlatform(0, 0, 29, 26, 26, 'arena');
+    this.arena = arena;
+    const left = this.addPlatform(-15, 1.6, 29, 6, 8, 'branch');
+    const right = this.addPlatform(15, 1.6, 29, 6, 8, 'branch');
+    this.friendSpots = [];
+    const spots = [
+      new THREE.Vector3(left.x, left.y, left.z),
+      new THREE.Vector3(right.x, right.y, right.z),
+    ];
+    for (let i = 0; i < Math.max(1, def.friends.length); i++) this.friendSpots.push(spots[i % spots.length]);
+    this.checkpointSpot = new THREE.Vector3(start.x + start.w / 2 - 2, start.y, start.z + 1);
+    this.arenaDressing(rng);
+  }
+
+  // Colonne e stendardi ai bordi della piazza: decorazione, nessuna collisione.
+  arenaDressing(rng) {
+    const p = this.arena;
+    const ring = 11.2;
+    const banners = [0xc84a5a, 0x2a5ac8, 0xe8c04a, 0x4aa86a];
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2 + 0.2;
+      const dx = Math.cos(ang) * ring, dz = Math.sin(ang) * ring;
+      // il varco d'ingresso resta verso lo start
+      if (dz < -ring * 0.72 && Math.abs(dx) < 5) continue;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 3.4, 6), mat(this.def.earth));
+      pole.position.set(p.x + dx, p.y + 1.7, p.z + dz);
+      this.group.add(pole);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 0.1), mat(banners[i % banners.length]));
+      flag.position.set(p.x + dx + 0.85, p.y + 3, p.z + dz);
+      flag.rotation.y = ang + Math.PI / 2;
+      this.group.add(flag);
+    }
+    for (const side of [-1, 1]) {
+      const gate = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 4.6, 6), mat(this.def.accent || this.def.earth));
+      gate.position.set(p.x + side * 4.2, p.y + 2.3, p.z - p.d / 2 + 0.6);
+      this.group.add(gate);
+    }
   }
 
   setupPlatformRules(rng) {
+    // Nelle mappe-arena il percorso e' corto: niente crolli o onde sull'ingresso.
+    if (this.bossMap) return;
     const rules = this.def.rules || {};
+    const hosts = this.actorHosts();
     this.platforms.forEach((p, index) => {
       if (p.role !== 'path') return;
       if (rules.movingPlatforms && index % 2 === 1) {
@@ -110,28 +196,138 @@ export class World {
         p.baseX = p.x; p.baseY = p.y; p.baseZ = p.z;
         this.moving.push(p);
       }
-      const occupied = this.friendSpots.some((s) => Math.abs(s.x - p.x) < 0.01 && Math.abs(s.z - p.z) < 2) ||
-        (Math.abs(this.checkpointSpot.x - p.x) < p.w / 2 && Math.abs(this.checkpointSpot.z - p.z) < p.d / 2);
-      if (rules.crumblingPlatforms && index % 3 !== 0 && !occupied) {
+      if (rules.crumblingPlatforms && index % 3 !== 0 && !hosts.has(p)) {
         p.crumble = { state: 'idle', timer: 0, respawn: 0 };
         this.crumbling.push(p);
       }
     });
+    this.setupLifts(rng, hosts);
+  }
+
+  // Piattaforme che si alzano e si abbassano lungo il percorso.
+  setupLifts(rng, hosts) {
+    if (this.bossMap) return;
+    const rules = this.def.rules || {};
+    const wanted = Math.max(0, Math.min(2, Math.floor(rules.lifts ?? 2)));
+    if (!wanted) return;
+    const candidates = this.path.filter((p, index) => index > 0 && p.role === 'path' && !p.crumble && !p.motion && !hosts.has(p));
+    const picked = [];
+    for (let i = 0; i < wanted && candidates.length; i++) {
+      const slot = Math.min(candidates.length - 1, Math.floor(((i + 0.55) / wanted) * candidates.length));
+      let pick = candidates.find((p, index) => index >= slot && !picked.includes(p));
+      if (!pick) pick = candidates.find((p) => !picked.includes(p));
+      if (!pick) break;
+      picked.push(pick);
+      pick.motion = {
+        axis: 'y', amplitude: 0,
+        yAmplitude: 0.9 + rng() * 0.55,
+        speed: 0.5 + rng() * 0.25,
+        phase: rng() * Math.PI * 2,
+      };
+      pick.baseX = pick.x; pick.baseY = pick.y; pick.baseZ = pick.z;
+      pick.lift = true;
+      this.lifts.push(pick);
+      this.moving.push(pick);
+    }
+  }
+
+  actorHosts() {
+    const hosts = new Set();
+    const find = (x, z) => this.platforms.find((p) => Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2);
+    for (const spot of this.friendSpots || []) {
+      const host = find(spot.x, spot.z);
+      if (host) hosts.add(host);
+    }
+    if (this.checkpointSpot) {
+      const cp = find(this.checkpointSpot.x, this.checkpointSpot.z);
+      if (cp) hosts.add(cp);
+    }
+    return hosts;
+  }
+
+  // Trappole evitabili: chiazze di sbvrrolatte e trappole per topi.
+  setupTraps(rng) {
+    const def = this.def;
+    const kinds = Array.isArray(def.traps) ? def.traps : [];
+    if (!kinds.length) return;
+    const wanted = Math.max(1, Math.min(2, Math.floor(def.trapCount ?? 2)));
+    const hosts = this.actorHosts();
+    const candidates = this.path.filter((p, index) => index > 0 && p.role === 'path' && !p.crumble && !p.motion && !hosts.has(p));
+    const used = new Set();
+    for (let i = 0; i < wanted && candidates.length; i++) {
+      const slot = Math.min(candidates.length - 1, Math.floor(((i + 0.5) / wanted) * candidates.length));
+      let host = candidates.find((p, index) => index >= slot && !used.has(p));
+      if (!host) host = candidates.find((p) => !used.has(p));
+      if (!host) break;
+      used.add(host);
+      const kind = kinds[Math.floor(rng() * kinds.length)] || 'latte';
+      const side = rng() < 0.5 ? -1 : 1;
+      // La trappola sta di lato e si rimpicciolisce sulle isole strette:
+      // il centro del passaggio resta libero.
+      const radius = Math.max(0.7, Math.min(kind === 'topo' ? 1.15 : 1.5, host.w * 0.22, host.d * 0.28));
+      const edge = radius + 0.35;
+      const x = host.x + side * Math.max(0.6, host.w / 2 - edge);
+      const z = host.z + (rng() - 0.5) * Math.max(0.4, host.d - edge * 2);
+      this.traps.push(this.buildTrap(kind, host, x, z, radius));
+    }
+  }
+
+  buildTrap(kind, platform, x, z, size = 0) {
+    const radius = size > 0 ? size : kind === 'topo' ? 1.15 : 1.5;
+    const group = new THREE.Group();
+    group.position.set(x, platform.y, z);
+    if (kind === 'topo') {
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.22, 1.4), mat(0x8a5a38));
+      base.position.y = 0.11; base.castShadow = !this.lowPower;
+      group.add(base);
+      const wire = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.06, 3, 10, Math.PI), mat(0xc4ccd2));
+      wire.position.y = 0.24;
+      group.add(wire);
+      const bait = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 5), mat(0xffd23a));
+      bait.position.set(0.35, 0.34, 0);
+      group.add(bait);
+      this.group.add(group);
+      return { kind, platform, x, y: platform.y, z, r: radius, group, wire, armed: true, timer: 0, anim: 0 };
+    }
+    const puddle = new THREE.Mesh(new THREE.CircleGeometry(radius, 18), mat(0xf3efdd, { transparent: true, opacity: 0.94 }));
+    puddle.rotation.x = -Math.PI / 2; puddle.position.y = 0.03;
+    group.add(puddle);
+    for (let i = 0; i < 3; i++) {
+      const blob = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.4, 10), mat(0xf8f4e6, { transparent: true, opacity: 0.9 }));
+      blob.rotation.x = -Math.PI / 2;
+      const a = (i / 3) * Math.PI * 2 + 0.4;
+      blob.position.set(Math.cos(a) * radius * 0.76, 0.04, Math.sin(a) * radius * 0.76);
+      group.add(blob);
+    }
+    this.group.add(group);
+    return { kind: 'latte', platform, x, y: platform.y, z, r: radius, group, armed: true, timer: 0, anim: 0 };
+  }
+
+  // Fattore di velocita per chi cammina nella chiazza di sbvrrolatte.
+  slipScaleAt(x, z, y = 0) {
+    let scale = 1;
+    for (const t of this.traps) {
+      if (t.kind !== 'latte') continue;
+      if (Math.abs(y - t.y) > 1.4) continue;
+      if (Math.hypot(x - t.x, z - t.z) <= t.r) scale = Math.min(scale, 0.55);
+    }
+    return scale;
   }
 
   decorate(rng) {
     const def = this.def;
     for (const p of this.platforms) {
-      p.props = [];
+      if (!p.props) p.props = [];
       if (p.role === 'start') continue;
-      const baseCount = p.crumble ? 0 : p.role === 'arena' ? 6 : p.role === 'branch' ? 0 : Math.floor(rng() * 3);
+      const baseCount = p.crumble ? 0 : p.role === 'arena' ? 6 : p.role === 'branch' ? 0 : p.role === 'ground' ? 10 : Math.floor(rng() * 3);
       const count = this.lowPower ? Math.ceil(baseCount * 0.5) : baseCount;
       for (let i = 0; i < count; i++) {
         const kind = def.props[Math.floor(rng() * def.props.length)];
         const edge = p.role === 'arena';
-        const px = p.x + (rng() - 0.5) * (p.w - 1.6) * (edge ? 1.0 : 0.9);
-        const pz = p.z + (rng() - 0.5) * (p.d - 1.6) * (edge ? 1.0 : 0.9);
+        let px = p.x + (rng() - 0.5) * (p.w - 1.6) * (edge ? 1.0 : 0.9);
+        let pz = p.z + (rng() - 0.5) * (p.d - 1.6) * (edge ? 1.0 : 0.9);
         if (p.role === 'arena' && Math.hypot(px - p.x, pz - p.z) < 8) continue;
+        if (p.role === 'ground' && Math.hypot(px - this.arena.x, pz - this.arena.z) < 22) continue;
         p.props.push({ kind, x: px, y: p.y, z: pz });
       }
     }
@@ -143,9 +339,7 @@ export class World {
     const fx = (next.x - host.x) / length, fz = (next.z - host.z) / length;
     const rx = fz, rz = -fx;
     // Il primo landmark sta nel semipiano iniziale della camera, non dietro al giocatore.
-    const slots = [[4.5, 3.5], [4.5, -3.5], [-4.5, 3.5], [-4.5, -3.5]].map(([forward, side]) => [
-      fx * forward + rx * side, fz * forward + rz * side,
-    ]);
+    const slots = [[4.5, 3.5], [4.5, -3.5], [-4.5, 3.5], [-4.5, -3.5]].map(([forward, side]) => [fx * forward + rx * side, fz * forward + rz * side]);
     if (landmarks.length > slots.length) throw new RangeError(`Troppi landmark per ${def.id}: ${landmarks.length}`);
     landmarks.forEach((kind, index) => {
       const slot = slots[index];
@@ -161,6 +355,7 @@ export class World {
       water.userData.water = true;
       this.group.add(water);
     }
+    this.buildWeather(rng);
     const cm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, fog: false });
     const cloudCount = this.lowPower ? 12 : 26;
     const cloudGeometry = new THREE.SphereGeometry(1, this.lowPower ? 6 : 8, this.lowPower ? 4 : 6);
@@ -171,6 +366,30 @@ export class World {
       c.scale.set(8 + rng() * 10, 2 + rng() * 2, 5 + rng() * 6);
       this.group.add(c);
     }
+  }
+
+  // Particelle atmosferiche per zona: petali, neve, sabbia, braci, pioggia.
+  buildWeather(rng) {
+    const spec = WEATHER[this.def.atmosphere?.weather];
+    if (!spec) return;
+    const count = this.lowPower ? Math.max(24, Math.ceil(spec.count * 0.4)) : spec.count;
+    const spread = 64;
+    const positions = new Float32Array(count * 3);
+    const speeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (rng() - 0.5) * spread;
+      positions[i * 3 + 1] = rng() * 26 - 3;
+      positions[i * 3 + 2] = (rng() - 0.5) * spread;
+      speeds[i] = 0.4 + rng() * 0.9;
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const material = new THREE.PointsMaterial({ color: spec.color, size: spec.size, transparent: true, opacity: 0.8, depthWrite: false });
+    const points = new THREE.Points(geometry, material);
+    points.position.set(this.arena.x, Math.max(0, this.arena.y) + 2, this.arena.z);
+    points.frustumCulled = false;
+    this.group.add(points);
+    this.weather = { points, spec, positions, speeds, count, spread };
   }
 
   _syncPlatformMesh(p) {
@@ -184,9 +403,9 @@ export class World {
     p.box.x0 += dx; p.box.x1 += dx; p.box.y0 += dy; p.box.y1 += dy; p.box.z0 += dz; p.box.z1 += dz;
     this._syncPlatformMesh(p);
     const delta = new THREE.Vector3(dx, dy, dz);
-    if (g.player?.grounded && g.player.groundBox === p.box) g.player.p.add(delta);
+    if (g?.player?.grounded && g.player.groundBox === p.box) g.player.p.add(delta);
     for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors']) {
-      for (const e of g[key]) {
+      for (const e of g?.[key] || []) {
         if (e.platform !== p || e.dead) continue;
         const spawnOffset = e.active && e.pos ? g.player.spawn.clone().sub(e.pos) : null;
         e.pos?.add(delta);
@@ -201,13 +420,19 @@ export class World {
         if (spawnOffset && spawnOffset.length() < 4) g.player.spawn.add(delta);
       }
     }
-    for (const object of g.decor) if (object.userData.platform === p) object.position.add(delta);
+    for (const object of g?.decor || []) if (object.userData.platform === p) object.position.add(delta);
+    for (const t of this.traps) {
+      if (t.platform !== p) continue;
+      t.x += dx; t.y += dy; t.z += dz;
+      t.group.position.add(delta);
+    }
   }
 
   update(dt, g) {
     this.time += dt;
     for (const p of this.moving) {
       const m = p.motion;
+      if (!m) continue;
       const wave = Math.sin(this.time * m.speed + m.phase);
       const nx = p.baseX + (m.axis === 'x' ? wave * m.amplitude : 0);
       const nz = p.baseZ + (m.axis === 'z' ? wave * m.amplitude : 0);
@@ -216,10 +441,10 @@ export class World {
     }
     for (const p of this.crumbling) {
       const c = p.crumble;
-      if (c.state === 'idle' && g.player.grounded && g.player.groundBox === p.box) {
+      if (c.state === 'idle' && g?.player?.grounded && g.player.groundBox === p.box) {
         c.state = 'shaking'; c.timer = 0.65;
-        g.audio.sfx('clang');
-        g.hintOnce('La piattaforma cede. Salta via!');
+        g.audio?.sfx?.('clang');
+        g.hintOnce?.('La piattaforma cede. Salta via!');
       }
       if (c.state === 'shaking') {
         c.timer -= dt;
@@ -228,7 +453,7 @@ export class World {
         if (c.timer <= 0) {
           c.state = 'gone'; c.respawn = 3.2; p.shake = 0;
           p.box.solid = false; p.top.visible = false; p.under.visible = false;
-          g.audio.sfx('break');
+          g?.audio?.sfx?.('break');
         }
       } else if (c.state === 'gone') {
         c.respawn -= dt;
@@ -238,6 +463,46 @@ export class World {
         }
       }
     }
+    this.updateTraps(dt, g);
+    this.updateWeather(dt);
+  }
+
+  updateTraps(dt, g) {
+    for (const t of this.traps) {
+      if (t.kind !== 'topo') continue;
+      if (!t.armed) {
+        t.timer -= dt;
+        t.anim = Math.min(1, t.anim + dt * 6);
+        if (t.wire) t.wire.rotation.x = -1.3 * Math.min(1, t.anim * 1.6);
+        if (t.timer <= 0) { t.armed = true; t.anim = 0; if (t.wire) t.wire.rotation.x = 0; }
+        continue;
+      }
+      const pl = g?.player;
+      if (!pl || !pl.p) continue;
+      if (Math.abs(pl.p.y - t.y) > 1.3) continue;
+      if (Math.hypot(pl.p.x - t.x, pl.p.z - t.z) > t.r) continue;
+      t.armed = false; t.timer = 2.6; t.anim = 0.12;
+      if (t.wire) t.wire.rotation.x = -1.3 * Math.min(1, t.anim * 1.6);
+      const hit = typeof pl.hurt === 'function' ? pl.hurt(t.x, t.z) : false;
+      g.audio?.sfx?.(hit ? 'clang' : 'break');
+      g.hintOnce?.('Trappola per topi: la vedi, saltala.');
+    }
+  }
+
+  updateWeather(dt) {
+    const w = this.weather;
+    if (!w) return;
+    const { spec, positions, speeds, count, spread } = w;
+    const down = spec.fall >= 0;
+    for (let i = 0; i < count; i++) {
+      positions[i * 3 + 1] += spec.fall * dt * (0.6 + speeds[i]);
+      positions[i * 3] += Math.sin(this.time * 0.6 + i) * spec.drift * dt;
+      positions[i * 3 + 2] += Math.cos(this.time * 0.45 + i) * spec.drift * 0.5 * dt;
+      if (down ? positions[i * 3 + 1] < -3 : positions[i * 3 + 1] > 24) positions[i * 3 + 1] = down ? 24 : -3;
+      if (Math.abs(positions[i * 3]) > spread / 2) positions[i * 3] *= -0.96;
+      if (Math.abs(positions[i * 3 + 2]) > spread / 2) positions[i * 3 + 2] *= -0.96;
+    }
+    w.points.geometry.attributes.position.needsUpdate = true;
   }
 
   groundAt(x, z, y, up = 0.6) {

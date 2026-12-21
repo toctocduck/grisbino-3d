@@ -123,7 +123,9 @@ export class Player {
       ev.slap = true; this.slapAnim = 0.3; this.strikeAnim = 0.3;
     }
 
-    const speed = SPEED * Math.max(0.2, Number(this.boost?.speed) || 1) * Math.max(0.1, Number(this.cheatSpeed) || 1);
+    // Sbvrrolatte: la chiazza rallenta chi ci cammina dentro.
+    const slip = this.world?.slipScaleAt?.(this.p.x, this.p.z, this.p.y) ?? 1;
+    const speed = SPEED * Math.max(0.2, Number(this.boost?.speed) || 1) * Math.max(0.1, Number(this.cheatSpeed) || 1) * slip;
     let targetX = mx * speed, targetZ = mz * speed;
     if (this.charging > 0) {
       let steer = 0;
