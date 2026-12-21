@@ -55,7 +55,7 @@ const g = {
   gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], shurikens: [],
   portal: null, boss: null, bosses: [],
   gemCount: 0, goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false,
-  usedAvatars: [], ammo: 0, noAmmoT: 0,
+  usedAvatars: [], ammo: 0, noAmmoT: 0, throwCd: 0,
   collectGem(gem) {
     g.gemCount += gem.value; g.goalCount += gem.value;
     g.ammo = addAmmo(g.ammo, 1);
@@ -117,6 +117,7 @@ const g = {
   },
 };
 
+const THROW_COOLDOWN = 0.45;
 let shurikenHintShown = false;
 function hintShurikenOnce() {
   if (shurikenHintShown) return;
@@ -175,7 +176,7 @@ function startLevel(index) {
   const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
   ui.selectedRegionId = def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
-  g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.usedAvatars = []; g.ammo = 0; g.noAmmoT = 0;
+  g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.usedAvatars = []; g.ammo = 0; g.noAmmoT = 0; g.throwCd = 0;
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
   scene.fog = new THREE.Fog(def.fog, darkness ? 10 : 36, darkness ? 52 : 130);
@@ -353,13 +354,13 @@ function slapEffect() {
   g.friends.forEach((friend) => { if (!friend.freed && near(friend, 3.4)) friend.free(g); });
 }
 function throwSlice() {
-  if (!g.player) return;
+  if (!g.player || g.throwCd > 0) return;
   const spent = spendAmmo(g.ammo);
   if (!spent.fired) {
     if (g.noAmmoT <= 0) { audio.sfx('clang'); ui.toast('Fette finite: raccoglile in giro.', 1800); g.noAmmoT = 2.5; }
     return;
   }
-  g.ammo = spent.ammo;
+  g.ammo = spent.ammo; g.throwCd = THROW_COOLDOWN;
   g.shurikens.push(new Shuriken(g, g.player));
   audio.sfx('throw');
   fx.ring(g.player.p.clone().setY(g.player.p.y + 1), 0xffd23a, 1.1, 0.22);
@@ -438,6 +439,7 @@ function step(dt) {
   if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }
   if (events.slap) slapEffect();
   if (g.noAmmoT > 0) g.noAmmoT -= dt;
+  if (g.throwCd > 0) g.throwCd -= dt;
   if (input.hit('KeyQ')) throwSlice();
   chargeCollisions();
   if (events.fell) {

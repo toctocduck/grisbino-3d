@@ -108,6 +108,10 @@ test('main legge Q, spende una fetta e mostra le munizioni nell’HUD', () => {
   const main = read('./src/main.js'), ui = read('./src/ui.js'), html = read('./index.html'), css = read('./src/style.css');
   assert.ok(main.includes("import { addAmmo, spendAmmo } from './ammo.js';"));
   assert.ok(main.includes('new Shuriken(g, g.player)'));
+  assert.ok(main.includes('const THROW_COOLDOWN = 0.45;'));
+  assert.ok(main.includes('if (!g.player || g.throwCd > 0) return;'));
+  assert.ok(main.includes('g.ammo = spent.ammo; g.throwCd = THROW_COOLDOWN;'));
+  assert.ok(main.includes('if (g.throwCd > 0) g.throwCd -= dt;'));
   assert.ok(main.includes("if (input.hit('KeyQ')) throwSlice();"));
   assert.ok(main.includes("ui.toast('Fette finite: raccoglile in giro.', 1800);"));
   assert.ok(main.includes('g.ammo = addAmmo(g.ammo, 1);'));
