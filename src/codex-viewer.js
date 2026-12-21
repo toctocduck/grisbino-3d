@@ -1,0 +1,75 @@
+// Visore 3D della raccolta amici: un secondo contesto WebGL, piccolo e
+// isolato, per far girare il modello nella scheda. Se WebGL non è disponibile
+// il visore resta spento e la scheda usa il ritratto statico in CSS.
+
+import * as THREE from 'three';
+import { buildFriendAvatar } from './models.js';
+
+export class CodexViewer {
+  constructor() {
+    this.renderer = null; this.scene = null; this.camera = null;
+    this.model = null; this.canvas = null; this.ok = false; this.t = 0; this.width = 0; this.height = 0;
+  }
+
+  /** Collega il canvas e prepara scena, luci e camera. Idempotente. */
+  attach(canvas) {
+    if (this.renderer || !canvas) return this.ok;
+    this.canvas = canvas;
+    try {
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'low-power' });
+      this.scene = new THREE.Scene();
+      this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 60);
+      this.camera.position.set(0, 1.7, 4.6);
+      this.camera.lookAt?.(0, 1, 0);
+      this.scene.add(new THREE.HemisphereLight(0xfff8dc, 0x6a5a4a, 1.15));
+      const key = new THREE.DirectionalLight(0xffffff, 1.05);
+      key.position.set(2.4, 4.2, 3.2);
+      this.scene.add(key);
+      this.ok = true;
+    } catch {
+      this.ok = false;
+    }
+    return this.ok;
+  }
+
+  /** Mostra il modello di un amico. Restituisce false se il visore è spento. */
+  show(character) {
+    if (!this.ok || !character?.name) return false;
+    if (this.model) { this.scene.remove(this.model); this.model = null; }
+    try {
+      this.model = buildFriendAvatar(character.name, character.color);
+    } catch {
+      this.model = null;
+      return false;
+    }
+    this.model.position.set(0, 0, 0);
+    this.model.rotation.y = 0;
+    this.scene.add(this.model);
+    this.t = 0;
+    return true;
+  }
+
+  resize(width, height) {
+    if (!this.ok) return;
+    const w = Math.max(1, Math.floor(width)), h = Math.max(1, Math.floor(height));
+    this.width = w; this.height = h;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix?.();
+  }
+
+  /** Un passo di rotazione e un render. Chiamato dal loop principale. */
+  update(dt) {
+    if (!this.ok || !this.model) return;
+    this.t += dt;
+    this.model.rotation.y = this.t * 0.7;
+    this.model.position.y = Math.sin(this.t * 1.6) * 0.04;
+    if (!this.width || !this.height) this.resize(this.canvas?.clientWidth || 240, this.canvas?.clientHeight || 260);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  stop() {
+    if (this.model && this.scene) { this.scene.remove(this.model); this.model = null; }
+    this.t = 0;
+  }
+}

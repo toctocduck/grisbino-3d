@@ -1,16 +1,30 @@
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
 import { normalizePowers } from './powerups.js';
+import { COLLECTIBLES } from './collectibles.js';
 
 const FRIEND_NAME_ALIASES = new Map([['Sburzia', 'Sbvrzia']]);
 const normalizeFriendNames = (names) => [...new Set(names
   .filter((name) => typeof name === 'string')
   .map((name) => FRIEND_NAME_ALIASES.get(name) || name))];
 
+const KNOWN_COLLECTIBLES = new Set(COLLECTIBLES.map((item) => item.id));
+
+/** Tiene solo i cimeli esistenti, con valore vero, così il salvataggio non gonfia. */
+export function normalizeCollectibles(raw) {
+  const value = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const out = {};
+  for (const [id, found] of Object.entries(value)) {
+    if (found === true && KNOWN_COLLECTIBLES.has(id)) out[id] = true;
+  }
+  return out;
+}
+
 export function normalizeProgress(raw) {
   const value = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   return {
     ...value,
-    version: 2,
+    version: 3,
+    collectibles: normalizeCollectibles(value.collectibles),
     best: value.best && typeof value.best === 'object' && !Array.isArray(value.best) ? value.best : {},
     friends: Array.isArray(value.friends) ? normalizeFriendNames(value.friends) : [],
     minigames: value.minigames && typeof value.minigames === 'object' && !Array.isArray(value.minigames) ? value.minigames : {},

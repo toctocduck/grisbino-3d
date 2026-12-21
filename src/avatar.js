@@ -1,7 +1,8 @@
-// Regola degli avatar: Grisbino gioca da solo finché è in piedi. Quando esaurisce
-// i cuori per colpa dei nemici, un amico già liberato prende il suo posto con tre
-// cuori pieni. La caduta nel vuoto non attiva il cambio: lì si riparte dal
-// checkpoint con lo stesso personaggio.
+// Regola degli avatar: Grisbino gioca finché è in piedi. Quando esaurisce i
+// cuori per colpa dei nemici, un amico già liberato prende il suo posto con tre
+// cuori pieni. Se cadono tutti gli amici scesi in campo, Grisbino torna al
+// comando con i cuori massimi: gli amici restano fuori fino al livello dopo.
+// La caduta nel vuoto non attiva il cambio: lì si riparte dal checkpoint.
 
 import { findFriend } from './levels.js';
 
@@ -24,11 +25,12 @@ export function pickReserve(freedNames, usedNames = []) {
 }
 
 /**
- * Decide la morte per danno: riserva disponibile oppure recupero dei cuori.
- * @returns {{reserve:object|null, hearts:number}}
+ * Decide la morte per danno: prima la riserva, poi il ritorno di Grisbino.
+ * `grisbino: true` significa che in campo deve rientrare il gatto, non un amico.
+ * @returns {{reserve:object|null, hearts:number, grisbino:boolean}}
  */
 export function deathOutcome(freedNames, usedNames, hpMax) {
   const reserve = pickReserve(freedNames, usedNames);
-  if (reserve) return { reserve, hearts: AVATAR_HEARTS };
-  return { reserve: null, hearts: Math.max(1, Math.floor(Number(hpMax) || AVATAR_HEARTS)) };
+  if (reserve) return { reserve, hearts: AVATAR_HEARTS, grisbino: false };
+  return { reserve: null, hearts: Math.max(1, Math.floor(Number(hpMax) || AVATAR_HEARTS)), grisbino: true };
 }
