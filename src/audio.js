@@ -97,6 +97,177 @@ export class Sound {
       default: break;
     }
   }
+
+  /* ---------- versi dei personaggi ---------- */
+  /**
+   * Un verso sintetizzato per ogni specie. Il profilo arriva da `voices.js`:
+   * qui si decide solo come suonarlo. Il throttle evita che venti fette in fila
+   * diventino una marmellata di versi sovrapposti.
+   * @param {{kind:string,pitch:number,formants:number[],duration:number,gender:string}} profile
+   */
+  voice(profile) {
+    if (!this.ctx || !profile) return false;
+    const t = this.ctx.currentTime;
+    if (t - (this.lastVoiceAt ?? -1) < 0.055) return false;
+    this.lastVoiceAt = t;
+    const pitch = Math.max(40, Number(profile.pitch) || 200);
+    const dur = Math.max(0.06, Number(profile.duration) || 0.3);
+    const kind = profile.kind || 'human';
+    // Il gain del verso è basso: la raccolta ha già il suo ping, il verso è colore.
+    const bus = this.ctx.createGain();
+    bus.gain.value = 0.9;
+    bus.connect(this.master);
+
+    const tone = (type, freq, length = dur, volume = 0.12, slideTo = 0, delay = 0) => {
+      const osc = this.ctx.createOscillator();
+      const start = t + delay;
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(25, slideTo), start + length);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + Math.min(0.03, length * 0.3));
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+      osc.connect(gain); gain.connect(bus);
+      osc.start(start); osc.stop(start + length + 0.02);
+    };
+    const band = (freq, q, source) => {
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass'; filter.frequency.value = freq; filter.Q.value = q;
+      source.connect(filter); filter.connect(bus);
+      return filter;
+    };
+    const breath = (length, volume, cutoff, highpass = false, delay = 0) => {
+      const rate = this.ctx.sampleRate;
+      const size = Math.max(1, Math.floor(rate * length));
+      const buffer = this.ctx.createBuffer(1, size, rate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / size);
+      const source = this.ctx.createBufferSource();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      const start = t + delay;
+      source.buffer = buffer;
+      filter.type = highpass ? 'highpass' : 'lowpass';
+      filter.frequency.value = cutoff;
+      gain.gain.value = volume;
+      source.connect(filter); filter.connect(gain); gain.connect(bus);
+      source.start(start);
+    };
+
+    switch (kind) {
+      case 'cat': {
+        // Miao: dente di sega con calo di tono e nasale risonante.
+        tone('sawtooth', pitch * 1.16, dur, 0.11, pitch * 0.82);
+        tone('sine', pitch * 2.02, dur * 0.8, 0.05, pitch * 1.7);
+        breath(dur * 0.5, 0.03, 1400);
+        break;
+      }
+      case 'duck': {
+        // Qua: quadra nasale, due colpi di filtro.
+        tone('square', pitch * 1.25, dur * 0.55, 0.1, pitch * 0.9);
+        tone('square', pitch * 1.1, dur * 0.4, 0.07, pitch * 0.85, dur * 0.45);
+        breath(dur * 0.6, 0.04, 2200);
+        break;
+      }
+      case 'rabbit': {
+        // Fischio soffiato, con un colpo di glottide.
+        tone('sine', pitch, dur * 0.7, 0.08, pitch * 1.45);
+        breath(dur, 0.05, 3200, true);
+        break;
+      }
+      case 'crow': {
+        // Cra rauco: sega grave più rumore in banda.
+        tone('sawtooth', pitch, dur, 0.1, pitch * 0.86);
+        breath(dur * 0.9, 0.06, 1500);
+        tone('sawtooth', pitch * 1.02, dur * 0.7, 0.06, pitch * 0.9, dur * 0.15);
+        break;
+      }
+      case 'woodpecker': {
+        // Tic secco, due colpi di becco.
+        tone('square', pitch, 0.05, 0.1, pitch * 0.7);
+        tone('square', pitch * 1.1, 0.05, 0.08, pitch * 0.75, 0.075);
+        breath(0.04, 0.08, 2400, true);
+        breath(0.04, 0.06, 2400, true, 0.075);
+        break;
+      }
+      case 'canary': {
+        // Squit: tre note acute con glissando verso l'alto.
+        tone('sine', pitch, 0.07, 0.09, pitch * 1.2);
+        tone('sine', pitch * 1.18, 0.07, 0.08, pitch * 1.4, 0.07);
+        tone('sine', pitch * 1.05, 0.09, 0.07, pitch * 1.3, 0.14);
+        break;
+      }
+      case 'snail': {
+        // Slurp: sinusoide che scivola su e giù, rumore basso.
+        tone('sine', pitch * 0.8, dur, 0.09, pitch * 1.5);
+        tone('sine', pitch * 1.5, dur * 0.5, 0.05, pitch * 0.9, dur * 0.4);
+        breath(dur * 0.7, 0.05, 700);
+        break;
+      }
+      case 'turnip': {
+        // Blub: due bolle gravi.
+        tone('sine', pitch, dur * 0.4, 0.12, pitch * 0.7);
+        tone('sine', pitch * 0.85, dur * 0.4, 0.09, pitch * 0.6, dur * 0.3);
+        break;
+      }
+      case 'tree': {
+        // Grr: scricchiolio di legno, grave e lungo.
+        tone('sawtooth', pitch, dur, 0.1, pitch * 1.18);
+        breath(dur, 0.07, 420);
+        break;
+      }
+      case 'bush': {
+        // Shh: solo fruscio, con un filo di tono.
+        breath(dur, 0.09, 2600, true);
+        tone('triangle', pitch, dur * 0.5, 0.03, pitch * 0.9);
+        break;
+      }
+      case 'android': {
+        // Bip: quadra pura con salto di frequenza, zero natura.
+        tone('square', pitch, dur * 0.5, 0.07);
+        tone('square', pitch * 1.5, dur * 0.4, 0.06, pitch * 1.5, dur * 0.4);
+        break;
+      }
+      case 'truck': {
+        // Clacson: due note a distanza di quinta, entrambe tenute.
+        tone('sawtooth', pitch, dur * 0.9, 0.06);
+        tone('sawtooth', pitch * 1.5, dur * 0.9, 0.05);
+        break;
+      }
+      case 'human':
+      default: {
+        // Umano: sorgente glottidale filtrata sulle due formanti, poi coda nasale.
+        const [f1, f2] = Array.isArray(profile.formants) && profile.formants.length ? profile.formants : [520, 1180];
+        const source = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        source.type = 'sawtooth';
+        source.frequency.setValueAtTime(pitch, t);
+        source.frequency.linearRampToValueAtTime(pitch * 0.94, t + dur);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.5, t + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        source.connect(gain);
+        band(f1, 7, gain);
+        band(f2, 9, gain);
+        const low = this.ctx.createBiquadFilter();
+        low.type = 'lowpass'; low.frequency.value = f1 * 0.9;
+        gain.connect(low); low.connect(bus);
+        source.start(t); source.stop(t + dur + 0.02);
+        // Vibrato leggero e coda nasale: senza, il vocale suona da sintetizzatore.
+        const vibrato = this.ctx.createOscillator();
+        const depth = this.ctx.createGain();
+        vibrato.frequency.value = 5.4;
+        depth.gain.value = pitch * 0.012;
+        vibrato.connect(depth); depth.connect(source.frequency);
+        vibrato.start(t); vibrato.stop(t + dur + 0.02);
+        tone('sine', pitch * 0.98, dur * 0.6, 0.035, pitch * 0.9, dur * 0.35);
+        break;
+      }
+    }
+    return true;
+  }
+
   startMusic(m) {
     this.stopMusic(); if (!this.ctx) return;
     const pat = PATTERNS[m.pat], step = 60 / m.bpm / 4; let i = 0, next = this.ctx.currentTime + 0.1;

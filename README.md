@@ -383,6 +383,8 @@ La home suona `playMenuMusic()`: trentadue battute di drum and bass a 174 BPM co
 
 Le musiche dei livelli arrivano dagli stessi dati `{root, bpm, pat}` di sempre, riletti dal banco campionato invece che dalle forme d'onda. `playMidiLevel(url)` è pronto per i file `.mid`: `@tonejs/midi` legge le note, il canale 10 e i nomi delle tracce decidono la batteria, ogni nota viene instradata al synth giusto e il trasporto va in loop continuo. Al cambio traccia `Tone.Transport.cancel()` azzera gli eventi vecchi.
 
+Ogni personaggio ha un verso quando raccoglie una fetta: una riga in `voices.js` decide specie e genere, e `audio.js` sintetizza il resto. Gatti `mau` (Grisbino, Brisé, Paolone), papera `qua` per Joe, corvo `cra` per Luca, picchio `tic` per Padre Picchio, canarina `squit` per Susina, coniglio `fii` per Gian, lumaca `slurp` per Ciriaco, rapa `blub` per Didino, albero `grr` per Jacopo, arbusto `shh` per Alexa, androide `bip` per ChatGippitì, clacson `bip bip` per Matteo. Gli umani dicono `aaam`: sorgente glottidale filtrata su due formanti, registro grave per gli uomini e acuto per le donne, con una variazione del cinque per cento legata al nome, così Alex e Stefano non hanno la stessa voce. Il verso segue chi è in campo, quindi anche l'amico che ha preso il posto di Grisbino usa il proprio. Un throttle di 55 millisecondi evita che venti fette in fila diventino una marmellata di versi.
+
 Controlli: `initAudio()` sblocca il contesto dentro un gesto utente, `setUnderwaterMode(true)` porta il filtro master a 400 Hz in acqua, in pausa e nei minigiochi, `playSfx('jump'|'collect'|'damage')` suona salto, raccolta e danno, `setMuted` segue il tasto `M`.
 
 Tone e `@tonejs/midi` non sono in `package.json` né in `package-lock.json`, e `npm ci` in CI installa solo quel lockfile: `audio-bridge.js` li carica a runtime da CDN con `import(/* @vite-ignore */ ...)`. Se la CDN non risponde il bridge resta muto, `status` diventa `failed` e il gioco continua col vecchio motore, senza errori. Per avere tutto nel bundle servono `npm install tone @tonejs/midi` e il lockfile aggiornato: senza quel passaggio i due pacchetti non possono essere importati staticamente.
@@ -422,7 +424,8 @@ src/
   weapons.js       armi personali dei 30 amici: nome, suono, gittata, cono, recupero
   models.js        modelli procedurali Lambert: 30 amici, nemici, tetti con gronda
   retro.js         vertex snapping, render target PSX, dithering e psichedelia
-  audio.js         effetti e musica sintetizzati con WebAudio (motore di riserva)
+  audio.js         effetti, versi dei personaggi e musica sintetizzati con WebAudio
+  voices.js        versi: specie, genere, onomatopea, altezza e formanti
   audio-samples.js campioni procedurali di tamburi, pad, note e impatti, senza file
   dnb-break.js     tre break drum and bass scritti a mano su griglia di sedicesimi
   audio-arranger.js griglie e MIDI convertiti in eventi: routing, tema della home, livelli
@@ -457,6 +460,7 @@ test-friends.mjs  test dei 30 modelli amico: specie, orecchie, ingombri e avatar
 test-arena.mjs    test di mappe-arena, lift, trappole, scivolamento e atmosfere
 test-audio.mjs    test del banco campioni, del routing MIDI, del tema DnB e del fallback audio
 test-midi.mjs     test del file MIDI esportato: header, tracce, note e coerenza col tema
+test-voices.mjs   test dei versi: specie, generi, registri e sintesi su un contesto finto
 ```
 
 Il tema della home si esporta anche in MIDI: `npm run midi` (cioè `node scripts/export-midi.mjs`) scrive `src/assets/home-theme.mid` dai dati di `homeTheme()`, quindi il file non può divergere dalla traccia che suona il gioco. Il binario non è versionato: si rigenera dal codice, che resta l'unica fonte. `test-midi.mjs` rilegge i byte prodotti e ne verifica header, numero di tracce, note on e off appaiati, fine del giro e determinismo. Il file è tipo 1, cinque tracce, 480 tick per battito: batteria sul canale 10, basso, tastiera e melodia con i program change di base, leggibile in qualsiasi DAW.

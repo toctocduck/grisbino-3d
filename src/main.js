@@ -8,6 +8,7 @@ import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT, CHARACTERS, findFriend } from './levels.js';
 import { Fx, Gem, populate, fartAttack, ThrownSlice } from './entities.js';
 import { addSlices, spendSlice } from './slices.js';
+import { voiceFor } from './voices.js';
 import { POWERUPS, POWERUP_IDS, emptyActive, tickPowerups, effectState, activatePower as usePower, awardPower, powerupHud } from './powerups.js';
 import { buildFriendAvatar, buildCat } from './models.js';
 import { BASS_WEAPON, weaponFor, withinWeapon } from './weapons.js';
@@ -85,7 +86,10 @@ const g = {
     // La fetta raccolta è la munizione: entra nello stesso contatore che si spende.
     g.slices = addSlices(g.slices, gem.value); g.goalCount += gem.value;
     hintThrowOnce();
-    audio.sfx('gem'); g.tryOpenPortal();
+    audio.sfx('gem');
+    // Verso del personaggio in campo: Grisbino o l'amico che ha preso il suo posto.
+    audio.voice?.(voiceFor(g.player?.avatar || 'Grisbino'));
+    g.tryOpenPortal();
   },
   collectRelic(relic) {
     const fresh = recordCollectible(progress, relic.def.id);
