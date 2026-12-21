@@ -213,7 +213,7 @@ test('l’animazione gira su un avatar senza zampe e senza coda reale', () => {
 
 test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { deathOutcome, teamWiped, zoneEntry, reserveCount } from './avatar.js';"));
+  assert.ok(main.includes("import { deathOutcome, teamWiped, zoneEntry, reserveCount, zoneFriendNames, zonePool } from './avatar.js';"));
   assert.ok(main.includes("import { buildFriendAvatar, buildCat } from './models.js';"));
   assert.ok(main.includes('if (player.hp <= 0) handleDeath();'));
   // La caduta non passa da handleDeath: al massimo chiude la partita se la

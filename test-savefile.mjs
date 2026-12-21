@@ -33,7 +33,7 @@ test('hashText è stabile e ha 16 cifre esadecimali', () => {
 test('canonicalProgress tiene solo campi noti e ordinati', () => {
   const canonical = canonicalProgress(baseProgress());
   assert.equal(canonical.version, 3);
-  assert.deepEqual(Object.keys(canonical), ['version', 'maxHearts', 'boots', 'kit', 'friends', 'best', 'minigames', 'bonus', 'powers', 'collectibles']);
+  assert.deepEqual(Object.keys(canonical), ['version', 'waves', 'maxHearts', 'boots', 'kit', 'friends', 'best', 'minigames', 'bonus', 'powers', 'collectibles']);
   assert.deepEqual(canonical.friends, ['Alex']);
   assert.deepEqual(Object.keys(canonical.collectibles), ['band/plettro']);
   assert.deepEqual(Object.keys(canonical.powers).sort(), ['fette', 'scudo', 'vento']);

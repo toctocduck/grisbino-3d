@@ -21,6 +21,7 @@ export const SAVE_GAME = 'grisbino-3d';
 const SALT = 'grisbino-3d/save/v1';
 
 const MAX_GEMS = 9999;
+const MAX_WAVES = 9999;
 const MAX_PLAYS = 99999;
 
 const KNOWN_COLLECTIBLES = new Set(COLLECTIBLES.map((item) => item.id));
@@ -87,6 +88,7 @@ export function canonicalProgress(progress) {
   }
   return {
     version: 3,
+    waves: { best: clamp(normalized.waves?.best, 0, MAX_WAVES) },
     maxHearts: clamp(normalized.maxHearts || 3, 3, 5),
     boots: clamp(normalized.boots ?? 4, 0, 4),
     kit: { bass: normalized.kit?.bass === true, slices: normalized.kit?.slices === true },
@@ -119,6 +121,10 @@ export function validateProgress(progress) {
     if (!findFriend(name)) { errors.push(`Amico sconosciuto: ${name}.`); break; }
   }
   if (int(source.maxHearts) < 3 || int(source.maxHearts) > 5) errors.push('Cuori massimi fuori intervallo (3-5).');
+  if (source.waves !== undefined) {
+    const best = int(source.waves?.best);
+    if (!source.waves || typeof source.waves !== 'object' || best < 0 || best > MAX_WAVES) errors.push('Record delle ondate fuori intervallo.');
+  }
   for (const [id, entry] of Object.entries(source.best || {})) {
     if (!entry || typeof entry !== 'object') { errors.push(`Scheda livello illeggibile: ${id}.`); break; }
     if (int(entry.gems) < 0 || int(entry.gems) > MAX_GEMS) { errors.push(`Fette fuori intervallo in ${id}.`); break; }

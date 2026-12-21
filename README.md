@@ -243,9 +243,21 @@ La raccolta non c'entra con i ko: gli amici liberati restano sbloccati e visibil
 
 La regola sta in `zoneEntry()` e `zoneKeyFor()` in `src/avatar.js`: la chiave è il blocco (`block:3`) o la singola tappa dell'Archivio (`legacy:pittolo`), e `main.js` ricostruisce `g.usedAvatars` dai caduti della zona a ogni ingresso. `reserveCount()` dice quanti amici sono ancora arruolabili, e all'ingresso in una zona nuova il gioco lo annuncia con un avviso.
 
+Alla zona appartiene anche la squadra, non solo il conto dei caduti. `zoneFriendNames()` in `src/avatar.js` raccoglie i prigionieri delle tappe dello stesso blocco, e `zonePool()` tiene solo quelli liberati davvero, in questa zona e in questa partita: `g.zoneFreed` è l'elenco che cresce a ogni gabbia aperta e si azzera quando la zona riparte. La conseguenza pratica è che al primo livello di ogni zona Grisbino entra senza nessuno in panchina, anche se il salvataggio ricorda trenta amici liberati in altre regioni. La raccolta resta intatta e mostra tutti; la panchina no. Chi arriva da fuori non prende il posto di Grisbino, e questo toglie il paracadute che rendeva la morte quasi impossibile. Il codice «gattabuia» svela i compagni della zona corrente, non quelli del resto del gioco.
+
 Chi in quel momento è ancora rinchiuso in gabbia nella tappa non è una riserva valida, anche se risulta liberato in una partita precedente: liberare un prigioniero con sé stesso sarebbe un cortocircuito logico. `handleDeath()` in `src/main.js` passa a `deathOutcome()` l'elenco dei nomi non ancora liberati nella scena, e la scelta li salta; se il pool resta vuoto si torna al recupero dei cuori di Grisbino. Appena la gabbia si apre, il nome esce dall'elenco e l'amico torna selezionabile.
 
 Quando anche l'ultimo amico sceso in campo perde i cuori, **Grisbino rientra** con il cuore massimo del profilo (3-5). Gli amici caduti restano fuori per tutta la zona, quindi non tornano nella tappa successiva: la regola è gestita da `deathOutcome()` in `src/avatar.js`, che restituisce anche il campo `grisbino`, e da `zoneEntry()`, che decide quando la dotazione si rifà. Il ritorno ricostruisce il modello del gatto (`buildCat`) e rimette visibili le gabbie aperte.
+
+## Natura degli amici e affinità con i nemici
+
+Ogni amico ha una natura, e ogni natura è forte contro due o tre tipi di nemico: Alex, ChatGippitì e Marie Antoine sono tecnologia e valgono doppio contro droni e cultisti del 5G; Stefano ed Elena sono indagine e raddoppiano contro detective e sindache; Bepi ed Eustachio sono acqua, quindi coccodrilli e ragni; Luca, Didino, Jacopo, Alexa e Sbvrzia sono bosco, contro alberi e rapajoe. La tabella completa sta in `src/affinity.js` (`NATURES`, `FRIEND_NATURES`), con le etichette leggibili dei sedici tipi di nemico. Il moltiplicatore è intero perché i cuori dei nemici sono interi: 2 significa due punti per colpo, quindi un boss da sette cuori cade in quattro colpi invece di sette. `Enemy.hit()` in `src/entities.js` accetta un terzo argomento `power`, e `weaponStrike()` in `src/main.js` lo calcola con `affinityMultiplier(player.avatar, enemy.def?.kind)`: Grisbino, che non è un amico, colpisce sempre con uno. La stessa regola vale per i compagni CPU in `src/allies.js`, che scelgono anche l'approccio giusto (basso o TURBO) in base alla debolezza del bersaglio. La natura si legge nella scheda della raccolta (`renderCodex()`) e nel messaggio del cambio avatar, e il pannello delle ondate la mostra accanto a ogni amico per aiutare la scelta della squadra.
+
+## Modalità a ondate: «GRISBINO CI HAI ROTTO IL C4220!»
+
+A partita finita, cioè con tutte le tappe della storia completate, il menu accende il pulsante «Ondate». Il nome completo della modalità è il suo sottotitolo: Grisbino ha rotto il C4220 e le ondate non finiscono più. L'arena è un piano unico di 68 unità diviso in quattro quadranti a cunicoli, collegati a anello da tre cancelli: ogni labirinto 5×5 è scavato in profondità con un seme fisso, quindi i corridoi sono sempre gli stessi e si possono imparare. Ogni tre ondate si apre una zona in più, fino a quattro: `updateWaveGates()` in `src/world.js` rende solido o attraversabile il cancello, e il muro della zona chiusa resta un muro vero, non una decorazione. I nemici delle ondate girano al largo dai muri grazie a `blockedAt()`, che il resto del gioco non usa.
+
+Le regole sono in `src/waves.js`, tutte pure e testabili: l'ondata 1 ha quattro nemici, poi tre in più a ogni giro (7, 10, 13...), con un massimo di sette in scena alla volta e una difficoltà che sale ogni quattro ondate. La squadra si sceglie nel pannello, fino a quattro amici fra quelli liberati nella partita, e si può entrare anche da soli: i compagni sono un vantaggio, non un pedaggio. I compagni non controllati li gestisce `Ally` in `src/allies.js`: cercano il nemico più vicino, avanzano evitando i muri, colpiscono con la loro arma e l'affinità, e perdono un cuore a contatto con un mostro. Quando chi è al comando esaurisce i cuori, `heroDown()` passa il comando al compagno successivo, che lascia la CPU e diventa il giocatore con tre cuori pieni; la fila parte da Grisbino e finisce con l'ultimo amico. Quando cade anche l'ultimo, la partita si chiude: il pannello `#wavesover` mostra ondata raggiunta, nemici abbattuti e record, e il record finisce in `progress.waves.best`, che sopravvive al salvataggio `.grisb` senza sbloccare nulla da solo. L'arena resta un livello sintetico (`WAVE_LEVEL`) fuori da `LEVELS`: niente portale, niente cimeli, niente boss, solo sopravvivenza.
 
 ## Regia dell'apertura: racconto, personaggi e VS
 
@@ -505,7 +517,10 @@ src/
   entities.js      gemme, casse, nemici, boss, amici, checkpoint, portali, porte
   levels.js        4 lezioni della zona 0, 50 livelli nuovi, 10 regioni e 5 livelli legacy
   map.js           cartografia globale, coordinate delle sotto-map, path e stato delle regioni
-  avatar.js        scelta dell'amico di riserva, cuori del cambio avatar, squadra a terra
+  avatar.js        scelta dell'amico di riserva, squadra della zona, cuori e squadra a terra
+  affinity.js      natura di ogni amico, tipi di nemico e moltiplicatore del colpo
+  waves.js         regole delle ondate: conteggi, zone, squadra, cambio comando e record
+  allies.js        compagni CPU dell'arena: inseguimento, attacco, cuori e caduta
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
   cheats.js        console dei codici: registro con nomi dalla saga, bignamino, moltiplicatori e sblocchi
   commands.js      elenco unico dei comandi, usato dal riepilogo in pausa
@@ -551,7 +566,9 @@ test-features.mjs  test di Grisbino, TURBO, menu, portali, amici, landmark e acq
 test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HUD
 test-avatar.mjs   test della riserva, del cambio avatar e della morte per danno
 test-gameover.mjs test della squadra a terra e della schermata GAME OVER
-test-zone.mjs     test della persistenza degli amici per zona e del codice «amici»
+test-zone.mjs     test della persistenza degli amici per zona, della squadra di zona e del codice «amici»
+test-affinity.mjs test delle nature, dei moltiplicatori, delle sintesi e dei consigli di squadra
+test-waves.mjs    test delle ondate, dell'arena a cunicoli, dei cancelli, degli alleati e del record
 test-intro.mjs    test della zona 0: lezioni, stivali, TURBO, portale e consegna
 test-dream.mjs    test dello shader del sogno: GLSL, uniformi, limiti e ripiego
 test-chat.mjs     test dell'aspetto di ChatGippitì: modello, sagoma, ritratto e verso

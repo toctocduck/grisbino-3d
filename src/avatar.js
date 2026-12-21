@@ -39,6 +39,46 @@ export function zoneKeyFor(level) {
 }
 
 /**
+ * Nomi degli amici che appartengono alla zona di un livello: le cinque tappe di
+ * un blocco hanno ciascuna i suoi prigionieri, l'Archivio ha una zona per
+ * tappa e la zona 0 non ne ha affatto.
+ * @param {object[]} levels elenco completo (LEVELS in src/levels.js)
+ * @param {object} level tappa corrente
+ * @returns {string[]} nomi senza doppioni, nell'ordine delle tappe
+ */
+export function zoneFriendNames(levels, level) {
+  const key = zoneKeyFor(level);
+  if (!key) return [];
+  const names = [];
+  for (const entry of Array.isArray(levels) ? levels : []) {
+    if (zoneKeyFor(entry) !== key) continue;
+    for (const friend of entry.friends || []) {
+      const name = typeof friend === 'string' ? friend : friend?.name;
+      if (typeof name === 'string' && name && !names.includes(name)) names.push(name);
+    }
+  }
+  return names;
+}
+
+/**
+ * Riserve della zona: solo gli amici liberati in questa zona e ancora in piedi.
+ * Chi è stato liberato in un'altra zona non entra in squadra, anche se il
+ * salvataggio lo ricorda.
+ * @param {string[]} freedNames amici liberati in questa zona, in ordine
+ * @param {string[]} rosterNames amici che appartengono alla zona
+ */
+export function zonePool(freedNames, rosterNames) {
+  const roster = new Set(Array.isArray(rosterNames) ? rosterNames : []);
+  const freed = Array.isArray(freedNames) ? freedNames : [];
+  const out = [];
+  for (const name of freed) {
+    if (typeof name !== 'string' || !roster.has(name) || out.includes(name)) continue;
+    out.push(name);
+  }
+  return out;
+}
+
+/**
  * Ingresso in una tappa: dice quanti amici sono già ko e se la zona riparte
  * piena. Gli amici caduti restano fuori per tutta la zona e tornano disponibili
  * solo entrando in una zona nuova o ripartendo dalla sua prima tappa.

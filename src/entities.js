@@ -287,10 +287,12 @@ export class Enemy {
     this.hover = this.mesh.userData.hover;
   }
   matches(kind) { return kind === 'slice' || this.def.weak === 'both' || this.def.weak === kind; }
-  hit(g, kind) {
+  hit(g, kind, power = 1) {
     if (this.dead || this.stun > 0) return false;
     if (!this.matches(kind)) { g.audio.sfx('clang'); this.stun = 0.4; g.hintOnce(kind === 'slap' ? 'Serve il TURBO degli stivali!' : 'Serve il colpo di basso!'); return false; }
-    this.hp--; this.flash = 0.2; g.audio.sfx('hit');
+    // L'affinità dell'amico raddoppia il danno (src/affinity.js): il colpo
+    // resta uno, i cuori tolti no.
+    this.hp -= Math.max(1, Math.floor(Number(power) || 1)); this.flash = 0.2; g.audio.sfx('hit');
     if (this.hp <= 0) this.die(g); else this.stun = 0.8;
     return true;
   }
@@ -310,7 +312,10 @@ export class Enemy {
       else { this.dir += Math.sin(this.t * 0.8) * dt; if (hd(this.pos, this.home) > 4) this.dir = Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z); spd *= 0.6; }
       const nx = this.pos.x + Math.sin(this.dir) * spd * dt, nz = this.pos.z + Math.cos(this.dir) * spd * dt;
       const gy = g.world.groundAt(nx, nz, this.pos.y + 0.7);
-      if (gy > -Infinity && Math.abs(gy - this.pos.y) < 0.8) { this.pos.x = nx; this.pos.z = nz; }
+      // Nell'arena delle ondate i muri contano anche per i mostri: girano al
+      // largo invece di attraversarli. Nel resto del gioco blockedAt non esiste.
+      const blocked = g.world.blockedAt?.(nx, nz, this.pos.y) === true;
+      if (gy > -Infinity && !blocked && Math.abs(gy - this.pos.y) < 0.8) { this.pos.x = nx; this.pos.z = nz; }
       else this.dir += Math.PI * 0.8;
     }
     const gy = this.ground(g); if (gy > -Infinity) this.pos.y += (gy - this.pos.y) * Math.min(1, dt * 12);

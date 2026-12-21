@@ -759,3 +759,46 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .credits-section p { margin: 0 0 3px; font-size: 12px; line-height: 1.55; color: #e8e2d2; }
 .credits-footer { margin: 12px 0 0; font-size: 11px; color: #a8a0b8; }
 .credits-panel button { display: block; width: 100%; margin-top: 14px; min-height: 48px; text-align: center; font-weight: 800; font-size: 17px; }
+
+/* ---------- modalità a ondate ---------- */
+.waves-panel { max-width: 720px; }
+.waves-record { margin: 0 0 8px; color: #ffe14a; font-size: 13px; }
+.waves-help { margin: 0 0 12px; color: #c8c2d8; font-size: 12px; line-height: 1.5; }
+.waves-squad {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  border: 2px solid #3a2a4a; background: rgba(20, 12, 28, 0.7);
+  padding: 10px; margin-bottom: 12px; min-height: 48px;
+}
+.waves-squad-title { margin: 0 6px 0 0; font-size: 12px; color: #ffe14a; letter-spacing: 1px; }
+.waves-squad-empty { margin: 0; font-size: 12px; color: #9a92aa; }
+.waves-chip {
+  font: inherit; font-size: 11px; cursor: pointer;
+  background: #2a1a3a; color: #f4f0e8; border: 2px solid #7a5ac8;
+  padding: 6px 8px; text-align: left; max-width: 100%;
+}
+.waves-chip:hover { background: #3a2a52; }
+.waves-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px; max-height: 46vh; overflow-y: auto; padding-right: 4px;
+}
+.waves-friend {
+  font: inherit; display: flex; flex-direction: column; gap: 4px; text-align: left;
+  background: rgba(18, 12, 26, 0.85); color: #e8e2f0; border: 2px solid #3a2a4a;
+  padding: 8px 10px; cursor: pointer;
+}
+.waves-friend small { color: #a89ec0; font-size: 11px; line-height: 1.4; }
+.waves-friend:hover { border-color: #7a5ac8; }
+.waves-friend.picked { border-color: #ffe14a; background: rgba(60, 40, 80, 0.9); }
+.waves-friend:focus-visible { outline: 3px solid #ffe14a; outline-offset: 2px; }
+.waves-empty { margin: 0; font-size: 12px; color: #9a92aa; }
+.wavesover-line { margin: 0 0 8px; color: #ffe14a; }
+.wavesover-squad { font-size: 12px; color: #a89ec0; }
+#btn-waves[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+@media (max-width: 760px) {
+  .waves-panel { max-width: 96vw; }
+  .waves-list { grid-template-columns: 1fr 1fr; max-height: 40vh; }
+  .waves-friend small { font-size: 10px; }
+}
+
+.codex-affinity { margin: 4px 0 8px; color: #ffe14a; font-size: 12px; }

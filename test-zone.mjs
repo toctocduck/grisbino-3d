@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 
 import {
   AVATAR_HEARTS, deathOutcome, pickReserve, reserveCount, teamWiped, zoneEntry, zoneKeyFor,
+  zoneFriendNames, zonePool,
 } from './src/avatar.js';
 import { LEVELS, LEVEL_BLOCKS } from './src/levels.js';
 
@@ -138,7 +139,7 @@ await test('gli amici in gabbia non contano, nemmeno dopo un ko', () => {
 
 await test('main.js tiene i caduti nella zona e riparte dai cuori di Grisbino', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { deathOutcome, teamWiped, zoneEntry, reserveCount } from './avatar.js';"));
+  assert.ok(main.includes("import { deathOutcome, teamWiped, zoneEntry, reserveCount, zoneFriendNames, zonePool } from './avatar.js';"));
   assert.ok(main.includes('fallenAvatars: [], zoneKey: '), 'manca lo stato di zona');
   assert.ok(main.includes('const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });'));
   assert.ok(main.includes('g.zoneKey = zone.key; g.fallenAvatars = zone.fallen;'));
@@ -174,10 +175,32 @@ await test('il codice amici svela per la sessione e non scrive nel salvataggio',
 
   const main = read('./src/main.js');
   assert.ok(main.includes('function availableFriends()'));
-  assert.ok(main.includes('cheats.revealFriends === true ? allFriendNames() : progress.friends'));
-  assert.ok(main.includes('ui.openCodex({ ...progress, friends: availableFriends() })'), 'la raccolta deve mostrare gli svelati');
+  assert.ok(main.includes('zonePool(g.zoneFreed, roster)'), 'le riserve devono venire dalla zona, non dal salvataggio');
+  assert.ok(main.includes('ui.openCodex({ ...progress, friends: progress.friends })'), 'la raccolta mostra tutti i liberati');
   // La raccolta non viene mai scritta dal codice: si mostra una copia.
   assert.ok(!main.includes('progress.friends ='), 'main non deve riscrivere la lista degli amici');
 });
+
+test('la squadra di una zona è fatta solo dei suoi prigionieri', () => {
+  const zoneOne = LEVELS.filter((level) => level.blockIndex === 1);
+  const roster = zoneFriendNames(LEVELS, zoneOne[0]);
+  assert.ok(roster.length >= 4, `attesi almeno quattro amici in zona 1, ricevuti ${roster.length}`);
+  assert.ok(!roster.includes('Balthazar'), 'un prigioniero di un’altra zona non appartiene a questa');
+  // Al livello 1 non c’è ancora nessuno: la zona parte vuota.
+  assert.deepEqual(zonePool([], roster), []);
+  // Chi è stato liberato in un’altra zona resta fuori.
+  assert.deepEqual(zonePool(['Balthazar'], roster), []);
+  // Un liberato della zona entra, e l’ordine di liberazione si conserva.
+  const first = zoneOne[0].friends[0].name;
+  assert.deepEqual(zonePool([first], roster), [first]);
+  assert.deepEqual(zonePool([first, first], roster), [first]);
+  // L’Archivio è zona a sé: un solo livello, i suoi amici.
+  const legacy = LEVELS.find((level) => level.legacy);
+  const legacyRoster = zoneFriendNames(LEVELS, legacy);
+  assert.deepEqual(legacyRoster, legacy.friends.map((entry) => entry.name));
+  // La zona 0 non ha amici da liberare.
+  assert.deepEqual(zoneFriendNames(LEVELS, LEVELS[0]), []);
+});
+
 
 console.log(`\n${passed} test sulla persistenza degli amici per zona superati`);

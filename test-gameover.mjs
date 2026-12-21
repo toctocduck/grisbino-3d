@@ -68,7 +68,7 @@ await test('la UI sa disegnare la schermata e collegare il pulsante', () => {
 
 await test('main.js usa la regola e apre la schermata solo con la squadra a terra', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { deathOutcome, teamWiped, zoneEntry, reserveCount } from './avatar.js';"));
+  assert.ok(main.includes("import { deathOutcome, teamWiped, zoneEntry, reserveCount, zoneFriendNames, zonePool } from './avatar.js';"));
   assert.ok(main.includes('function noTeamLeft()'), 'manca il controllo della squadra');
   assert.ok(main.includes('function gameOver()'), 'manca la funzione del game over');
   assert.ok(main.includes("g.state = 'gameover';"), 'lo stato di gioco non cambia');

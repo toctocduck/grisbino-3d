@@ -6,7 +6,7 @@ import { Sound } from './audio.js';
 import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CHARACTERS, findFriend } from './levels.js';
-import { Fx, Gem, populate, fartAttack, ThrownSlice, BootPickup } from './entities.js';
+import { Enemy, Fx, Gem, populate, fartAttack, ThrownSlice, BootPickup } from './entities.js';
 import { addSlices, spendSlice } from './slices.js';
 import { voiceFor } from './voices.js';
 import { POWERUPS, POWERUP_IDS, emptyActive, tickPowerups, effectState, activatePower as usePower, awardPower, powerupHud } from './powerups.js';
@@ -18,7 +18,15 @@ import { versusScript } from './versus.js';
 import { cinemaScript, createCinemaRunner } from './cinema.js';
 import { creditsFor } from './credits.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
-import { deathOutcome, teamWiped, zoneEntry, reserveCount } from './avatar.js';
+import { deathOutcome, teamWiped, zoneEntry, reserveCount, zoneFriendNames, zonePool } from './avatar.js';
+import { affinityMultiplier, natureLabel, natureSummary } from './affinity.js';
+import { Ally } from './allies.js';
+import {
+  WAVES_TITLE, WAVES_SQUAD_MAX, WAVES_ALLY_HEARTS, WAVE_LEVEL,
+  waveSpec, zonesForWave, waveFoe, wavesUnlocked, squadSelection, newWaveRun,
+  activeHero, companions, squadAlive, heroDown, beginWave, registerSpawn,
+  registerKill, pendingSpawns, waveCleared, waveStatus, allyDown,
+} from './waves.js';
 import { MinigameUI } from './minigames.js';
 import { normalizeProgress, newGameProgress, levelLock, nextLevelIndex, resumeLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
 import { mulberry32 } from './util.js';
@@ -98,7 +106,9 @@ const g = {
   gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], thrown: [], relics: [],
   portal: null, boot: null, boss: null, bosses: [],
   goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
-  usedAvatars: [], fallenAvatars: [], zoneKey: '', slices: 0, noSliceT: 0, throwCd: 0,
+  usedAvatars: [], fallenAvatars: [], zoneKey: '', zoneFreed: [], slices: 0, noSliceT: 0, throwCd: 0,
+  // Modalità a ondate: stato della partita, alleati CPU e contatori di comparsa.
+  mode: 'campaign', allies: [], waveRun: null, waveSpawnT: 0, waveTimer: 0,
   activePowers: emptyActive(), shieldNoise: 0, powerHint: null,
   collectGem(gem) {
     // La fetta raccolta è la munizione: entra nello stesso contatore che si spende.
@@ -122,6 +132,9 @@ const g = {
   onFriendFreed(friend) {
     g.freedNow++;
     if (!progress.friends.includes(friend.def.name)) progress.friends.push(friend.def.name);
+    // La squadra della zona si costruisce qui: solo chi è liberato in questa
+    // zona può entrare in campo, e chi viene da altre zone resta a casa.
+    if (!g.zoneFreed.includes(friend.def.name)) g.zoneFreed.push(friend.def.name);
     persist();
     ui.dialog(friend.def.title, friend.def.line); ui.toast(`${friend.def.name} è libero!`);
     for (let i = 0; i < 6; i++) g.gems.push(new Gem(g, friend.pos.clone().setY(friend.pos.y + 1.5), 5, true));
@@ -289,6 +302,9 @@ function clearLevel() {
   for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors', 'thrown', 'relics']) {
     g[key].forEach((entity) => entity.dispose?.(g)); g[key] = [];
   }
+  // Le ondate hanno anche alleati CPU: vanno tolti dalla scena come il resto.
+  for (const ally of g.allies || []) ally.dispose?.(g);
+  g.allies = []; g.waveRun = null; g.mode = 'campaign';
   g.bosses = []; g.boss = null;
   plates.clear();
   g.decor.forEach((object) => scene.remove(object)); g.decor = [];
@@ -325,6 +341,7 @@ function startLevel(index, options = {}) {
   if (minigames.active) minigames.stop();
   clearTimeout(hintTimer); audioBridge.menuMusic(false); primeAudio(); input.reset(); clearLevel();
   const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
+  g.mode = 'campaign';
   ui.selectedRegionId = def.tutorial ? 'intro' : def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
   g.relics = []; g.relicTotal = 0;
@@ -334,6 +351,9 @@ function startLevel(index, options = {}) {
   const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });
   g.zoneKey = zone.key; g.fallenAvatars = zone.fallen;
   g.usedAvatars = [...g.fallenAvatars];
+  // Ogni zona ricomincia senza squadra: al primo livello non c'è nessuno in
+  // panchina, e i liberati della zona entrano man mano che si aprono le gabbie.
+  if (zone.reset) g.zoneFreed = [];
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
@@ -386,8 +406,11 @@ function startLevel(index, options = {}) {
     // Dotazione della zona: gli amici caduti tornano disponibili solo qui,
     // quando la zona riparte piena.
     const reserves = reserveCount(availableFriends(), g.usedAvatars, cagedFriends());
-    if (zone.reset && reserves > 0) {
+    const roster = zoneFriendNames(LEVELS, def);
+    if (zone.reset && roster.length && reserves > 0) {
       ui.toast(`Zona nuova: ${reserves === 1 ? 'un amico disponibile' : `${reserves} amici disponibili`} come riserva. Chi va ko resta fuori per tutta la zona.`, 5200);
+    } else if (zone.reset && roster.length) {
+      ui.toast('Zona nuova: si parte senza amici in panchina. Quelli liberati qui restano in squadra fino alla fine della zona.', 5200);
     }
     startMusic(def.music); g.state = 'play'; g.tryOpenPortal(false);
     hintTimer = setTimeout(() => ui.show(hint, false), 9000);
@@ -552,7 +575,7 @@ function toMenu() {
   g.state = 'menu'; input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
   ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
-  ui.show(ui.gameover, false);
+  ui.show(ui.gameover, false); ui.show(ui.wavesover, false); ui.show(ui.waves, false);
   ui.closeCinema(); ui.show(ui.credits, false);
   ui.setBoss(null); ui.show(ui.menu, true);
   ui.renderMenu(progress, startLevel, launchMinigame);
@@ -584,7 +607,7 @@ function setPause(on) {
   quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
   audioBridge.pauseMuffle(on);
   if (on) { ui.show(hint, false); document.exitPointerLock?.(); stopMusic(); }
-  else { primeAudio(); startMusic(LEVELS[g.levelIndex].music); }
+  else { primeAudio(); startMusic(g.mode === 'waves' ? WAVE_LEVEL.music : LEVELS[g.levelIndex].music); }
 }
 
 /* ---------- console dei codici ---------- */
@@ -774,13 +797,22 @@ function openPanel(name) {
   panelReturn = g.state === 'minigame-paused' ? 'minigame' : fromPause ? 'pause' : 'menu';
   if (fromPause) ui.show(ui.pause, false);
   ui.show(ui.menu, false); ui.show(ui.done, false); ui.closeCinema();
-  if (name === 'codex') { g.state = 'codex'; ui.openCodex({ ...progress, friends: availableFriends() }); }
+  if (name === 'codex') { g.state = 'codex'; ui.openCodex({ ...progress, friends: progress.friends }); }
   else if (name === 'collection') { g.state = 'collection'; ui.openCollection(progress); }
   else if (name === 'saves') { g.state = 'saves'; ui.openSaves(progress); }
+  else if (name === 'waves') {
+    // Solo a storia finita: il pannello lo dice anche quando il pulsante è
+    // spento, così il lucchetto non resta un mistero.
+    g.state = 'waves';
+    ui.openWaves(progress, {
+      best: wavesBest(), friends: progress.friends, open: wavesOpen(),
+      onStart: (squad) => { ui.show(ui.waves, false); startWaves(squad); },
+    });
+  }
 }
 
 function closePanel() {
-  ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false);
+  ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.waves, false);
   ui.viewer?.stop();
   const back = panelReturn; panelReturn = null;
   if (back === 'pause' && g.world && g.player) {
@@ -794,6 +826,7 @@ function closePanel() {
 document.getElementById('btn-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-collection')?.addEventListener('click', () => openPanel('collection'));
 document.getElementById('btn-saves')?.addEventListener('click', () => openPanel('saves'));
+document.getElementById('btn-waves')?.addEventListener('click', () => openPanel('waves'));
 // Pulsante principale: riprende la prima tappa non completata senza passare dalla mappa.
 document.getElementById('btn-play')?.addEventListener('click', () => {
   if (g.state !== 'menu') return;
@@ -801,7 +834,7 @@ document.getElementById('btn-play')?.addEventListener('click', () => {
 });
 document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
-for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close']) {
+for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close']) {
   document.getElementById(id)?.addEventListener('click', closePanel);
 }
 
@@ -935,7 +968,13 @@ function weaponStrike() {
   fx.sweep(pos, player.facing, weapon);
   fx.burst(pos.clone().setY(pos.y + 0.9), weapon.color, touchDevice ? 4 : 7, 4);
   const reach = (entity, scale = 1) => withinWeapon(weapon, player.p, player.facing, entity.pos, { range: weapon.range * scale });
-  g.enemies.forEach((enemy) => { if (!enemy.dead && reach(enemy, enemy.boss ? 1.5 : 1)) enemy.hit(g, 'slap'); });
+  g.enemies.forEach((enemy) => {
+    if (enemy.dead || !reach(enemy, enemy.boss ? 1.5 : 1)) return;
+    // L'affinità vale solo per gli amici: Grisbino colpisce sempre duro uguale.
+    const power = player.avatar ? affinityMultiplier(player.avatar, enemy.def?.kind) : 1;
+    if (power > 1) g.hintOnce(`Affinità: ${natureSummary(player.avatar)} Contro questo nemico il colpo vale il doppio.`);
+    enemy.hit(g, 'slap', power);
+  });
   g.crates.forEach((crate) => { if (!crate.dead && reach(crate, 0.95)) crate.smash(g); });
   g.friends.forEach((friend) => { if (!friend.freed && reach(friend)) friend.free(g); });
 }
@@ -1048,21 +1087,23 @@ function swapToReserve(reserve, hearts, fallen = null) {
   audio.sfx('free');
   fx.burst(player.p.clone().setY(player.p.y + 1.1), reserve.color || 0xffe14a, 20, 6);
   ui.dialog(reserve.title, fallen
-    ? `${reserve.name} prende il posto di ${fallen}, ko per il resto della zona. Arma: ${weapon.name}.`
-    : `${reserve.name} prende il posto di Grisbino con tre cuori pieni. Arma: ${weapon.name}.`, 4600);
+    ? `${reserve.name} prende il posto di ${fallen}, ko per il resto della zona. Arma: ${weapon.name}. ${natureSummary(reserve.name)}`
+    : `${reserve.name} prende il posto di Grisbino con tre cuori pieni. Arma: ${weapon.name}. ${natureSummary(reserve.name)}`, 4600);
   ui.toast(fallen
     ? `${fallen} è ko: fuori per il resto della zona. In campo ${reserve.name}, 3 cuori.`
     : `${reserve.name} in campo con 3 cuori. Attacco: ${weapon.name}.`, 3800);
 }
 
 /**
- * Amici che possono entrare in campo: quelli davvero liberati, oppure tutti e
- * trenta se il codice «amici» li ha svelati. Lo svelamento vive nella sessione
- * e non tocca il salvataggio: chi non è stato liberato davvero sparisce alla
- * partita dopo.
+ * Amici che possono entrare in campo nella zona corrente: solo quelli liberati
+ * qui dentro, in questa zona. Chi è stato salvato in un'altra regione non è una
+ * riserva valida, anche se il salvataggio lo ricorda. Il codice «amici» svela i
+ * compagni della zona, non quelli del resto del gioco.
  */
 function availableFriends() {
-  return cheats.revealFriends === true ? allFriendNames() : progress.friends;
+  const roster = zoneFriendNames(LEVELS, LEVELS[g.levelIndex]);
+  if (cheats.revealFriends === true) return roster;
+  return zonePool(g.zoneFreed, roster);
 }
 
 /** Nomi degli amici in gabbia nella tappa corrente: non sono riserve valide. */
@@ -1187,6 +1228,276 @@ function shieldBlock() {
   audio.sfx('clang');
   if (g.player) fx.ring(g.player.p.clone().setY(g.player.p.y + 1), 0xf4f0e8, 2.4, 0.3);
   ui.toast('Scudo di mozzarella: colpo assorbito.', 1400);
+}
+
+/* ---------- modalità «GRISBINO CI HAI ROTTO IL C4220!» ---------- */
+
+const WAVES_READY_DELAY = 1.4;
+const WAVES_CLEAR_DELAY = 3.2;
+
+/** Le tappe che contano per la fine del gioco: l'Archivio resta un extra. */
+function wavesTotalLevels() {
+  return LEVELS.filter((level) => !level.legacy).length;
+}
+
+function wavesOpen() {
+  return wavesUnlocked(completedCount(), wavesTotalLevels());
+}
+
+function wavesBest() {
+  return Math.max(0, Math.floor(Number(progress.waves?.best) || 0));
+}
+
+/**
+ * Ingresso nell'arena: un piano solo, quattro cunicoli, la squadra scelta e
+ * la prima ondata dopo un respiro. Nessun portale, nessun cimelio, nessun boss:
+ * qui si sopravvive e basta.
+ */
+function startWaves(squadNames = []) {
+  if (!wavesOpen()) {
+    ui.toast('Le ondate si aprono a partita finita: completa tutte le tappe della storia.', 4200);
+    return;
+  }
+  const squad = squadSelection(progress.friends, squadNames);
+  clearTimeout(hintTimer); audioBridge.menuMusic(false); primeAudio(); input.reset(); clearLevel();
+  const def = WAVE_LEVEL;
+  g.mode = 'waves'; g.state = 'play'; g.levelIndex = -1;
+  g.slices = 0; g.goalCount = 0; g.gemTotal = 0; g.gemGoal = 0; g.kills = 0; g.time = 0; g.freedNow = 0;
+  g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0;
+  g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
+  g.enemies = []; g.gems = []; g.doors = []; g.friends = []; g.bosses = []; g.relics = [];
+  g.waveRun = newWaveRun({ squad, hearts: WAVES_ALLY_HEARTS });
+  g.waveSpawnT = 0; g.waveTimer = WAVES_READY_DELAY;
+  scene.background = skyTexture(def.sky[0], def.sky[1]);
+  scene.fog = new THREE.Fog(def.fog, def.atmosphere.fogNear, def.atmosphere.fogFar);
+  g.levelHemi = def.atmosphere.hemi;
+  hemi.color.setHex(g.levelHemi); hemi.intensity = 0.9; sun.intensity = 1.2; playerLight.intensity = 0;
+  g.world = new World(scene, def, { lowPower: touchDevice });
+  g.world.updateWaveGates(1);
+  g.player = new Player(g.world, {
+    rules: def.rules, hpMax: WAVES_ALLY_HEARTS, onHurt: playerHurt, onShield: shieldBlock,
+    boots: progress.boots, bass: progress.kit.bass,
+  });
+  g.player.weapon = BASS_WEAPON;
+  applyCheatMods(g.player, cheats);
+  announceWeapon(BASS_WEAPON);
+  scene.add(g.player.mesh);
+  g.player.reset(g.world.start);
+  // La squadra entra in scena intorno a Grisbino, mai dentro un muro: le
+  // quattro posizioni sono a raggiera sul primo spiazzo del quadrante 1.
+  const angles = [0.6, 2.2, 3.9, 5.4];
+  squad.forEach((name, index) => {
+    const character = findFriend(name);
+    if (!character) return;
+    const ally = new Ally(g, character);
+    const angle = angles[index % angles.length];
+    ally.place(new THREE.Vector3(
+      g.world.start.x + Math.sin(angle) * 2.2, g.world.start.y + 0.1,
+      g.world.start.z + Math.cos(angle) * 2.2,
+    ));
+    g.allies.push(ally);
+  });
+  cameraRig.options.distance = camDistance;
+  cameraRig.reset(g.player.p, g.player.facing);
+  camYaw = cameraRig.baseYaw;
+  ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
+  ui.show(ui.wavesover, false); ui.show(ui.waves, false);
+  ui.setRule('Sopravvivi alle ondate');
+  ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, touchDevice);
+  ui.setBoss(null);
+  ui.toast(WAVES_TITLE, 3200);
+  // Entrare soli è concesso: la squadra è un vantaggio, non un pedaggio.
+  if (!squad.length && (progress.friends || []).length > 0) {
+    setTimeout(() => ui.toast('Sei entrato da solo: scegli fino a quattro compagni nel pannello Ondate.', 4200), 3400);
+  }
+  startMusic(def.music);
+  hintTimer = setTimeout(() => ui.show(hint, false), 9000);
+}
+
+/** Punto di comparsa in una zona aperta, lontano dal giocatore. */
+function wavesSpawnPoint(zones) {
+  const player = g.player;
+  const points = (g.world?.spawnPoints || []).filter((point) => point.zone <= zones);
+  const far = points.filter((point) => Math.hypot(point.x - player.p.x, point.z - player.p.z) > 7);
+  const pool = far.length ? far : points;
+  if (!pool.length) return null;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/** Un nemico dell'ondata: tipo dalla lista, difficoltà dal numero. */
+function spawnWaveFoe() {
+  const run = g.waveRun;
+  if (!run || run.phase !== 'play' || pendingSpawns(run) <= 0) return false;
+  const spec = waveSpec(run.wave);
+  const alive = g.enemies.filter((enemy) => !enemy.dead).length;
+  if (alive >= spec.batch) return false;
+  const point = wavesSpawnPoint(spec.zones);
+  if (!point) return false;
+  const kind = spec.kinds[run.spawned % spec.kinds.length] || 'guard';
+  const def = waveFoe(kind, run.wave);
+  const pos = new THREE.Vector3(point.x, point.y + 0.4, point.z);
+  g.enemies.push(new Enemy(g, def, pos));
+  g.waveRun = registerSpawn(run, 1);
+  fx.burst(pos.clone().setY(pos.y + 0.8), def.color, 6, 4);
+  return true;
+}
+
+/** Apre l'ondata: conteggio chiuso, gruppi, zone nuove. */
+function announceWave() {
+  const run = g.waveRun;
+  if (!run) return;
+  g.waveRun = beginWave(run);
+  const spec = waveSpec(g.waveRun.wave);
+  g.waveSpawnT = 0.6; g.waveTimer = 0;
+  const zones = g.world?.updateWaveGates(spec.zones) || spec.zones;
+  ui.dialog(`Ondata ${spec.index}`, `${spec.total} nemici, ${spec.batch} alla volta. ${zones === 4 ? 'Tutte e quattro le zone sono aperte.' : `Zone aperte: ${zones} di 4.`}`, 3800);
+  ui.toast(`Ondata ${spec.index}: ${spec.total} nemici.`, 2400);
+  audio.sfx('powerup');
+}
+
+/** Orologio delle ondate: attesa, comparsa dei gruppi, chiusura e pausa. */
+function updateWaves(dt) {
+  const run = g.waveRun;
+  if (!run) return;
+  if (run.phase === 'ready') {
+    g.waveTimer -= dt;
+    if (g.waveTimer <= 0) announceWave();
+    return;
+  }
+  if (run.phase === 'play') {
+    g.waveSpawnT -= dt;
+    if (g.waveSpawnT <= 0) g.waveSpawnT = spawnWaveFoe() ? 1.05 : 0.4;
+    return;
+  }
+  if (run.phase === 'cleared') {
+    if (g.enemies.some((enemy) => !enemy.dead)) return;
+    g.waveTimer += dt;
+    if (g.waveTimer < WAVES_CLEAR_DELAY) return;
+    // Il record si aggiorna a ondata chiusa, non alla morte: chi arriva in
+    // fondo alla terza ha diritto alla terza.
+    if ((run.wave || 0) > wavesBest()) { progress.waves = { best: run.wave }; persist(); }
+    announceWave();
+  }
+}
+
+/**
+ * Chi è in campo esaurisce i cuori: il comando passa al compagno successivo,
+ * che lascia la CPU e diventa il giocatore. Se non c'è nessuno, fine partita.
+ */
+function wavesHeroDown() {
+  const run = g.waveRun;
+  if (!run) return;
+  const fallen = activeHero(run);
+  const result = heroDown(run);
+  g.waveRun = result.run;
+  audio.sfx('die');
+  if (!result.next) { endWaves(); return; }
+  const character = findFriend(result.next);
+  const allyIndex = g.allies.findIndex((ally) => ally.name === result.next);
+  const ally = allyIndex >= 0 ? g.allies[allyIndex] : null;
+  if (ally) {
+    g.player.p.copy(ally.pos); g.player.v.set(0, 0, 0);
+    g.allies.splice(allyIndex, 1);
+    ally.dispose(g);
+  }
+  scene.remove(g.player.mesh);
+  const weapon = weaponFor(result.next);
+  g.player.setAvatar(buildFriendAvatar(result.next, character?.color ?? 0xffffff, weapon), result.next);
+  g.player.weapon = weapon;
+  g.player.mesh.position.copy(g.player.p);
+  scene.add(g.player.mesh);
+  g.player.hpMax = WAVES_ALLY_HEARTS; g.player.hp = WAVES_ALLY_HEARTS;
+  g.player.spawn.copy(g.player.p);
+  g.player.respawn(); g.player.invuln = 2.2;
+  announceWeapon(weapon, result.next);
+  fx.burst(g.player.p.clone().setY(g.player.p.y + 1), character?.color ?? 0xffffff, 18, 6);
+  ui.dialog(`${result.next} prende il comando`, `${fallen} è ko. ${natureSummary(result.next)} In squadra restano ${squadAlive(g.waveRun)} personaggi.`, 4200);
+  ui.toast(`Comando a ${result.next}.`, 2600);
+}
+
+/** Fine partita a ondate: record, pannello e ritorno al menu. */
+function endWaves() {
+  if (g.state !== 'play') return;
+  const run = g.waveRun;
+  const reached = Math.max(0, Number(run?.wave) || 0);
+  g.state = 'wavesover';
+  input.reset(); stopMusic(); document.exitPointerLock?.();
+  ui.clearDamage();
+  ui.show(ui.hud, false); ui.show(touchControls, false); ui.show(hint, false);
+  ui.setBoss(null);
+  const best = Math.max(wavesBest(), reached);
+  progress.waves = { best };
+  persist();
+  ui.renderWavesOver({ wave: reached, kills: Math.max(0, Number(run?.kills) || 0), best, squad: (run?.order || []).slice(1) }, () => {
+    ui.show(ui.wavesover, false);
+    toMenu();
+  });
+  ui.show(ui.wavesover, true);
+  audio.sfx('die');
+}
+
+/** Un fotogramma dell'arena: giocatore, compagni, nemici e orologio. */
+function stepWaves(dt) {
+  ui.updateDamage(dt);
+  const player = g.player;
+  if (!player) return;
+  applyCheatMods(player, cheats);
+  g.time += dt;
+  g.world.update(dt, g);
+  if (g.state !== 'play') return;
+  updatePowers(dt);
+  if (g.state !== 'play') return;
+  const events = player.update(dt, input, camYaw);
+  if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
+  if (events.landed) audio.sfx('land');
+  if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }
+  if (events.slapBlocked) { audio.sfx('clang'); ui.toast('Serve il basso: nell’arena arriva con i quattro stivali.', 2400); }
+  if (events.slap) weaponStrike();
+  if (g.throwCd > 0) g.throwCd -= dt;
+  if (input.hit('KeyQ')) throwSlice();
+  chargeCollisions();
+  if (events.fell) player.respawn();
+  // Compagni CPU: attaccano, e i nemici che li toccano tolgono loro un cuore.
+  for (const ally of [...g.allies]) {
+    ally.update(dt, g);
+    for (const enemy of g.enemies) {
+      if (enemy.dead || !ally.alive) continue;
+      if (Math.hypot(enemy.pos.x - ally.pos.x, enemy.pos.z - ally.pos.z) < 1.3
+        && Math.abs(enemy.pos.y - ally.pos.y) < 1.7) ally.hurt(g, 1);
+    }
+    if (!ally.alive) {
+      const index = g.allies.indexOf(ally);
+      if (index >= 0) g.allies.splice(index, 1);
+      // Il compagno cade davvero: esce anche dalla fila dei comandi, così il
+      // cambio avatar non lo resuscita per sbaglio.
+      g.waveRun = allyDown(g.waveRun, ally.name);
+      ally.dispose(g);
+      ui.toast(`${ally.name} è ko.`, 2200);
+    }
+  }
+  const before = g.kills;
+  const wasCleared = g.waveRun?.phase === 'cleared';
+  for (const key of ['gems', 'enemies']) {
+    g[key].forEach((entity) => { if (!(cheats.freeze && key === 'enemies')) entity.update?.(dt, g); });
+    g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
+  }
+  const killed = Math.max(0, g.kills - before);
+  if (killed > 0 && g.waveRun) g.waveRun = registerKill(g.waveRun, killed);
+  // L'intermezzo parte quando l'ultimo nemico cade, non un fotogramma dopo.
+  if (g.waveRun && !wasCleared && g.waveRun.phase === 'cleared') g.waveTimer = 0;
+  fx.update(dt);
+  if (g.state !== 'play') return;
+  updateWaves(dt);
+  if (player.hp <= 0) wavesHeroDown();
+  if (g.state !== 'play') return;
+  const status = waveStatus(g.waveRun);
+  ui.setHud({
+    hp: player.hp, hpMax: player.hpMax, slices: 0, slicesInfinite: false,
+    powerups: powerupHud(progress, g.activePowers), friends: status.squad,
+    friendsTotal: Math.max(1, g.waveRun?.order?.length || 1),
+    level: `Ondata ${status.wave || 1}`, gemGoal: 0, goalCount: 0,
+  });
+  ui.setBoss(status.wave ? `Ondata ${status.wave}` : null, g.waveRun?.total ? 1 - status.remaining / g.waveRun.total : 0);
 }
 
 function step(dt) {
@@ -1330,7 +1641,7 @@ function loop(now) {
   tickShimmer(dt);
   // «Lento» rallenta il mondo, non l'interfaccia: il tempo passa solo per il gioco.
   const tick = dt * cheatTimeScale(cheats);
-  if (g.state === 'play') { step(tick); updateCamera(tick); }
+  if (g.state === 'play') { (g.mode === 'waves' ? stepWaves : step)(tick); updateCamera(tick); }
   else if (g.state === 'cinema') updateCinema(dt);
   else if (g.state === 'minigame') minigames.update(dt, input);
   // «Disco» colora le luci esistenti: nessuna geometry in più, solo luce a caso.

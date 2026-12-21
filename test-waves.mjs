@@ -1,0 +1,319 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { World } from './src/world.js';
+import { Enemy } from './src/entities.js';
+import { Ally } from './src/allies.js';
+import { findFriend } from './src/levels.js';
+import { nearestFoe, advance, inReach } from './src/allies.js';
+import { weaponFor } from './src/weapons.js';
+import {
+  WAVES_TITLE, WAVES_SQUAD_MAX, WAVES_ZONES, WAVES_ZONE_STEP, WAVES_ALLY_HEARTS,
+  WAVE_LEVEL, waveCount, waveKinds, waveSpec, zonesForWave, zoneOpenWave, waveFoe,
+  waveDifficulty, wavesUnlocked, squadSelection, newWaveRun, activeHero, companions,
+  squadAlive, heroDown, beginWave, registerSpawn, registerKill, pendingSpawns,
+  waveCleared, waveStatus, allyDown,
+} from './src/waves.js';
+
+let passed = 0;
+const test = (name, fn) => { fn(); passed += 1; console.log(`ok ${passed} - ${name}`); };
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+const makeWorld = () => {
+  const scene = new THREE.Scene();
+  return new World(scene, WAVE_LEVEL, {});
+};
+
+test('le ondate hanno un numero chiuso di nemici, crescente di tre in tre', () => {
+  assert.equal(waveCount(1), 4);
+  assert.equal(waveCount(2), 7);
+  assert.equal(waveCount(3), 10);
+  assert.equal(waveCount(10), 31);
+  // Il conto non torna indietro e non è mai zero.
+  for (let n = 1; n <= 30; n++) assert.ok(waveCount(n + 1) > waveCount(n));
+  assert.equal(waveCount(0), waveCount(1));
+  assert.equal(waveCount('x'), waveCount(1));
+});
+
+test('la composizione dell’ondata è lunga quanto il conto e varia i tipi', () => {
+  for (const n of [1, 2, 5, 12]) {
+    const kinds = waveKinds(n);
+    assert.equal(kinds.length, waveCount(n));
+    assert.ok(new Set(kinds).size >= Math.min(3, waveCount(n)), `poca varietà nell’ondata ${n}`);
+  }
+});
+
+test('una zona nuova ogni tre ondate, fino a quattro', () => {
+  assert.equal(zonesForWave(1), 1);
+  assert.equal(zonesForWave(3), 1);
+  assert.equal(zonesForWave(4), 2);
+  assert.equal(zonesForWave(7), 3);
+  assert.equal(zonesForWave(10), 4);
+  assert.equal(zonesForWave(60), 4);
+  assert.equal(zoneOpenWave(1), 1);
+  assert.equal(zoneOpenWave(2), 4);
+  assert.equal(zoneOpenWave(3), 7);
+  assert.equal(zoneOpenWave(4), 10);
+  assert.equal(WAVES_ZONE_STEP, 3);
+  assert.equal(WAVES_ZONES, 4);
+  assert.equal(waveSpec(7).zones, 3);
+});
+
+test('la difficoltà cresce ma resta nei limiti', () => {
+  const first = waveSpec(1), late = waveSpec(24);
+  assert.equal(first.hp, 1);
+  assert.ok(late.hp > first.hp);
+  assert.ok(late.speed > first.speed && late.speed <= 6.2);
+  assert.ok(late.batch >= first.batch && late.batch <= 7);
+  const foe = waveFoe('croc', 9);
+  assert.equal(foe.kind, 'croc');
+  assert.equal(foe.name, 'Coccodrillo in gonnella');
+  assert.equal(foe.weak, 'slap');
+  assert.ok(foe.hp >= 1);
+  // Un tipo inventato ricade sulla guardia, non su un nemico vuoto.
+  assert.equal(waveFoe('fantasma', 1).kind, 'guard');
+});
+
+test('la modalità si apre solo a storia finita', () => {
+  assert.equal(wavesUnlocked(0, 59), false);
+  assert.equal(wavesUnlocked(58, 59), false);
+  assert.equal(wavesUnlocked(59, 59), true);
+  assert.equal(wavesUnlocked(60, 59), true);
+  assert.equal(wavesUnlocked(0, 0), false);
+  assert.equal(wavesUnlocked('x', 'y'), false);
+});
+
+test('la squadra accetta solo amici validi, senza doppioni e fino a quattro', () => {
+  const freed = ['Alex', 'Joe', 'Tom', 'Luca', 'Elena'];
+  assert.deepEqual(squadSelection(freed, ['Alex', 'Joe']), ['Alex', 'Joe']);
+  assert.deepEqual(squadSelection(freed, ['Alex', 'Alex', 'Joe']), ['Alex', 'Joe']);
+  assert.deepEqual(squadSelection(freed, ['Fantasma', 'Joe']), ['Joe']);
+  assert.equal(squadSelection(freed, freed).length, WAVES_SQUAD_MAX);
+  assert.deepEqual(squadSelection(freed, []), []);
+  assert.deepEqual(squadSelection(null, ['Alex']), []);
+});
+
+test('la fila dei giocabili parte da Grisbino e passa al compagno successivo', () => {
+  let run = newWaveRun({ squad: ['Elena', 'Alex', 'Joe'] });
+  assert.deepEqual(run.order, ['Grisbino', 'Elena', 'Alex', 'Joe']);
+  assert.equal(activeHero(run), 'Grisbino');
+  assert.deepEqual(companions(run), ['Elena', 'Alex', 'Joe']);
+  assert.equal(squadAlive(run), 4);
+  assert.equal(run.hearts, WAVES_ALLY_HEARTS);
+
+  let step = heroDown(run);
+  assert.equal(step.next, 'Elena');
+  assert.equal(step.over, false);
+  run = step.run;
+  assert.equal(activeHero(run), 'Elena');
+  assert.deepEqual(companions(run), ['Alex', 'Joe']);
+  assert.equal(squadAlive(run), 3);
+
+  step = heroDown(run); run = step.run;
+  assert.equal(activeHero(run), 'Alex');
+  step = heroDown(run); run = step.run;
+  assert.equal(activeHero(run), 'Joe');
+  step = heroDown(run);
+  assert.equal(step.next, null);
+  assert.equal(step.over, true);
+  assert.equal(squadAlive(step.run), 0);
+});
+
+test('un compagno caduto esce dalla fila e non viene resuscitato dal cambio comando', () => {
+  let run = newWaveRun({ squad: ['Elena', 'Alex', 'Joe'] });
+  run = allyDown(run, 'Elena');
+  assert.deepEqual(companions(run), ['Alex', 'Joe']);
+  assert.equal(squadAlive(run), 3);
+  assert.equal(allyDown(run, 'Elena'), run, 'chi è già a terra non cade due volte');
+  assert.equal(allyDown(run, 'Nessuno'), run);
+  let step = heroDown(run);
+  assert.equal(step.next, 'Alex', 'il comando salta chi è già a terra');
+  // Cadere durante l'intermezzo non rimette in moto l'ondata chiusa.
+  const paused = { ...beginWave(step.run, 1), phase: 'cleared' };
+  step = heroDown(paused);
+  assert.equal(step.next, 'Joe');
+  assert.equal(step.run.phase, 'cleared');
+  // Ultimo della fila: la partita si chiude.
+  step = heroDown(step.run);
+  assert.equal(step.next, null);
+  assert.equal(step.over, true);
+  assert.equal(step.run.phase, 'over');
+  assert.deepEqual(step.run.lost, ['Elena', 'Grisbino', 'Alex', 'Joe']);
+});
+
+test('senza squadra la prima morte chiude subito la partita', () => {
+  const run = newWaveRun({ squad: [] });
+  assert.deepEqual(run.order, ['Grisbino']);
+  const step = heroDown(run);
+  assert.equal(step.over, true);
+  assert.equal(step.next, null);
+});
+
+test('ondata, comparse e uccisioni: la fase cambia solo a conto chiuso', () => {
+  let run = newWaveRun({ squad: ['Elena'] });
+  assert.equal(run.phase, 'ready');
+  run = beginWave(run, 1);
+  assert.equal(run.wave, 1);
+  assert.equal(run.phase, 'play');
+  assert.equal(run.total, 4);
+  assert.equal(run.remaining, 4);
+  assert.equal(pendingSpawns(run), 4);
+
+  run = registerSpawn(run, 2);
+  assert.equal(pendingSpawns(run), 2);
+  assert.equal(run.remaining, 4);
+  run = registerSpawn(run, 5);
+  assert.equal(pendingSpawns(run), 0);
+
+  run = registerKill(run, 3);
+  assert.equal(run.remaining, 1);
+  assert.equal(run.phase, 'play');
+  assert.equal(waveCleared(run), false);
+  run = registerKill(run, 1);
+  assert.equal(run.remaining, 0);
+  assert.equal(run.phase, 'cleared');
+  assert.equal(waveCleared(run), true);
+  assert.equal(run.kills, 4);
+
+  run = beginWave(run);
+  assert.equal(run.wave, 2, 'la successiva riparte dal numero dopo');
+  assert.equal(run.total, 7);
+  assert.equal(run.phase, 'play');
+  assert.equal(waveStatus(run).alive, 7);
+  assert.equal(waveStatus(run).hero, 'Grisbino');
+});
+
+test('l’arena ha quattro quadranti a cunicoli, un piano e tre cancelli', () => {
+  const world = makeWorld();
+  assert.equal(world.waveArena, true);
+  assert.equal(world.platforms.length, 1, 'un solo piano, non isole');
+  const perZone = [1, 2, 3, 4].map((zone) => world.spawnPoints.filter((point) => point.zone === zone).length);
+  assert.deepEqual(perZone, [25, 25, 25, 25]);
+  assert.equal(world.gates.length, 3);
+  assert.ok(world.walls.length > 100, 'servono cunicoli veri');
+  // Tutti i muri sono solidi e non toccano il punto di partenza.
+  assert.ok(world.walls.every((wall) => wall.solid === true && wall.y1 > 1));
+  assert.equal(world.blockedAt(world.start.x, world.start.z, 0), false);
+  // Un muro, preso dentro, blocca il passaggio; lo stesso punto senza muro no.
+  const wall = world.walls.find((entry) => entry.y1 > 2.5);
+  assert.equal(world.blockedAt((wall.x0 + wall.x1) / 2, (wall.z0 + wall.z1) / 2, 0), true);
+});
+
+test('i cancelli si aprono con le zone e restano muri finché sono chiusi', () => {
+  const world = makeWorld();
+  assert.deepEqual(world.gates.map((gate) => gate.open), [false, false, false]);
+  assert.ok(world.gates.every((gate) => gate.box.solid === true));
+  world.updateWaveGates(1);
+  assert.deepEqual(world.gates.map((gate) => gate.open), [false, false, false]);
+  world.updateWaveGates(2);
+  assert.equal(world.gates[0].open, true);
+  assert.equal(world.gates[0].box.solid, false);
+  assert.equal(world.gates[0].mesh.visible, false);
+  world.updateWaveGates(4);
+  assert.ok(world.gates.every((gate) => gate.open && gate.box.solid === false));
+  // Tornare indietro richiude: lo stato non è definitivo.
+  world.updateWaveGates(1);
+  assert.ok(world.gates.every((gate) => !gate.open && gate.box.solid === true));
+});
+
+test('un’onda a cunicoli ha sempre una via d’uscita dal quadrante di partenza', () => {
+  const world = makeWorld();
+  // Il piano è unico e la partenza è sopra il terreno, non dentro un muro.
+  const ground = world.groundAt(world.start.x, world.start.z, world.start.y + 1);
+  assert.equal(ground, 0);
+  assert.ok(Number.isFinite(world.killY));
+  // Le porte sono ai bordi dei quadranti e i cancelli occupano proprio quelle.
+  for (const gate of world.gates) {
+    assert.ok(Math.abs(gate.x) < 1 || Math.abs(gate.z) < 1, 'il cancello deve stare sul confine');
+    assert.equal(world.blockedAt(gate.x, gate.z, 0), false, 'il cancello non è un muro interno');
+  }
+});
+
+test('l’alleato sceglie il nemico più vicino e avanza evitando i muri', () => {
+  const enemies = [
+    { dead: false, pos: new THREE.Vector3(8, 0, 0), def: { kind: 'guard' } },
+    { dead: false, pos: new THREE.Vector3(3, 0, 0), def: { kind: 'guard' } },
+    { dead: true, pos: new THREE.Vector3(1, 0, 0), def: { kind: 'guard' } },
+  ];
+  const near = nearestFoe(enemies, new THREE.Vector3(0, 0, 0), 10);
+  assert.equal(near.pos.x, 3);
+  assert.equal(nearestFoe(enemies, new THREE.Vector3(0, 0, 0), 2), null);
+  assert.equal(nearestFoe(null, new THREE.Vector3()), null);
+
+  const straight = advance(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 10), 2, 0.5, null);
+  assert.equal(Math.round(straight.z * 10) / 10, 1);
+  // Con un muro davanti, scivola di lato invece di attraversarlo.
+  const blocked = (x) => x > 0.5;
+  const slipped = advance(new THREE.Vector3(0, 0, 0), new THREE.Vector3(10, 0, 0), 2, 0.5, blocked);
+  assert.equal(slipped.x, 0);
+  assert.equal(inReach(weaponFor('Elena'), new THREE.Vector3(0, 0, 0), 0, new THREE.Vector3(0, 0, 2)), true);
+  assert.equal(inReach(weaponFor('Elena'), new THREE.Vector3(0, 0, 0), 0, new THREE.Vector3(0, 0, 30)), false);
+});
+
+test('in arena un compagno CPU abbatte un nemico e cade quando i cuori finiscono', () => {
+  const scene = new THREE.Scene();
+  const world = new World(scene, WAVE_LEVEL, {});
+  const g = {
+    scene, world, kills: 0, gems: [], enemies: [],
+    audio: { sfx() {} }, fx: { burst() {}, sweep() {} },
+    player: { p: new THREE.Vector3(-16, 0, -16) },
+    onBossDefeated() {}, hintOnce() {},
+  };
+  const enemy = new Enemy(g, waveFoe('guard', 1), new THREE.Vector3(-12, 0, -16));
+  g.enemies.push(enemy);
+  const ally = new Ally(g, findFriend('Elena'));
+  ally.place(new THREE.Vector3(-16, 0, -16));
+  for (let step = 0; step < 300 && !enemy.dead; step++) ally.update(1 / 60, g);
+  assert.equal(enemy.dead, true, 'il compagno deve poter abbattere un nemico da solo');
+  assert.equal(g.kills, 1);
+  assert.equal(ally.hp, WAVES_ALLY_HEARTS);
+  // Tre colpi e il compagno è a terra: la mesh sparisce, non torna in gioco.
+  ally.hurt(g, 3);
+  assert.equal(ally.alive, false);
+  assert.equal(ally.mesh.visible, false);
+  assert.equal(ally.hp, 0);
+});
+
+test('main.js collega la modalità: comando, cambio avatar, fine e ritorno', () => {
+  const main = read('./src/main.js');
+  assert.ok(main.includes("from './waves.js'"));
+  assert.ok(main.includes('function startWaves(squadNames = [])'));
+  assert.ok(main.includes("g.mode = 'waves'"), 'la partita deve entrare in modalità ondate');
+  assert.ok(main.includes('function stepWaves(dt)'));
+  assert.ok(main.includes("g.mode === 'waves' ? stepWaves : step"), 'il loop deve scegliere il passo giusto');
+  assert.ok(main.includes('function wavesHeroDown()'));
+  assert.ok(main.includes('heroDown(run)'), 'il cambio comando passa dalla regola pura');
+  assert.ok(main.includes('ui.dialog(`${result.next} prende il comando`'));
+  assert.ok(main.includes('function endWaves()'));
+  assert.ok(main.includes('progress.waves = { best'));
+  assert.ok(main.includes('ui.renderWavesOver('));
+  assert.ok(main.includes("startMusic(g.mode === 'waves' ? WAVE_LEVEL.music"), 'la pausa deve riprendere la musica giusta');
+});
+
+test('il pannello delle ondate esiste, si apre dal menu e dice il nome della modalità', () => {
+  const html = read('./index.html');
+  const ui = read('./src/ui.js');
+  const css = read('./src/style.css');
+  assert.ok(html.includes('id="btn-waves"'), 'manca il pulsante nel menu');
+  assert.ok(html.includes('id="waves"'), 'manca il pannello');
+  assert.ok(html.includes('id="wavesover"'), 'manca il finale');
+  assert.ok(html.includes(WAVES_TITLE), 'il nome della modalità deve comparire');
+  assert.ok(html.includes('id="btn-waves-start"'));
+  assert.ok(html.includes('id="btn-wavesover-menu"'));
+  assert.ok(ui.includes('openWaves(progress, info = {})'));
+  assert.ok(ui.includes('toggleWaveSquad(name)'));
+  assert.ok(ui.includes('renderWavesOver(stats = {}, onMenu)'));
+  assert.ok(ui.includes('wavesReady(progress)'));
+  assert.ok(css.includes('.waves-list'));
+  assert.ok(css.includes('.waves-friend.picked'));
+});
+
+test('il record delle ondate entra nei salvataggi senza rompere i vecchi file', () => {
+  const progression = read('./src/progression.js');
+  const savefile = read('./src/savefile.js');
+  assert.ok(progression.includes('waves: { best: clampInt(value.waves?.best, 0, 9999, 0) }'));
+  assert.ok(savefile.includes("waves: { best: clamp(normalized.waves?.best, 0, MAX_WAVES) }"));
+  assert.ok(savefile.includes('Record delle ondate fuori intervallo'));
+});
+
+console.log(`\n${passed} test sulla modalità a ondate superati`);

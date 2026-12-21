@@ -57,6 +57,9 @@ export function normalizeProgress(raw) {
   return {
     ...value,
     version: 3,
+    // Record della modalità a ondate: sopravvive al salvataggio, non sblocca
+    // nulla da solo (lo sblocco dipende dalle tappe completate).
+    waves: { best: clampInt(value.waves?.best, 0, 9999, 0) },
     collectibles: normalizeCollectibles(value.collectibles),
     best,
     friends: Array.isArray(value.friends) ? normalizeFriendNames(value.friends) : [],

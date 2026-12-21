@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino. Build 0.24.0: la zona 0 in quattro sogni, con lo stivale sull'ultima piattaforma prima del portale." />
+  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino. Build 0.25.0: squadre per zona, affinità fra amici e nemici, e la modalità a ondate «Grisbino ci hai rotto il C4220!»." />
   <meta name="theme-color" content="#111111" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -104,6 +104,7 @@
         <button id="btn-codex" type="button">Raccolta amici</button>
         <button id="btn-collection" type="button">Collezionabili</button>
         <button id="btn-saves" type="button">Salvataggi</button>
+        <button id="btn-waves" type="button" disabled>Ondate</button>
       </div>
       <div id="cards"></div>
       <details class="help">
@@ -256,6 +257,30 @@
         <button id="minigame-retry" class="hidden" type="button">Riprova</button>
         <button id="minigame-quit" type="button">Esci</button>
       </div>
+    </div>
+  </div>
+
+  <div id="waves" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="waves-title">
+    <div class="panel waves-panel">
+      <header class="panel-head">
+        <h2 id="waves-title">GRISBINO CI HAI ROTTO IL C4220!</h2>
+        <button id="btn-waves-close" class="close-x" type="button" aria-label="Chiudi le ondate">Chiudi</button>
+      </header>
+      <p id="waves-record" class="waves-record"></p>
+      <p id="waves-help" class="waves-help"></p>
+      <div id="waves-squad" class="waves-squad"></div>
+      <div id="waves-list" class="waves-list" role="group" aria-label="Amici disponibili per la squadra"></div>
+      <div class="panel-actions">
+        <button id="btn-waves-start" type="button">Entra nell’arena</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="wavesover" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wavesover-title">
+    <div class="panel small gameover-panel">
+      <h2 id="wavesover-title" class="gameover-title">SQUADRA A TERRA</h2>
+      <div id="wavesover-body"></div>
+      <button id="btn-wavesover-menu" type="button">Torna al menu</button>
     </div>
   </div>
 
