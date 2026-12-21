@@ -80,8 +80,8 @@ test('TURBO collega scatto, audio, nuvoletta e danno posteriore', () => {
   const main = read('./src/main.js'), audio = read('./src/audio.js'), html = read('./index.html');
   assert.ok(main.includes("if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }"));
   assert.ok(audio.includes("case 'fart':"));
-  assert.ok(html.includes('>TURBO</button>'));
   assert.ok(html.includes('la puzzetta ferisce i nemici nel cono posteriore'));
+  assert.equal(html.includes('>TURBO</button>'), false, 'il pulsante TURBO touch è uscito dal sito web');
   assert.ok(!html.includes('>SCATTA</button>'));
   assert.ok(!html.includes('>CARICA</button>'));
 });

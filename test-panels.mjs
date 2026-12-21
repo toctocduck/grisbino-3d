@@ -111,14 +111,14 @@ test('la pausa riepiloga tutti i comandi da tastiera', () => {
   assert.ok(text.includes('Start'));
 });
 
-test('su touch la pausa mostra i comandi touch al posto della tastiera', () => {
+test('la pausa non propone mai i comandi touch, nemmeno su touch', () => {
   ui.touchDevice = true;
   const groups = ui.renderPauseCommands();
-  assert.equal(groups[0].id, 'touch');
+  assert.deepEqual(groups.map((group) => group.id), ['desktop', 'controller', 'menu']);
   const host = document.getElementById('pause-commands');
   const text = flatText(host);
-  assert.ok(text.includes('Levetta'));
-  assert.equal(text.includes('WASD'), false);
+  assert.equal(text.includes('Levetta'), false, 'la levetta non è più un comando del sito');
+  assert.ok(text.includes('WASD'));
   ui.touchDevice = false;
 });
 

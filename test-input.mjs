@@ -173,31 +173,24 @@ test('rilevamento tablet distingue iPad, Android, desktop touch e phone landscap
   assert.equal(detectTabletDevice({ maxTouchPoints: 5, userAgent: 'Android Mobile' }, true, screen(800, 400)), false);
 });
 
-test('HTML e CSS contengono levetta, quattro pulsanti etichettati e safe area', () => {
+test('il sito web non espone più il pad touch, ma il CSS resta per la build apk', () => {
   const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
-  for (const id of ['gameboy-joystick', 'joystick-knob', 'gameboy-a', 'gameboy-b', 'gameboy-charge', 'gameboy-fetta', 'touch-pause', 'touch-mute', 'controller-status']) {
-    assert.ok(html.includes(`id="${id}"`), id);
+  // Niente pad, niente pulsanti touch: da telefono il gioco non parte più.
+  for (const id of ['gameboy-joystick', 'joystick-knob', 'gameboy-a', 'gameboy-b', 'gameboy-charge', 'gameboy-fetta', 'touch-pause', 'touch-mute']) {
+    assert.equal(html.includes(`id="${id}"`), false, `pad touch ancora in pagina: ${id}`);
   }
-  assert.ok(html.includes('class="joystick-ring"'));
-  assert.ok(!html.includes('id="gameboy-dpad"'));
-  assert.ok(html.includes('<span>SALTO/<br>PLANA</span>'));
-  assert.ok(html.includes('>TURBO</button>'));
-  assert.ok(html.includes('>ATTACCA</button>'));
-  assert.ok(html.includes('>FETTA</button>'));
-  assert.ok(html.includes('data-code=\"KeyQ\"'));
-  assert.ok(html.includes('data-code="Space"'));
-  assert.ok(html.includes('data-code="ShiftLeft"'));
-  assert.ok(html.includes('data-code="KeyE"'));
-  assert.ok(!html.includes('doppio B rapido'));
+  assert.equal(html.includes('class="joystick-ring"'), false, 'la levetta è ancora in pagina');
+  for (const label of ['>TURBO</button>', '>ATTACCA</button>', '>FETTA</button>', 'data-code=']) {
+    assert.equal(html.includes(label), false, `pulsante touch ancora in pagina: ${label}`);
+  }
+  assert.ok(html.includes('id="controller-status"'), 'manca lo stato del controller');
   assert.ok(html.includes('Controller standard'));
   assert.ok(html.includes('Colpo di basso'));
   assert.ok(html.includes('TURBO degli stivali'));
-  assert.ok(!html.includes('>SCATTA</button>'));
-  assert.ok(!html.includes('>CARICA</button>'));
+  // Il layout touch vive ancora nel CSS: lo usa la build apk, non il sito web.
   assert.ok(css.includes('.gameboy-charge'));
   assert.ok(css.includes('.gameboy-fetta'));
-  assert.ok(css.includes('.touch-device .touch-only'));
   assert.ok(css.includes('.tablet-device #gameboy-joystick'));
   assert.ok(css.includes('#joystick-knob'));
   assert.ok(css.includes('transform: none'));
@@ -209,6 +202,9 @@ test('HTML e CSS contengono levetta, quattro pulsanti etichettati e safe area', 
   assert.ok(!css.includes('#gameboy-dpad'));
   assert.ok(!css.includes('.dpad-button'));
   assert.ok(!css.includes('#minigame-touch'));
+  // Le classi di visibilità del vecchio layout touch sono uscite dal CSS.
+  assert.equal(css.includes('.touch-device .touch-only'), false);
+  assert.equal(css.includes('.desktop-only'), false);
 });
 
 test('Levetta analogica supporta intensità, direzione a 360 gradi e clamp', () => {
