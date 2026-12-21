@@ -94,6 +94,17 @@ test('il marchio è un emblema disegnato, non solo testo', () => {
   assert.ok(mark[0].includes('role="img"') && mark[0].includes('aria-label='), 'emblema senza descrizione');
   assert.ok(mark[0].includes('fill="#6b2d8a"'), 'manca il cilindro viola');
   assert.ok(mark[0].includes('fill="#ffd23a"'), 'manca la piuma gialla');
+  // Geometria dentro il viewBox: nessuna coordinata fuori dal badge 96×96.
+  const shapes = [...mark[0].matchAll(/\bd="([^"]+)"/g)].map((match) => match[1]).join(' ');
+  const numbers = (shapes.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  assert.ok(Math.min(...numbers) >= 0, `coordinata negativa: ${Math.min(...numbers)}`);
+  assert.ok(Math.max(...numbers) <= 96, `coordinata fuori dal badge: ${Math.max(...numbers)}`);
+  // Ordine di disegno: testa, poi cilindro e piuma sopra.
+  const head = mark[0].indexOf('<ellipse cx="48" cy="55"');
+  const hat = mark[0].indexOf('fill="#6b2d8a"');
+  const feather = mark[0].indexOf('M62 13 C70 4');
+  assert.ok(head >= 0 && hat > head, 'il cilindro deve stare sopra la testa');
+  assert.ok(feather > hat, 'la piuma deve chiudere il disegno');
   assert.ok(html.includes('<span class="logo-kicker">T-Boy\'s</span>'), 'manca il kicker');
   assert.ok(html.includes('<span class="l2">Adventures in Furryland</span>'), 'manca il sottotitolo');
 });
@@ -128,6 +139,8 @@ test('il pulsante chiama la ripresa, non un indice fisso', () => {
   assert.ok(handler[0].includes('startLevel(resumeLevelIndex(progress))'), 'il pulsante deve riprendere la tappa giusta');
   assert.ok(ui.includes('updatePlayButton(progress)'), 'ui.js non aggiorna il pulsante');
   assert.ok(ui.includes("label.textContent = started ? 'Continua' : 'Gioca'"), 'etichette Gioca/Continua assenti');
+  assert.ok(ui.includes("`${level.tutorial ? 'Lezione' : 'Tappa'} ${level.levelInBlock} · ${level.name}`"),
+    'la riga sotto il pulsante deve usare la numerazione della mappa');
 });
 
 test('il foglio di stile copre hero, emblema e pulsante', () => {

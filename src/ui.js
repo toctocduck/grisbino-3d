@@ -574,7 +574,7 @@ export class UI {
     const started = LEVELS.some((entry) => progress?.best?.[entry.id]?.done === true);
     label.textContent = started ? 'Continua' : 'Gioca';
     next.textContent = started && level
-      ? `${level.tutorial ? 'Zona 0' : `Tappa ${index + 1}`} · ${level.name}`
+      ? `${level.tutorial ? 'Lezione' : 'Tappa'} ${level.levelInBlock} · ${level.name}`
       : 'Si comincia dalla prima lezione';
     button?.setAttribute('aria-label', `${label.textContent}: ${next.textContent}`);
     return index;
