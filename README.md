@@ -143,6 +143,14 @@ Se i cuori finiscono per colpa di un nemico, e non per una caduta nel vuoto, Gri
 
 La caduta nel vuoto consuma un cuore e riporta al checkpoint con lo stesso personaggio, anche se era l'ultimo cuore. Le riserve usate si azzerano a ogni livello, mentre l'elenco degli amici liberati resta nel salvataggio. Se l'amico scelto è libero in quel livello, il suo modello in gabbia non resta a mezz'aria. Il cuore massimo guadagnato nei minigiochi vale solo per Grisbino: l'amico di riserva resta a tre cuori.
 
+Quando anche l'ultimo amico sceso in campo perde i cuori, **Grisbino rientra** con il cuore massimo del profilo (3-5). Gli amici già usati restano nell'elenco degli avatar della tappa, quindi non tornano fino al livello successivo: la regola è gestita da `deathOutcome()` in `src/avatar.js`, che ora restituisce anche il campo `grisbino`. Il ritorno ricostruisce il modello del gatto (`buildCat`) e rimette visibili le gabbie aperte.
+
+## Cutscene prima di ogni livello
+
+Ogni livello apre con una cutscene in due pannelli (tre per le quinte tappe e per l'Archivio): testo e illustrazione. I testi sono riscritture originali della lore del libro, nel registro di un racconto per bambini che però non nasconde il lato grottesco, greve e volgare del ciclo: la cutscene è la parte narrativa, non un filtro. Le illustrazioni sono SVG procedurali (`sceneMarkup` in `src/cutscenes.js`) con palette fisse per regione: niente immagini raster, niente asset esterni, stesso disegno a ogni caricamento perché il seme deriva dal testo del pannello.
+
+Il flusso è nello stato `cutscene`: la cutscene appare dopo la costruzione del livello e prima di `play`; `Avanti` scorre i pannelli, `Salta` e `Esc` chiudono e avviano. Ogni cutscene viene proposta una volta per sessione, così un livello ripetuto dopo un fallimento non ricomincia dal racconto. `test-cutscenes.mjs` verifica che tutti i 55 livelli abbiano testo scritto, almeno due pannelli e scene coerenti con la regione.
+
 ## Progressione e livelli
 
 L'avventura contiene **50 tappe**, disposte in **10 regioni da 5** sulla mappa di Furryland. La mappa globale mostra isole, sentieri e regioni; selezionando una regione si apre la sua sotto-mappa con cinque nodi lungo un percorso illustrato. Le regioni bloccate restano consultabili, ma i livelli disabilitati rispettano ancora `levelLock()`. Nelle prime quattro tappe puoi scegliere l'ordine. La quinta richiede tutte e quattro. La regione successiva richiede la quinta tappa precedente.
@@ -183,6 +191,22 @@ I test costruiscono e popolano ogni landmark di tutte le 55 tappe in modalità l
 - Vinci i minigiochi per sbloccare i tre poteri temporanei e accumulare cariche da spendere nei livelli.
 - Nei livelli a tempo, allo scadere del cronometro puoi riprovare o tornare al menu.
 
+## Riepilogo comandi in pausa
+
+La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, menu e mappa), oppure touch, controller e menu quando il dispositivo è touch. L'elenco vive in `src/commands.js`, in un posto solo, e `ui.renderPauseCommands()` lo costruisce a ogni apertura: aggiungere un tasto significa modificare un array. Il pannello pausa contiene anche le scorciatoie a raccolta amici e salvataggi.
+
+## Raccolta amici
+
+Il menu apre `Raccolta amici`: 29 schede, una per amico, con modello 3D che gira nella scheda. Le descrizioni stanno in `src/codex.js` e rielaborano la lore del libro: chi è il personaggio, il suo ruolo nella band, il mondo in cui compare e una battuta. Le schede restano leggibili anche per gli amici non ancora liberati, mentre il modello resta al buio: la conoscenza della lore non è un premio di gioco.
+
+Il visore è un secondo contesto WebGL creato su richiesta (`src/codex-viewer.js`), con `alpha: true` per la trasparenza e rotazione nel loop principale tramite `ui.updateCodex(dt)`. Se WebGL manca o fallisce, il visore si spegne e la scheda resta utilizzabile: il testo non dipende dal 3D.
+
+## Collezionabili
+
+Ogni livello nasconde tre cimeli (quattro nell'Archivio), per un totale di 60, elencati in `src/collectibles.js`: quattro per regione più quattro per ciascun livello dell'Archivio. La rotazione degli indici garantisce che le cinque tappe di una regione coprano tutti e quattro i cimeli. Sono entità `Relic` in `src/entities.js`, con gemma su piedistallo, anello a terra e raccolta a contatto; la classe è distinta dalle fette, che restano gialle e piatte.
+
+Raccoglierli scrive `progress.collectibles[id]`, mostrato in `Collezionabili` con nome e descrizione per i trovati e con la regione per i mancanti. `normalizeProgress` elimina id sconosciuti, quindi un salvataggio non può inventarsi cimeli.
+
 ## Minigiochi e porte bonus
 
 Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione comprende tre giochi ispirati alla struttura dei sub-game da cabinato, con implementazioni e temi originali:
@@ -195,9 +219,21 @@ Su touch i minigiochi usano levetta, `SALTO/PLANA` e `ATTACCA`; Start sospende i
 
 Le porte hanno difficoltà crescente, dai tier 1 ai 7. Anello e disco sono gialli, con base color bronzo; dopo la vittoria le tonalità gialle sono più chiare. Il portale d'uscita principale conserva invece l'anello magenta. Prima della scoperta la mappa mostra soltanto una porta nascosta, senza rivelare il minigioco. Dopo la prima visita puoi rigiocare dalla regione corrispondente. La prima vittoria dà `25 × tier` fette e un cuore massimo, fino a 5. Ogni vittoria aggiunge anche le cariche del potere legato a quel tipo di minigioco: la prima sblocca il potere, le successive si sommano fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano i premi di fette e cuori, ma continuano a dare cariche. Le fette bonus non contano negli obiettivi «indizi».
 
-## Salvataggi
+## Salvataggi su file `.grisb`
 
-La chiave resta `grisbino3d:v1` per non perdere i dati esistenti; il contenuto viene migrato alla versione 2. Sono preservati `best` e `friends`, e vengono aggiunti record dei minigiochi, bonus, massimo dei cuori e poteri. Un salvataggio senza `powers` parte con i tre poteri bloccati e zero cariche, senza errori. I progressi sono salvati nel `localStorage`.
+Il salvataggio rapido resta nel `localStorage`, chiave `grisbino3d:v1`, migrata alla versione 3: a `best`, `friends`, minigiochi, bonus, cuori massimi e poteri si aggiunge `collectibles`. Un profilo senza questi campi viene normalizzato senza errori.
+
+Dal menu, e dalla pausa, `Salvataggi` apre il pannello dei file. `Scarica salvataggio` produce un file `.grisb` di tre righe:
+
+```
+GRISBINO SAVE 1
+{"savedAt":"...","game":"grisbino-3d","payload":{...}}
+#fnv1a64:0123456789abcdef
+```
+
+L'hash FNV-1a a 64 bit copre intestazione, JSON e un sale fisso. Il caricamento ricalcola l'hash, rifiuta il file se non coincide, e poi rivalida la struttura: livelli e cimeli noti, amici esistenti, cuori 3-5, valori entro i limiti, e coerenza dell'avanzamento (una tappa completata richiede la regione precedente chiusa, la quinta tappa richiede le prime quattro). `canonicalProgress()` produce un payload ordinato, quindi due salvataggi identici danno lo stesso file.
+
+Il limite va detto chiaro: il gioco gira nel browser e il codice è pubblico, quindi un attaccante che ricalcola l'hash può fabbricare un file valido. L'hash ferma modifiche manuali e corruzioni, non una manomissione determinata. Non esiste un segreto da custodire lato client: l'unica alternativa sarebbe una firma con chiave segreta su un server, che romperebbe anche il requisito di caricare i salvataggi altrui. I controlli di coerenza riducono il danno, non lo eliminano. Il caricamento di un file fatto da un'altra persona funziona, perché nulla nel formato è legato alla macchina.
 
 ## Struttura
 
@@ -217,6 +253,12 @@ src/
   map.js           cartografia globale, coordinate delle sotto-map, path e stato delle regioni
   avatar.js        scelta dell'amico di riserva e cuori del cambio avatar
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
+  commands.js      elenco unico dei comandi, usato dal riepilogo in pausa
+  codex.js         schede dei 29 amici, derivate dalla lore del libro
+  codex-viewer.js  visore WebGL del modello nella scheda amico
+  collectibles.js  cimeli per regione, assegnazione ai livelli, riepilogo
+  cutscenes.js     55 cutscene, scene SVG procedurali e palette delle regioni
+  savefile.js      formato .grisb, hash FNV-1a, validazione e nomi file
   minigame-core.js logica pura dei tre minigiochi
   minigames.js     rendering canvas 2D e input dei minigiochi
   device.js        rilevamento touch, tablet e Safari
@@ -236,6 +278,11 @@ test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HU
 test-avatar.mjs   test della riserva, del cambio avatar e della morte per danno
 test-shuriken.mjs test di munizioni, volo della fetta, bersagli e HUD
 test-powerups.mjs test di sblocco, cariche, cronometri, effetti, HUD e scudo
+test-savefile.mjs test di hash, round-trip, rifiuto delle manomissioni, limiti e nomi file
+test-collectibles.mjs test di cimeli, copertura delle regioni, registrazione e riepilogo
+test-codex.mjs    test di completezza e forma delle 29 schede amico
+test-cutscenes.mjs test di copertura delle 55 cutscene, testi, scene e markup SVG
+test-panels.mjs   test di riepilogo comandi, raccolta, collezionabili, cutscene e salvataggi
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).
@@ -243,6 +290,8 @@ Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).
 ## Roadmap
 
 - Collisione della camera con le isole
+- Illustrazioni delle cutscene disegnate a mano al posto degli SVG procedurali
+- Firma dei salvataggi con chiave condivisa, se in futuro arriverà un backend
 - Modelli e texture fatti a mano al posto di quelli procedurali
 - Più boss-fight e mosse (il basso come arma a distanza)
 - Test su dispositivi mobile e controller reali, inclusa la WebView Android
