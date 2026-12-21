@@ -224,9 +224,11 @@ export class Sound {
         break;
       }
       case 'android': {
-        // Bip: quadra pura con salto di frequenza, zero natura.
-        tone('square', pitch, dur * 0.5, 0.07);
-        tone('square', pitch * 1.5, dur * 0.4, 0.06, pitch * 1.5, dur * 0.4);
+        // Tre bip quadri in discesa e di nuovo su: il saluto di un modem, non un
+        // clacson. Così ChatGippitì non si confonde con il camioncino di Matteo.
+        tone('square', pitch, dur * 0.28, 0.07);
+        tone('square', pitch * 0.8, dur * 0.28, 0.06, 0, dur * 0.34);
+        tone('square', pitch * 1.2, dur * 0.24, 0.05, pitch * 1.2, dur * 0.6);
         break;
       }
       case 'truck': {

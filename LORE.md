@@ -15,7 +15,7 @@ Fonte: *Il Ciclo di Grisbino* (T-Boy & ChatGippitì 2.0, Petites Maisons Books).
 | **Luca** | corvo col badile | amico da liberare (Pittolo) |
 | **Brisé** | gatto coi guanti, rivale di Grisbino e in cerca di rivincita (capitolo LX); buffone di corte nell'inferno di Rapa Nui | amico da liberare (Rapa Nui), boss a Pittolo |
 | **Didino** | rapa umanoide iraconda | amico da liberare (Rapa Nui) |
-| **ChatGippitì** | l'IA co-autrice | amico da liberare (Marte) |
+| **ChatGippitì** | l'IA co-autrice | amico da liberare (Marte): androide bianco con visiera ciano, antenna a luce rossa e getto di spinta, fluttua invece di camminare |
 
 ## Mondi e antagonisti
 

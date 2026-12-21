@@ -386,7 +386,36 @@ export function buildFriend(name, color) {
       break;
     }
     case 'Didino': b(sph(0.5, 0xe6d6f2, 1, 1.15, 1), 0, 0.65, 0); b(cone(0.12, 0.5, 0x3aa84a, 5), -0.12, 1.5, 0); b(cone(0.12, 0.55, 0x3aa84a, 5), 0.12, 1.5, 0); b(cone(0.3, 0.45, 0x5a3a2a, 6), 0, 0.5, 0.35).rotation.x = Math.PI; for (const s of [-1, 1]) b(cyl(0.12, 0.12, 0.03, 0x222222, 10), s * 0.18, 0.85, 0.46).rotation.x = Math.PI / 2; break;
-    case 'ChatGippitì': b(box(0.7, 0.7, 0.7, 0xf2f2f2), 0, 0.6, 0); b(box(0.12, 0.12, 0.05, 0x44ffd6), -0.15, 0.7, 0.36); b(box(0.12, 0.12, 0.05, 0x44ffd6), 0.15, 0.7, 0.36); b(cyl(0.03, 0.03, 0.3, 0xaaaaaa), 0, 1.1, 0); b(sph(0.07, 0xff4040), 0, 1.3, 0); b(cyl(0.3, 0.3, 0.1, 0x8a8a8a, 8), 0, 0.98, 0); break;
+    case 'ChatGippitì': {
+      // Androide co-autore, non una cassa anonima: testa con visiera ciano,
+      // antenna con luce rossa, tre tasti del sequencer sul petto e un getto di
+      // spinta al posto delle gambe. Fluttua, perché nella colonia il suo corpo
+      // è collegato alla rete e non tocca il suolo. La sagoma si legge anche a
+      // pochi pixel: spalle squadrate, visiera larga, luce sopra la testa.
+      const shell = 0xf2f2f2, trim = 0x9aa0aa, visor = 0x141018, led = 0x44ffd6, alarm = 0xff4040;
+      b(box(0.5, 0.52, 0.34, shell), 0, 0.8, 0);              // torso
+      b(box(0.54, 0.07, 0.38, trim), 0, 0.55, 0);             // cintura
+      b(box(0.3, 0.18, 0.03, visor), 0, 0.85, 0.18);          // pannello del petto
+      for (let i = 0; i < 3; i++) b(box(0.05, 0.05, 0.02, led), (i - 1) * 0.09, 0.85, 0.2);
+      b(box(0.42, 0.34, 0.34, shell), 0, 1.24, 0);            // testa
+      b(box(0.34, 0.16, 0.03, visor), 0, 1.27, 0.18);         // visiera
+      for (const side of [-1, 1]) b(box(0.08, 0.08, 0.02, led), side * 0.09, 1.28, 0.2);
+      b(box(0.14, 0.02, 0.02, led), 0, 1.15, 0.2);            // bocca a cursore
+      b(cyl(0.02, 0.02, 0.24, trim, 6), 0.12, 1.53, -0.06);   // antenna
+      b(sph(0.045, alarm), 0.12, 1.66, -0.06).name = 'antenna';
+      b(cyl(0.012, 0.012, 0.1, trim, 6), -0.13, 1.44, -0.04);
+      b(sph(0.03, led), -0.13, 1.5, -0.04);
+      for (const side of [-1, 1]) {                           // braccia snodate
+        const arm = b(cyl(0.05, 0.045, 0.34, shell, 6), side * 0.3, 0.88, 0.02);
+        arm.rotation.z = side * 0.22;
+        b(sph(0.055, trim), side * 0.34, 0.72, 0.02);
+        b(box(0.09, 0.11, 0.09, trim), side * 0.36, 0.6, 0.04);
+      }
+      b(cyl(0.17, 0.2, 0.08, trim, 8), 0, 0.44, 0);           // piatto di spinta
+      const jet = b(cone(0.16, 0.3, led, 8, { transparent: true, opacity: 0.45 }), 0, 0.24, 0);
+      jet.name = 'getto'; jet.rotation.x = Math.PI;
+      break;
+    }
     case 'Paolone': {
       // Paolone è un gatto, e si deve vedere: orecchie, muso, baffi e coda.
       // Il resto è da oste: grembiule, fascia da cuoco e pancia piena.
