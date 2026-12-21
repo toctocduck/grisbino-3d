@@ -69,7 +69,7 @@ export const FRIEND_LORE = {
   marie: {
     world: 'Bosco dei sogni e Natale',
     instrument: 'tastiere e razzo pupazzo',
-    lore: 'Marie Antoine è la maga spaziale della band, specialista di razzi giocattolo, ghirlande e decorazioni fuori stagione. Nel libro tratta il Natale come una missione scientifica. Appende ghirlande di caramelle sulle isole e finisce impigliata nel suo stesso allestimento. Il razzo pupazzo è in riserva permanente: quando serve, si usano gli stivali.',
+    lore: 'Marie Antoine è il mago spaziale della band, specialista di razzi giocattolo, ghirlande e decorazioni fuori stagione. Nel libro tratta il Natale come una missione scientifica. Appende ghirlande di caramelle sulle isole e finisce impigliato nel suo stesso allestimento. Il razzo pupazzo è in riserva permanente: quando serve, si usano gli stivali.',
   },
   balthazar: {
     world: 'Bosco dei sogni',

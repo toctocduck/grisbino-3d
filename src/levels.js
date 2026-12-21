@@ -161,7 +161,7 @@ const BLOCK_DEFS = [
     enemy: { kind: 'croc', name: 'Coccodrillo in gonnella', color: 0x5a9a5a, weak: 'slap', speed: 2.5, hp: 1, density: 0.5 },
     boss: { kind: 'cultist', name: 'Il Fantasma glassato', color: 0x9ad8ff, hp: 8 }, music: { root: 60, bpm: 108, pat: 2 },
     levels: [
-      { name: 'Ghirlande di caramelle', sub: 'Le ghirlande di Marie Antoine', chapter: 'XXX', friend: 'marie', landmarks: ['candyGarland'], intro: 'Marie Antoine ha appeso ghirlande di caramelle sulle isole. Liberala e attraversa le piattaforme mobili.' },
+      { name: 'Ghirlande di caramelle', sub: 'Le ghirlande di Marie Antoine', chapter: 'XXX', friend: 'marie', landmarks: ['candyGarland'], intro: 'Marie Antoine ha appeso ghirlande di caramelle sulle isole. Liberalo e attraversa le piattaforme mobili.' },
       { name: 'Il babà del re dei sogni', sub: 'Ciriaco e il babà sulle isole mobili', chapter: 'XXXI', friend: 'ciriaco', landmarks: ['baba'], intro: 'Ciriaco custodisce il babà sulle isole mobili. Liberalo e fai attenzione ai salti.' },
       { name: 'Il fantasma del Natale glassato', sub: 'Il Fantasma glassato e la torta', chapter: 'XXXII', friend: 'balthazar', landmarks: ['cake'], boss: { kind: 'cultist', name: 'Il Fantasma glassato', color: 0x9ad8ff }, intro: 'Il Fantasma glassato custodisce una torta glassata. Sconfiggilo e libera Balthazar.' },
       { name: 'La poltrona per due pennuti', sub: 'Joe, Susina e la poltrona', chapter: 'XXXIII', friend: 'joe', friend2: 'susina', landmarks: ['armchair'], intro: 'Joe e Susina sono vicini alla poltrona sulle isole mobili. Libera entrambi e fai attenzione ai salti.' },

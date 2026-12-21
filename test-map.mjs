@@ -28,6 +28,14 @@ test('mappa con dieci regioni e Archivio, coordinate uniche nel viewBox', () => 
   }
 });
 
+test('i nomi doppi restano interi nelle etichette della mappa', () => {
+  const natale = getMapRegion('natale');
+  assert.ok(natale.shortName.includes('Marie Antoine'), `etichetta troncata: ${natale.shortName}`);
+  const text = ['./src/levels.js', './src/codex.js', './src/cutscenes.js', './src/map.js', './src/commands.js', './src/weapons.js']
+    .map((path) => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');
+  assert.ok(!/Marie(?! Antoine)/.test(text), 'Marie Antoine non va mai abbreviato in Marie');
+});
+
 test('ogni regione contiene cinque tappe e tutte le 55 tappe compaiono una sola volta', () => {
   const indexes = [];
   for (const region of MAP_REGIONS) {

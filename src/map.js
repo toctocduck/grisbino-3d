@@ -9,7 +9,7 @@ export const ZONE_VIEWBOX = Object.freeze({ width: 1000, height: 460 });
 export const MAP_REGIONS = Object.freeze([
   { id: 'band', shortName: 'Borgotrebbia', x: 90, y: 140, color: '#d27a3a', description: 'Palco, bottino, hamburger e scuola: la band si riforma a Borgotrebbia tra guardie e debolezze che cambiano.' },
   { id: 'lodigiani', shortName: 'Magione Lodigiani', x: 280, y: 90, color: '#9a6ab8', description: 'Magione, biblioteca, convento e cantiere: il colpo a palazzo Lodigiani collega le cinque tappe.' },
-  { id: 'natale', shortName: 'Natale di Marie', x: 480, y: 160, color: '#5a9ad8', description: 'Ghirlande di caramelle, babà, torta e poltrona sulle isole mobili di Marie Antoine.' },
+  { id: 'natale', shortName: 'Natale di Marie Antoine', x: 480, y: 160, color: '#5a9ad8', description: 'Ghirlande di caramelle, babà, torta e poltrona sulle isole mobili di Marie Antoine.' },
   { id: 'sogni', shortName: 'Bosco dei sogni', x: 680, y: 90, color: '#4a8a6a', description: 'Fette, lanterne, libro del multiverso e Sindacopo nel Bosco buio, tra salti lunghi.' },
   { id: 'west', shortName: 'Pittolo', x: 880, y: 160, color: '#d89a4a', description: 'Dream Saloon, carico luminoso, distintivo e sbvrrobirra a Pittolo, contro il tempo.' },
   { id: 'torneo', shortName: 'Quattro Ganasce', x: 880, y: 420, color: '#c84a4a', description: 'Ring, bottiglie, sedie e cintura: due o tre boss nelle tappe delle Quattro Ganasce.' },

@@ -32,6 +32,14 @@ test('nessuna scheda orfana o riferita a un amico inesistente', () => {
   }
 });
 
+test('Marie Antoine è un mago e conserva il nome doppio', () => {
+  const lore = FRIEND_LORE.marie.lore;
+  assert.ok(lore.startsWith('Marie Antoine è il mago spaziale'), lore.slice(0, 60));
+  assert.ok(!/\bla maga\b|impigliata/.test(lore), 'genere sbagliato nella scheda');
+  assert.equal(CHARACTERS.marie.name, 'Marie Antoine');
+  assert.equal(CHARACTERS.marie.title, 'Marie Antoine, mago spaziale');
+});
+
 test('codexEntry restituisce i campi usati dalla vista', () => {
   const entry = codexEntry(CHARACTERS.joe, 'joe');
   assert.equal(entry.name, 'Joe');
