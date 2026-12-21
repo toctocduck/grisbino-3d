@@ -3,6 +3,7 @@ import { commandGroups } from './commands.js';
 import { COLLECTIBLES, collectionSummary } from './collectibles.js';
 import { codexEntry, hiddenCodexEntry } from './codex.js';
 import { cinemaAt } from './cinema.js';
+import { sceneMarkup } from './cutscenes.js';
 import { CodexViewer } from './codex-viewer.js';
 import { levelLock, completedNewCount, resumeLevelIndex } from './progression.js';
 import { MINIGAMES } from './minigame-core.js';
@@ -833,6 +834,22 @@ export class UI {
         span.title = dot.kind;
         dots.appendChild(span);
       }
+    }
+    // L'illustrazione del pannello narrato: un simbolo per riga di racconto,
+    // mai per le battute (lì la scena è la partita vera).
+    const art = $('cinema-art');
+    if (art) {
+      const markup = frame.phase === 'narration' && frame.text
+        ? sceneMarkup({
+          key: frame.panelKey,
+          level: frame.level,
+          index: frame.index,
+          scene: frame.scene,
+          text: frame.text,
+          palette: frame.palette,
+        })
+        : '';
+      if (art.innerHTML !== markup) art.innerHTML = markup;
     }
     const left = $('cinema-vs-left'), right = $('cinema-vs-right');
     if (left) left.textContent = script?.friendName || 'Grisbino';

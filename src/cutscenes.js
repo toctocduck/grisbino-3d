@@ -4,6 +4,8 @@
 // Ogni pannello ha un testo e una scena; le scene sono disegnate in SVG
 // procedurale (vedi sceneMarkup) con palette fisse per regione.
 
+import { panelArt } from './cutscene-art.js';
+
 export const SCENES = {
   borgo: {
     name: 'Borgo', sky: ['#8fd0ff', '#ffe7bd'], hills: ['#7fc06a', '#4f8a48'], ink: '#2a2018',
@@ -142,6 +144,8 @@ export function cutsceneFor(level) {
       text: entry.text,
       title: `${level.name}`,
       palette: SCENES[entry.scene],
+      level: level.id,
+      index,
       key: `${level.id}-${index}`,
     }));
   if (!panels.length) return null;
@@ -171,104 +175,10 @@ const hashString = (text) => {
   return hash >>> 0;
 };
 
-const rngFrom = (seed) => {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6D2B79F5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
-
-/** Silhouette del motivo della scena, in coordinate 0..320 x 0..200. */
-function motifShapes(motif, palette, random) {
-  const out = [];
-  const ink = palette.ink;
-  const band = (y, height, opacity) => `<rect x="0" y="${y}" width="320" height="${height}" fill="${ink}" opacity="${opacity}"/>`;
-  if (motif === 'borgo' || motif === 'monastero' || motif === 'notturno') {
-    const count = motif === 'notturno' ? 7 : 5;
-    for (let i = 0; i < count; i++) {
-      const w = 22 + random() * 26, h = 30 + random() * 54;
-      const x = 12 + i * (300 / count) + random() * 8;
-      const y = 150 - h;
-      out.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${ink}" opacity="0.72"/>`);
-      out.push(`<path d="M${(x - 4).toFixed(1)} ${y.toFixed(1)} L${(x + w / 2).toFixed(1)} ${(y - 14).toFixed(1)} L${(x + w + 4).toFixed(1)} ${y.toFixed(1)} Z" fill="${ink}" opacity="0.8"/>`);
-      if (motif === 'notturno') out.push(`<rect x="${(x + w / 2 - 2).toFixed(1)}" y="${(y + 8).toFixed(1)}" width="4" height="5" fill="${palette.accent}" opacity="0.85"/>`);
-    }
-    if (motif === 'monastero') out.push(`<rect x="140" y="70" width="14" height="80" fill="${ink}" opacity="0.82"/><path d="M147 46 L158 70 L136 70 Z" fill="${ink}" opacity="0.85"/>`);
-  } else if (motif === 'magione') {
-    out.push(`<rect x="60" y="66" width="200" height="84" fill="${ink}" opacity="0.8"/>`);
-    out.push(`<path d="M48 66 L160 22 L272 66 Z" fill="${ink}"/>`);
-    for (let i = 0; i < 5; i++) out.push(`<rect x="${78 + i * 36}" y="${88 + (i % 2) * 22}" width="12" height="16" fill="${palette.accent}" opacity="0.75"/>`);
-    out.push(`<rect x="146" y="118" width="28" height="32" fill="${palette.accent}" opacity="0.35"/>`);
-  } else if (motif === 'neve' || motif === 'bosco') {
-    const count = 6;
-    for (let i = 0; i < count; i++) {
-      const x = 16 + i * 52 + random() * 10, base = 168, h = 44 + random() * 40;
-      out.push(`<rect x="${(x - 3).toFixed(1)}" y="${(base - 12).toFixed(1)}" width="6" height="14" fill="${ink}" opacity="0.85"/>`);
-      out.push(`<path d="M${x.toFixed(1)} ${(base - 12).toFixed(1)} L${(x + 20).toFixed(1)} ${(base - 12).toFixed(1)} L${x.toFixed(1)} ${(base - 12 - h).toFixed(1)} Z" fill="${ink}" opacity="0.75"/>`);
-      out.push(`<path d="M${x.toFixed(1)} ${(base - 12).toFixed(1)} L${(x - 20).toFixed(1)} ${(base - 12).toFixed(1)} L${x.toFixed(1)} ${(base - 12 - h).toFixed(1)} Z" fill="${ink}" opacity="0.62"/>`);
-    }
-    if (motif === 'neve') for (let i = 0; i < 14; i++) out.push(`<circle cx="${(random() * 320).toFixed(1)}" cy="${(random() * 120).toFixed(1)}" r="${(1 + random() * 1.6).toFixed(1)}" fill="#ffffff" opacity="0.8"/>`);
-    else out.push(`<circle cx="${(210).toFixed(1)}" cy="96" r="3.4" fill="${palette.accent}" opacity="0.95"/>`);
-  } else if (motif === 'deserto') {
-    out.push(`<path d="M0 150 Q60 118 120 146 Q190 176 250 138 Q290 114 320 136 L320 200 L0 200 Z" fill="${ink}" opacity="0.55"/>`);
-    for (let i = 0; i < 3; i++) {
-      const x = 40 + i * 96 + random() * 12;
-      out.push(`<rect x="${x.toFixed(1)}" y="112" width="8" height="46" fill="${ink}" opacity="0.85"/><rect x="${(x - 12).toFixed(1)}" y="124" width="10" height="5" fill="${ink}" opacity="0.85"/><rect x="${(x + 10).toFixed(1)}" y="118" width="10" height="5" fill="${ink}" opacity="0.85"/>`);
-    }
-  } else if (motif === 'ring') {
-    out.push(`<rect x="30" y="120" width="260" height="10" fill="${ink}" opacity="0.9"/>`);
-    for (const x of [44, 268]) out.push(`<rect x="${x}" y="130" width="8" height="52" fill="${ink}" opacity="0.9"/>`);
-    for (let i = 0; i < 6; i++) out.push(`<circle cx="${(60 + i * 40).toFixed(1)}" cy="${(86 - (i % 3) * 6).toFixed(1)}" r="4" fill="${palette.accent}" opacity="0.9"/>`);
-  } else if (motif === 'server') {
-    for (let i = 0; i < 4; i++) {
-      const x = 30 + i * 70;
-      out.push(`<rect x="${x}" y="60" width="46" height="92" fill="${ink}" opacity="0.9"/>`);
-      for (let k = 0; k < 5; k++) out.push(`<rect x="${x + 6}" y="${68 + k * 16}" width="34" height="4" fill="${palette.accent}" opacity="${0.25 + (k % 3) * 0.22}"/>`);
-    }
-    out.push(`<path d="M0 60 L320 44" stroke="${palette.accent}" stroke-width="1.4" opacity="0.5" fill="none"/>`);
-  } else if (motif === 'isola') {
-    out.push(`<path d="M0 150 Q60 128 130 150 Q210 174 320 142 L320 200 L0 200 Z" fill="${ink}" opacity="0.6"/>`);
-    for (let i = 0; i < 3; i++) {
-      const x = 60 + i * 90, h = 40 + random() * 26;
-      out.push(`<path d="M${x} 150 L${x} ${(150 - h).toFixed(1)}" stroke="${ink}" stroke-width="3" opacity="0.9" fill="none"/>`);
-      out.push(`<circle cx="${x}" cy="${(150 - h).toFixed(1)}" r="6" fill="${palette.accent}" opacity="0.85"/>`);
-    }
-  } else if (motif === 'spazio') {
-    for (let i = 0; i < 26; i++) out.push(`<circle cx="${(random() * 320).toFixed(1)}" cy="${(random() * 150).toFixed(1)}" r="${(0.6 + random() * 1.2).toFixed(1)}" fill="#fff8dc" opacity="${(0.4 + random() * 0.6).toFixed(2)}"/>`);
-    out.push(`<circle cx="252" cy="54" r="26" fill="${palette.accent}" opacity="0.18"/>`);
-    out.push(`<path d="M0 150 Q80 132 160 152 Q240 172 320 148 L320 200 L0 200 Z" fill="${ink}" opacity="0.75"/>`);
-    out.push(`<circle cx="96" cy="150" r="12" fill="${palette.ink}" opacity="0.9"/>`);
-  }
-  return out.join('');
-}
-
 /**
- * Markup SVG di un pannello. Deterministico: stesso pannello, stesso disegno.
- * Non usa il DOM, così i test possono controllarlo come stringa.
+ * Markup SVG di un pannello, in pixel art.
+ * Il disegno arriva da `cutscene-art.js`: un simbolo per pannello, non un
+ * fondale ripetuto. Deterministico e senza DOM, così i test lo leggono come
+ * stringa.
  */
-export function sceneMarkup(panel) {
-  const palette = panel?.palette || SCENES.borgo;
-  const seed = hashString(`${panel?.key || ''}|${panel?.text || ''}`);
-  const random = rngFrom(seed);
-  const id = `${SCENE_PREFIX}${seed.toString(16)}`;
-  const hills = [0, 1, 2].map((layer) => {
-    const y = 118 + layer * 16;
-    const points = [];
-    for (let x = 0; x <= 320; x += 40) points.push(`${x},${(y + random() * 14 - 7).toFixed(1)}`);
-    return `<path d="M0 200 L${points.join(' L')} L320 200 Z" fill="${palette.hills[layer % 2]}" opacity="${(0.55 + layer * 0.15).toFixed(2)}"/>`;
-  }).join('');
-  return `<svg class="cutscene-art" viewBox="0 0 320 200" role="img" aria-label="Illustrazione: ${esc(palette.name)}" preserveAspectRatio="xMidYMid slice">`
-    + `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">`
-    + `<stop offset="0" stop-color="${palette.sky[0]}"/><stop offset="1" stop-color="${palette.sky[1]}"/></linearGradient>`
-    + `<radialGradient id="${id}v" cx="0.5" cy="0.45" r="0.75"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${palette.vignette}"/></radialGradient></defs>`
-    + `<rect width="320" height="200" fill="url(#${id})"/>`
-    + `<circle cx="${palette.motif === 'spazio' ? 252 : 254}" cy="${palette.motif === 'spazio' ? 54 : 48}" r="${palette.motif === 'spazio' ? 0 : 20}" fill="${palette.sky[1]}" opacity="0.7"/>`
-    + hills
-    + motifShapes(palette.motif, palette, random)
-    + `<rect width="320" height="200" fill="url(#${id}v)"/>`
-    + '</svg>';
-}
+export const sceneMarkup = panelArt;

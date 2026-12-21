@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino. Build 0.21.0: pixel art nei pannelli narrati." />
   <meta name="theme-color" content="#111111" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -199,15 +200,18 @@
       <span id="cinema-vs-right" class="cinema-vs-name cinema-vs-right"></span>
     </div>
     <div class="cinema-card">
-      <div class="cinema-head">
-        <span id="cinema-name" class="cinema-name"></span>
-        <span id="cinema-dots" class="cinema-dots" aria-hidden="true"></span>
-      </div>
-      <p id="cinema-text" class="cinema-text" aria-live="polite"></p>
-      <div class="cinema-progress" aria-hidden="true"><span id="cinema-progress-fill"></span></div>
-      <div class="cinema-buttons">
-        <button id="cinema-next" type="button">Avanti</button>
-        <button id="cinema-skip" type="button">Salta tutto</button>
+      <div id="cinema-art" class="cinema-art" aria-hidden="true"></div>
+      <div class="cinema-body">
+        <div class="cinema-head">
+          <span id="cinema-name" class="cinema-name"></span>
+          <span id="cinema-dots" class="cinema-dots" aria-hidden="true"></span>
+        </div>
+        <p id="cinema-text" class="cinema-text" aria-live="polite"></p>
+        <div class="cinema-progress" aria-hidden="true"><span id="cinema-progress-fill"></span></div>
+        <div class="cinema-buttons">
+          <button id="cinema-next" type="button">Avanti</button>
+          <button id="cinema-skip" type="button">Salta tutto</button>
+        </div>
       </div>
     </div>
   </div>

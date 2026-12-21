@@ -58,6 +58,9 @@ export function cinemaScript(level, parts = {}) {
       who: 'narratore',
       text,
       scene: panel.scene,
+      level: level.id,
+      palette: panel.palette || null,
+      panelKey: panel.key || `${level.id}-${index}`,
       seconds: captionSeconds(text),
     });
   });
@@ -118,6 +121,7 @@ export function cinemaAt(script, t) {
     return {
       phase: 'done', kind: 'done', index: -1, count: 0, shot: null, elapsed: 0,
       progress: 1, total: 0, dots: [], text: '', name: '', who: '',
+      scene: null, level: null, palette: null, panelKey: null,
     };
   }
   const time = Math.max(0, Number(t) || 0);
@@ -139,6 +143,9 @@ export function cinemaAt(script, t) {
         who: segment.who,
         text: segment.text,
         scene: segment.scene || null,
+        level: segment.level || null,
+        palette: segment.palette || null,
+        panelKey: segment.panelKey || null,
         elapsed,
         seconds: segment.seconds,
         progress: segment.seconds > 0 ? Math.min(1, elapsed / segment.seconds) : 1,
@@ -151,7 +158,7 @@ export function cinemaAt(script, t) {
   return {
     phase: 'done', kind: 'done', index: script.segments.length, count: script.segments.length,
     shot: null, elapsed: 0, seconds: 0, progress: 1, total: script.seconds, dots,
-    name: '', who: '', text: '',
+    name: '', who: '', text: '', scene: null, level: null, palette: null, panelKey: null,
   };
 }
 

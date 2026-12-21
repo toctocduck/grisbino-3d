@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { LEVELS } from './src/levels.js';
 import { cutsceneFor } from './src/cutscenes.js';
 import { versusScript } from './src/versus.js';
+import { PANEL_ART, SPRITES } from './src/cutscene-art.js';
 import {
   cinemaScript, cinemaAt, nextSegmentTime, createCinemaRunner,
   captionSeconds, lineSeconds, NARRATION_SHOTS,
@@ -181,19 +182,31 @@ test('senza timeline il runner non fa nulla di strano', () => {
 
 test('un solo strato a schermo: la pagina non ha più cutscene né versus', () => {
   const html = read('./index.html');
-  for (const id of ['cinema', 'cinema-chapter', 'cinema-name', 'cinema-text', 'cinema-dots', 'cinema-progress-fill', 'cinema-next', 'cinema-skip', 'cinema-vs', 'cinema-vs-left', 'cinema-vs-right']) {
+  for (const id of ['cinema', 'cinema-chapter', 'cinema-name', 'cinema-text', 'cinema-dots', 'cinema-progress-fill', 'cinema-next', 'cinema-skip', 'cinema-vs', 'cinema-vs-left', 'cinema-vs-right', 'cinema-art']) {
     assert.ok(html.includes(`id="${id}"`), `manca #${id}`);
   }
   assert.ok(!html.includes('id="cutscene"'), 'la vecchia cutscene è ancora nella pagina');
   assert.ok(!html.includes('id="versus"'), 'il vecchio versus è ancora nella pagina');
+  assert.ok(html.includes('class="cinema-body"'), 'manca il corpo della card');
   const css = read('./src/style.css');
   assert.match(css, /#cinema \{/);
   assert.match(css, /\.cinema-card \{/);
   assert.match(css, /#cinema\.phase-vs \.cinema-vs/);
+  assert.match(css, /\.cinema-art \{[^}]*aspect-ratio: 72 \/ 60/, 'il riquadro dell arte deve avere la forma del disegno');
+  assert.match(css, /\.cinema-art svg \{[^}]*image-rendering: pixelated/, 'la pixel art non va sfumata dal browser');
+  assert.match(css, /\.cinema-art:empty \{ display: none; \}/, 'senza arte il riquadro non deve lasciare un buco');
   assert.match(css, /#cinema \{[^}]*pointer-events: none/, 'lo strato non deve bloccare i pulsanti sotto');
   assert.match(css, /\.cinema-card \{[^}]*pointer-events: auto/);
   assert.ok(!css.includes('#versus {'), 'resta lo stile del vecchio versus');
   assert.ok(!css.includes('#cutscene {'), 'resta lo stile della vecchia cutscene');
+});
+
+test('la pagina dichiara la build: il deploy si verifica senza aprire il gioco', () => {
+  const html = read('./index.html');
+  const pkg = JSON.parse(read('./package.json'));
+  const version = pkg.version.replace(/\./g, '\\.');
+  assert.match(html, new RegExp(`<meta name="description" content="[^"]*Build ${version}`), `description senza la build ${pkg.version}`);
+  assert.ok(html.includes('image-rendering') === false, 'il rendering dei pixel sta nel CSS, non nell HTML');
 });
 
 test('la UI riempie la card e non riscrive il testo a ogni fotogramma', () => {
@@ -205,6 +218,46 @@ test('la UI riempie la card e non riscrive il testo a ogni fotogramma', () => {
   assert.ok(!ui.includes('renderCutscene'), 'la vecchia renderer è rimasta');
   assert.ok(!ui.includes('paintVersus'), 'la vecchia renderer è rimasta');
   assert.match(ui, /if \(key === this\.cinemaKey\) return frame;/, 'la card va aggiornata solo al cambio segmento');
+});
+
+test('ogni pannello narrato porta livello, palette e chiave del simbolo', () => {
+  const script = full();
+  const narration = script.segments.filter((segment) => segment.kind === 'narration');
+  assert.ok(narration.length >= 2, `pannelli: ${narration.length}`);
+  for (const segment of narration) {
+    assert.equal(segment.level, level.id);
+    assert.ok(segment.palette && segment.palette.sky.length === 2, 'palette mancante');
+    assert.equal(segment.panelKey, `${level.id}-${segment.index}`);
+  }
+  const frame = cinemaAt(script, narration[1].start + 0.1);
+  assert.equal(frame.phase, 'narration');
+  assert.equal(frame.level, level.id);
+  assert.equal(frame.index, 1);
+  assert.ok(frame.palette);
+  assert.equal(frame.panelKey, narration[1].panelKey);
+  // Fuori dal racconto non c'è pannello: la UI deve svuotare l'illustrazione.
+  const line = script.segments.find((segment) => segment.kind === 'line');
+  const lineFrame = cinemaAt(script, line.start + 0.1);
+  assert.equal(lineFrame.phase, 'line');
+  assert.equal(lineFrame.palette, null);
+  assert.equal(lineFrame.panelKey, null);
+  const vsFrame = cinemaAt(script, script.seconds - 0.1);
+  assert.equal(vsFrame.phase, 'vs');
+  assert.equal(vsFrame.panelKey, null);
+});
+
+test('i simboli seguono il racconto: cambiano da pannello a pannello', () => {
+  let total = 0;
+  let differ = 0;
+  for (const entry of playable) {
+    const cut = cutsceneFor(entry);
+    const keys = cut.panels.map((panel) => PANEL_ART[entry.id][panel.index]);
+    total += keys.length;
+    for (let index = 1; index < keys.length; index++) if (keys[index] !== keys[index - 1]) differ++;
+    for (const key of keys) assert.ok(SPRITES[key], `${entry.id}: ${key}`);
+  }
+  assert.ok(total >= 100, `pannelli: ${total}`);
+  assert.ok(differ >= total / 2, `pannelli che cambiano simbolo: ${differ}/${total}`);
 });
 
 test('main.js apre una regia sola e riporta la camera dietro Grisbino', () => {

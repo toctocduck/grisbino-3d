@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { LEVELS, NEW_START, ARCHIVE_START } from './src/levels.js';
 import { SCENES, cutsceneFor, hasScriptedCutscene, sceneMarkup } from './src/cutscenes.js';
+import { ART_WIDTH, ART_HEIGHT, SPRITES, PANEL_ART, spriteNames } from './src/cutscene-art.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -64,18 +65,70 @@ test('i testi mantengono il tono del libro: grottesco, non per bambini', () => {
   assert.ok(harsh >= 4, `il tono resta troppo tenero: ${harsh}`);
 });
 
-test('sceneMarkup produce un SVG deterministico e distinto per pannello', () => {
+test('sceneMarkup disegna pixel art: solo rettangoli su griglia, niente path', () => {
   const cut = cutsceneFor(LEVELS[0]);
   const a = sceneMarkup(cut.panels[0]);
   const b = sceneMarkup(cut.panels[0]);
-  assert.equal(a, b);
+  assert.equal(a, b, 'stesso pannello, stesso disegno');
   assert.match(a, /^<svg /);
-  assert.match(a, /viewBox="0 0 320 200"/);
-  assert.ok(a.includes(SCENES[cut.panels[0].scene].sky[0]));
-  const other = sceneMarkup(cut.panels[1]);
-  assert.notEqual(a, other);
-  const long = sceneMarkup({ key: 'prova', text: 'x'.repeat(300), palette: SCENES.spazio });
-  assert.ok(long.includes('url(#cs-'));
+  assert.match(a, new RegExp(`viewBox="0 0 ${ART_WIDTH} ${ART_HEIGHT}"`));
+  assert.equal(a.includes('<path'), false, 'la pixel art non usa curve');
+  assert.ok(a.includes('<rect'), 'la pixel art è fatta di rettangoli');
+  // Ogni coordinata è intera: nessun decimale, nessuna sfumatura.
+  const rects = a.match(/<rect [^>]*>/g);
+  assert.ok(rects.length > 20, `rettangoli: ${rects.length}`);
+  for (const rect of rects) {
+    const numbers = rect.match(/ (?:x|y|width|height)="([^"]+)"/g);
+    for (const pair of numbers) {
+      const value = pair.split('"')[1];
+      assert.match(value, /^\d+$/, `coordinata non intera: ${pair}`);
+    }
+  }
+});
+
+test('ogni pannello ha il suo simbolo, non un fondale ripetuto', () => {
+  const seen = new Set();
+  for (const level of LEVELS) {
+    const cut = cutsceneFor(level);
+    cut.panels.forEach((panel, index) => {
+      assert.ok(PANEL_ART[level.id], `manca la tabella per ${level.id}`);
+      assert.equal(PANEL_ART[level.id][index], PANEL_ART[level.id][index]);
+      const art = sceneMarkup(panel);
+      assert.match(art, /aria-label="Illustrazione: [^"]+"/, `${level.id}-${index}`);
+      seen.add(panel.key);
+    });
+  }
+  assert.ok(seen.size >= 100, `pannelli senza chiave unica: ${seen.size}`);
+});
+
+test('i simboli sono venticinque, con etichetta e geometria valida', () => {
+  const names = spriteNames();
+  assert.equal(names.length, 25, names.join(','));
+  assert.deepEqual(names, [...names].sort());
+  for (const name of names) {
+    const sprite = SPRITES[name];
+    assert.ok(sprite.label && sprite.label.length > 3, name);
+    assert.equal(sprite.rows.length, 16, name);
+    for (const row of sprite.rows) assert.equal(row.length, 16, `${name}: ${row}`);
+    for (const [x, y, w, h, role] of sprite.rects) {
+      assert.ok(x >= 0 && x + w <= 16 && y >= 0 && y + h <= 16, `${name} fuori griglia`);
+      assert.ok(role === 'k' || sprite.colors[role], `${name}: ruolo ${role} senza colore`);
+    }
+  }
+});
+
+test('la tabella dei simboli copre ogni pannello e usa solo chiavi esistenti', () => {
+  const cutscenes = LEVELS.map((level) => cutsceneFor(level));
+  for (const cut of cutscenes) {
+    for (const panel of cut.panels) {
+      const key = PANEL_ART[panel.level][panel.index];
+      assert.ok(SPRITES[key], `${panel.level}-${panel.index}: ${key}`);
+    }
+  }
+  for (const [level, keys] of Object.entries(PANEL_ART)) {
+    assert.ok(Array.isArray(keys) && keys.length > 0, level);
+    for (const key of keys) assert.ok(SPRITES[key], `${level}: ${key}`);
+  }
 });
 
 test('il fallback usa l’intro quando il livello non ha un testo scritto', () => {

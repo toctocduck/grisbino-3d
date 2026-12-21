@@ -70,6 +70,7 @@ const { LEVELS, CHARACTERS } = await import('./src/levels.js');
 const { cutsceneFor } = await import('./src/cutscenes.js');
 const { versusScript } = await import('./src/versus.js');
 const { cinemaScript, cinemaAt } = await import('./src/cinema.js');
+const { SPRITES, PANEL_ART } = await import('./src/cutscene-art.js');
 const { CREDITS } = await import('./src/credits.js');
 const { COLLECTIBLES } = await import('./src/collectibles.js');
 
@@ -223,6 +224,33 @@ test('la regia mette in fila racconto e battute in una card sola', () => {
   assert.equal(ui.renderCinema(null, {}), null);
   ui.closeCinema();
   assert.equal(ui.cinema.className, 'cinema hidden');
+});
+
+test('la card della regia mostra l’illustrazione del pannello narrato', () => {
+  const def = LEVELS.find((entry) => entry.id === 'band-5');
+  const script = cinemaScript(def, { cut: cutsceneFor(def), versus: versusScript(def) });
+  const art = document.getElementById('cinema-art');
+  ui.renderCinema(script, {});
+  const [first, second] = script.segments;
+  const firstKey = PANEL_ART[def.id][first.index];
+  assert.ok(art.innerHTML.includes('<svg'), 'illustrazione mancante');
+  assert.ok(art.innerHTML.includes('viewBox="0 0 72 60"'), art.innerHTML.slice(0, 120));
+  assert.ok(art.innerHTML.includes(`aria-label="Illustrazione: ${SPRITES[firstKey].label}"`), firstKey);
+  assert.equal(art.innerHTML.includes('<path'), false);
+  // Due pannelli consecutivi, due simboli diversi: non è un fondale ripetuto.
+  ui.paintCinema(cinemaAt(script, second.start + 0.1));
+  const secondKey = PANEL_ART[def.id][second.index];
+  assert.notEqual(firstKey, secondKey);
+  assert.ok(art.innerHTML.includes(`aria-label="Illustrazione: ${SPRITES[secondKey].label}"`), secondKey);
+  assert.equal(art.innerHTML.includes(`aria-label="Illustrazione: ${SPRITES[firstKey].label}"`), false);
+  // Le battute e il cartello VS non hanno illustrazione: lì si vede la partita.
+  const line = script.segments.find((segment) => segment.kind === 'line');
+  ui.paintCinema(cinemaAt(script, line.start + 0.1));
+  assert.equal(art.innerHTML, '');
+  ui.paintCinema(cinemaAt(script, script.seconds - 0.2));
+  assert.equal(art.innerHTML, '');
+  assert.ok(ui.cinema.className.includes('phase-vs'));
+  ui.closeCinema();
 });
 
 test('lo stato dei salvataggi distingue esito buono e rifiuto', () => {
