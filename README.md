@@ -11,7 +11,7 @@ Personaggi e situazioni vengono dal libro. Livelli, mosse, minigiochi e musica s
 
 Il 3D usa uno stile PSX: render target interno con lato corto massimo 240 pixel e lato lungo massimo 480, upscaling Nearest, vertex snapping, 32 livelli di colore per canale con dithering 2×2, materiali Lambert flat-shaded e geometrie a bassa complessità. Antialias e ombre real-time sono disattivati; fog e cielo a 16 bande limitano la profondità visibile. Non è applicata affine texture mapping perché i modelli procedurali non usano texture.
 
-L'interfaccia usa Silkscreen, finestre squadrate, bordi duri e ombre pixel in stile SNES. I minigiochi mantengono coordinate logiche 640×360 ma vengono rasterizzati su canvas 320×180 e ingranditi senza interpolazione. Gli shader e il layout sono verificati dai test Node con stub; serve ancora una verifica visiva su GPU, browser e dispositivi reali.
+L'interfaccia usa Silkscreen, finestre squadrate, bordi duri e ombre pixel in stile SNES. I minigiochi mantengono coordinate logiche 640×360 ma vengono rasterizzati su canvas 320×180 e ingranditi senza interpolazione. Gli shader e il layout sono coperti da test Node con renderer mock; serve ancora una verifica visiva su GPU, browser e dispositivi reali.
 
 ## Page e APK
 

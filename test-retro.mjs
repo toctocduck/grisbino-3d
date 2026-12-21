@@ -14,6 +14,22 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
+class FakeRenderer {
+  constructor() {
+    this.canvas = {}; this.pixelRatio = 1; this.renderTarget = null;
+    this.targets = []; this.renders = []; this.clears = [];
+  }
+  setPixelRatio(value) { this.pixelRatio = value; }
+  setSize(width, height, updateStyle = true) {
+    this.canvas.width = Math.floor(width * this.pixelRatio);
+    this.canvas.height = Math.floor(height * this.pixelRatio);
+    this.updateStyle = updateStyle;
+  }
+  setRenderTarget(target) { this.renderTarget = target; this.targets.push(target); }
+  render(scene, camera) { this.renders.push({ scene, camera, target: this.renderTarget }); }
+  clear() { this.clears.push(this.renderTarget); }
+}
+
 test('risoluzione interna limitata a 240×480 con aspect ratio conservato', () => {
   assert.deepEqual(retroResolution(1280, 720), { width: 427, height: 240 });
   assert.deepEqual(retroResolution(3440, 1440), { width: 480, height: 201 });
@@ -28,10 +44,11 @@ test('materiali Lambert flat e geometrie a bassa complessità', () => {
   assert.equal(material.flatShading, true);
   assert.equal(material.roughness, undefined);
   assert.equal(material.metalness, undefined);
-  assert.deepEqual(sph(1, 0xffffff).geometry.args.slice(1), [8, 6]);
-  assert.equal(cyl(1, 1, 1, 0xffffff, 14).geometry.args[3], 8);
-  assert.equal(cone(1, 1, 0xffffff, 12).geometry.args[2], 8);
-  assert.equal(cone(1, 1, 0xffffff, 4).geometry.args[2], 4);
+  const sphere = sph(1, 0xffffff).geometry.parameters;
+  assert.equal(sphere.widthSegments, 8); assert.equal(sphere.heightSegments, 6);
+  assert.equal(cyl(1, 1, 1, 0xffffff, 14).geometry.parameters.radialSegments, 8);
+  assert.equal(cone(1, 1, 0xffffff, 12).geometry.parameters.radialSegments, 8);
+  assert.equal(cone(1, 1, 0xffffff, 4).geometry.parameters.radialSegments, 4);
 });
 
 test('vertex snapping iniettato dopo project_vertex e applicato una sola volta', () => {
@@ -51,9 +68,8 @@ test('vertex snapping iniettato dopo project_vertex e applicato una sola volta',
 
 test('render target Nearest, post-processing colore e doppia passata', () => {
   assert.equal(RETRO_COLOR_LEVELS, 31);
-  const renderer = new THREE.WebGLRenderer({ canvas: {}, antialias: false });
+  const renderer = new FakeRenderer();
   const retro = new RetroRenderer(renderer);
-  assert.equal(renderer.options.antialias, false);
   assert.equal(renderer.outputColorSpace, THREE.SRGBColorSpace);
   assert.equal(renderer.toneMapping, THREE.NoToneMapping);
   assert.equal(retro.target.texture.minFilter, THREE.NearestFilter);
@@ -112,4 +128,4 @@ test('integrazione PSX, font SNES, canvas 320×180 e layout scorrevole', () => {
   assert.ok(css.includes('.touch-system, .gameboy-action, .joystick-ring, #joystick-knob { border-radius: 50%; }'));
 });
 
-console.log(`\n${passed} test rendering retro superati con lo stub Three.`);
+console.log(`\n${passed} test rendering retro superati.`);
