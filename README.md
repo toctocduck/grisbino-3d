@@ -99,6 +99,30 @@ Su touch statistiche e titolo occupano due colonne, Start e Select restano nella
 
 Quando un nemico o un’onda del boss infligge danno, un leggero gradiente rosso compare per 0,72 secondi sul bordo dello schermo più vicino alla sorgente. La direzione è calcolata sul piano XZ rispetto allo yaw della camera, non rispetto al facing di Grisbino: ruotando la vista cambia quindi il lato segnalato. Una caduta nel vuoto segnala il bordo inferiore. L’indicatore non appare durante l’invulnerabilità, non viene usato nei minigiochi e viene cancellato in pausa, menu, sconfitta e completamento.
 
+## Nomi e barre vita sopra i personaggi
+
+Ogni personaggio ha un cartellino sopra la testa: Grisbino (o l'amico di riserva quando prende il suo posto), gli amici in gabbia, i nemici e i boss. Il nome è sempre visibile; la barra della vita compare per chi ha una vita, quindi Grisbino, i nemici e i boss, mentre gli amici mostrano lo stato `in gabbia` o `libero`. I cartellini sono sprite con una texture canvas 256×64 ridisegnata solo quando cambiano nome, vita o stato, con filtro Nearest per restare coerenti con lo stile PSX.
+
+I cartellini non usano il depth test, così restano leggibili anche dietro un muro, e spariscono oltre 30-42 unità di distanza o quando si esce dallo stato di gioco. Il boss continua ad avere anche la barra grande in alto al centro: quella mostra la vita del bersaglio attivo, i cartellini servono a orientarsi nel gruppo.
+
+## Oggetti di missione cangianti
+
+Le gabbie degli amici e il portale hanno un secondo materiale, additivo e trasparente, che scorre nel tempo: tinta HSV che ruota, bande orizzontali e bordo luminoso calcolato con il fresnel. Le gabbie usano un'aura cilindrica aperta più due anelli, il portale un anello e un alone. Lo shader ha quattro uniformi (`uTime`, `uSeed`, `uTint`, `uIntensity`) e un solo orologio condiviso, aggiornato una volta per frame con `tickShimmer(dt)`; il passo è limitato a 0,25 secondi per non far saltare l'animazione dopo una pausa del browser.
+
+L'aura non cambia la fisica: l'oggetto resta la gabbia con la sua collisione. Quando l'amico viene liberato aura, anelli e gabbia spariscono insieme.
+
+## Effetto psichedelico di fine livello
+
+Quando compare la conferma di fine livello, il gioco sotto il pannello passa per un effetto di aberrazione cromatica: i canali R e B vengono campionati con uno scostamento radiale che cresce verso i bordi, la coordinata UV riceve un'onda sinusoidale e la tinta ruota nel tempo. L'effetto vive nel post-processing che già applicava dithering e quantizzazione a 32 livelli, quindi non aggiunge un passaggio di rendering: a intensità zero il ramo psichedelico non viene eseguito e il costo resta quello di prima.
+
+L'intensità sale e scende con una dissolvenza di circa 2,4 al secondo, così l'ingresso e l'uscita non sono secchi. Il fondo dell'overlay `#complete` è al 38% di opacità, abbastanza trasparente da vedere lo shader e abbastanza scuro da tenere leggibile il pannello.
+
+## Tetti delle case
+
+I tetti non sono più coni ruotati a caso: c'è un tetto a due falde (prisma triangolare) per le piante rettangolari e uno a padiglione (piramide) per quelle quasi quadrate. Entrambi partono da `wallW` × `wallD` e aggiungono una gronda uguale su ogni lato (0,16 unità, 0,14-0,15 negli edifici più grandi), con la base appoggiata esattamente sulla cima dei muri e il colmo lungo l'asse lungo della casa. Gli edifici con una faccia riconoscibile, come casa, magione, scuola e convento, ruotano solo a quarti di giro invece che con un angolo casuale.
+
+Il vecchio codice applicava la rotazione di 45° al gruppo intero del prop invece che al solo tetto: la casa finiva con la porta su uno spigolo. Ora la rotazione sta sul tetto o su un gruppo separato, e i test verificano quota della base, gronda in larghezza e profondità, orientamento del colmo e assenza di rotazioni arbitrarie sugli edifici.
+
 ## Comandi mobile
 
 Sui dispositivi touch i controlli compaiono durante il gioco e nei minigiochi:
@@ -185,7 +209,7 @@ I test costruiscono e popolano ogni landmark di tutte le 55 tappe in modalità l
 - Raccogli le **fette di sbvrropizza** (gialle 1, rosse 5, verdi 10, viola 25).
 - Rompi le casse, accendi gli **amplificatori** (checkpoint) e salta sui trampolini.
 - Libera gli **amici** nelle gabbie sulle isole laterali: servono doppio salto e planata.
-- Sconfiggi tutti i boss richiesti e soddisfa gli eventuali obiettivi di amici o fette: si apre il portale e il livello è concluso.
+- Sconfiggi tutti i boss richiesti e soddisfa gli eventuali obiettivi di amici o fette: si apre il portale e il livello è concluso. Se provi a entrare prima, il messaggio dice cosa manca: `Portale chiuso: ancora 1 amico da salvare!`.
 - Se esaurisci i cuori contro un nemico, l'ultimo amico liberato prende il posto di Grisbino con tre cuori.
 - Raccogli fette anche per lanciarle: ogni fetta diventa una munizione shuriken.
 - Vinci i minigiochi per sbloccare i tre poteri temporanei e accumulare cariche da spendere nei livelli.
@@ -262,8 +286,10 @@ src/
   minigame-core.js logica pura dei tre minigiochi
   minigames.js     rendering canvas 2D e input dei minigiochi
   device.js        rilevamento touch, tablet e Safari
-  models.js        modelli procedurali Lambert a bassa complessità
-  retro.js         vertex snapping, render target PSX e post-processing
+  labels.js        cartellini con nome e barra vita sopra i personaggi
+  shimmer.js       shader cangiante di gabbie e portale, orologio condiviso
+  models.js        modelli procedurali Lambert a bassa complessità, tetti con gronda
+  retro.js         vertex snapping, render target PSX, dithering e psichedelia
   audio.js         effetti e musica sintetizzati con WebAudio
   ui.js, input.js, util.js, style.css
 test-core.mjs      test Node di dati, progressione, portale e minigiochi
@@ -283,6 +309,9 @@ test-collectibles.mjs test di cimeli, copertura delle regioni, registrazione e r
 test-codex.mjs    test di completezza e forma delle 29 schede amico
 test-cutscenes.mjs test di copertura delle 55 cutscene, testi, scene e markup SVG
 test-panels.mjs   test di riepilogo comandi, raccolta, collezionabili, cutscene e salvataggi
+test-roofs.mjs    test di falde, piramidi, gronda, appoggio sui muri e rotazioni degli edifici
+test-labels.mjs   test di vita, colori, nomi, visibilità e gestione dei cartellini
+test-shimmer.mjs  test di shader cangiante, orologio condiviso, aura e anello del portale
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

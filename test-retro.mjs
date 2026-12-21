@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import {
   RETRO_COLOR_LEVELS, retroUniforms, retroResolution,
-  applyVertexSnap, RetroRenderer,
+  applyVertexSnap, RetroRenderer, psychedelicUniforms, clampPsychedelic,
 } from './src/retro.js';
 import { mat, sph, cyl, cone } from './src/models.js';
 
@@ -115,7 +115,9 @@ test('integrazione PSX, font SNES, canvas 320×180 e layout scorrevole', () => {
   assert.ok(main.includes('antialias: false'));
   assert.ok(main.includes('renderer.shadowMap.enabled = false'));
   assert.ok(main.includes('retro.setSize(width, height)'));
-  assert.ok(main.includes('retro.render(scene, camera)'));
+  assert.ok(main.includes('retro.render(scene, camera, { psychedelic: psyche, time: psycheTime })'));
+  assert.ok(main.includes('plates.update(camera'));
+  assert.ok(main.includes('tickShimmer(dt)'));
   assert.ok(main.includes('texture.magFilter = THREE.NearestFilter'));
   assert.ok(minigames.includes('this.ctx.scale(MINIGAME_CONTEXT_SCALE, MINIGAME_CONTEXT_SCALE)'));
   assert.ok(!minigames.includes('sans-serif'));
@@ -126,6 +128,32 @@ test('integrazione PSX, font SNES, canvas 320×180 e layout scorrevole', () => {
   assert.ok(css.includes('align-items: safe center'));
   assert.ok(css.includes('image-rendering: pixelated'));
   assert.ok(css.includes('.touch-system, .gameboy-action, .joystick-ring, #joystick-knob { border-radius: 50%; }'));
+});
+
+test('shader psichedelico: uniformi, clamp e percorso spento', () => {
+  const renderer = new FakeRenderer();
+  const retro = new RetroRenderer(renderer);
+  const fragment = retro.postMaterial.fragmentShader;
+  assert.ok(fragment.includes('uPsyAmount'));
+  assert.ok(fragment.includes('uPsyTime'));
+  assert.ok(fragment.includes('hueRotate'));
+  assert.ok(fragment.includes('texture2D(tDiffuse, warped)'));
+  assert.ok(retro.postMaterial.uniforms.uPsyAmount === psychedelicUniforms.uPsyAmount);
+  assert.equal(psychedelicUniforms.uPsyAmount.value, 0);
+
+  assert.equal(retro.setPsychedelic(1.5, 3.25), 1);
+  assert.equal(psychedelicUniforms.uPsyAmount.value, 1);
+  assert.equal(psychedelicUniforms.uPsyTime.value, 3.25);
+  assert.equal(retro.setPsychedelic(-2), 0);
+  assert.equal(retro.setPsychedelic(Number.NaN), 0);
+  assert.equal(clampPsychedelic('0.4'), 0.4);
+
+  retro.render(new THREE.Scene(), new THREE.PerspectiveCamera(), { psychedelic: 0.5, time: 7 });
+  assert.equal(psychedelicUniforms.uPsyAmount.value, 0.5);
+  assert.equal(psychedelicUniforms.uPsyTime.value, 7);
+  assert.equal(renderer.renders.length, 2);
+  assert.equal(renderer.renders[0].target, retro.target);
+  assert.equal(renderer.renders[1].target, null);
 });
 
 console.log(`\n${passed} test rendering retro superati.`);
