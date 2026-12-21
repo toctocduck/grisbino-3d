@@ -111,7 +111,8 @@ test('quinti livelli boss e meccaniche speciali presenti', () => {
 test('migrazione preserva il vecchio salvataggio e deduplica gli amici', () => {
   const old = { best: { gossolombolo: { done: true, score: 123 } }, friends: ['Alex', 'Alex', 4], muted: true };
   const progress = normalizeProgress(old);
-  assert.equal(progress.version, 2);
+  assert.equal(progress.version, 3);
+  assert.deepEqual(progress.collectibles, {});
   assert.equal(progress.best.gossolombolo.score, 123);
   assert.deepEqual(progress.friends, ['Alex']);
   assert.equal(progress.muted, true);

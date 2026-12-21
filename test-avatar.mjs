@@ -37,15 +37,24 @@ test('nomi sconosciuti o elenchi non validi non inventano una riserva', () => {
   assert.equal(pickReserve(['Joe'], ['Joe']), null);
 });
 
-test('la morte per danno sceglie la riserva con tre cuori, altrimenti ricarica i cuori attuali', () => {
+test('la morte per danno sceglie la riserva con tre cuori, altrimenti riporta Grisbino', () => {
   const withReserve = deathOutcome(['Joe'], [], 5);
   assert.equal(withReserve.reserve.name, 'Joe');
   assert.equal(withReserve.hearts, AVATAR_HEARTS);
   assert.equal(withReserve.hearts, 3);
+  assert.equal(withReserve.grisbino, false);
   const alone = deathOutcome([], [], 5);
   assert.equal(alone.reserve, null);
   assert.equal(alone.hearts, 5);
+  assert.equal(alone.grisbino, true);
   assert.equal(deathOutcome([], [], 0).hearts, 3);
+});
+
+test('quando tutti gli amici sono scesi in campo, in campo torna Grisbino', () => {
+  const outcome = deathOutcome(['Joe', 'Alex'], ['Joe', 'Alex'], 4);
+  assert.equal(outcome.reserve, null);
+  assert.equal(outcome.grisbino, true);
+  assert.equal(outcome.hearts, 4);
 });
 
 test('findFriend ritrova i personaggi liberabili per nome', () => {
@@ -100,10 +109,12 @@ test('l’animazione gira su un avatar senza zampe e senza coda reale', () => {
 test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   const main = read('./src/main.js');
   assert.ok(main.includes("import { deathOutcome } from './avatar.js';"));
-  assert.ok(main.includes("import { buildFriendAvatar } from './models.js';"));
+  assert.ok(main.includes("import { buildFriendAvatar, buildCat } from './models.js';"));
   assert.ok(main.includes('if (player.hp <= 0) handleDeath();'));
   assert.ok(main.includes('if (player.hp <= 0) refillAtCheckpoint(); else player.respawn();'));
-  assert.ok(main.includes('const outcome = deathOutcome(progress.friends, g.usedAvatars, g.player.hpMax);'));
+  assert.ok(main.includes('const outcome = deathOutcome(progress.friends, g.usedAvatars, progress.maxHearts);'));
+  assert.ok(main.includes('if (g.player.avatar) { backToGrisbino(); return; }'));
+  assert.ok(main.includes('function backToGrisbino()'));
   assert.ok(main.includes('player.hpMax = hearts; player.hp = hearts;'));
   assert.ok(main.includes('player.respawn(); player.invuln = 2.2;'));
   assert.ok(main.includes('g.usedAvatars = [];'));
