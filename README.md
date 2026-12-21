@@ -71,7 +71,7 @@ Sui dispositivi touch i controlli compaiono durante il gioco e nei minigiochi:
 
 I tre pulsanti usano pointer event e multitouch, senza gesture a doppio tocco o ritardi artificiali. Nei minigiochi restano levetta, `SALTO/PLANA` e `ATTACCA`.
 
-La camera segue dietro al player e si riallinea in avanzo o durante il TURBO. Swipe, frecce e stick destro applicano un offset limitato; dopo circa 2,2 secondi senza input manuale l'offset torna al centro. Il movimento laterale non forza l'allineamento, per evitare rotazioni a spirale con il movimento relativo alla camera.
+Su PC il mouse attiva una visuale libera a 360°: non ci sono limite di yaw, ritorno al centro o riallineamento automatico durante avanzo e TURBO. L'angolazione resta stabile anche dopo pausa; il pitch resta limitato per evitare capovolgimenti e il cambio livello reimposta la camera dietro a Grisbino. Su dispositivi touch senza mouse e quando si usa lo stick destro restano l'offset limitato e il ritorno al centro dopo circa 2,2 secondi. Il movimento laterale non forza l'allineamento assistito.
 
 Il layout rispetta le safe-area dei bordi e del notch. Su touch sono ridotte decorazioni ed effetti; la risoluzione 3D interna resta limitata su ogni dispositivo, mentre camera e FOV si adattano all'orientamento verticale. Il gioco va in pausa quando l'app passa in background.
 
@@ -148,7 +148,7 @@ La chiave resta `grisbino3d:v1` per non perdere i dati esistenti; il contenuto v
 src/
   assets/grisbino-sfondo-menu.svg  illustrazione pastello del menu, JPEG incorporata
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
-  camera.js        rig in terza persona, offset manuale e riallineamento
+  camera.js        rig in terza persona, mouse libero a 360° e assistente touch/gamepad
   damage.js        direzione della sorgente del danno rispetto alla camera
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo
   world.js         generatore procedurale, piattaforme mobili e che crollano

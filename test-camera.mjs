@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { ThirdPersonCamera, CAMERA_DEFAULTS, shortestAngle } from './src/camera.js';
+import { ThirdPersonCamera, CAMERA_DEFAULTS, shortestAngle, wrapAngle } from './src/camera.js';
 
 let tests = 0;
 function test(name, callback) {
@@ -103,6 +104,39 @@ test('TURBO allinea anche senza input di movimento; swipe manuale ha priorità',
   rig.update(position(), 2, { x: 0, y: 1 }, 0.1, { yaw: 0.1, pitch: 0 }, true);
   close(rig.baseYaw, base);
   close(rig.manualYaw, 0.1);
+});
+
+test('mouse free look supera il limite ed esegue un giro completo senza accumulo illimitato', () => {
+  const { camera, rig } = makeRig();
+  rig.reset(position(), 0);
+  for (let index = 0; index < 8; index++) {
+    const expected = (index + 1) * Math.PI / 4;
+    const view = rig.update(position(), 0, still, 1 / 60, { yaw: Math.PI / 4, pitch: 0 }, false, true);
+    close(Math.sin(view.yaw), Math.sin(expected));
+    close(Math.cos(view.yaw), Math.cos(expected));
+    assert.ok(Math.abs(rig.manualYaw) <= Math.PI);
+    assert.ok(Number.isFinite(camera.position.x + camera.position.y + camera.position.z));
+  }
+  close(wrapAngle(Math.PI * 3), -Math.PI);
+});
+
+test('mouse free look non torna al centro e non si riallinea durante movimento o TURBO', () => {
+  const { rig } = makeRig();
+  rig.reset(position(), 0);
+  rig.update(position(), 0, still, 0.016, { yaw: 2, pitch: 0.1 }, false, true);
+  close(rig.manualYaw, 2);
+  assert.ok(rig.manualYaw > CAMERA_DEFAULTS.yawLimit);
+  const base = rig.baseYaw;
+  const view = rig.update(position(), 1.2, { x: 0, y: 1 }, 10, noSwipe, true, true);
+  close(rig.baseYaw, base);
+  close(rig.manualYaw, 2);
+  close(rig.manualPitch, 0.1);
+  close(view.yaw, 2);
+});
+
+test('main passa al rig la modalità mouse libera e persistente', () => {
+  const main = readFileSync(new URL('./src/main.js', import.meta.url), 'utf8');
+  assert.ok(main.includes('player.charging > 0, input.freeMouseLook'));
 });
 
 test('update produce una posizione finita anche con dt nullo', () => {

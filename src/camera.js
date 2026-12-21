@@ -19,6 +19,11 @@ export function shortestAngle(from, to) {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }
 
+export function wrapAngle(angle) {
+  const turn = Math.PI * 2;
+  return ((angle + Math.PI) % turn + turn) % turn - Math.PI;
+}
+
 export class ThirdPersonCamera {
   constructor(camera, options = {}) {
     this.camera = camera;
@@ -41,26 +46,28 @@ export class ThirdPersonCamera {
     this.update(playerPosition, heading, { x: 0, y: 0 }, 0, { yaw: 0, pitch: 0 }, false);
   }
 
-  update(playerPosition, heading, movement, dt, swipe, charging = false) {
+  update(playerPosition, heading, movement, dt, swipe, charging = false, freeLook = false) {
     const options = this.options;
     const movingLongitudinally = Math.abs(movement.y) > 0.08;
     this.idle += dt;
 
     const hasSwipe = Math.abs(swipe.yaw) > 0.00001 || Math.abs(swipe.pitch) > 0.00001;
     if (hasSwipe) {
-      this.manualYaw = clamp(this.manualYaw + swipe.yaw, -options.yawLimit, options.yawLimit);
+      this.manualYaw = freeLook
+        ? wrapAngle(this.manualYaw + swipe.yaw)
+        : clamp(this.manualYaw + swipe.yaw, -options.yawLimit, options.yawLimit);
       this.manualPitch = clamp(this.manualPitch + swipe.pitch, options.pitchMin, options.pitchMax);
       this.idle = 0;
-    } else if (this.idle >= options.manualPause) {
+    } else if (!freeLook && this.idle >= options.manualPause) {
       this.manualYaw = damp(this.manualYaw, 0, options.returnSpeed, dt);
       this.manualPitch = damp(this.manualPitch, 0, options.returnSpeed, dt);
     }
 
-    // Riallinea la visuale durante avanzamento e arretramento, ma non durante gli spostamenti laterali.
-    if ((movingLongitudinally || charging) && !hasSwipe) {
+    // Su PC il mouse mantiene l'angolo scelto; touch e stick conservano il riallineamento assistito.
+    if (!freeLook && (movingLongitudinally || charging) && !hasSwipe) {
       this.baseYaw += shortestAngle(this.baseYaw, heading) * (1 - Math.exp(-options.alignSpeed * dt));
     }
-    const yaw = this.baseYaw + this.manualYaw;
+    const yaw = freeLook ? wrapAngle(this.baseYaw + this.manualYaw) : this.baseYaw + this.manualYaw;
     const pitch = clamp(options.basePitch + this.manualPitch, 0.12, 1.05);
     const horizontal = options.distance * Math.cos(pitch);
     const desired = new THREE.Vector3(

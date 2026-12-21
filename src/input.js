@@ -41,6 +41,7 @@ export class Input {
     this.wasLocked = false;
     this.onUnlock = () => {};
     this.touch = touchDevice;
+    this.freeMouseLook = !this.touch;
     this.cameraPointer = null;
     this.gameboyPointers = new Map();
     this.virtualMove = { x: 0, y: 0 };
@@ -63,10 +64,12 @@ export class Input {
     canvas.addEventListener('pointerdown', (event) => {
       if (event.pointerType === 'mouse') {
         if (event.button !== 0) return;
+        this.freeMouseLook = true;
         if (!this.locked) canvas.requestPointerLock?.();
         else this.pressed.add('Mouse0');
         return;
       }
+      this.freeMouseLook = false;
       if (this.cameraPointer) return;
       this.cameraPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
       canvas.setPointerCapture?.(event.pointerId);
@@ -101,9 +104,11 @@ export class Input {
     });
     addEventListener('mousemove', (event) => {
       if (this.locked) {
+        this.freeMouseLook = true;
         this.yaw -= event.movementX * 0.0025;
         this.pitch += event.movementY * 0.0025;
       } else if (!this.touch && (event.buttons & 1)) {
+        this.freeMouseLook = true;
         this.yaw -= event.movementX * 0.005;
         this.pitch += event.movementY * 0.003;
       }
@@ -257,8 +262,10 @@ export class Input {
     }
     this.gamepadMove.x = x;
     this.gamepadMove.y = y;
-    this.yaw -= gamepadAxis(pad, 2) * dt * 2.2;
-    this.pitch += gamepadAxis(pad, 3) * dt * 1.5;
+    const cameraX = gamepadAxis(pad, 2), cameraY = gamepadAxis(pad, 3);
+    if (cameraX !== 0 || cameraY !== 0) this.freeMouseLook = false;
+    this.yaw -= cameraX * dt * 2.2;
+    this.pitch += cameraY * dt * 1.5;
   }
 
   movement() {

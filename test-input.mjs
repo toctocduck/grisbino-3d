@@ -546,4 +546,32 @@ test('disconnessione del gamepad azzera movement e stati premuti', () => {
   assert.deepEqual(input.movement(), { x: 0, y: 0 });
 });
 
+test('mouse attiva il look libero persistente; touch e stick destro lo disattivano', () => {
+  input.freeMouseLook = false;
+  input.locked = true;
+  for (const callback of globalListeners.get('mousemove') || []) {
+    callback({ movementX: 40, movementY: -20, buttons: 0 });
+  }
+  assert.equal(input.freeMouseLook, true);
+  assert.ok(input.yaw < 0);
+  assert.ok(input.pitch < 0);
+  input.endFrame();
+  assert.equal(input.freeMouseLook, true);
+  input.reset();
+  assert.equal(input.freeMouseLook, true, 'pausa e reset non devono perdere la modalità mouse');
+  input.locked = false;
+  canvas.emit('pointerdown', { pointerId: 90, pointerType: 'touch', clientX: 10, clientY: 10 });
+  assert.equal(input.freeMouseLook, false);
+  canvas.emit('pointerup', { pointerId: 90, pointerType: 'touch' });
+  const pad = makePad();
+  pad.axes[2] = 1;
+  gamepads = [pad];
+  input.freeMouseLook = true;
+  input.pollGamepads(0.1);
+  assert.equal(input.freeMouseLook, false);
+  gamepads = [];
+  input.pollGamepads(0.1);
+  input.endFrame();
+});
+
 console.log(`\n${tests} test input superati.`);

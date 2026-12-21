@@ -348,7 +348,7 @@ function updateCamera(dt) {
     yaw: input.yaw + ((input.down('ArrowLeft') ? 1 : 0) - (input.down('ArrowRight') ? 1 : 0)) * dt * 1.8,
     pitch: input.pitch + ((input.down('ArrowUp') ? -1 : 0) + (input.down('ArrowDown') ? 1 : 0)) * dt * 1.2,
   };
-  const view = cameraRig.update(player.p, player.facing, input.movement(), dt, swipe, player.charging > 0);
+  const view = cameraRig.update(player.p, player.facing, input.movement(), dt, swipe, player.charging > 0, input.freeMouseLook);
   camYaw = view.yaw;
   if (ui.shakeT > 0) {
     ui.shakeT -= dt;
