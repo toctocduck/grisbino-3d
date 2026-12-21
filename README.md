@@ -379,7 +379,9 @@ Il limite va detto chiaro: il gioco gira nel browser e il codice è pubblico, qu
 
 Due motori, nessun file audio. Il primo è `audio.js`: sintetizzatore WebAudio a forme d'onda, sempre disponibile, usato per gli effetti di gioco e come riserva immediata. Il secondo è il banco retro Tone.js in `audio-engine.js`: campioni di tamburi, pad e impatti generati a runtime con DSP deterministico (`audio-samples.js`), sintesi per basso, tastiera e melodia, riverbero e delay sul bus.
 
-La home suona `playMenuMusic()`, otto battute di liquid drum and bass a 174 BPM con break, rullante fantasma, sub che segue la progressione e pad con settime. Le musiche dei livelli arrivano dagli stessi dati `{root, bpm, pat}` di sempre, riletti dal banco campionato invece che dalle forme d'onda. `playMidiLevel(url)` è pronto per i file `.mid`: `@tonejs/midi` legge le note, il canale 10 e i nomi delle tracce decidono la batteria, ogni nota viene instradata al synth giusto e il trasporto va in loop continuo. Al cambio traccia `Tone.Transport.cancel()` azzera gli eventi vecchi.
+La home suona `playMenuMusic()`: trentadue battute di drum and bass a 174 BPM costruite da `homeTheme()` in `audio-arranger.js`. I tamburi non sono più inventati dentro l'arrangiatore: stanno in `dnb-break.js`, tre break scritti a mano su griglia di sedicesimi (`roller`, `amen`, `steppa`), quattro battute ciascuno, con maiuscole per gli accenti e fantasmi di rullante sulle posizioni deboli. Il tema li alterna in sezioni riconoscibili: due battute di intro, due di salita, otto di roller, quattro di amen, due di break, due di build con rullante in crescendo, dodici di drop che alterna roller e steppa. Basso rolling che cambia figura a ogni sezione (note lunghe in intro e break, ottavi in levare nel giro amen, quinto grado e ottava nel drop), pad con nona, motivo di due battute che sale di ottava nel drop. Al banco campioni si sono aggiunti clap e ride (`renderClap`, `renderRide`), perché un break con soli cassa, rullante e charleston resta povero.
+
+Le musiche dei livelli arrivano dagli stessi dati `{root, bpm, pat}` di sempre, riletti dal banco campionato invece che dalle forme d'onda. `playMidiLevel(url)` è pronto per i file `.mid`: `@tonejs/midi` legge le note, il canale 10 e i nomi delle tracce decidono la batteria, ogni nota viene instradata al synth giusto e il trasporto va in loop continuo. Al cambio traccia `Tone.Transport.cancel()` azzera gli eventi vecchi.
 
 Controlli: `initAudio()` sblocca il contesto dentro un gesto utente, `setUnderwaterMode(true)` porta il filtro master a 400 Hz in acqua, in pausa e nei minigiochi, `playSfx('jump'|'collect'|'damage')` suona salto, raccolta e danno, `setMuted` segue il tasto `M`.
 
@@ -422,9 +424,12 @@ src/
   retro.js         vertex snapping, render target PSX, dithering e psichedelia
   audio.js         effetti e musica sintetizzati con WebAudio (motore di riserva)
   audio-samples.js campioni procedurali di tamburi, pad, note e impatti, senza file
-  audio-arranger.js griglie e MIDI convertiti in eventi: routing, loop liquid DnB, livelli
+  dnb-break.js     tre break drum and bass scritti a mano su griglia di sedicesimi
+  audio-arranger.js griglie e MIDI convertiti in eventi: routing, tema della home, livelli
+  midi-export.js   scrittura del tema della home in Standard MIDI File tipo 1
   audio-engine.js  banco Tone.js: batteria campionata, sub, tastiera FM, lead, filtro master
   audio-bridge.js  caricamento da CDN, gestione del fallback, musica di menu e muffling
+  assets/          ritratti SVG; home-theme.mid si genera con npm run midi, non è versionato
   ui.js, input.js, util.js, style.css
 test-core.mjs      test Node di dati, progressione, portale e minigiochi
 test-input.mjs     test dei tre pulsanti touch, levetta, tablet e gamepad mock
@@ -450,8 +455,11 @@ test-weapons.mjs  test delle 30 armi personali, dei coni di colpo, del recupero 
 test-cheats.mjs   test della console dei codici, dei moltiplicatori e dei comandi
 test-friends.mjs  test dei 30 modelli amico: specie, orecchie, ingombri e avatar
 test-arena.mjs    test di mappe-arena, lift, trappole, scivolamento e atmosfere
-test-audio.mjs    test del banco campioni, del routing MIDI, del loop DnB e del fallback audio
+test-audio.mjs    test del banco campioni, del routing MIDI, del tema DnB e del fallback audio
+test-midi.mjs     test del file MIDI esportato: header, tracce, note e coerenza col tema
 ```
+
+Il tema della home si esporta anche in MIDI: `npm run midi` (cioè `node scripts/export-midi.mjs`) scrive `src/assets/home-theme.mid` dai dati di `homeTheme()`, quindi il file non può divergere dalla traccia che suona il gioco. Il binario non è versionato: si rigenera dal codice, che resta l'unica fonte. `test-midi.mjs` rilegge i byte prodotti e ne verifica header, numero di tracce, note on e off appaiati, fine del giro e determinismo. Il file è tipo 1, cinque tracce, 480 tick per battito: batteria sul canale 10, basso, tastiera e melodia con i program change di base, leggibile in qualsiasi DAW.
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).
 

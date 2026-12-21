@@ -3,11 +3,13 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { buildSampleBank, DRUM_MAP } from './src/audio-samples.js';
 import {
   LEGACY_PATTERNS,
+  homeSectionAt,
+  homeTheme,
   legacyPatternToEvents,
-  liquidDnbLoop,
   midiToEvents,
   routeForTrack,
 } from './src/audio-arranger.js';
+import { BREAKS, BREAK_DRUMS, DRUM_GLYPHS, breakHits } from './src/dnb-break.js';
 import { createAudioEngine } from './src/audio-engine.js';
 import { audioBridge } from './src/audio-bridge.js';
 
@@ -117,7 +119,7 @@ await test('il banco campioni è deterministico e copre i tamburi GM', () => {
   const a = buildSampleBank(44100);
   const b = buildSampleBank(44100);
   assert.equal(a.sampleRate, 44100);
-  for (const midi of [36, 38, 40, 42, 44, 46]) {
+  for (const midi of [36, 38, 39, 40, 42, 44, 46, 51]) {
     assert.ok(a.drums[midi], `manca il tamburo ${midi}`);
     assert.ok(a.drums[midi].length > 200, `campione ${midi} troppo corto`);
     assert.deepEqual(Array.from(a.drums[midi].slice(0, 32)), Array.from(b.drums[midi].slice(0, 32)));
@@ -125,6 +127,8 @@ await test('il banco campioni è deterministico e copre i tamburi GM', () => {
   assert.equal(DRUM_MAP.kick, 36);
   assert.equal(DRUM_MAP.snare, 38);
   assert.equal(DRUM_MAP.hatClosed, 42);
+  assert.equal(DRUM_MAP.clap, 39);
+  assert.equal(DRUM_MAP.ride, 51);
   assert.ok(a.keys[48] && a.keys[60] && a.keys[72], 'mancano i pad');
   for (const name of ['jump', 'collect', 'damage']) assert.ok(a.sfx[name]?.length > 100, `manca ${name}`);
 });
@@ -141,22 +145,60 @@ await test('il routing manda il canale 10 e i nomi di traccia allo strumento giu
   assert.equal(routeForTrack({ channel: 5, name: 'voce strana' }), 'lead');
 });
 
-await test('il loop liquid drum and bass è di otto battute a 174 BPM', () => {
-  const loop = liquidDnbLoop({});
+await test('i break scritti a mano stanno in sedici sedicesimi con glifi noti', () => {
+  assert.deepEqual(Object.keys(BREAKS).sort(), ['amen', 'roller', 'steppa']);
+  for (const [name, bank] of Object.entries(BREAKS)) {
+    assert.equal(bank.length, 4, `${name}: quattro battute`);
+    for (const pattern of bank) {
+      assert.equal(pattern.length, 16, `${name}: sedici passi`);
+      for (const glyph of pattern) assert.ok(glyph === '.' || DRUM_GLYPHS[glyph], `${name}: glifo ${glyph}`);
+    }
+    const hits = breakHits(name, 0);
+    assert.ok(hits.length >= 4, `${name}: batteria troppo rada`);
+    for (const hit of hits) {
+      assert.ok(hit.step >= 0 && hit.step <= 15);
+      assert.ok(BREAK_DRUMS.includes(hit.drum));
+      assert.ok(hit.velocity > 0 && hit.velocity <= 1);
+    }
+  }
+  // Il ciclo di quattro battute si richiude su sé stesso.
+  assert.deepEqual(breakHits('roller', 4), breakHits('roller', 0));
+  assert.deepEqual(breakHits('amen', 3).map((hit) => hit.step), breakHits('amen', 3).map((hit) => hit.step));
+  assert.throws(() => breakHits('swing', 0));
+});
+
+await test('il tema della home è di trentadue battute a 174 BPM con sezioni distinte', () => {
+  const loop = homeTheme({});
   assert.equal(loop.bpm, 174);
-  assert.equal(loop.bars, 8);
-  assert.ok(Math.abs(loop.duration - (8 * 4 * 60) / 174) < 0.001);
+  assert.equal(loop.bars, 32);
+  assert.ok(Math.abs(loop.duration - (32 * 4 * 60) / 174) < 0.001);
   const counts = loop.events.reduce((acc, event) => ({ ...acc, [event.instrument]: (acc[event.instrument] ?? 0) + 1 }), {});
-  assert.ok(counts.drums > 100, 'la batteria deve essere fitta');
-  assert.equal(counts.bass, 24);
-  assert.equal(counts.lead, 4);
-  assert.ok(counts.keys >= 32);
+  assert.ok(counts.drums > 300, `batteria troppo rada: ${counts.drums}`);
+  assert.ok(counts.bass > 100, `basso troppo fermo: ${counts.bass}`);
+  assert.ok(counts.keys > 200, `pad troppo rado: ${counts.keys}`);
+  assert.ok(counts.lead > 50, `motivo troppo rado: ${counts.lead}`);
   for (const event of loop.events) {
     assert.ok(Number.isFinite(event.midi) && Number.isFinite(event.time) && event.time >= 0);
     assert.ok(event.time < loop.duration + 0.001);
     assert.ok(event.velocity > 0 && event.velocity <= 1);
+    assert.ok(event.duration > 0);
   }
-  assert.equal(liquidDnbLoop({ bars: 4 }).events.length < loop.events.length, true, 'meno battute, meno eventi');
+  const times = loop.events.map((event) => event.time);
+  assert.deepEqual(times, [...times].sort((a, b) => a - b), 'gli eventi devono essere ordinati');
+  // Sezioni: intro senza cassa, break senza batteria fitta, drop più denso.
+  assert.equal(homeSectionAt(0), 'intro');
+  assert.equal(homeSectionAt(3), 'lift');
+  assert.equal(homeSectionAt(8), 'a');
+  assert.equal(homeSectionAt(14), 'b');
+  assert.equal(homeSectionAt(16), 'break');
+  assert.equal(homeSectionAt(20), 'drop');
+  const drumAt = (bar) => loop.events.filter((event) => event.instrument === 'drums' && event.time >= bar * 4 * (60 / 174) && event.time < (bar + 1) * 4 * (60 / 174)).length;
+  assert.ok(drumAt(20) > drumAt(16), 'il drop deve essere più denso del break');
+  assert.equal(drumAt(0) <= 1, true, 'intro senza break');
+  // Velocity diverse: il break non è una griglia piatta.
+  const drumVelocities = new Set(loop.events.filter((event) => event.instrument === 'drums').map((event) => event.velocity));
+  assert.ok(drumVelocities.size >= 5, `velocity troppo uniformi: ${drumVelocities.size}`);
+  assert.equal(homeTheme({ bars: 8 }).events.length < loop.events.length, true, 'meno battute, meno eventi');
 });
 
 await test('le musiche di livello passano dall’indice pat alle griglie condivise', () => {
@@ -209,9 +251,9 @@ await test('il motore costruisce la catena e suona la home in loop', async () =>
   assert.equal(transport.bpm.value, 174);
   assert.equal(transport.loop, true);
   assert.equal(transport.loopStart, 0);
-  assert.ok(Math.abs(transport.loopEnd - (8 * 4 * 60) / 174) < 0.01);
+  assert.ok(Math.abs(transport.loopEnd - (32 * 4 * 60) / 174) < 0.01);
   assert.equal(transport.events.length, info.events);
-  assert.ok(info.events > 200);
+  assert.ok(info.events > 600);
   assert.equal(transport.started, 1);
   assert.equal(engine.getState().playing, true);
 
