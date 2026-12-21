@@ -51,21 +51,47 @@ export function renderKick(sampleRate = 44100, { start = 120, end = 48, decay = 
   return data;
 }
 
-/** Rullante drum and bass: rumore con cuerpo tonale e coda del rimbombo. */
+/**
+ * Livello di picco uniforme: i tamburi si confrontano per timbro, non per
+ * fortuna della forma d'onda.
+ */
+function normalizePeak(data, target = 0.85) {
+  let peak = 0;
+  for (const value of data) peak = Math.max(peak, Math.abs(value));
+  if (peak > 0) {
+    const gain = target / peak;
+    for (let i = 0; i < data.length; i++) data[i] *= gain;
+  }
+  return data;
+}
+
+/**
+ * Rullante drum and bass: crack di rumore filtrato più un corpo di pelle
+ * cortissimo. Il corpo dura pochi millisecondi apposta: una sinusoide lunga
+ * sulla fondamentale del tamburo si sente come una nota fissa, e il vecchio
+ * 185 Hz era un fa diesis che stonava con gli accordi in la minore della home.
+ */
 export function renderSnare(sampleRate = 44100, { tone = 185, decay = 0.17, noiseMix = 0.7, seed = 11 } = {}) {
-  const length = Math.floor(sampleRate * (decay * 4.2));
+  const hissDecay = Math.max(0.02, decay * 0.75);
+  const length = Math.floor(sampleRate * Math.max(0.14, hissDecay * 3.2));
   const data = new Float32Array(length);
   const noise = seededRandom(seed);
-  let phase = 0;
+  const bodyDecay = Math.max(0.008, Math.min(0.045, decay * 0.16));
+  let low = 0;
+  let high = 0;
   for (let i = 0; i < length; i++) {
     const t = i / sampleRate;
-    phase += (TAU * tone) / sampleRate;
-    const body = Math.sin(phase) * Math.exp(-t / (decay * 0.55)) * (1 - noiseMix);
-    const hiss = (noise() * 2 - 1) * Math.exp(-t / decay) * noiseMix;
-    data[i] = (body + hiss) * fade(i, length, 0.02);
+    low += (TAU * tone) / sampleRate;
+    high += (TAU * tone * 1.7) / sampleRate;
+    // Due parziali ravvicinate e smorzate subito: il "tok" della pelle.
+    const shell = (Math.sin(low) * 0.72 + Math.sin(high) * 0.28) * Math.exp(-t / bodyDecay);
+    const hiss = (noise() * 2 - 1) * Math.exp(-t / hissDecay);
+    data[i] = (shell * (1 - noiseMix) * 1.4 + hiss * noiseMix) * fade(i, length, 0.02);
   }
-  onePole(data, sampleRate, 7200);
-  return data;
+  // Passa-banda del crack: via il sub che litiga con la cassa, via il fritto.
+  onePole(data, sampleRate, 150, true);
+  onePole(data, sampleRate, 6200);
+  return normalizePeak(data, 0.84);
 }
 
 /** Rullante fantasma: più corto e più chiuso, per il groove. */

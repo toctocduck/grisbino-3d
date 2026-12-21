@@ -141,6 +141,31 @@ await test('il banco campioni è deterministico e copre i tamburi GM', () => {
   for (const name of ['jump', 'collect', 'damage']) assert.ok(a.sfx[name]?.length > 100, `manca ${name}`);
 });
 
+await test('il rullante è un colpo, non una nota intonata', () => {
+  const bank = buildSampleBank(44100);
+  const snare = bank.drums[DRUM_MAP.snare];
+  const ghost = bank.drums[DRUM_MAP.snareGhost];
+  const seconds = snare.length / 44100;
+  assert.ok(seconds > 0.2 && seconds < 0.5, `coda del rullante fuori misura: ${seconds.toFixed(3)} s`);
+  assert.ok(ghost.length < snare.length, 'il fantasma deve essere più corto del rullante');
+  const goertzel = (data, frequency) => {
+    let sin = 0;
+    let cos = 0;
+    const w = (2 * Math.PI * frequency) / 44100;
+    for (let i = 0; i < data.length; i++) { sin += data[i] * Math.sin(w * i); cos += data[i] * Math.cos(w * i); }
+    return Math.hypot(sin, cos) / data.length;
+  };
+  const rms = (data) => Math.sqrt(data.reduce((sum, value) => sum + value * value, 0) / data.length);
+  const window = snare.subarray(0, 2048);
+  // Il vecchio corpo a 185 Hz restava una nota fissa: rapporto tono/rms 0,9.
+  const tonal = goertzel(window, 185) / rms(window);
+  assert.ok(tonal < 0.5, `il corpo del rullante è ancora una nota: ${tonal.toFixed(2)}`);
+  const peak = Math.max(...snare.map(Math.abs));
+  assert.ok(peak > 0.8 && peak <= 0.85, `picco del rullante fuori scala: ${peak.toFixed(2)}`);
+  const tail = Math.max(...snare.slice(snare.length - 200).map(Math.abs));
+  assert.ok(tail < 0.02, `coda tagliata a metà: ${tail.toFixed(3)}`);
+});
+
 /* ---------- routing e arrangiatore ---------- */
 
 await test('il routing manda il canale 10 e i nomi di traccia allo strumento giusto', () => {
@@ -342,6 +367,21 @@ await test('gli effetti retro coprono salto, raccolta e danno', async () => {
   assert.equal(engine.playSfx('damage'), true);
   assert.equal(engine.playSfx('inesistente'), false);
   assert.equal(log.players.length, 3);
+});
+
+await test('ogni tamburo ha più voci, così i sedicesimi non tagliano le code', () => {
+  const { Tone, log } = makeFakeTone();
+  createAudioEngine({ Tone });
+  const perDrum = new Map();
+  for (const player of log.created) {
+    // I tamburi sono i Player creati con volume -6; i pad sono Sampler.
+    if (player.options?.volume !== -6) continue;
+    const buffer = player.options.url;
+    perDrum.set(buffer, (perDrum.get(buffer) || 0) + 1);
+  }
+  const sizes = [...perDrum.values()];
+  assert.ok(sizes.length >= 8, `tamburi caricati: ${sizes.length}`);
+  for (const size of sizes) assert.equal(size, 6, `voci per tamburo: ${size}`);
 });
 
 await test('mute e volume agiscono sul master, dispose libera i nodi', async () => {

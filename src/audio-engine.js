@@ -84,17 +84,30 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     return new Tone.ToneAudioBuffer(buffer);
   };
 
-  // --- batteria: campioni sul GM standard, synth per le note fuori mappa ----
+  // --- batteria: campioni sul GM standard, synth per le note fuori mappa --
+  // Un solo Player per tamburo non basta: a 174 BPM i sedicesimi si
+  // accavallano e riavviare lo stesso Player taglia la coda del colpo
+  // precedente a metà, cioè un "tac" secco sopra il groove. Sei voci per
+  // tamburo lasciano suonare le code, poi si ricomincia dalla prima.
+  const DRUM_VOICES = 6;
   const drumPlayers = new Map();
   function loadDrumKit(source) {
-    for (const player of drumPlayers.values()) player.dispose?.();
+    for (const entry of drumPlayers.values()) {
+      for (const player of entry.voices) player.dispose?.();
+    }
     drumPlayers.clear();
     for (const [midi, data] of Object.entries(source.drums)) {
       const buffer = toToneBuffer(data);
       if (!buffer) continue;
-      const player = new Tone.Player({ url: buffer, volume: -6 });
-      player.connect(drumBus);
-      drumPlayers.set(Number(midi), player);
+      const voices = [];
+      for (let voice = 0; voice < DRUM_VOICES; voice++) {
+        const player = new Tone.Player({ url: buffer, volume: -6 });
+        // Se la voce viene riusata mentre suona, la coda si chiude in 12 ms.
+        player.fadeOut = 0.012;
+        player.connect(drumBus);
+        voices.push(player);
+      }
+      drumPlayers.set(Number(midi), { voices, next: 0 });
     }
   }
   loadDrumKit(bank);
@@ -228,8 +241,10 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
   }
 
   function playDrum(midi, time, velocity) {
-    const player = drumPlayers.get(midi);
-    if (player) {
+    const entry = drumPlayers.get(midi);
+    if (entry) {
+      const player = entry.voices[entry.next % entry.voices.length];
+      entry.next = (entry.next + 1) % entry.voices.length;
       player.volume.value = -20 + 16 * velocity;
       player.start(time);
       return;
