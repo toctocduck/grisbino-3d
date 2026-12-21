@@ -247,6 +247,12 @@ I cinque livelli originali sono separati nell'**Archivio** e conservano ids e pr
 
 I livelli sono generati da un `seed`. Le oscillazioni delle piattaforme mobili sono limitate; le piattaforme che crollano non ospitano nemici, casse o checkpoint e tornano solide dopo pochi secondi.
 
+### Difficoltà leggera: lift e trappole
+
+Ogni livello normale ha una o due piattaforme che si alzano e si abbassano: sono lift verticali con corsa di 0,9-1,45 unità, mai sulle isole con amici o checkpoint, mai insieme a un movimento laterale. Portano con sé chi ci sta sopra, gemme, casse, nemici e decorazioni comprese, e non scendono mai tanto da rendere impossibile il salto successivo.
+
+Una o due isole per livello ospitano una trappola evitabile, sempre spostata di lato e mai sotto amici o checkpoint. La chiazza di sbvrrolatte rallenta chi ci cammina dentro al 55% della velocità, senza togliere cuori. La trappola per topi scatta al passaggio, toglie un cuore, fa scattare il filo e si riarma dopo 2,6 secondi. Le trappole si rimpiccioliscono sulle isole strette, così il corridoio centrale resta largo almeno 1,8 unità.
+
 ### Allineamento tra titoli e contenuto
 
 Ogni tappa dichiara in `landmarks` gli oggetti citati da titolo, sottotitolo e introduzione: per esempio hamburger e ristorante in `band-3`, magione e bottino in `lodigiani-2`, babà in `natale-2`, razzo e colonia in `finale-1`. I modelli procedurali sono garantiti anche in modalità low-power. Il primo si trova nel semipiano davanti al giocatore e i landmark sono orientati verso il centro della piattaforma iniziale. `indagini-4`, `carpaneto-5` e `finale-4` hanno anche un piano d'acqua, perché citano rispettivamente canali, oceano e Benaco.
@@ -254,6 +260,16 @@ Ogni tappa dichiara in `landmarks` gli oggetti citati da titolo, sottotitolo e i
 Alcuni titoli richiedevano un avversario specifico: il preside in `band-4`, la mantide in `sogni-2`, il Fantasma glassato in `natale-3`, Sindacopo in `sogni-4` e i coccodrilli del club in `torneo-4` hanno ora dati e modelli propri. In `natale-4` sono presenti sia Joe sia Susina; in `carpaneto-4` sia Alex sia Frate Ivan, come dichiarano i testi. Id, seed, regole di sblocco e chiavi dei salvataggi non cambiano.
 
 I test costruiscono e popolano ogni landmark di tutte le 55 tappe in modalità low-power, controllano posizione e orientamento e verificano i piani d'acqua. Questo controllo automatico non sostituisce la verifica visiva su browser, GPU e dispositivi reali.
+
+### Le mappe dei boss
+
+Le tappe con boss non sono più catene di isole: `bossMap: true` costruisce una mappa unica. C'è una partenza, un corridoio d'ingresso, una piazza di 26x26, due terrazze laterali per gli amici, colonne e stendardi con i colori della zona. Senza acqua il suolo è un terreno continuo di 96x96 sotto le lastre, con un gradino di 0,3 che resta sotto la soglia di passo, quindi si combatte su una mappa sola e non si precipita nel vuoto. Con l'acqua (in `carpaneto-5`) l'arena resta sul pelo dell'oceano.
+
+Sono arene 18 tappe su 55: le cinque finali di regione, le tappe con un boss dedicato (il preside in `band-4`, la mantide in `sogni-2`, il Fantasma glassato in `natale-3`, Sindacopo in `sogni-4`) e tutte e cinque le tappe del Torneo, che è un ring. Nelle arene non ci sono regole di crollo o di oscillazione: l'ingresso resta stabile. I cinque livelli dell'Archivio restano a isole, perché sono le mappe storiche della zona e non soltanto la stanza del boss.
+
+### Atmosfere per zona
+
+Ogni livello dichiara `atmosphere`: colore della luce emisferica, distanza della nebbia e un clima di particelle tra `petali`, `foglie`, `neve`, `sabbia`, `braci`, `spore`, `scintille`, `pioggia` e `polvere`. Le particelle sono `THREE.Points` deterministici dal seed, si muovono in `world.update` e si dimezzano in modalità low-power. La nebbia si stringe di 2-4 unità a ogni tappa della regione, così la stessa zona cambia aria man mano che si avanza. Il colore della luce torna quello della zona anche dopo il codice del disco.
 
 ## Come si gioca
 
@@ -380,7 +396,7 @@ src/
   powerups.js      poteri temporanei: sblocco, cariche, cronometri ed effetti
   damage.js        direzione della sorgente del danno rispetto alla camera
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo
-  world.js         generatore procedurale, piattaforme mobili e che crollano
+  world.js         generatore procedurale: isole, mappe-arena, lift, trappole e atmosfere
   entities.js      gemme, casse, nemici, boss, amici, checkpoint, portali, porte
   levels.js        50 livelli nuovi, 10 regioni e 5 livelli legacy
   map.js           cartografia globale, coordinate delle sotto-map, path e stato delle regioni
@@ -430,6 +446,7 @@ test-shimmer.mjs  test di shader cangiante, orologio condiviso, aura e anello de
 test-weapons.mjs  test delle 29 armi personali, dei coni di colpo, del recupero e dei prop
 test-cheats.mjs   test della console dei codici, dei moltiplicatori e dei comandi
 test-friends.mjs  test dei 29 modelli amico: specie, orecchie, ingombri e avatar
+test-arena.mjs    test di mappe-arena, lift, trappole, scivolamento e atmosfere
 test-audio.mjs    test del banco campioni, del routing MIDI, del loop DnB e del fallback audio
 ```
 

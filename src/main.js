@@ -255,7 +255,11 @@ function startLevel(index, options = {}) {
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
-  scene.fog = new THREE.Fog(def.fog, darkness ? 10 : 36, darkness ? 52 : 130);
+  // Ogni zona ha la sua aria: colore della luce e distanza della nebbia.
+  const mood = def.atmosphere || {};
+  scene.fog = new THREE.Fog(def.fog, darkness ? 10 : (mood.fogNear ?? 36), darkness ? 52 : (mood.fogFar ?? 130));
+  g.levelHemi = mood.hemi ?? 0xffffff;
+  hemi.color.setHex(g.levelHemi);
   hemi.intensity = darkness ? 0.28 : 0.75; sun.intensity = darkness ? 0.35 : 1.15;
   playerLight.intensity = darkness ? 1.6 : 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
@@ -965,7 +969,7 @@ function loop(now) {
     hemi.color.setHSL(discoPhase % 1, 0.9, 0.62);
     sun.color.setHSL((discoPhase + 0.5) % 1, 0.92, 0.6);
   } else if (discoWas) {
-    discoWas = false; hemi.color.setHex(0xffffff); sun.color.setHex(0xffffff);
+    discoWas = false; hemi.color.setHex(g.levelHemi ?? 0xffffff); sun.color.setHex(0xffffff);
   }
   // Fine livello: lo sfondo va in aberrazione cromatica finché resta la conferma.
   const closing = g.state === 'complete' || g.state === 'failed';
