@@ -695,18 +695,24 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .cinema-buttons button { flex: 1 1 130px; min-height: 42px; text-align: center; font-size: 13px; font-weight: 800; }
 #cinema-next { background: var(--y); color: #1a1020; border-color: #1a1020; }
 #cinema-skip { background: #1a1020; color: #fff8dc; border-color: #fff8dc; }
-/* Cartello VS: nomi ai lati e sigla al centro, sopra la scena vera. */
-.cinema-vs { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 1vw; padding: 0 3vw; opacity: 0; transition: opacity 160ms linear; }
+/* Cartello VS: nomi ai lati e sigla al centro, sopra la scena vera. I nomi sono
+   il contenuto del cartello, non una didascalia: partono da 20px, crescono con
+   la larghezza dello schermo fino a 46px e possono occupare 40vw per lato. */
+.cinema-vs { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 1.2vw; padding: 0 2.4vw; opacity: 0; transition: opacity 160ms linear; }
 #cinema.phase-vs .cinema-vs { opacity: 1; }
-.cinema-vs-name { max-width: 38vw; padding: 6px 14px; font-size: clamp(12px, 2.6vw, 20px); font-weight: 800; line-height: 1.25; text-transform: uppercase; color: #fff8dc; background: rgba(10, 7, 16, .78); border: 3px solid #fff8dc; }
+.cinema-vs-name { max-width: 40vw; padding: 10px 18px; font-size: clamp(20px, 4.6vw, 46px); font-weight: 800; line-height: 1.12; letter-spacing: 1px; overflow-wrap: break-word; text-transform: uppercase; color: #fff8dc; background: rgba(10, 7, 16, .78); border: 3px solid #fff8dc; box-shadow: 0 6px 0 rgba(0, 0, 0, .55); }
 .cinema-vs-left { transform: skewX(-8deg); border-color: var(--y); color: var(--y); text-align: left; }
 .cinema-vs-right { transform: skewX(8deg); border-color: #ff4a4a; color: #ffb0b0; text-align: right; }
-.cinema-vs-mark { flex: 0 0 auto; font-size: clamp(26px, 7vw, 56px); font-weight: 800; color: #ff4a4a; text-shadow: 4px 4px 0 #0a0710; }
+.cinema-vs-mark { flex: 0 0 auto; font-size: clamp(34px, 8.4vw, 76px); font-weight: 800; color: #ff4a4a; text-shadow: 4px 4px 0 #0a0710; }
 #cinema.phase-vs .cinema-vs-mark { animation: cinema-vs-punch 340ms steps(3, end) both; }
 @media (max-width: 520px) {
   .cinema-card { left: 3vw; right: 3vw; padding: 10px 12px 8px; gap: 10px; }
   .cinema-art { width: 64px; }
   .cinema-buttons button { flex: 1 1 100%; }
+  /* Sul telefono il cartello VS si stringe: nomi su due righe, non microscopici. */
+  .cinema-vs { padding: 0 2vw; gap: .8vw; }
+  .cinema-vs-name { max-width: 41vw; padding: 6px 10px; font-size: clamp(15px, 5.4vw, 24px); }
+  .cinema-vs-mark { font-size: clamp(26px, 9vw, 40px); }
 }
 @keyframes cinema-bar-top { from { transform: translateY(-100%); } to { transform: translateY(0); } }
 @keyframes cinema-bar-bottom { from { transform: translateY(100%); } to { transform: translateY(0); } }

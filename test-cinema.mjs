@@ -201,6 +201,34 @@ test('un solo strato a schermo: la pagina non ha più cutscene né versus', () =
   assert.ok(!css.includes('#cutscene {'), 'resta lo stile della vecchia cutscene');
 });
 
+test('i nomi del cartello VS sono leggibili: non una didascalia da 12px', () => {
+  const css = read('./src/style.css');
+  const rule = (selector) => {
+    const found = css.match(new RegExp(`${selector.replace('.', '\\.')} \\{([^}]*)\\}`));
+    assert.ok(found, `manca la regola ${selector}`);
+    return found[1];
+  };
+  const clampOf = (selector) => {
+    const match = rule(selector).match(/font-size: clamp\(([\d.]+)px, ([\d.]+)vw, ([\d.]+)px\)/);
+    assert.ok(match, `${selector}: font-size non è un clamp in px e vw`);
+    return match.slice(1).map(Number);
+  };
+  const [minName, vwName, maxName] = clampOf('.cinema-vs-name');
+  assert.ok(minName >= 20, `nome troppo piccolo sul minimo: ${minName}px`);
+  assert.ok(vwName >= 4, `il nome cresce troppo poco con lo schermo: ${vwName}vw`);
+  assert.ok(maxName >= 40, `nome troppo piccolo sullo schermo grande: ${maxName}px`);
+  const [minMark, , maxMark] = clampOf('.cinema-vs-mark');
+  assert.ok(minMark >= 26 && maxMark > maxName, `la sigla VS deve restare più grande del nome: ${minMark}-${maxMark}px`);
+  // Spazio: i due nomi devono poter occupare almeno 40vw per lato.
+  const width = rule('.cinema-vs-name').match(/max-width: (\d+)vw/);
+  assert.ok(width && Number(width[1]) >= 40, 'i nomi hanno troppo poco spazio');
+  // Sul telefono si stringono ma restano sopra i 14px.
+  const narrow = css.match(/@media \(max-width: 520px\) \{([\s\S]*?)\n\}/);
+  assert.ok(narrow, 'manca il blocco per gli schermi stretti');
+  const phone = narrow[1].match(/\.cinema-vs-name \{[^}]*font-size: clamp\((\d+)px/);
+  assert.ok(phone && Number(phone[1]) >= 14, 'sul telefono i nomi tornano microscopici');
+});
+
 test('la pagina dichiara la build: il deploy si verifica senza aprire il gioco', () => {
   const html = read('./index.html');
   const pkg = JSON.parse(read('./package.json'));
