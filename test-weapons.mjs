@@ -197,10 +197,22 @@ test('la scheda amico nomina l’arma personale', () => {
   assert.ok(read('./src/ui.js').includes('arma: ${entry.weapon}'));
 });
 
+test('l’arma di Brisé è la Guantata, non la stivalata', () => {
+  const weapon = weaponFor('Brisé');
+  assert.equal(weapon.name, 'Guantata');
+  assert.equal(weapon.verb, 'guantata');
+  assert.equal(weapon.instrument, 'guanti');
+  assert.equal(weapon.sfx, 'punch');
+  assert.equal(weapon.halfAngle, Math.PI, 'colpo a 360°');
+  assert.ok(!/stival/i.test(`${weapon.name} ${weapon.verb} ${weapon.instrument}`));
+});
+
 test('il README documenta le armi personali', () => {
   const readme = read('./README.md');
   assert.ok(readme.includes('Badilata'));
   assert.ok(readme.includes('Cacofonia'));
+  assert.ok(readme.includes('Guantata'));
+  assert.ok(!readme.includes('Stivalata'), 'il README non deve parlare di stivali');
   assert.ok(readme.includes('armi personali'));
 });
 

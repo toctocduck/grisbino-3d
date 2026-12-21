@@ -37,9 +37,9 @@ export const FRIEND_LORE = {
     lore: 'Frate Ivan è il monaco della scuola di Carpaneto, maestro della Via e della pausa. Nel libro insegna una disciplina che comprende il combattimento, la pazienza e il pranzo. I neo-bigotti occupano il monastero e lo rinchiudono nel convento annesso alla magione dei Lodigiani. Il suo monopattino è considerato un\'arma segreta solo da lui; la formula di saluto è "pax et sbvrropizza".',
   },
   brise: {
-    world: 'Rapa Nui e l’inferno',
-    instrument: 'stivali',
-    lore: 'Brisé è il gatto con gli stivali, benefattore dell’aldilà e anima buona con un debito di gratitudine verso chiunque abbia incontrato. Nel libro finisce nell’inferno governato da Rapa Nui, costretto a fare il buffone di corte per il divertimento del rapa: passa le giornate tra sfide di addominali e gare di puzzette, senza perdere la dignità. Quando l’aldilà dei buoni lo accoglie, i diavoletti che aveva aiutato lo salutano con gratitudine. Nel gioco lo trovi in gabbia nel livello di Rapa Nui, ancora in costume da numero comico: la sua arma sono gli stivali.',
+    world: 'Pittolo e Rapa Nui',
+    instrument: 'guanti',
+    lore: 'Brisé è il gatto coi guanti, rivale di Grisbino da prima che esistesse un campionato. Il capitolo LX lo presenta così: i guanti non sono un accessorio, sono il suo vanto, e li porta per non rovinarsi le unghie mentre schiaffeggia. La sconfitta nella sfida precedente non l’ha digerita, e a Pittolo si ripresenta al Dream Saloon per la rivincita, convinto che stavolta il guanto arrivi prima della musica. Finisce in gabbia a Rapa Nui, dove il culto del 5G lo tiene come numero comico per il divertimento del rapa. Liberato, non ringrazia: chiede subito quando si rigioca. Non porta armi, porta i guanti.',
   },
   didino: {
     world: 'Rapa Nui e Pittolo',

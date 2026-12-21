@@ -65,7 +65,7 @@ export const LEGACY_LEVELS = [
     enemy: { kind: 'cultist', name: 'Cultista del 5G', color: 0x6a3a9a, weak: 'both', speed: 3.0, hp: 1, density: 0.65 },
     boss: { kind: 'rapajoe', name: 'Rapa Joe, super-cultista', color: 0xeadcf5, hp: 6 },
     friends: [
-      { name: 'Brisé', title: 'Brisé, gatto con gli stivali', color: 0x6a6a7a, line: 'In gabbia facevo il buffone per Rapa Nui. Adesso faccio io il numero, e con gli stivali.' },
+      { name: 'Brisé', title: 'Brisé, gatto coi guanti', color: 0x6a6a7a, line: 'In gabbia facevo il buffone per Rapa Nui. Adesso il numero lo faccio col guanto.' },
       { name: 'Didino', title: 'Didino, rapa umanoide', color: 0xe6d6f2, line: 'Non dirmi grazie. E niente agrodolce, o vomito.' },
     ],
     music: { root: 52, bpm: 126, pat: 0 },
@@ -98,7 +98,7 @@ export const CHARACTERS = {
   ciriaco: { name: 'Ciriaco', title: 'Ciriaco, re dei sogni', color: 0x9ad48a, line: 'Ho sognato di essere libero. Poi mi sono svegliato. Era vero.' },
   luca: { name: 'Luca', title: 'Luca, corvo col badile', color: 0x1b1b24, line: 'Il badile serve alla scienza: faccio archeologia. Ogni buca è un sito, ogni sito è mio.' },
   ivan: { name: 'Frate Ivan', title: 'Frate Ivan', color: 0x7a5a38, line: 'Pax et sbvrropizza. Anche la Via prevede una pausa.' },
-  brise: { name: 'Brisé', title: 'Brisé, gatto con gli stivali', color: 0x6a6a7a, line: 'Gli stivali sono miei. Il resto è negoziabile.' },
+  brise: { name: 'Brisé', title: 'Brisé, gatto coi guanti', color: 0x6a6a7a, line: 'Guanti miei, rivincita mia. La prossima sfida la vinco io.' },
   didino: { name: 'Didino', title: 'Didino, rapa umanoide', color: 0xe6d6f2, line: 'Sono libero. Niente agrodolce, però.' },
   chat: { name: 'ChatGippitì', title: 'ChatGippitì, androide', color: 0xf2f2f2, line: 'Ho calcolato l’uscita. Non serviva un calcolo.' },
   paolone: { name: 'Paolone', title: 'Paolone il Gattone', color: 0xd9a21e, line: 'Il ristorante è salvo. La sbvrropizza era già dentro di noi.' },

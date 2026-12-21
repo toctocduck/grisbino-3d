@@ -114,6 +114,23 @@ test('Paolone è il gatto oste: orecchie, coda, grembiule e fascia da cuoco', ()
   assert.ok(band, 'fascia chiara sulla testa');
 });
 
+test('Brisé è il gatto coi guanti: due guanti chiari e nessuno stivale', () => {
+  const body = buildFriend('Brisé', 0x6a6a7a);
+  assert.equal(catEars(body).length, 2, 'resta un gatto: due orecchie');
+  const gloves = meshesOf(body).filter((mesh) => colorOf(mesh) === 0xf0ece0 && (geometryOf(mesh).radius || 0) >= 0.1);
+  assert.equal(gloves.length, 2, 'un guanto per zampa davanti');
+  for (const glove of gloves) {
+    assert.ok(Math.abs(glove.position.x) > 0.35, 'guanto all’altezza della zampa');
+    assert.ok(glove.position.y < 0.6, 'guanto basso, non sulla testa');
+  }
+  const cuffs = meshesOf(body).filter((mesh) => colorOf(mesh) === 0xd8d2c4 && isCyl(mesh));
+  assert.equal(cuffs.length, 2, 'polsino chiaro su ogni guanto');
+  const boots = meshesOf(body).filter((mesh) => [0x8a5a22, 0xc8a45a].includes(colorOf(mesh)));
+  assert.equal(boots.length, 0, 'nessun pezzo da stivale: Brisé porta guanti, non stivali');
+  const whiskers = meshesOf(body).filter((mesh) => colorOf(mesh) === 0xf4f0e8 && isBox(mesh));
+  assert.equal(whiskers.length, 4, 'baffi da gatto');
+});
+
 test('Gian è un coniglio con le orecchie lunghe, non un gatto', () => {
   const body = buildFriend('Gian', 0xe8e0d8);
   const ears = meshesOf(body).filter((mesh) => isBox(mesh) && (geometryOf(mesh).height || 0) >= 0.45 && mesh.position.y > 1.3 && colorOf(mesh) === 0xe8e0d8);

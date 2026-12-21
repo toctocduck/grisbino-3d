@@ -93,7 +93,7 @@ Le regole di ingaggio restano quelle del Colpo di basso: l'arma colpisce nemici,
 | Joe | Cacofonia | flauto dolce | 3.0 | 360° | 0.55 s |
 | Luca | Badilata | badile | 3.8 | 115° | 0.85 s |
 | Lucinda | Voce di gala | nessuno: canta | 3.4 | 360° | 0.85 s |
-| Brisé | Stivalata | stivali | 3.2 | 360° | 1.00 s |
+| Brisé | Guantata | guanti | 3.2 | 360° | 1.00 s |
 | Marie Antoine | Razzo pupazzo | tastiere e razzo pupazzo | 3.6 | 126° | 0.90 s |
 | Matteo | Clacson intonato | clacson intonato | 3.4 | 69° | 0.80 s |
 | Padre Picchio | Beccata | tamburo del monastero | 2.8 | 69° | 0.60 s |
@@ -106,7 +106,7 @@ Le regole di ingaggio restano quelle del Colpo di basso: l'arma colpisce nemici,
 | Susina | Trillo sopra tutti | canarino solista | 2.9 | 360° | 0.60 s |
 | Tom | Colpo di timpano | percussioni | 2.9 | 80° | 0.95 s |
 
-Chi ha già lo strumento nel modello da gabbia (Joe col flauto, Luca col badile, Tom col timpano, Alex con la chitarra, Ciriaco col pianoforte, Brisé con gli stivali ai piedi) lo usa direttamente; gli altri ricevono il prop in mano, nella forma dell'arma e nel suo colore.
+Chi ha già lo strumento nel modello da gabbia (Joe col flauto, Luca col badile, Tom col timpano, Alex con la chitarra, Ciriaco col pianoforte, Brisé con i guanti nelle zampe) lo usa direttamente; gli altri ricevono il prop in mano, nella forma dell'arma e nel suo colore.
 
 Le aperture vanno da 57° del colpo d'archetto di Elena ai 360° della cacofonia, quindi il cambio avatar cambia davvero il modo di stare vicino ai nemici: le armi larghe e veloci hanno gittata corta, le armi lunghe hanno coni stretti e recuperi più lenti. Il nome dell'arma compare nel dialogo e nell'avviso quando l'amico entra in campo, e aggiorna l'etichetta del pulsante `ATTACCA`.
 
@@ -114,7 +114,7 @@ Le aperture vanno da 57° del colpo d'archetto di Elena ai 360° della cacofonia
 
 I 29 amici hanno un modello procedurale ciascuno, costruito in `src/models.js` con le stesse forme a bassa complessità del resto del gioco. Non c'è una sagoma condivisa riempita di colore: ognuno ha testa, arti e accessori propri, e due amici non hanno mai la stessa combinazione di pezzi.
 
-I gatti sono due e si vedono: **Brisé** con stivali, coda e orecchie, e **Paolone**, gattone oste con grembiule, fascia da cuoco e coda in due tratti. Tutti gli altri hanno la loro specie o il loro mestiere: Joe è una papera col becco a due mandibole, Luca un corvo, Ciriaco una lumaca, Didino una rapa, ChatGippitì un androide, Gian un coniglio con orecchie lunghe e incisivi, Susina una canarina con ali e coda, Jacopo un albero con rami e radici, Alexa un cespuglio di capperi con occhiali spessi, Matteo un camioncino con quattro ruote, Padre Picchio un picchio con cresta rossa e becco lungo. Gli umani si distinguono per cappello, barba, camice e attrezzi: cilindro e monocolo per Giorgio, cappello a punta con stella e barba bianca per Marie Antoine, veste e lanterna per Balthazar, maschera e losanghe per Arlecchino, bombetta e naso di legno per Sandrone, impermeabile e lente per Stefano, blocchetto per Elena, paglietta e maglia a righe per Bepi, cilindro e carte per Pierre, berretto e bottoni dorati per Eustachio, cintura porta attrezzi per Rosa, gonna e tiara per Lucinda.
+I gatti sono due e si vedono: **Brisé** con guanti chiari, coda e orecchie, e **Paolone**, gattone oste con grembiule, fascia da cuoco e coda in due tratti. Tutti gli altri hanno la loro specie o il loro mestiere: Joe è una papera col becco a due mandibole, Luca un corvo, Ciriaco una lumaca, Didino una rapa, ChatGippitì un androide, Gian un coniglio con orecchie lunghe e incisivi, Susina una canarina con ali e coda, Jacopo un albero con rami e radici, Alexa un cespuglio di capperi con occhiali spessi, Matteo un camioncino con quattro ruote, Padre Picchio un picchio con cresta rossa e becco lungo. Gli umani si distinguono per cappello, barba, camice e attrezzi: cilindro e monocolo per Giorgio, cappello a punta con stella e barba bianca per Marie Antoine, veste e lanterna per Balthazar, maschera e losanghe per Arlecchino, bombetta e naso di legno per Sandrone, impermeabile e lente per Stefano, blocchetto per Elena, paglietta e maglia a righe per Bepi, cilindro e carte per Pierre, berretto e bottoni dorati per Eustachio, cintura porta attrezzi per Rosa, gonna e tiara per Lucinda.
 
 Le misure sono pensate per la gabbia alta 1,9: nessun modello supera 1,95 di altezza e nessuno scende sotto il pavimento. Un nome senza modello dedicato non ricade più su una sagoma con orecchie e muso: l'ospite neutro ha berretto e sciarpa, così un errore di nome non produce un altro gatto. `test-friends.mjs` verifica che le orecchie da gatto esistano solo su Brisé e Paolone, che i 29 modelli siano tutti diversi, che nessuno esca dalla gabbia e che ogni avatar si costruisca senza errori.
 

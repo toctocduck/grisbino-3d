@@ -317,16 +317,26 @@ export function buildFriend(name, color) {
       break;
     }
     case 'Brisé': {
-      // Brisé, gatto con gli stivali: orecchie, coda e due stivali in evidenza.
+      // Brisé, gatto coi guanti: orecchie, coda, muso e baffi restano quelli del
+      // gatto. Sulle zampe davanti porta due guanti chiari col polsino, tenuti
+      // bassi come chi sta per schiaffeggiare: il suo vanto è il guanto, non lo stivale.
       b(sph(0.42, color, 1, 1.15, 1), 0, 0.75, 0);
       b(sph(0.33, color), 0, 1.35, 0.05);
       for (const s of [-1, 1]) b(cone(0.13, 0.3, color, 4), s * 0.19, 1.62, 0.02);
       addEyes(g, 1.4, 0.3, 0.13, 0.075, 0x2a9a3a);
       b(sph(0.11, 0xf0e0d0, 1.3, 0.8, 0.7), 0, 1.26, 0.3);
+      b(sph(0.045, 0xd87a8a, 1.2, 0.8, 0.8), 0, 1.29, 0.4);
+      for (const s of [-1, 1]) for (const y of [1.22, 1.29]) {
+        b(box(0.16, 0.012, 0.012, 0xf4f0e8), s * 0.17, y, 0.34).rotation.y = -s * 0.45;
+      }
       b(cyl(0.055, 0.035, 0.7, color, 6), 0.3, 0.95, -0.36).rotation.x = 0.6;
       for (const s of [-1, 1]) {
-        b(box(0.26, 0.42, 0.44, 0x8a5a22), s * 0.2, 0.21, 0.04);
-        b(box(0.3, 0.1, 0.48, 0xc8a45a), s * 0.2, 0.42, 0.04);
+        b(sph(0.13, color, 1, 0.7, 1.25), s * 0.19, 0.1, 0.12);           // zampa di pelo
+        const arm = b(cyl(0.075, 0.06, 0.36, color, 7), s * 0.35, 0.72, 0.06);
+        arm.rotation.z = s * 0.5;
+        b(cyl(0.105, 0.11, 0.1, 0xd8d2c4, 8), s * 0.44, 0.53, 0.08);      // polsino del guanto
+        b(sph(0.125, 0xf0ece0, 1, 1.15, 0.95), s * 0.47, 0.4, 0.1);       // dorso del guanto
+        b(sph(0.05, 0xf0ece0), s * 0.39, 0.37, 0.18);                     // pollice
       }
       break;
     }

@@ -52,6 +52,23 @@ test('Luca è archeologo per passione e la sua battuta parla di scavi', () => {
   assert.ok(entry.line.length <= 90, `battuta troppo lunga per il fumetto: ${entry.line.length}`);
 });
 
+test('Brisé è il gatto coi guanti del capitolo LX, non un gatto con gli stivali', () => {
+  const entry = codexEntry(CHARACTERS.brise, 'brise');
+  assert.ok(entry.lore.includes('gatto coi guanti'), 'il canone è il gatto coi guanti');
+  assert.ok(entry.lore.includes('capitolo LX'), 'la scheda cita il capitolo del libro');
+  assert.ok(entry.lore.includes('rivale'), 'Brisé è il rivale di Grisbino');
+  assert.ok(/rivincita|vendetta/.test(entry.lore), 'vuole vendicarsi della sconfitta');
+  assert.equal(entry.instrument, 'guanti');
+  assert.ok(!/stival/i.test(entry.lore + entry.title + entry.line), 'gli stivali non fanno parte del canone');
+  assert.ok(entry.line.includes('rivincita'));
+  assert.ok(entry.line.length <= 90, `battuta troppo lunga per il fumetto: ${entry.line.length}`);
+  assert.equal(CHARACTERS.brise.title, 'Brisé, gatto coi guanti');
+  const rapanui = LEVELS.find((level) => level.id === 'rapanui');
+  const cage = rapanui.friends.find((friend) => friend.name === 'Brisé');
+  assert.equal(cage.title, 'Brisé, gatto coi guanti');
+  assert.ok(!/stival/i.test(cage.line), 'anche la gabbia di Rapa Nui parla di guanti');
+});
+
 test('codexEntry restituisce i campi usati dalla vista', () => {
   const entry = codexEntry(CHARACTERS.joe, 'joe');
   assert.equal(entry.name, 'Joe');
