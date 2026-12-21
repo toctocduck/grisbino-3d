@@ -59,7 +59,7 @@ export const FRIEND_LORE = {
   giorgio: {
     world: 'Magione dei Lodigiani',
     instrument: 'clavicembalo',
-    lore: 'Giorgio Lodigiani è il nobiluomo decaduto della magione, custode di manoscritti che nessuno legge e di gioielli che nessuno ritrova. Nel libro dona tutto con gesti teatrali, salvo poi tenersi le chiavi. La sua biblioteca è il primo livello della magione: liberarlo significa aprire il portale e scoprire che i libri sono anche ottimi gradini.',
+    lore: 'Giorgio Lodigiani è il nobiluomo decaduto della magione, custode di manoscritti che nessuno legge e di gioielli che nessuno ritrova. Nel libro dona tutto con gesti teatrali, salvo poi tenersi le chiavi. La sua biblioteca è il primo livello della magione: liberarlo significa aprire il portale e scoprire che i libri sono anche ottimi gradini. Di persona è un umano massiccio, non un gatto: capelli corti castani, barba curata, pancia da banchetto e nessun occhiale, perché il monocolo l’ha donato insieme al resto.',
   },
   gian: {
     world: 'Magione dei Lodigiani',

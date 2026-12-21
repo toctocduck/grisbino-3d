@@ -368,18 +368,20 @@ export function buildFriend(name, color) {
       break;
     }
     case 'Giorgio': {
-      // Nobiluomo decaduto: marsina viola con code, cilindro e monocolo d'oro.
-      humanoid(b, g, { top: 0x8a6ab8, bottom: 0x3a3050, shoes: 0x1a1a22, hair: 0xd8d4cc });
+      // Nobiluomo decaduto, e umano: marsina viola con code, cilindro, capelli
+      // corti castani e barba. Niente occhiali e niente monocolo: la faccia è
+      // quella di un uomo massiccio, con la pancia da banchetto di famiglia.
+      humanoid(b, g, { top: 0x8a6ab8, bottom: 0x3a3050, shoes: 0x1a1a22, hair: 0x6b4526 });
       for (const s of [-1, 1]) {
         b(box(0.15, 0.38, 0.05, 0x7a5aa8), s * 0.1, 0.42, -0.24).rotation.x = 0.18;
       }
-      b(box(0.14, 0.36, 0.03, 0xf0ece0), 0, 0.72, 0.26);
-      b(box(0.07, 0.2, 0.03, 0x9a2a4a), 0, 0.82, 0.28);
+      b(sph(0.26, 0x8a6ab8, 1.05, 0.85, 0.7), 0, 0.5, 0.13);              // pancia
+      b(box(0.14, 0.3, 0.03, 0xf0ece0), 0, 0.78, 0.29);
+      b(box(0.07, 0.18, 0.03, 0x9a2a4a), 0, 0.86, 0.32);
+      b(sph(0.18, 0x6b4526, 1, 0.75, 0.8), 0, 1.03, 0.14);                 // barba corta, sotto la bocca
       b(cyl(0.27, 0.27, 0.03, 0x14141a, 12), 0, 1.44, 0.02);
       b(cyl(0.17, 0.18, 0.34, 0x14141a, 12), 0, 1.62, 0.02);
       b(box(0.24, 0.012, 0.24, 0x2a2a34), 0, 1.47, 0.02);
-      b(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 4, 10), mat(0xd9b23a)), 0.09, 1.23, 0.27);
-      b(box(0.012, 0.26, 0.012, 0xd9b23a), 0.15, 1.13, 0.24);
       break;
     }
     case 'Gian': {

@@ -178,6 +178,25 @@ test('Jacopo è un albero e Alexa un cespuglio con gli occhiali spessi', () => {
   assert.ok(capers.length >= 4, 'capperi sparsi');
 });
 
+test('Giorgio è un umano massiccio: capelli castani, barba e niente occhiali', () => {
+  const body = buildFriend('Giorgio', 0x8a6ab8);
+  const parts = meshesOf(body);
+  assert.equal(catEars(body).length, 0, 'nessuna orecchia da gatto');
+  assert.equal(parts.filter(isTorus).length, 0, 'nessun occhiale, nessun monocolo');
+  const brown = 0x6b4526;
+  const hair = parts.filter((mesh) => isSphere(mesh) && colorOf(mesh) === brown && mesh.position.y > 1.25);
+  const beard = parts.filter((mesh) => isSphere(mesh) && colorOf(mesh) === brown && mesh.position.y < 1.2);
+  assert.equal(hair.length, 1, 'capelli corti castani');
+  assert.equal(beard.length, 1, 'barba castana');
+  assert.ok(beard[0].position.z > 0.1, 'barba sul davanti del viso');
+  assert.ok(beard[0].position.y < 1.16, 'barba sotto gli occhi, non sopra');
+  const belly = parts.filter((mesh) => isSphere(mesh) && colorOf(mesh) === 0x8a6ab8 && mesh.position.z > 0.1 && mesh.position.y < 0.7);
+  assert.equal(belly.length, 1, 'pancia da uomo in sovrappeso');
+  assert.ok(belly[0].scale.z < 1 && belly[0].scale.x > belly[0].scale.z, 'pancia schiacciata sul davanti');
+  const face = parts.filter((mesh) => isSphere(mesh) && colorOf(mesh) === 0xf0c9a0 && (geometryOf(mesh).radius || 0) >= 0.2);
+  assert.equal(face.length, 1, 'viso umano, non muso da gatto');
+});
+
 test('Matteo è un camioncino: cabina, cassone e quattro ruote', () => {
   const body = buildFriend('Matteo', 0xd23a3a);
   const wheels = meshesOf(body).filter((mesh) => isCyl(mesh) && near(Math.abs(rotZ(mesh)), Math.PI / 2, 0.001));
@@ -191,7 +210,7 @@ test('Matteo è un camioncino: cabina, cassone e quattro ruote', () => {
 test('gli umani hanno cappelli, barbe e attrezzi riconoscibili', () => {
   const giorgio = meshesOf(buildFriend('Giorgio', 0x8a6ab8));
   assert.equal(giorgio.filter((mesh) => isCyl(mesh) && colorOf(mesh) === 0x14141a).length, 2, 'cilindro e falda');
-  assert.equal(giorgio.filter(isTorus).length, 1, 'monocolo');
+  assert.equal(giorgio.filter(isTorus).length, 0, 'Giorgio non porta occhiali né monocolo');
   const marie = meshesOf(buildFriend('Marie Antoine', 0x5a3a8a));
   assert.ok(marie.some((mesh) => isCone(mesh) && colorOf(mesh) === 0x4a2f78 && mesh.position.y > 1.5), 'cappello a punta');
   assert.ok(marie.some((mesh) => isCone(mesh) && colorOf(mesh) === 0xe8e8f0 && near(mesh.rotation.x, Math.PI)), 'barba bianca');
