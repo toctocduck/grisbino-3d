@@ -1,3 +1,5 @@
+import { weaponFor } from './weapons.js';
+
 // Schede della raccolta amici. Le descrizioni rielaborano la lore del
 // "Ciclo di Grisbino" (vedi LORE.md) e restano volutamente brevi ma complete:
 // chi è il personaggio, cosa fa nella band o nel mondo, come si comporta con
@@ -163,6 +165,7 @@ export function codexEntry(character, key) {
     line: character.line,
     world: lore?.world || 'Furryland',
     instrument: lore?.instrument || null,
+    weapon: weaponFor(character.name).name,
     lore: lore?.lore || `${character.name} è uno degli amici della band di Grisbino. La sua scheda nel libro è ancora in traduzione.`,
   };
 }

@@ -594,7 +594,7 @@ export class UI {
     if (detail) {
       detail.replaceChildren();
       detail.appendChild(element('h3', '', entry.title));
-      detail.appendChild(element('p', 'codex-meta', `${entry.world}${entry.instrument ? ` · ${entry.instrument}` : ''}`));
+      detail.appendChild(element('p', 'codex-meta', `${entry.world}${entry.instrument ? ` · ${entry.instrument}` : ''}${entry.weapon ? ` · arma: ${entry.weapon}` : ''}`));
       detail.appendChild(element('p', 'codex-lore', entry.lore));
       detail.appendChild(element('blockquote', 'codex-line', `«${entry.line}»`));
       detail.appendChild(element('p', 'codex-status', entry.freed ? 'Liberato: scheda sbloccata.' : 'Non ancora liberato: la sagoma resta al buio, la scheda no.'));

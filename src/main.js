@@ -9,6 +9,7 @@ import { Fx, Gem, populate, fartAttack, Shuriken } from './entities.js';
 import { addAmmo, spendAmmo } from './ammo.js';
 import { POWERUPS, POWERUP_IDS, emptyActive, tickPowerups, effectState, activatePower as usePower, awardPower, powerupHud } from './powerups.js';
 import { buildFriendAvatar, buildCat } from './models.js';
+import { BASS_WEAPON, weaponFor, withinWeapon } from './weapons.js';
 import { recordCollectible } from './collectibles.js';
 import { cutsceneFor } from './cutscenes.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
@@ -241,6 +242,8 @@ function startLevel(index) {
   playerLight.intensity = darkness ? 1.6 : 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
   g.player = new Player(g.world, { rules, hpMax: progress.maxHearts, onHurt: playerHurt, onShield: shieldBlock });
+  g.player.weapon = BASS_WEAPON;
+  announceWeapon(BASS_WEAPON);
   // Il primo tratto del percorso è la direzione iniziale, non un asse fisso.
   const firstPath = g.world.path?.[1];
   if (firstPath) {
@@ -511,13 +514,33 @@ function handleSystemInput() {
   }
 }
 
-function slapEffect() {
-  const player = g.player, pos = player.p.clone(); audio.sfx('slap'); fx.ring(pos, 0xffd23a, 3.4, 0.3);
-  const near = (entity, radius, dy = 2.2) => Math.hypot(entity.pos.x - player.p.x, entity.pos.z - player.p.z) < radius && Math.abs(entity.pos.y - player.p.y) < dy;
-  g.enemies.forEach((enemy) => { if (!enemy.dead && near(enemy, 3.4 * (enemy.boss ? 1.5 : 1))) enemy.hit(g, 'slap'); });
-  g.crates.forEach((crate) => { if (!crate.dead && near(crate, 3.2)) crate.smash(g); });
-  g.friends.forEach((friend) => { if (!friend.freed && near(friend, 3.4)) friend.free(g); });
+// L'attacco personale sostituisce il Colpo di basso quando in campo c'è un
+// amico: stessa debolezza "slap" dei nemici, ma gittata, apertura, recupero,
+// suono e arco visibile vengono dall'arma dell'avatar.
+function currentWeapon() {
+  return g.player?.weapon || BASS_WEAPON;
 }
+
+function weaponStrike() {
+  const player = g.player; if (!player) return;
+  const weapon = currentWeapon();
+  const pos = player.p.clone();
+  audio.sfx(weapon.sfx);
+  fx.sweep(pos, player.facing, weapon);
+  fx.burst(pos.clone().setY(pos.y + 0.9), weapon.color, touchDevice ? 4 : 7, 4);
+  const reach = (entity, scale = 1) => withinWeapon(weapon, player.p, player.facing, entity.pos, { range: weapon.range * scale });
+  g.enemies.forEach((enemy) => { if (!enemy.dead && reach(enemy, enemy.boss ? 1.5 : 1)) enemy.hit(g, 'slap'); });
+  g.crates.forEach((crate) => { if (!crate.dead && reach(crate, 0.95)) crate.smash(g); });
+  g.friends.forEach((friend) => { if (!friend.freed && reach(friend)) friend.free(g); });
+}
+
+function announceWeapon(weapon, owner = null) {
+  const button = document.getElementById('gameboy-b');
+  const label = owner ? `Attacca: ${weapon.name} di ${owner}` : `Attacca con ${weapon.name}`;
+  button?.setAttribute('aria-label', label);
+  button?.setAttribute('title', label);
+}
+
 function throwSlice() {
   if (!g.player || g.throwCd > 0) return;
   // Con «Fette illimitate» il lancio non tocca il contatore delle munizioni.
@@ -570,10 +593,13 @@ function refillAtCheckpoint() {
 
 function swapToReserve(reserve, hearts) {
   const player = g.player;
+  const weapon = weaponFor(reserve.name);
   scene.remove(player.mesh);
-  player.setAvatar(buildFriendAvatar(reserve.name, reserve.color), reserve.name);
+  player.setAvatar(buildFriendAvatar(reserve.name, reserve.color, weapon), reserve.name);
+  player.weapon = weapon;
   player.mesh.position.copy(player.p);
   scene.add(player.mesh);
+  announceWeapon(weapon, reserve.name);
   // Se lo stesso amico è libero in questo livello, il suo modello non resta a mezz'aria.
   const freed = g.friends.find((friend) => friend.freed && friend.def.name === reserve.name);
   if (freed) freed.mesh.visible = false;
@@ -581,8 +607,8 @@ function swapToReserve(reserve, hearts) {
   player.respawn(); player.invuln = 2.2;
   audio.sfx('free');
   fx.burst(player.p.clone().setY(player.p.y + 1.1), reserve.color || 0xffe14a, 20, 6);
-  ui.dialog(reserve.title, `${reserve.name} prende il posto di Grisbino con tre cuori pieni.`, 4200);
-  ui.toast(`${reserve.name} in campo con 3 cuori.`, 3600);
+  ui.dialog(reserve.title, `${reserve.name} prende il posto di Grisbino con tre cuori pieni. Arma: ${weapon.name}.`, 4600);
+  ui.toast(`${reserve.name} in campo con 3 cuori. Attacco: ${weapon.name}.`, 3800);
 }
 
 function handleDeath() {
@@ -607,6 +633,8 @@ function backToGrisbino() {
   const mesh = buildCat({ fur: 0x8d939c, belly: 0xf4f0e8 });
   mesh.traverse((object) => { if (object.isMesh) object.castShadow = true; });
   player.setAvatar(mesh, null);
+  player.weapon = BASS_WEAPON;
+  announceWeapon(BASS_WEAPON);
   player.mesh.position.copy(player.p);
   scene.add(player.mesh);
   for (const friend of g.friends) if (friend.freed) friend.mesh.visible = true;
@@ -676,7 +704,7 @@ function step(dt) {
   if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
   if (events.landed) audio.sfx('land');
   if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }
-  if (events.slap) slapEffect();
+  if (events.slap) weaponStrike();
   if (g.noAmmoT > 0) g.noAmmoT -= dt;
   if (g.throwCd > 0) g.throwCd -= dt;
   if (input.hit('KeyQ')) throwSlice();

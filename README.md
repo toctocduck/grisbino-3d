@@ -55,7 +55,7 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 | Inclinare la camera | mouse, dopo il click che lo cattura, o frecce | stick destro |
 | Salto / doppio salto / planata | `Spazio`, di nuovo `Spazio`, poi tieni premuto | pulsante inferiore, A/Cross |
 | **TURBO degli stivali**: scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore e rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
-| **Colpo di basso**: onda sonora ravvicinata | `E`, `F` o click | pulsante destro, B/Cerchio |
+| **Colpo di basso**: onda sonora ravvicinata; con un amico in campo diventa la sua arma personale | `E`, `F` o click | pulsante destro, B/Cerchio |
 | **Fetta-shuriken**: fetta di sbvrropizza lanciata in avanti, consuma una fetta raccolta | `Q` | Y/Triangolo |
 | **Poteri temporanei**: scudo, fette illimitate, vento in coda | `1`, `2`, `3` | LB/RB/LT |
 | Entrare in una porta bonus | `E`, `F` o click | B/Cerchio vicino alla porta |
@@ -66,6 +66,46 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 Grisbino è grigio con la pancia bianca. Il deltaplano compare soltanto mentre la planata è attiva e scompare quando tocca terra, interrompe la planata o attiva il TURBO. Il TURBO emette una nuvoletta verde e una puzzetta sintetizzata a ogni scatto. All’attivazione, la puzzetta ferisce anche i nemici in un cono posteriore di circa 140°, con gittata di 3,2 unità e altezza massima di 2,2; i boss hanno gittata 4,8. Ogni attivazione colpisce una volta per nemico e usa il cooldown TURBO esistente.
 
 I nomi A/B/X sono quelli Xbox; su altri controller cambia la serigrafia, non la posizione nella mappatura standard. Il colpo e il TURBO da controller sono immediati.
+
+## Le armi degli amici
+
+Quando un amico prende il posto di Grisbino non eredita il Colpo di basso: porta la sua arma personale, quella che nel libro è strumento, mestiere o difetto. Luca cala la **Badilata**, Joe apre la **Cacofonia** col flauto, Tom batte il **Colpo di timpano**, Gian usa la **Contrabbassata**. Grisbino, quando rientra in campo, riprende il basso.
+
+Le regole di ingaggio restano quelle del Colpo di basso: l'arma colpisce nemici, casse e gabbie, non consuma fette-shuriken e usa la debolezza «Colpo di basso» dei nemici, quindi un livello con nemici deboli solo all'onda sonora resta giocabile con qualunque avatar. Cambiano invece nome, suono sintetizzato, colore, gittata, apertura del cono e recupero tra due colpi, e ogni arma si vede in mano al personaggio con un arco colorato a ogni attacco. I boss restano bersagli larghi: la gittata viene moltiplicata per 1,5 come per Grisbino. Le armi a 360° prendono anche alle spalle (Joe, Majin, Susina, Stefano, Rosa, Balthazar, Pierre, Lucinda), le altre sono colpi direzionali e mancano chi è fuori dal cono.
+
+| Amico | Arma | Strumento o tratto | Gittata | Apertura | Recupero |
+|---|---|---|---|---|---|
+| Alex | Power chord | chitarra elettrica | 3.6 | 103° | 0.75 s |
+| Alexa | Arpeggio di foglie | arpa di foglie | 3.6 | 115° | 0.70 s |
+| Arlecchino | Ganascia | tromba | 2.9 | 80° | 0.55 s |
+| Balthazar | Accordo d’organo | organo a canne | 3.4 | 360° | 1.05 s |
+| Bepi | Mandolino in strada | mandolino | 3.5 | 103° | 0.70 s |
+| ChatGippitì | Glitch del prompt | sequencer e voce sintetica | 3.2 | 149° | 0.70 s |
+| Ciriaco | Accordo greve | pianoforte | 4.2 | 115° | 1.15 s |
+| Didino | Testata di rapa | nessuno, e lo ricorda | 2.5 | 74° | 0.50 s |
+| Elena | Colpo d’archetto | violino | 4.2 | 57° | 0.75 s |
+| Eustachio | Fisarmonica di bordo | fisarmonica di bordo | 3.2 | 138° | 0.90 s |
+| Frate Ivan | Campana del vespro | voce e campane | 2.7 | 138° | 0.60 s |
+| Gian | Contrabbassata | contrabbasso | 4.0 | 92° | 1.00 s |
+| Giorgio | Clavicembalata | clavicembalo | 3.5 | 126° | 0.90 s |
+| Jacopo | Rami e radici | flauto di corteccia | 3.1 | 172° | 0.90 s |
+| Joe | Cacofonia | flauto dolce | 3.0 | 360° | 0.55 s |
+| Luca | Badilata | badile | 3.8 | 115° | 0.85 s |
+| Lucinda | Voce di gala | nessuno: canta | 3.4 | 360° | 0.85 s |
+| Majin Magi | Sgommata gommosa | impianto stereo | 3.2 | 360° | 1.00 s |
+| Marie Antoine | Razzo pupazzo | tastiere e razzo pupazzo | 3.6 | 126° | 0.90 s |
+| Matteo | Clacson intonato | clacson intonato | 3.4 | 69° | 0.80 s |
+| Padre Picchio | Beccata | tamburo del monastero | 2.8 | 69° | 0.60 s |
+| Paolone | Padellata di sbvrropizza | forno e basso di riserva | 3.0 | 103° | 0.75 s |
+| Pierre | Numero di sparizione | organetto da Luna Park | 3.3 | 360° | 1.00 s |
+| Rosa | Scampanellata | campanelli | 3.2 | 360° | 0.65 s |
+| Sandrone | Sedia volante | sega e martello | 3.8 | 103° | 1.00 s |
+| Sbvrzia | Fisarmonica chimica | fisarmonica | 3.1 | 149° | 0.85 s |
+| Stefano | Armonica da ufficio | armonica da ufficio | 3.3 | 360° | 0.80 s |
+| Susina | Trillo sopra tutti | canarino solista | 2.9 | 360° | 0.60 s |
+| Tom | Colpo di timpano | percussioni | 2.9 | 80° | 0.95 s |
+
+Le aperture vanno da 57° del colpo d'archetto di Elena ai 360° della cacofonia, quindi il cambio avatar cambia davvero il modo di stare vicino ai nemici: le armi larghe e veloci hanno gittata corta, le armi lunghe hanno coni stretti e recuperi più lenti. Il nome dell'arma compare nel dialogo e nell'avviso quando l'amico entra in campo, e aggiorna l'etichetta del pulsante `ATTACCA`.
 
 ## Le tre armi
 
@@ -130,7 +170,7 @@ Sui dispositivi touch i controlli compaiono durante il gioco e nei minigiochi:
 - `Levetta analogica` per muoversi; swipe sullo sfondo per inclinare leggermente la camera;
 - `SALTO/PLANA`: salto, doppio salto e planata tenendo premuto; azione principale nei minigiochi;
 - `TURBO`: scatto in avanti immediato, con nuvoletta, suono e colpo posteriore della puzzetta; nascosto nei minigiochi;
-- `ATTACCA`: Colpo di basso immediato e azione nei minigiochi;
+- `ATTACCA`: Colpo di basso immediato, o l'arma dell'amico in campo, e azione nei minigiochi;
 - `Start`: pausa, anche nei minigiochi; `Select`: audio.
 
 I tre pulsanti usano pointer event e multitouch, senza gesture a doppio tocco o ritardi artificiali. Nei minigiochi restano levetta, `SALTO/PLANA` e `ATTACCA`.
@@ -163,7 +203,7 @@ Nemici diversi hanno punti deboli diversi: alcuni cedono solo al TURBO degli sti
 
 ## Morte per danno e amici di riserva
 
-Se i cuori finiscono per colpa di un nemico, e non per una caduta nel vuoto, Grisbino lascia il posto a un amico già liberato: entra in campo l'ultimo liberato non ancora usato in quella tappa, con tre cuori pieni. L'avatar riparte dall'ultimo checkpoint con il modello dell'amico e il deltaplano al seguito; fette raccolte, obiettivi del livello e stato del portale non cambiano. Con Joe e Alex liberi entra prima Alex, poi Joe; quando le riserve finiscono si torna al recupero dei cuori di Grisbino.
+Se i cuori finiscono per colpa di un nemico, e non per una caduta nel vuoto, Grisbino lascia il posto a un amico già liberato: entra in campo l'ultimo liberato non ancora usato in quella tappa, con tre cuori pieni. L'avatar riparte dall'ultimo checkpoint con il modello dell'amico, la sua arma personale e il deltaplano al seguito; fette raccolte, obiettivi del livello e stato del portale non cambiano. Con Joe e Alex liberi entra prima Alex, poi Joe; quando le riserve finiscono si torna al recupero dei cuori di Grisbino.
 
 La caduta nel vuoto consuma un cuore e riporta al checkpoint con lo stesso personaggio, anche se era l'ultimo cuore. Le riserve usate si azzerano a ogni livello, mentre l'elenco degli amici liberati resta nel salvataggio. Se l'amico scelto è libero in quel livello, il suo modello in gabbia non resta a mezz'aria. Il cuore massimo guadagnato nei minigiochi vale solo per Grisbino: l'amico di riserva resta a tre cuori.
 
@@ -222,6 +262,8 @@ La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, men
 ## Raccolta amici
 
 Il menu apre `Raccolta amici`: 29 schede, una per amico, con modello 3D che gira nella scheda. Le descrizioni stanno in `src/codex.js` e rielaborano la lore del libro: chi è il personaggio, il suo ruolo nella band, il mondo in cui compare e una battuta. Le schede restano leggibili anche per gli amici non ancora liberati, mentre il modello resta al buio: la conoscenza della lore non è un premio di gioco.
+
+La scheda nomina anche l'arma personale dell'amico, la stessa che usa quando scende in campo al posto di Grisbino.
 
 Il visore è un secondo contesto WebGL creato su richiesta (`src/codex-viewer.js`), con `alpha: true` per la trasparenza e rotazione nel loop principale tramite `ui.updateCodex(dt)`. Se WebGL manca o fallisce, il visore si spegne e la scheda resta utilizzabile: il testo non dipende dal 3D.
 
@@ -288,6 +330,7 @@ src/
   device.js        rilevamento touch, tablet e Safari
   labels.js        cartellini con nome e barra vita sopra i personaggi
   shimmer.js       shader cangiante di gabbie e portale, orologio condiviso
+  weapons.js       armi personali dei 29 amici: nome, suono, gittata, cono, recupero
   models.js        modelli procedurali Lambert a bassa complessità, tetti con gronda
   retro.js         vertex snapping, render target PSX, dithering e psichedelia
   audio.js         effetti e musica sintetizzati con WebAudio
@@ -312,6 +355,7 @@ test-panels.mjs   test di riepilogo comandi, raccolta, collezionabili, cutscene 
 test-roofs.mjs    test di falde, piramidi, gronda, appoggio sui muri e rotazioni degli edifici
 test-labels.mjs   test di vita, colori, nomi, visibilità e gestione dei cartellini
 test-shimmer.mjs  test di shader cangiante, orologio condiviso, aura e anello del portale
+test-weapons.mjs  test delle 29 armi personali, dei coni di colpo, del recupero e dei prop
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

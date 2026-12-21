@@ -27,6 +27,10 @@ export class Player {
     this.glider = buildHangGlider(); this.mesh.add(this.glider); this.mesh.userData.glider = this.glider;
     this.spawn = new THREE.Vector3();
     this.avatar = null;
+    // Arma personale dell'avatar: Grisbino usa il Colpo di basso, gli amici la
+    // loro. Il colpo resta lo stesso evento `slap`, cambiano gittata e recupero.
+    this.weapon = options.weapon || null;
+    this.strikeAnim = 0;
     this.hpMax = clamp(Math.floor(options.hpMax) || 3, 3, 5); this.hp = this.hpMax;
     // Poteri temporanei: moltiplicatori di movimento e scudo, decisi da main a ogni frame.
     this.boost = { speed: 1, jump: 1 };
@@ -38,7 +42,7 @@ export class Player {
   reset(pos) {
     this.p.copy(pos); this.v.set(0, 0, 0); this.spawn.copy(pos);
     this.grounded = false; this.coyote = 0; this.airJump = true; this.gliding = false; this.wasGrounded = false;
-    this.charging = 0; this.chargeCd = 0; this.slapCd = 0; this.invuln = 0; this.hp = this.hpMax;
+    this.charging = 0; this.chargeCd = 0; this.slapCd = 0; this.invuln = 0; this.hp = this.hpMax; this.strikeAnim = 0;
     if (this.glider) this.glider.visible = false;
   }
   respawn() {
@@ -108,7 +112,10 @@ export class Player {
       this.charging = 0.55; this.chargeCd = 1.0; ev.charge = true;
       this.chargeDir = moving ? Math.atan2(mx, mz) : this.facing;
     }
-    if (input.hit('KeyE', 'KeyF', 'Mouse0') && this.slapCd <= 0) { this.slapCd = 0.7; ev.slap = true; this.slapAnim = 0.3; }
+    if (input.hit('KeyE', 'KeyF', 'Mouse0') && this.slapCd <= 0) {
+      this.slapCd = clamp(Number(this.weapon?.cooldown) || 0.7, 0.25, 2);
+      ev.slap = true; this.slapAnim = 0.3; this.strikeAnim = 0.3;
+    }
 
     const speed = SPEED * Math.max(0.2, Number(this.boost?.speed) || 1);
     let targetX = mx * speed, targetZ = mz * speed;
@@ -172,6 +179,17 @@ export class Player {
       body.rotation.x = this.charging > 0 ? 0.5 : this.gliding ? -0.35 : this.grounded ? 0 : clamp(-this.v.y * 0.02, -0.3, 0.3);
       body.rotation.z = this.gliding ? Math.sin(this.t * 14) * 0.05 : 0;
     }
+    const swing = this.strikeAnim > 0 ? Math.sin((1 - this.strikeAnim / 0.3) * Math.PI) : 0;
+    if (u.weaponProp) {
+      // L'arma parte abbassata e taglia in avanti: si vede quale attrezzo sta colpendo.
+      u.weaponProp.rotation.x = -0.25 - swing * 1.15;
+      u.weaponProp.rotation.z = -0.4 + swing * 0.5;
+    }
+    if (swing > 0) {
+      m.position.x += Math.sin(this.facing) * swing * 0.16;
+      m.position.z += Math.cos(this.facing) * swing * 0.16;
+    }
+    this.strikeAnim = Math.max(0, (this.strikeAnim || 0) - dt);
     const s = this.slapAnim > 0 ? 1 + Math.sin((this.slapAnim / 0.3) * Math.PI) * 0.25 : 1;
     this.slapAnim = Math.max(0, (this.slapAnim || 0) - dt);
     m.scale.set(s, s, s);

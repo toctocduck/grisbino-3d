@@ -63,16 +63,42 @@ export class Fx {
     m.rotation.x = -Math.PI / 2; m.position.copy(pos).y += 0.1; this.scene.add(m);
     this.items.push({ ring: true, mesh: m, t: 0, dur, maxR });
   }
+  /**
+   * Arco del colpo personale: un settore piatto nella direzione di sguardo, con
+   * il colore dell'arma. A 360° diventa un anello completo.
+   */
+  sweep(pos, facing, weapon) {
+    const range = Math.max(0.8, Number(weapon?.range) || 3);
+    const half = Math.max(0.2, Math.min(Math.PI, Number(weapon?.halfAngle) || 1));
+    const segments = this.lowPower ? 16 : 28;
+    const inner = range * 0.42, outer = range * 0.96;
+    const yaw = Number(facing) || 0;
+    // RingGeometry parte dall'asse +X: mezzo giro di scarto per allinearlo a +Z.
+    const geometry = half >= Math.PI
+      ? new THREE.RingGeometry(inner, outer, segments)
+      : new THREE.RingGeometry(inner, outer, segments, 1, yaw - Math.PI / 2 - half * 0.94, half * 1.88);
+    const material = new THREE.MeshBasicMaterial({ color: weapon?.color ?? 0xffd23a, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.rotation.x = -Math.PI / 2; mesh.position.copy(pos).y += 0.18;
+    this.scene.add(mesh);
+    this.items.push({ slip: true, mesh, t: 0, dur: 0.3 });
+  }
   clear() {
     for (const item of this.items) {
       this.scene.remove(item.mesh); item.mesh.geometry.dispose();
-      if (item.fart) item.mesh.material.dispose();
+      if (item.fart || item.slip) item.mesh.material.dispose();
     }
     this.items = [];
   }
   update(dt) {
     for (const it of this.items) {
       if (it.ring) { it.t += dt; const k = it.t / it.dur; it.mesh.scale.setScalar(Math.max(0.01, k * it.maxR)); it.mesh.material.opacity = 0.8 * (1 - k); if (k >= 1) it.dead = true; }
+      else if (it.slip) {
+        it.t += dt; const k = Math.min(1, it.t / it.dur);
+        it.mesh.material.opacity = 0.85 * (1 - k); it.mesh.position.y += dt * 0.5;
+        it.mesh.scale.setScalar(1 - k * 0.18);
+        if (k >= 1) it.dead = true;
+      }
       else if (it.fart) {
         it.life -= dt; it.mesh.position.addScaledVector(it.v, dt); it.mesh.rotation.y += dt * 4;
         const k = Math.max(0, it.life / it.maxLife);
@@ -83,7 +109,7 @@ export class Fx {
     this.items = this.items.filter((it) => {
       if (it.dead) {
         this.scene.remove(it.mesh); it.mesh.geometry.dispose();
-        if (it.fart) it.mesh.material.dispose();
+        if (it.fart || it.slip) it.mesh.material.dispose();
       }
       return !it.dead;
     });

@@ -266,14 +266,129 @@ export function buildShuriken() {
 }
 
 /**
+ * Arma in mano dell'avatar. Poche forme riusate con il colore dell'arma: il
+ * badile di Luca resta un badile, il flauto di Joe un flauto, la padella di
+ * Paolone una padella, senza un modello dedicato per ogni amico.
+ */
+export function buildWeaponProp(kind = 'orb', color = 0xffd23a) {
+  const g = new THREE.Group();
+  const b = (m, x, y, z) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
+  switch (kind) {
+    case 'shovel':
+      b(cyl(0.035, 0.035, 0.9, 0x7a4a22, 8), 0, 0.16, 0);
+      b(box(0.26, 0.34, 0.05, 0x9aa0a8), 0, -0.32, 0.02);
+      break;
+    case 'flute':
+      b(cyl(0.03, 0.035, 0.7, 0xe8e0c8, 8), 0, 0, 0).rotation.x = Math.PI / 2;
+      for (let i = 0; i < 3; i++) b(sph(0.016, 0x6a5a45), 0.02, 0.06, -0.18 + i * 0.16);
+      break;
+    case 'guitar':
+      b(sph(0.2, color, 1.15, 0.75, 0.35), 0, -0.1, 0);
+      b(box(0.06, 0.52, 0.07, 0x6a4528), 0, 0.28, 0);
+      b(box(0.09, 0.1, 0.08, 0xd8d8d8), 0, 0.56, 0);
+      break;
+    case 'bass':
+      b(sph(0.17, color, 1.1, 0.8, 0.35), 0, -0.1, 0);
+      b(cyl(0.025, 0.025, 0.66, 0x4a3018, 6), 0, 0.3, 0);
+      b(box(0.08, 0.1, 0.08, 0x2a2a2a), 0, 0.64, 0);
+      break;
+    case 'drum':
+      b(cyl(0.2, 0.2, 0.22, color, 12), 0, 0, 0);
+      b(cyl(0.18, 0.18, 0.03, 0xf0e8d8, 12), 0, 0.12, 0);
+      break;
+    case 'keys':
+      b(box(0.42, 0.08, 0.22, 0x29252a), 0, 0, 0);
+      for (let i = 0; i < 6; i++) b(box(0.055, 0.03, 0.16, 0xf4f0e8), -0.16 + i * 0.065, 0.05, 0.02);
+      break;
+    case 'staff':
+      b(cyl(0.03, 0.035, 0.9, 0x6a4a2a, 7), 0, 0, 0);
+      b(sph(0.1, color, 1, 1, 1, { emissive: color, emissiveIntensity: 0.6 }), 0, 0.46, 0);
+      break;
+    case 'pan':
+      b(cyl(0.19, 0.19, 0.05, 0x3a3a3a, 12), 0, 0, 0).rotation.x = Math.PI / 2;
+      b(box(0.05, 0.42, 0.05, 0x3a3a3a), 0, -0.2, 0);
+      break;
+    case 'horn':
+      b(cyl(0.05, 0.05, 0.36, 0xb8b8c0, 8), 0, -0.1, 0).rotation.z = Math.PI / 2;
+      b(cone(0.14, 0.26, color, 8), 0.24, -0.1, 0).rotation.z = -Math.PI / 2;
+      break;
+    case 'trumpet':
+      b(cyl(0.04, 0.04, 0.42, 0xd9b23a, 8), 0, 0, 0).rotation.x = Math.PI / 2;
+      b(cone(0.11, 0.22, color, 8), 0, 0, 0.28).rotation.x = -Math.PI / 2;
+      break;
+    case 'rocket':
+      b(cyl(0.09, 0.09, 0.4, 0xe8e4ea, 10), 0, 0, 0);
+      b(cone(0.09, 0.2, color, 10), 0, 0.3, 0);
+      for (const side of [-1, 1]) b(box(0.03, 0.14, 0.12, 0xffd23a), side * 0.1, -0.12, 0);
+      break;
+    case 'bubble':
+      b(sph(0.17, color, 1, 1, 1, { transparent: true, opacity: 0.55 }), 0, 0, 0);
+      b(sph(0.08, 0xffffff, 1, 1, 1, { transparent: true, opacity: 0.4 }), 0.08, 0.08, 0.02);
+      break;
+    case 'cube':
+      b(box(0.17, 0.17, 0.17, color, { emissive: color, emissiveIntensity: 0.5 }), 0, 0, 0);
+      b(box(0.2, 0.02, 0.2, 0x222222), 0, 0.11, 0);
+      break;
+    case 'chair':
+      b(box(0.3, 0.05, 0.3, color), 0, 0, 0);
+      for (const x of [-0.12, 0.12]) for (const z of [-0.12, 0.12]) b(cyl(0.025, 0.025, 0.36, 0x6a4a2a, 6), x, -0.18, z);
+      break;
+    case 'harmonica':
+      b(box(0.28, 0.07, 0.08, 0xb8b8c0), 0, 0, 0);
+      for (let i = 0; i < 4; i++) b(box(0.03, 0.04, 0.02, 0x3a3a3a), -0.09 + i * 0.06, 0, 0.05);
+      break;
+    case 'violin':
+      b(sph(0.16, 0xb85a2a, 1, 1.3, 0.4), 0, -0.05, 0);
+      b(box(0.05, 0.4, 0.05, 0x4a2a12), 0, 0.24, 0);
+      b(cyl(0.012, 0.012, 0.5, 0xe8e0c8, 4), 0.12, 0.14, 0).rotation.z = 0.34;
+      break;
+    case 'bell':
+      b(cone(0.13, 0.2, color, 10), 0, 0.02, 0);
+      b(sph(0.04, 0xffe9a0), 0, -0.12, 0);
+      b(cyl(0.02, 0.02, 0.18, 0x6a4a2a, 6), 0, 0.2, 0);
+      break;
+    case 'mic':
+      b(cyl(0.035, 0.035, 0.3, 0x333333, 8), 0, -0.1, 0);
+      b(sph(0.09, color, 1, 1, 1, { emissive: color, emissiveIntensity: 0.35 }), 0, 0.12, 0);
+      break;
+    case 'beak':
+      b(cone(0.1, 0.3, color, 6), 0, 0, 0.1).rotation.x = Math.PI / 2;
+      b(box(0.16, 0.14, 0.18, 0x3a2a1a), 0, 0, -0.12);
+      break;
+    case 'bow':
+      b(new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.02, 6, 12, Math.PI), mat(0x8a5a2a)), 0, 0, 0).rotation.z = Math.PI / 2;
+      b(cyl(0.01, 0.01, 0.4, 0xe8e0c8, 4), 0, 0, 0).rotation.z = Math.PI / 2;
+      break;
+    case 'accordion':
+      b(box(0.24, 0.3, 0.14, color), 0, 0, 0);
+      b(box(0.06, 0.3, 0.16, 0x2a2a2a), -0.15, 0, 0);
+      b(box(0.06, 0.3, 0.16, 0x2a2a2a), 0.15, 0, 0);
+      break;
+    default:
+      b(sph(0.13, color, 1, 1, 1, { emissive: color, emissiveIntensity: 0.4 }), 0, 0, 0);
+      break;
+  }
+  g.userData = { swingBase: -0.25, weaponProp: kind };
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+/**
  * Avatar giocabile di un amico liberato. Riusa il modello da gabbia, ma lo chiude
  * in un gruppo con il rig minimo che Player._animate si aspetta di trovare.
+ * Con un'arma personale il modello tiene in mano il prop corrispondente.
  */
-export function buildFriendAvatar(name, color) {
+export function buildFriendAvatar(name, color, weapon = null) {
   const g = new THREE.Group();
   const body = buildFriend(name, color);
   g.add(body);
-  g.userData = { body, legs: [], tail: new THREE.Object3D(), head: body, friend: name };
+  const weaponProp = weapon ? buildWeaponProp(weapon.prop, weapon.color ?? color) : null;
+  if (weaponProp) {
+    weaponProp.position.set(0.46, 0.55, 0.28);
+    weaponProp.rotation.set(-0.25, 0, -0.4);
+    body.add(weaponProp);
+  }
+  g.userData = { body, legs: [], tail: new THREE.Object3D(), head: body, friend: name, weaponProp, weapon: weapon?.id || null };
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
