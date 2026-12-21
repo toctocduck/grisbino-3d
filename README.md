@@ -126,6 +126,14 @@ I cinque livelli originali sono separati nell'**Archivio** e conservano ids e pr
 
 I livelli sono generati da un `seed`. Le oscillazioni delle piattaforme mobili sono limitate; le piattaforme che crollano non ospitano nemici, casse o checkpoint e tornano solide dopo pochi secondi.
 
+### Allineamento tra titoli e contenuto
+
+Ogni tappa dichiara in `landmarks` gli oggetti citati da titolo, sottotitolo e introduzione: per esempio hamburger e ristorante in `band-3`, magione e bottino in `lodigiani-2`, babà in `natale-2`, razzo e colonia in `finale-1`. I modelli procedurali sono garantiti anche in modalità low-power. Il primo si trova nel semipiano davanti al giocatore e i landmark sono orientati verso il centro della piattaforma iniziale. `indagini-4`, `carpaneto-5` e `finale-4` hanno anche un piano d'acqua, perché citano rispettivamente canali, oceano e Benaco.
+
+Alcuni titoli richiedevano un avversario specifico: il preside in `band-4`, la mantide in `sogni-2`, il Fantasma glassato in `natale-3`, Sindacopo in `sogni-4` e i coccodrilli del club in `torneo-4` hanno ora dati e modelli propri. In `natale-4` sono presenti sia Joe sia Susina; in `carpaneto-4` sia Alex sia Frate Ivan, come dichiarano i testi. Id, seed, regole di sblocco e chiavi dei salvataggi non cambiano.
+
+I test costruiscono e popolano ogni landmark di tutte le 55 tappe in modalità low-power, controllano posizione e orientamento e verificano i piani d'acqua. Questo controllo automatico non sostituisce la verifica visiva su browser, GPU e dispositivi reali.
+
 ## Come si gioca
 
 - Raccogli le **fette di sbvrropizza** (gialle 1, rosse 5, verdi 10, viola 25).
@@ -178,7 +186,7 @@ test-map.mjs       test di regioni, sotto-map, path, navigazione, sblocchi e por
 test-movement.mjs  test di movimento relativo alla camera
 test-damage.mjs    test di direzione del danno, callback, timeout e overlay
 test-retro.mjs     test di risoluzione, shader e sequenza di rendering
-test-features.mjs  test di Grisbino, TURBO, menu, portali e orientamento degli amici
+test-features.mjs  test di Grisbino, TURBO, menu, portali, amici, landmark e acque
 test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HUD
 ```
 

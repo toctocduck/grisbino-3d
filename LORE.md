@@ -40,3 +40,5 @@ La **sbvrropizza** del bar di Paolone il Gattone è la valuta del gioco.
 I 50 livelli nuovi usano personaggi e situazioni del libro. Sono disposti in 10 regioni da 5 sulla mappa di Furryland. I 5 livelli originali restano nell'Archivio con gli stessi id.
 
 La cartografia, i sentieri che collegano le tappe e la deviazione verso l'Archivio sono aggiunte del gioco: non pretendono di riprodurre una mappa canonica del libro. Nomi e dialoghi sono adattamenti brevi e goliardici. Le regole delle regioni e i minigiochi sono aggiunte del gioco, non elementi del libro.
+
+Per evitare promesse non corrisposte dal gameplay, titoli e introduzioni sono stati revisionati insieme agli oggetti procedurali, agli avversari e alle ambientazioni. Alcuni nomi sono stati semplificati quando il personaggio o l'azione citati non erano presenti; gli oggetti dichiarati nei `landmarks` e i piani d'acqua sono invece aggiunte originali del gioco, non una ricostruzione filologica del libro.

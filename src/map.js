@@ -7,16 +7,16 @@ export const ZONE_VIEWBOX = Object.freeze({ width: 1000, height: 460 });
 // La cartografia è un'aggiunta del gioco: collega luoghi e personaggi già presenti
 // nei dati dei livelli senza modificare id, regole di sblocco o salvataggi.
 export const MAP_REGIONS = Object.freeze([
-  { id: 'band', shortName: 'Borgotrebbia', x: 90, y: 140, color: '#d27a3a', description: 'Piazze, tetti e ristorante del Gattone: il sentiero inizia dove la band si riforma.' },
-  { id: 'lodigiani', shortName: 'Magione Lodigiani', x: 280, y: 90, color: '#9a6ab8', description: 'Manoscritti, badili e passaggi segreti conducono attraverso le stanze della magione.' },
-  { id: 'natale', shortName: 'Natale di Marie', x: 480, y: 160, color: '#5a9ad8', description: 'Ghirlande, dolci e isole mobili accompagnano la festa di Marie Antoine.' },
-  { id: 'sogni', shortName: 'Bosco dei sogni', x: 680, y: 90, color: '#4a8a6a', description: 'Una lanterna guida Grisbino tra gli alberi, i sogni e le creature di Balthazar.' },
-  { id: 'west', shortName: 'Pittolo', x: 880, y: 160, color: '#d89a4a', description: 'La strada scende verso il Dream Saloon, tra banditi, sogni in transito e tempo contato.' },
-  { id: 'torneo', shortName: 'Quattro Ganasce', x: 880, y: 420, color: '#c84a4a', description: 'Dal ring del torneo si accede all’arena dove attendono gli avversari più tenaci.' },
-  { id: 'indagini', shortName: 'Indagini di Stefano', x: 680, y: 500, color: '#5a6a9a', description: 'Vicoli, canali e Luna Park: ogni fetta-indizio aggiunge un tassello al caso.' },
-  { id: 'silicio', shortName: 'Silicio 5G', x: 480, y: 430, color: '#4a9a8a', description: 'Server, antenne e coccodrilli formano l’ultimo covo prima del ritorno a casa.' },
-  { id: 'carpaneto', shortName: 'Gossolombolo', x: 280, y: 510, color: '#8a7a5a', description: 'Il sentiero attraversa ciò che resta di Gossolombolo e scala verso Carpaneto Shinken.' },
-  { id: 'finale', shortName: 'Marte e Benaco', x: 90, y: 430, color: '#c85a3a', description: 'L’ultima corsa va dalla colonia marziana alle acque ghiacciate del Benaco.' },
+  { id: 'band', shortName: 'Borgotrebbia', x: 90, y: 140, color: '#d27a3a', description: 'Palco, bottino, hamburger e scuola: la band si riforma a Borgotrebbia tra guardie e debolezze alternate.' },
+  { id: 'lodigiani', shortName: 'Magione Lodigiani', x: 280, y: 90, color: '#9a6ab8', description: 'Magione, biblioteca, convento e cantiere: il furto di palazzo Lodigiani collega le cinque tappe.' },
+  { id: 'natale', shortName: 'Natale di Marie', x: 480, y: 160, color: '#5a9ad8', description: 'Ghirlande di caramelle, babà, torta e poltrona sulle isole mobili di Marie Antoine.' },
+  { id: 'sogni', shortName: 'Bosco dei sogni', x: 680, y: 90, color: '#4a8a6a', description: 'Fette, lanterne, libro del multiverso e Sindacopo nel Bosco buio a gravità ridotta.' },
+  { id: 'west', shortName: 'Pittolo', x: 880, y: 160, color: '#d89a4a', description: 'Dream Saloon, carico luminoso, distintivo e sbvrrobirra a Pittolo, contro il tempo.' },
+  { id: 'torneo', shortName: 'Quattro Ganasce', x: 880, y: 420, color: '#c84a4a', description: 'Ring, bottiglie, sedie e cintura: boss multipli nelle tappe delle Quattro Ganasce.' },
+  { id: 'indagini', shortName: 'Indagini di Stefano', x: 680, y: 500, color: '#5a6a9a', description: 'Fette-indizio, lettere, server, canali con gondola e Luna Park nelle indagini di Stefano.' },
+  { id: 'silicio', shortName: 'Silicio 5G', x: 480, y: 430, color: '#4a9a8a', description: 'Server, antenne, bar e pizzeria: coccodrilli e vento nel covo 5G.' },
+  { id: 'carpaneto', shortName: 'Gossolombolo', x: 280, y: 510, color: '#8a7a5a', description: 'Case, monastero, statua, monopattino e oceano tra Gossolombolo e Carpaneto, sulle isole che crollano.' },
+  { id: 'finale', shortName: 'Marte e Benaco', x: 90, y: 430, color: '#c85a3a', description: 'Razzo pupazzo, colonia, Aurora e bob: dall’ultima tappa marziana alle acque del Benaco.' },
   { id: 'archive', shortName: 'Archivio', x: 90, y: 580, color: '#7a5a9a', legacy: true, description: 'Una deviazione facoltativa raccoglie le cinque avventure originali, con i loro salvataggi intatti.' },
 ].map((region) => Object.freeze(region)));
 

@@ -88,7 +88,9 @@ export class World {
     const midIdx = Math.floor(this.path.length / 2);
     const mid = this.path[midIdx];
     this.checkpointSpot = new THREE.Vector3(mid.x + mid.w / 2 - 1, mid.y, mid.z);
-    this.killY = Math.min(...this.platforms.map((p) => p.y)) - 16;
+    const lowestY = Math.min(...this.platforms.map((p) => p.y));
+    this.waterY = def.water ? lowestY - 2 : null;
+    this.killY = lowestY - (def.water ? 4 : 16);
     this.setupPlatformRules(rng);
     this.decorate(rng);
   }
@@ -120,10 +122,10 @@ export class World {
   decorate(rng) {
     const def = this.def;
     for (const p of this.platforms) {
+      p.props = [];
       if (p.role === 'start') continue;
       const baseCount = p.crumble ? 0 : p.role === 'arena' ? 6 : p.role === 'branch' ? 0 : Math.floor(rng() * 3);
       const count = this.lowPower ? Math.ceil(baseCount * 0.5) : baseCount;
-      p.props = [];
       for (let i = 0; i < count; i++) {
         const kind = def.props[Math.floor(rng() * def.props.length)];
         const edge = p.role === 'arena';
@@ -132,6 +134,32 @@ export class World {
         if (p.role === 'arena' && Math.hypot(px - p.x, pz - p.z) < 8) continue;
         p.props.push({ kind, x: px, y: p.y, z: pz });
       }
+    }
+    // Gli oggetti citati dai titoli sono garantiti, anche su dispositivi low-power.
+    const landmarks = def.landmarks || (def.landmark ? [def.landmark] : []);
+    const host = this.platforms[0];
+    const next = this.path[1] || { x: host.x, z: host.z + 1 };
+    const length = Math.hypot(next.x - host.x, next.z - host.z) || 1;
+    const fx = (next.x - host.x) / length, fz = (next.z - host.z) / length;
+    const rx = fz, rz = -fx;
+    // Il primo landmark sta nel semipiano iniziale della camera, non dietro al giocatore.
+    const slots = [[4.5, 3.5], [4.5, -3.5], [-4.5, 3.5], [-4.5, -3.5]].map(([forward, side]) => [
+      fx * forward + rx * side, fz * forward + rz * side,
+    ]);
+    if (landmarks.length > slots.length) throw new RangeError(`Troppi landmark per ${def.id}: ${landmarks.length}`);
+    landmarks.forEach((kind, index) => {
+      const slot = slots[index];
+      host.props.push({
+        kind, landmark: true, scale: 0.78,
+        x: host.x + slot[0] * host.w / 16, y: host.y, z: host.z + slot[1] * host.d / 16,
+      });
+    });
+    if (this.waterY !== null) {
+      const water = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), mat(def.water, { transparent: true, opacity: 0.84 }));
+      water.rotation.x = -Math.PI / 2;
+      water.position.set(this.arena.x * 0.5, this.waterY, this.arena.z * 0.5);
+      water.userData.water = true;
+      this.group.add(water);
     }
     const cm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, fog: false });
     const cloudCount = this.lowPower ? 12 : 26;

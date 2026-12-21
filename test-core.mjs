@@ -24,13 +24,42 @@ test('10 blocchi da cinque livelli, id e nomi nuovi univoci', () => {
   assert.equal(new Set(LEVELS.map((l) => l.id)).size, 55);
 });
 
-test('il blocco band usa il titolo e il nome delle guardie corretti', () => {
-  const levels = LEVEL_BLOCKS[0].levels;
-  assert.equal(levels[1].name, 'Furto a palazzo Lodigiani');
-  for (const level of levels) {
+test('titoli, sottotitoli e landmark corrispondono alle ambientazioni', () => {
+  const band = LEVEL_BLOCKS[0].levels;
+  const lodigiani = LEVEL_BLOCKS[1].levels;
+  assert.equal(band[1].name, 'Furto a Borgotrebbia');
+  assert.ok(band[1].intro.includes('Borgotrebbia'));
+  assert.ok(band.every((level) => !level.name.includes('Lodigiani')));
+  assert.equal(lodigiani[1].name, 'Furto a palazzo Lodigiani');
+  assert.ok(lodigiani[1].sub.includes('magione'));
+  assert.ok(lodigiani[1].intro.includes('palazzo Lodigiani'));
+  assert.deepEqual(band[2].landmarks, ['hamburger', 'restaurant']);
+  assert.deepEqual(band[4].landmarks, ['hamburger']);
+  assert.ok(lodigiani.every((level) => level.landmarks.includes('mansion')));
+  for (const level of band) {
     assert.equal(level.enemy.name, 'Guardia');
     assert.ok(!level.boss.name.includes('della band'));
   }
+  for (const level of LEVELS) {
+    assert.ok(Array.isArray(level.landmarks) && level.landmarks.length > 0, level.id);
+    assert.ok(level.landmarks.length <= 4, level.id);
+    assert.equal(new Set(level.landmarks).size, level.landmarks.length, level.id);
+  }
+});
+
+test('personaggi e avversari citati dai titoli sono presenti nei dati del livello', () => {
+  const byId = (id) => LEVELS.find((level) => level.id === id);
+  assert.equal(byId('band-4').boss.kind, 'principal');
+  assert.equal(byId('band-4').boss.name, 'Il preside');
+  assert.equal(byId('sogni-2').enemy.kind, 'mantis');
+  assert.equal(byId('sogni-2').boss.name, 'La mantide col rossetto');
+  assert.equal(byId('natale-3').boss.name, 'Il Fantasma glassato');
+  assert.equal(byId('sogni-4').boss.kind, 'tree');
+  assert.equal(byId('torneo-4').enemy.kind, 'croc');
+  assert.deepEqual(byId('natale-4').friends.map((friend) => friend.name), ['Joe', 'Susina']);
+  assert.deepEqual(byId('carpaneto-4').friends.map((friend) => friend.name), ['Alex', 'Frate Ivan']);
+  assert.equal(byId('finale-2').name, 'Il gioco di ChatGippitì');
+  assert.equal(byId('finale-2').friends[0].name, 'ChatGippitì');
 });
 
 test('ogni livello nuovo ha dati completi e amici validi', () => {

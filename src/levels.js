@@ -10,7 +10,7 @@ export const LEGACY_LEVELS = [
     seed: 11, islands: 9,
     sky: [0x7fc8ff, 0xffe9b8], fog: 0xcfeaff,
     grass: 0x69c24a, earth: 0x8a5a3a,
-    props: ['house', 'tree'],
+    props: ['house', 'tree'], landmarks: ['house'],
     enemy: { kind: 'guard', name: 'Guardia comunale', color: 0x3e6ab8, weak: 'both', speed: 2.6, hp: 1, density: 0.55 },
     boss: { kind: 'sindaca', name: 'Taraskatia, la sindaca', color: 0xc24a9a, hp: 4 },
     friends: [
@@ -27,7 +27,7 @@ export const LEGACY_LEVELS = [
     seed: 23, islands: 10,
     sky: [0xffb48a, 0xfff0d0], fog: 0xffe2c4,
     grass: 0xb9c85a, earth: 0x7a4f35,
-    props: ['lantern', 'tree'],
+    props: ['lantern', 'tree'], landmarks: ['monastery'],
     enemy: { kind: 'bigot', name: 'Neo-bigotto', color: 0x6a5a7a, weak: 'slap', speed: 2.2, hp: 1, density: 0.6 },
     boss: { kind: 'bigot', name: 'Il Gran Neo-bigotto', color: 0x4a3a5a, hp: 5 },
     friends: [
@@ -44,7 +44,7 @@ export const LEGACY_LEVELS = [
     seed: 37, islands: 10,
     sky: [0xff9a5a, 0xffdca0], fog: 0xffd2a0,
     grass: 0xd9b46a, earth: 0x9a5a35,
-    props: ['cactus', 'rock'],
+    props: ['cactus', 'rock'], landmarks: ['saloon', 'sheriffStar'],
     enemy: { kind: 'coyote', name: 'Il solito coyote', color: 0xb98a5a, weak: 'charge', speed: 3.4, hp: 1, density: 0.65 },
     boss: { kind: 'cat', name: 'Brisé, il gatto coi guanti', color: 0x3a3a46, hp: 5 },
     friends: [
@@ -57,11 +57,11 @@ export const LEGACY_LEVELS = [
     id: 'rapanui',
     name: 'Rapa Nui e il 5G',
     sub: 'Il culto delle antenne',
-    intro: 'Rapa Nui e Joe si sono fusi in Rapa Joe, super-cultista del 5G. Spegni le antenne dell’isola!',
+    intro: 'Rapa Nui e Joe si sono fusi in Rapa Joe, super-cultista del 5G. Attraversa le antenne dell’isola e sconfiggilo!',
     seed: 41, islands: 11,
     sky: [0x9a7aff, 0xffc0f0], fog: 0xe6d0ff,
     grass: 0x5ac8a0, earth: 0x4a3a6a,
-    props: ['antenna', 'rapa'],
+    props: ['antenna', 'rapa'], landmarks: ['antenna', 'rapa'],
     enemy: { kind: 'cultist', name: 'Cultista del 5G', color: 0x6a3a9a, weak: 'both', speed: 3.0, hp: 1, density: 0.65 },
     boss: { kind: 'rapajoe', name: 'Rapa Joe, super-cultista', color: 0xeadcf5, hp: 6 },
     friends: [
@@ -74,11 +74,11 @@ export const LEGACY_LEVELS = [
     id: 'marte',
     name: 'Marte',
     sub: 'La colonia del Magnate',
-    intro: 'Il Magnate vuole colonizzare Marte con un esercito di droni. Serve la band al completo (almeno 5 amici liberati).',
+    intro: 'Il Magnate vuole colonizzare Marte con un esercito di droni. Servono almeno 5 amici liberati.',
     seed: 59, islands: 12,
     sky: [0x2a1a3a, 0xff7a4a], fog: 0xc0583a,
     grass: 0xc8502e, earth: 0x6a2a1a,
-    props: ['rock', 'antenna'],
+    props: ['rock', 'antenna'], landmarks: ['colony', 'rocket'],
     requires: 5,
     enemy: { kind: 'drone', name: 'Drone marziano', color: 0xb8bcc8, weak: 'slap', speed: 3.2, hp: 1, density: 0.7 },
     boss: { kind: 'magnate', name: 'Il Magnate di Marte', color: 0xe8e0d8, hp: 7 },
@@ -90,7 +90,7 @@ export const LEGACY_LEVELS = [
 ];
 
 // Cinquanta livelli nuovi, dieci regioni da cinque. I cinque livelli originali
-// restano invariati nell'Archivio e conservano gli id usati dai vecchi salvataggi.
+// restano nell'Archivio e conservano gli id usati dai vecchi salvataggi.
 const CHARACTERS = {
   alex: { name: 'Alex', title: 'Alex, genio informatico', color: 0x2a2f3a, line: 'Ho riavviato la gabbia. Ora funziona peggio. Grazie.' },
   joe: { name: 'Joe', title: 'Joe, la papera col flauto', color: 0xffd83a, line: 'Sberequak! Il flauto era nella gabbia con me.' },
@@ -130,24 +130,24 @@ const BLOCK_DEFS = [
     enemy: { kind: 'guard', name: 'Guardia', color: 0x3e6ab8, weak: 'both', speed: 2.5, hp: 1, density: 0.48 },
     boss: { kind: 'guard', name: 'Il Capobanda del Gattone', color: 0x8a3a3a, hp: 7 }, music: { root: 55, bpm: 112, pat: 0 },
     levels: [
-      { name: 'Il basso di Grisbino', sub: 'Piazza e prime prove', chapter: 'I', friend: 'alex', intro: 'Grisbino riunisce Alex, Ciriaco e Tom. Libera gli amici e rimetti in piedi la band.' },
-      { name: 'Furto a palazzo Lodigiani', sub: 'Tetti, gioielli e allarmi', chapter: 'II', friend: 'joe', weak: 'slap', intro: 'Il furto è finito male. Grisbino deve scappare sui tetti e liberare Joe.' },
-      { name: 'Il mega hamburger di Paolone', sub: 'Il ristorante di Paolone', chapter: 'XI', friend: 'paolone', weak: 'charge', intro: 'Paolone ha preparato un panino gigantesco. Libera gli amici e sconfiggi i suoi avversari.' },
-      { name: 'Il sogno del preside', sub: 'La scuola dei ladri', chapter: 'XVII', friend: 'ciriaco', weak: 'both', intro: 'Grisbino sogna di diventare preside. Ciriaco lo aiuta a superare l’esame.' },
-      { name: 'La specialità del Gattone', sub: 'Il Capobanda del Gattone', chapter: 'XXI', friend: 'tom', friend2: 'paolone', weak: 'slap', intro: 'La banda vuole portar via il mega hamburger. Ferma il capobanda e libera Paolone e Tom.' },
+      { name: 'Il basso di Grisbino', sub: 'Il palco e le prime prove', chapter: 'I', friend: 'alex', landmarks: ['stage'], intro: 'Grisbino riunisce Alex a Borgotrebbia sul palco delle prime prove. Libera Alex e inizia a rimettere in piedi la band.' },
+      { name: 'Furto a Borgotrebbia', sub: 'Il bottino e le guardie', chapter: 'II', friend: 'joe', weak: 'slap', landmarks: ['loot'], intro: 'Dopo il furto a Borgotrebbia, Grisbino deve attraversare le isole e liberare Joe.' },
+      { name: 'Il mega hamburger di Paolone', sub: 'L’hamburger nel ristorante di Paolone', chapter: 'XI', friend: 'paolone', weak: 'charge', landmarks: ['hamburger', 'restaurant'], intro: 'Paolone ha preparato un hamburger gigantesco nel suo ristorante di Borgotrebbia. Libera Paolone e sconfiggi i suoi avversari.' },
+      { name: 'Il sogno del preside', sub: 'Ciriaco e la scuola dei ladri', chapter: 'XVII', friend: 'ciriaco', weak: 'both', landmarks: ['school'], boss: { kind: 'principal', name: 'Il preside', color: 0x6a4a8a }, intro: 'Ciriaco sogna una scuola per ladri. Sconfiggi il preside nelle isole oniriche e liberalo.' },
+      { name: 'La specialità del Gattone', sub: 'L’hamburger e il Capobanda del Gattone', chapter: 'XXI', friend: 'tom', friend2: 'paolone', weak: 'slap', landmarks: ['hamburger'], intro: 'La banda vuole portar via l’hamburger di Paolone. Ferma il Capobanda del Gattone e libera Paolone e Tom.' },
     ],
   },
   {
     id: 'lodigiani', name: 'La magione dei Lodigiani', ruleName: 'Libera tutti gli amici', rules: { requireFriends: true },
-    sky: [0xffb48a, 0xfff0d0], fog: 0xffe2c4, grass: 0xb9c85a, earth: 0x7a4f35, props: ['house', 'lantern', 'tree'], islands: 9,
+    sky: [0xffb48a, 0xfff0d0], fog: 0xffe2c4, grass: 0xb9c85a, earth: 0x7a4f35, props: ['house', 'lantern', 'tree'], landmarks: ['mansion'], islands: 9,
     enemy: { kind: 'guard', name: 'Custode della magione', color: 0x6a5a7a, weak: 'both', speed: 2.4, hp: 1, density: 0.52 },
     boss: { kind: 'cultist', name: 'Lo Spettro della Candela', color: 0xc85a2a, hp: 8 }, music: { root: 49, bpm: 102, pat: 1 },
     levels: [
-      { name: 'La biblioteca di Don Giorgio', sub: 'Manoscritti e passaggi segreti', chapter: 'XIX', friend: 'giorgio', intro: 'Giorgio ha nascosto la guida della magione tra i manoscritti. Libera Giorgio e trova la via d’uscita.' },
-      { name: 'Luca capo della sicurezza', sub: 'Il badile nei corridori', chapter: 'XX', friend: 'luca', intro: 'Luca sorveglia la magione. Libera tutti gli amici per aprire il portale.' },
-      { name: 'Il convento dei frati minimi', sub: 'Chiavi e frati minimi', chapter: 'XXII', friend: 'ivan', intro: 'Frate Ivan è nel convento. Libera tutti gli amici e apri il portale.' },
-      { name: 'I lavori di Gian', sub: 'Il cantiere della magione', chapter: 'XXIII', friend: 'gian', intro: 'Gian sta ristrutturando la magione. Libera Gian e attraversa il cantiere.' },
-      { name: 'La festa che prese fuoco', sub: 'Lo Spettro della Candela', chapter: 'XXIV', friend: 'joe', friend2: 'tom', intro: 'Joe ha fatto cadere una candela. Ferma lo spettro e libera Joe e Tom.' },
+      { name: 'La biblioteca di Giorgio Lodigiani', sub: 'I manoscritti nella biblioteca della magione', chapter: 'XIX', friend: 'giorgio', landmarks: ['bookshelf'], intro: 'Giorgio Lodigiani custodisce i manoscritti nella biblioteca della magione. Liberalo e apri il portale.' },
+      { name: 'Furto a palazzo Lodigiani', sub: 'Luca e la sicurezza della magione', chapter: 'XX', friend: 'luca', landmarks: ['loot'], intro: 'Dopo il furto a palazzo Lodigiani, Luca sorveglia i corridoi della magione. Liberalo e apri il portale.' },
+      { name: 'Il convento di Frate Ivan', sub: 'Frate Ivan nel convento annesso', chapter: 'XXII', friend: 'ivan', landmarks: ['convent'], intro: 'Frate Ivan è prigioniero nel convento annesso alla magione. Liberalo e apri il portale.' },
+      { name: 'I lavori di Gian', sub: 'Il cantiere dentro la magione', chapter: 'XXIII', friend: 'gian', landmarks: ['scaffold'], intro: 'Gian sta ristrutturando la magione. Attraversa il cantiere e liberalo.' },
+      { name: 'La festa che prese fuoco', sub: 'La torta, la candela e lo Spettro', chapter: 'XXIV', friend: 'joe', friend2: 'tom', landmarks: ['cake'], intro: 'Durante la festa nella magione Joe ha fatto cadere una candela. Ferma lo Spettro della Candela e libera Joe e Tom.' },
     ],
   },
   {
@@ -156,11 +156,11 @@ const BLOCK_DEFS = [
     enemy: { kind: 'croc', name: 'Coccodrillo in gonnella', color: 0x5a9a5a, weak: 'slap', speed: 2.5, hp: 1, density: 0.5 },
     boss: { kind: 'cultist', name: 'Il Fantasma glassato', color: 0x9ad8ff, hp: 8 }, music: { root: 60, bpm: 108, pat: 2 },
     levels: [
-      { name: 'Ghirlande di caramelle', sub: 'La cucina di Marie Antoine', chapter: 'XXX', friend: 'marie', intro: 'Marie Antoine prepara le ghirlande. Libera gli amici dai coccodrilli.' },
-      { name: 'Il babà del re dei sogni', sub: 'Un dolce su isole mobili', chapter: 'XXXI', friend: 'ciriaco', intro: 'Ciriaco e i coccodrilli preparano il babà. Le isole si muovono. Attento ai salti.' },
-      { name: 'Il fantasma del Natale glassato', sub: 'Candela, miele e spirito goloso', chapter: 'XXXII', friend: 'balthazar', intro: 'Lo spirito di Frate Giorgio vuole una merenda. Ferma il fantasma e libera Balthazar.' },
-      { name: 'La poltrona per due pennuti', sub: 'Joe e Susina', chapter: 'XXXIII', friend: 'joe', intro: 'Joe ha fatto una brutta figura con Susina. Aiuta Joe e attraversa le isole mobili.' },
-      { name: 'Il lumino di Susina', sub: 'Il Fantasma glassato', chapter: 'XXXIV', friend: 'susina', friend2: 'joe', intro: 'Joe deve portare il lumino a Susina. Ferma il Fantasma glassato e libera gli amici.' },
+      { name: 'Ghirlande di caramelle', sub: 'Le ghirlande di Marie Antoine', chapter: 'XXX', friend: 'marie', landmarks: ['candyGarland'], intro: 'Marie Antoine ha appeso ghirlande di caramelle sulle isole. Liberala e attraversa le piattaforme mobili.' },
+      { name: 'Il babà del re dei sogni', sub: 'Ciriaco e il babà sulle isole mobili', chapter: 'XXXI', friend: 'ciriaco', landmarks: ['baba'], intro: 'Ciriaco custodisce il babà sulle isole mobili. Liberalo e fai attenzione ai salti.' },
+      { name: 'Il fantasma del Natale glassato', sub: 'Il Fantasma glassato e la torta', chapter: 'XXXII', friend: 'balthazar', landmarks: ['cake'], boss: { kind: 'cultist', name: 'Il Fantasma glassato', color: 0x9ad8ff }, intro: 'Il Fantasma glassato custodisce una torta glassata. Sconfiggilo e libera Balthazar.' },
+      { name: 'La poltrona per due pennuti', sub: 'Joe, Susina e la poltrona', chapter: 'XXXIII', friend: 'joe', friend2: 'susina', landmarks: ['armchair'], intro: 'Joe e Susina sono vicini alla poltrona sulle isole mobili. Libera entrambi e fai attenzione ai salti.' },
+      { name: 'Il lumino di Susina', sub: 'Il lumino e il Fantasma glassato', chapter: 'XXXIV', friend: 'susina', friend2: 'joe', landmarks: ['lantern'], intro: 'Joe e Susina sono prigionieri vicino al lumino. Sconfiggi il Fantasma glassato e liberali.' },
     ],
   },
   {
@@ -169,11 +169,11 @@ const BLOCK_DEFS = [
     enemy: { kind: 'magic', name: 'Creatura del bosco', color: 0x7a4ab8, weak: 'both', speed: 2.7, hp: 1, density: 0.55 },
     boss: { kind: 'tree', name: 'Sindacopo, il barbalbero', color: 0x6a4a2a, hp: 9 }, music: { root: 46, bpm: 96, pat: 1 },
     levels: [
-      { name: 'La caccia alle gemme della strega', sub: 'Balthazar nel bosco', chapter: 'VII', friend: 'balthazar', intro: 'Balthazar ha nascosto le gemme nel bosco. Segui la lanterna e libera gli amici.' },
-      { name: 'La mantide col rossetto', sub: 'Il sentiero del Bosco', chapter: 'XLIV', friend: 'marie', weak: 'charge', intro: 'La mantide col rossetto blocca il sentiero. Usa il TURBO degli stivali e libera Marie Antoine.' },
-      { name: 'Il multiverso della magia', sub: 'Due versioni del Bosco', chapter: 'XII', friend: 'jacopo', weak: 'slap', intro: 'Un libro distrutto apre un passaggio tra due Boschi. Libera Jacopo e non cadere.' },
-      { name: 'I sogni di Sindacopo', sub: 'Foglie giganti e fiori-coniglio', chapter: 'XL', friend: 'alexa', weak: 'both', intro: 'Il sogno di Sindacopo deforma il bosco. Libera Alexa e trova l’uscita.' },
-      { name: 'La processione ad occhi aperti', sub: 'Sindacopo il Legnoso', chapter: 'XLI', friend: 'jacopo', friend2: 'alexa', intro: 'La processione annuncia il risveglio di Sindacopo. Sconfiggi il custode e libera Jacopo e Alexa.' },
+      { name: 'La caccia alle fette della strega', sub: 'Balthazar e le fette nel Bosco', chapter: 'VII', friend: 'balthazar', landmarks: ['lantern'], intro: 'Balthazar ha nascosto le fette nel Bosco. Segui la lanterna e liberala.' },
+      { name: 'La mantide col rossetto', sub: 'La mantide e il sentiero del Bosco', chapter: 'XLIV', friend: 'marie', weak: 'charge', landmarks: ['tree'], enemy: { kind: 'mantis', name: 'Mantide col rossetto', color: 0x5a9a4a }, boss: { kind: 'mantis', name: 'La mantide col rossetto', color: 0x5a9a4a }, intro: 'La mantide col rossetto blocca il sentiero. Usa il TURBO degli stivali e libera Marie Antoine.' },
+      { name: 'Il libro del multiverso', sub: 'Jacopo e il libro magico', chapter: 'XII', friend: 'jacopo', weak: 'slap', landmarks: ['book'], intro: 'Il libro del multiverso è nel Bosco. Libera Jacopo e non cadere.' },
+      { name: 'I sogni di Sindacopo', sub: 'Sindacopo nel Bosco dei sogni', chapter: 'XL', friend: 'alexa', weak: 'both', landmarks: ['tree'], boss: { kind: 'tree', name: 'Sindacopo, il barbalbero', color: 0x6a4a2a }, intro: 'Sindacopo deforma il Bosco nei suoi sogni. Sconfiggilo e libera Alexa.' },
+      { name: 'Il risveglio di Sindacopo', sub: 'Sindacopo, il barbalbero', chapter: 'XLI', friend: 'jacopo', friend2: 'alexa', landmarks: ['tree'], intro: 'Sindacopo si risveglia nel Bosco. Sconfiggilo e libera Jacopo e Alexa.' },
     ],
   },
   {
@@ -182,50 +182,50 @@ const BLOCK_DEFS = [
     enemy: { kind: 'coyote', name: 'Bandito del Saloon', color: 0xb98a5a, weak: 'charge', speed: 3.2, hp: 1, density: 0.58 },
     boss: { kind: 'cat', name: 'Brisé, il gatto coi guanti', color: 0x3a3a46, hp: 9 }, music: { root: 58, bpm: 124, pat: 2 },
     levels: [
-      { name: 'Loschi affari a Pittolo', sub: 'Didino e Brisé', chapter: 'LX', friend: 'didino', intro: 'Didino e Brisé vogliono incastrare Grisbino. Scappa da Pittolo prima che scada il tempo.' },
-      { name: 'Il carico di sogni di Matteo', sub: 'Matteo e le bolle luminose', chapter: 'LXI', friend: 'matteo', intro: 'Matteo trasporta i sogni di Ciriaco. Attraversa Pittolo prima che scada il tempo.' },
-      { name: 'Ciriaco sceriffo', sub: 'Un distintivo contro i banditi', chapter: 'LXII', friend: 'ciriaco', intro: 'Ciriaco è il nuovo sceriffo. Libera la città dai banditi prima che scada il tempo.' },
-      { name: 'Trambusto al Dream Saloon', sub: 'La sbvrrobirra del coyote', chapter: 'LXIII', friend: 'sbvrzia', intro: 'Il coyote ha messo qualcosa nella sbvrrobirra. Sbvrzia conosce la ricetta. Esci dal Saloon prima che scada il tempo.' },
-      { name: 'La fine dello sceriffo', sub: 'Brisé, il gatto coi guanti', chapter: 'LXVI', friend: 'luca', friend2: 'ciriaco', intro: 'Ciriaco perde il distintivo. Sconfiggi Brisé prima che scada il tempo.' },
+      { name: 'Loschi affari a Pittolo', sub: 'Didino e i banditi di Pittolo', chapter: 'LX', friend: 'didino', landmarks: ['saloon'], intro: 'Didino e i banditi vogliono incastrare Grisbino a Pittolo. Libera Didino prima che scada il tempo.' },
+      { name: 'Il carico di sogni di Matteo', sub: 'Matteo e il carico luminoso', chapter: 'LXI', friend: 'matteo', landmarks: ['truck'], intro: 'Matteo trasporta sogni luminosi su Pittolo. Libera Matteo prima che scada il tempo.' },
+      { name: 'Ciriaco sceriffo', sub: 'Ciriaco e il distintivo da sceriffo', chapter: 'LXII', friend: 'ciriaco', landmarks: ['sheriffStar'], intro: 'Ciriaco è il nuovo sceriffo. Sconfiggi il capo dei banditi e libera Ciriaco prima che scada il tempo.' },
+      { name: 'Trambusto al Dream Saloon', sub: 'La sbvrrobirra del coyote', chapter: 'LXIII', friend: 'sbvrzia', landmarks: ['saloon', 'mug'], intro: 'Il coyote ha messo qualcosa nella sbvrrobirra del Dream Saloon. Libera Sbvrzia prima che scada il tempo.' },
+      { name: 'La fine dello sceriffo', sub: 'Brisé, Ciriaco e il distintivo', chapter: 'LXVI', friend: 'luca', friend2: 'ciriaco', landmarks: ['sheriffStar', 'saloon'], intro: 'Ciriaco ha perso il distintivo. Sconfiggi Brisé e libera Ciriaco e Luca prima che scada il tempo.' },
     ],
   },
   {
-    id: 'torneo', name: 'Il Torneo delle Quattro Ganasce', ruleName: 'Boss multipli', rules: { bossCount: 2 },
+    id: 'torneo', name: 'Il Torneo delle Quattro Ganasce', ruleName: 'Boss multipli', rules: { bossCount: 2 }, landmarks: ['ring'],
     sky: [0xff7a5a, 0xffd86a], fog: 0xffc89a, grass: 0xc88a4a, earth: 0x6a3a2a, props: ['rock', 'lantern', 'antenna'], islands: 8,
     enemy: { kind: 'guard', name: 'Avversario del torneo', color: 0xa83a3a, weak: 'both', speed: 3.0, hp: 1, density: 0.55 },
     boss: { kind: 'guard', name: 'Il Campione delle Quattro Ganasce', color: 0xd23a3a, hp: 12 }, music: { root: 52, bpm: 132, pat: 0 },
     levels: [
-      { name: 'La palestra del Re Gaio', sub: 'Arlecchino e i primi avversari', chapter: 'LXIX', friend: 'arlecchino', intro: 'Brisé si allena con Arlecchino. Nel torneo ci sono due avversari.' },
-      { name: 'Sbvrrolutto e sbvrrolatte', sub: 'La bottiglia misteriosa', chapter: 'LXX', friend: 'rosa', weak: 'slap', intro: 'Una forza misteriosa attira Grisbino verso il ring. Libera Rosa e sconfiggi gli avversari.' },
-      { name: 'Le sedie di Sandrone', sub: 'Sandrone e il ring', chapter: 'LXXII', friend: 'sandrone', weak: 'charge', intro: 'Sandrone ha costruito sedie troppo resistenti. Rompile e libera gli amici.' },
-      { name: 'Il night club dei coccodrilli', sub: 'Stefano ed Elena', chapter: 'LXXV', friend: 'elena', weak: 'both', intro: 'I coccodrilli sorvegliano il club. Stefano ed Elena contano su Grisbino.' },
-      { name: 'La finale delle Quattro Ganasce', sub: 'Tre boss per la cintura', chapter: 'LXIX', friend: 'stefano', friend2: 'arlecchino', rules: { bossCount: 3 }, intro: 'Brisé, il Bandito delle Noci e il campione finale cercano la cintura. Sconfiggi tutti e tre.' },
+      { name: 'La palestra di Arlecchino', sub: 'Arlecchino e i primi avversari', chapter: 'LXIX', friend: 'arlecchino', intro: 'Arlecchino si allena con Grisbino sul ring. Sconfiggi i due avversari e liberalo.' },
+      { name: 'Sbvrrolutto e sbvrrolatte', sub: 'Rosa e le due bottiglie', chapter: 'LXX', friend: 'rosa', weak: 'slap', landmarks: ['bottles'], intro: 'Due bottiglie misteriose sono sul ring. Libera Rosa e sconfiggi i due avversari.' },
+      { name: 'Le sedie di Sandrone', sub: 'Sandrone, le sedie e il ring', chapter: 'LXXII', friend: 'sandrone', weak: 'charge', landmarks: ['chairs'], intro: 'Sandrone ha riempito il ring di sedie. Liberalo e sconfiggi i due avversari.' },
+      { name: 'Il night club dei coccodrilli', sub: 'Elena e i coccodrilli del club', chapter: 'LXXV', friend: 'elena', weak: 'both', landmarks: ['nightclub'], enemy: { kind: 'croc', name: 'Coccodrillo del club', color: 0x5a9a5a }, intro: 'I coccodrilli sorvegliano il night club. Libera Elena e sconfiggi gli avversari.' },
+      { name: 'La finale delle Quattro Ganasce', sub: 'Tre boss per la cintura', chapter: 'LXIX', friend: 'stefano', friend2: 'arlecchino', rules: { bossCount: 3 }, landmarks: ['belt'], intro: 'Tre avversari contendono la cintura sul ring. Sconfiggili tutti e libera Stefano e Arlecchino.' },
     ],
   },
   {
-    id: 'indagini', name: 'Le indagini di Stefano', ruleName: 'Raccogli le fette-indizio', rules: { gemGoal: 35, skipBoss: true },
+    id: 'indagini', name: 'Le indagini di Stefano', ruleName: 'Raccogli le fette-indizio', rules: { gemGoal: 35, skipBoss: true }, landmarks: ['clueBoard'],
     sky: [0x3a4a7a, 0x9a7ab8], fog: 0x6a5a8a, grass: 0x4a7a6a, earth: 0x3a3a4a, props: ['house', 'lantern', 'antenna'], islands: 10,
     enemy: { kind: 'detective', name: 'Ombra del covo', color: 0x4a4a5a, weak: 'slap', speed: 2.8, hp: 1, density: 0.5 },
     boss: { kind: 'spider', name: 'Il Topo-Ragno', color: 0x8a3ab8, hp: 10 }, music: { root: 50, bpm: 104, pat: 1 },
     levels: [
-      { name: 'Il caso di Rosa', sub: 'La prima mappa di indizi', chapter: 'LXXIII', friend: 'stefano', intro: 'Stefano cerca una persona scomparsa. Raccogli le fette-indizio. Qui non serve sconfiggere un boss.' },
-      { name: 'La vecchia fiamma di Elena', sub: 'Un caso senza collegamenti', chapter: 'LXXIV', friend: 'elena', intro: 'Elena chiede aiuto a Stefano. Raccogli gli indizi e apri il portale.' },
-      { name: 'Mission: Improbable', sub: 'Il covo dei coccodrilli', chapter: 'LXXVII', friend: 'alex', intro: 'Alex ha hackerato la sicurezza. Raccogli le prove senza farti scoprire.' },
-      { name: 'Il gemello veneziano', sub: 'Gli indizi lungo i canali', chapter: 'LXXX', friend: 'bepi', intro: 'Bepi conosce i canali di Venezia. Trova le fette-indizio con il suo aiuto.' },
-      { name: 'Il mirabolante Topo-Ragno', sub: 'Il Luna Park', chapter: 'LXXXI', friend: 'pierre', friend2: 'stefano', rules: { skipBoss: false }, intro: 'Pierre è scomparso nel Luna Park. Raccogli gli indizi e sconfiggi il Topo-Ragno.' },
+      { name: 'Il primo caso di Stefano', sub: 'Stefano e la prima mappa di indizi', chapter: 'LXXIII', friend: 'stefano', intro: 'Stefano cerca le fette-indizio per il suo primo caso. Raccoglile e apri il portale.' },
+      { name: 'Il caso di Elena', sub: 'Elena e la lettera piena di indizi', chapter: 'LXXIV', friend: 'elena', landmarks: ['letter'], intro: 'Elena ha lasciato una lettera piena di indizi. Raccogli le fette-indizio e apri il portale.' },
+      { name: 'Mission: Improbable', sub: 'Alex e i server del covo', chapter: 'LXXVII', friend: 'alex', landmarks: ['server'], intro: 'Alex ha lasciato una traccia nei server del covo. Raccogli le fette-indizio e apri il portale.' },
+      { name: 'Il gemello veneziano', sub: 'Bepi e la gondola dei canali', chapter: 'LXXX', friend: 'bepi', landmarks: ['gondola'], water: 0x3a6a8a, intro: 'Bepi e la sua gondola segnano la pista tra i canali. Raccogli le fette-indizio e apri il portale.' },
+      { name: 'Il mirabolante Topo-Ragno', sub: 'Pierre e il Luna Park', chapter: 'LXXXI', friend: 'pierre', friend2: 'stefano', rules: { skipBoss: false }, landmarks: ['ferrisWheel'], intro: 'Pierre è scomparso nel Luna Park. Raccogli le fette-indizio e sconfiggi il Topo-Ragno.' },
     ],
   },
   {
-    id: 'silicio', name: 'Silicio, coccodrilli e onde 5G', ruleName: 'Vento laterale', rules: { wind: 2.2 },
+    id: 'silicio', name: 'Silicio, coccodrilli e onde 5G', ruleName: 'Vento laterale', rules: { wind: 2.2 }, landmarks: ['antenna'],
     sky: [0x5a7a8a, 0xc86ab8], fog: 0x8a7a9a, grass: 0x5a9a7a, earth: 0x4a3a5a, props: ['antenna', 'rock', 'house'], islands: 11,
     enemy: { kind: 'croc', name: 'Coccodrillo del covo', color: 0x4a8a5a, weak: 'charge', speed: 3.0, hp: 1, density: 0.6 },
     boss: { kind: 'rapajoe', name: 'Rapa Joe, super-cultista', color: 0xeadcf5, hp: 11 }, music: { root: 52, bpm: 128, pat: 0 },
     levels: [
-      { name: 'Puzza di silicio', sub: 'I server del covo', chapter: 'LXXVI', friend: 'alex', intro: 'Alex entra nei server del covo. Il vento delle ventole spinge Grisbino verso il vuoto.' },
-      { name: 'Lacrime di coccodrillo', sub: 'Il bar di Paolone', chapter: 'LXXVIII', friend: 'elena', weak: 'slap', intro: 'Elena vuole entrare nel covo da cliente. Il vento, però, non era nel piano.' },
-      { name: 'Recrudescenze coccodrillesche', sub: 'La sbvrropizza del bar', chapter: 'LXXIX', friend: 'paolone', weak: 'charge', intro: 'I coccodrilli irrompono durante la cena. Resisti al vento e proteggi la sbvrropizza.' },
-      { name: 'Lotta contro il 5G', sub: 'Antenne e onde', chapter: 'LXXXV', friend: 'ciriaco', weak: 'both', intro: 'Le antenne cambiano il vento. Ciriaco cerca una frequenza sicura.' },
-      { name: 'Lo scontro del badile', sub: 'Rapa Joe', chapter: 'LXXXVIII', friend: 'luca', friend2: 'joe', intro: 'Luca impugna il badile. Sconfiggi Rapa Joe e libera Joe.' },
+      { name: 'Puzza di silicio', sub: 'I server e il vento del covo', chapter: 'LXXVI', friend: 'alex', landmarks: ['server'], intro: 'Alex entra nei server del covo. Il vento laterale spinge Grisbino verso il vuoto.' },
+      { name: 'Lacrime di coccodrillo', sub: 'Elena e i coccodrilli del covo', chapter: 'LXXVIII', friend: 'elena', weak: 'slap', landmarks: ['bar', 'tears'], intro: 'Elena vuole entrare nel bar del covo da cliente. Il vento, però, non era nel piano.' },
+      { name: 'Recrudescenze coccodrillesche', sub: 'La pizzeria di Paolone', chapter: 'LXXIX', friend: 'paolone', weak: 'charge', landmarks: ['pizza', 'bar'], intro: 'I coccodrilli irrompono nella pizzeria di Paolone. Raccogli le fette, resisti al vento e libera Paolone.' },
+      { name: 'Lotta contro il 5G', sub: 'Ciriaco, le antenne e il vento', chapter: 'LXXXV', friend: 'ciriaco', weak: 'both', intro: 'Le antenne alterano il vento. Libera Ciriaco e raggiungi il portale.' },
+      { name: 'Lo scontro del badile', sub: 'Luca, il badile e Rapa Joe', chapter: 'LXXXVIII', friend: 'luca', friend2: 'joe', landmarks: ['shovel'], intro: 'Luca impugna il badile contro Rapa Joe. Sconfiggi Rapa Joe e libera Luca e Joe.' },
     ],
   },
   {
@@ -234,11 +234,11 @@ const BLOCK_DEFS = [
     enemy: { kind: 'bigot', name: 'Neo-bigotto', color: 0x6a5a7a, weak: 'slap', speed: 2.7, hp: 1, density: 0.58 },
     boss: { kind: 'bigot', name: 'Navi, il doppelganger', color: 0x3a2a4a, hp: 12 }, music: { root: 49, bpm: 106, pat: 1 },
     levels: [
-      { name: 'Ritorno a Gossolombolo', sub: 'La gattina in pericolo', chapter: 'CIV', friend: 'ivan', intro: 'Una gattina è in pericolo nel vicolo. Frate Ivan arriva in aiuto. Le isole non reggono a lungo.' },
-      { name: 'Carpaneto Shinken', sub: 'La sfida di Padre Picchio', chapter: 'CVI', friend: 'picchio', intro: 'Padre Picchio sfida Frate Ivan. Attraversa il monastero prima che le isole crollino.' },
-      { name: 'Il miracolo di Santa Bonarda', sub: 'Il gattino sull’albero', chapter: 'CVII', friend: 'tom', intro: 'Un gattino è bloccato su un albero. Le isole crollano dopo ogni passo.' },
-      { name: 'L’arma segreta', sub: 'Il monopattino di Frate Ivan', chapter: 'CXII', friend: 'alex', intro: 'Un dispositivo magico minaccia la città. Frate Ivan corre sulle isole che crollano.' },
-      { name: 'Doppelganger sull’oceano', sub: 'Navi, il doppio di Frate Ivan', chapter: 'CXIII', friend: 'ivan', friend2: 'ciriaco', intro: 'Navi attende sull’acqua con una copia del Carpaneto Shinken. Sconfiggilo e libera gli amici.' },
+      { name: 'Ritorno a Gossolombolo', sub: 'Frate Ivan e le isole che crollano', chapter: 'CIV', friend: 'ivan', landmarks: ['house'], intro: 'Frate Ivan torna a Gossolombolo. Attraversa le isole prima che crollino.' },
+      { name: 'Carpaneto Shinken', sub: 'Padre Picchio e il monastero', chapter: 'CVI', friend: 'picchio', landmarks: ['monastery'], intro: 'Padre Picchio custodisce la sfida di Carpaneto Shinken. Attraversa le isole del monastero e liberalo.' },
+      { name: 'Il miracolo di Santa Bonarda', sub: 'La statua di Santa Bonarda', chapter: 'CVII', friend: 'tom', landmarks: ['statue', 'tree'], intro: 'La statua di Santa Bonarda veglia sulle isole che crollano. Libera Tom e raggiungi il portale.' },
+      { name: 'L’arma segreta', sub: 'Il monopattino di Frate Ivan', chapter: 'CXII', friend: 'alex', friend2: 'ivan', landmarks: ['scooter'], intro: 'Il monopattino di Frate Ivan è rimasto tra le isole. Libera Frate Ivan e Alex prima che crollino le isole.' },
+      { name: 'Doppelganger sull’oceano', sub: 'Navi e la copia del monastero', chapter: 'CXIII', friend: 'ivan', friend2: 'ciriaco', landmarks: ['boat', 'monastery'], water: 0x3a6a8a, sky: [0x5a9ab8, 0xd8f0ff], fog: 0x9ac8d8, intro: 'Navi attende sulle isole dell’oceano con una copia del monastero. Sconfiggilo e libera Frate Ivan e Ciriaco.' },
     ],
   },
   {
@@ -247,11 +247,11 @@ const BLOCK_DEFS = [
     enemy: { kind: 'drone', name: 'Drone della colonia', color: 0xb8bcc8, weak: 'slap', speed: 3.2, hp: 1, density: 0.62 },
     boss: { kind: 'magnate', name: 'L’AntiRazzoPupazzo', color: 0x8a5aff, hp: 14 }, music: { root: 46, bpm: 136, pat: 2 },
     levels: [
-      { name: 'Rosso Marte', sub: 'Il razzo pupazzo', chapter: 'CXXVIII', friend: 'alex', intro: 'Alex parte per Marte sul razzo pupazzo. La bassa gravità cambia i salti.' },
-      { name: 'The Geppo Game', sub: 'Un cyborg testardo', chapter: 'CXXX', friend: 'chat', weak: 'charge', intro: 'Geppo si ricostruisce e assorbe energia. Sul ghiaccio ogni frenata è più lunga.' },
-      { name: 'La sfida di Perfect Geppo', sub: 'La Super ScvreBadile', chapter: 'CXXXI', friend: 'luca', weak: 'slap', intro: 'Luca e la Super ScvreBadile sono l’ultima speranza. Attento al ghiaccio.' },
-      { name: 'Sopra le acque del Benaco', sub: 'L’Aurora di Eustachio', chapter: 'CXLIII', friend: 'eustachio', friend2: 'rosa', sky: [0x5aa7d8, 0xd8f3ff], fog: 0xbfe8ff, grass: 0x5a9a6a, earth: 0x4a5a6a, props: ['rock', 'tree'], intro: 'Eustachio porta Grisbino e Rosa sull’Aurora. Il ghiaccio copre le isole.' },
-      { name: 'La gara di bob', sub: 'L’AntiRazzoPupazzo', chapter: 'CXLVI', friend: 'lucinda', friend2: 'chat', sky: [0x8ac8ff, 0xffffff], fog: 0xe8f4ff, grass: 0xd8f0ff, earth: 0x7a8a9a, props: ['rock', 'tree'], intro: 'L’AntiRazzoPupazzo ha ghiacciato la pista. Ultima discesa e duello finale.' },
+      { name: 'Rosso Marte', sub: 'Alex e il razzo pupazzo', chapter: 'CXXVIII', friend: 'alex', landmarks: ['rocket', 'colony'], intro: 'Alex parte per Marte sul razzo pupazzo. La bassa gravità cambia i salti.' },
+      { name: 'Il gioco di ChatGippitì', sub: 'ChatGippitì e il ghiaccio della colonia', chapter: 'CXXX', friend: 'chat', weak: 'charge', landmarks: ['colony'], sky: [0x8ac8ff, 0xffffff], fog: 0xe8f4ff, grass: 0xd8f0ff, earth: 0x7a8a9a, props: ['rock', 'tree'], intro: 'ChatGippitì è prigioniero nella colonia. Sul ghiaccio ogni frenata è più lunga.' },
+      { name: 'La sfida della Super ScvreBadile', sub: 'Luca e la Super ScvreBadile', chapter: 'CXXXI', friend: 'luca', weak: 'slap', landmarks: ['shovel', 'colony'], sky: [0x8ac8ff, 0xffffff], fog: 0xe8f4ff, grass: 0xd8f0ff, earth: 0x7a8a9a, props: ['rock', 'tree'], intro: 'Luca impugna la Super ScvreBadile nella colonia. Attraversa il ghiaccio e liberalo.' },
+      { name: 'Sopra le acque del Benaco', sub: 'Eustachio, Rosa e l’Aurora', chapter: 'CXLIII', friend: 'eustachio', friend2: 'rosa', landmarks: ['boat'], water: 0x5aa7d8, sky: [0x5aa7d8, 0xd8f3ff], fog: 0xbfe8ff, grass: 0x5a9a6a, earth: 0x4a5a6a, props: ['rock', 'tree'], intro: 'Eustachio e Rosa sono sull’Aurora, sopra le acque del Benaco. Liberali sul ghiaccio.' },
+      { name: 'La gara di bob', sub: 'Lucinda, ChatGippitì e il bob', chapter: 'CXLVI', friend: 'lucinda', friend2: 'chat', landmarks: ['bob', 'rocket'], sky: [0x8ac8ff, 0xffffff], fog: 0xe8f4ff, grass: 0xd8f0ff, earth: 0x7a8a9a, props: ['rock', 'tree'], intro: 'L’AntiRazzoPupazzo ha ghiacciato la pista del bob. Sconfiggilo e libera Lucinda e ChatGippitì.' },
     ],
   },
 ]
@@ -274,7 +274,13 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
   if (rules.gemGoal) rules.gemGoal += levelIndex * 5;
   if (rules.wind) rules.wind = Number((rules.wind + levelIndex * 0.25).toFixed(2));
   const bossCount = rules.bossCount || 1;
-  const baseBossHp = final ? block.boss.hp + Math.floor(blockIndex / 2) : 2 + Math.floor(blockIndex / 3) + Math.floor(levelIndex / 2);
+  const enemyOverride = level.enemy || {};
+  const bossOverride = level.boss || {};
+  const enemyKind = enemyOverride.kind || block.enemy.kind;
+  const enemyName = enemyOverride.name || block.enemy.name;
+  const enemyColor = enemyOverride.color ?? block.enemy.color;
+  const baseBossHp = bossOverride.hp ?? (final ? block.boss.hp + Math.floor(blockIndex / 2) : 2 + Math.floor(blockIndex / 3) + Math.floor(levelIndex / 2));
+  const landmarks = [...new Set([...(block.landmarks || []), ...(level.landmarks || [])])];
   const hasBonus = levelIndex === 1 || levelIndex === 3;
   const minigame = hasBonus ? {
     id: `bonus-${block.id}-${levelIndex + 1}`,
@@ -304,16 +310,19 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
     grass: level.grass || mixColor(block.grass, tintTarget, (levelIndex % 3) * 0.04),
     earth: level.earth || block.earth,
     props: level.props || block.props,
+    water: level.water ?? block.water ?? null,
+    landmarks,
     enemy: {
       ...block.enemy,
-      weak: level.weak || block.enemy.weak,
-      speed: Number((block.enemy.speed + blockIndex * 0.08 + levelIndex * 0.06).toFixed(2)),
-      density: Math.min(0.88, block.enemy.density + levelIndex * 0.025),
+      ...enemyOverride,
+      weak: level.weak || enemyOverride.weak || block.enemy.weak,
+      speed: Number(((enemyOverride.speed ?? block.enemy.speed) + blockIndex * 0.08 + levelIndex * 0.06).toFixed(2)),
+      density: Math.min(0.88, (enemyOverride.density ?? block.enemy.density) + levelIndex * 0.025),
     },
     boss: {
-      kind: final ? block.boss.kind : block.enemy.kind,
-      name: final ? block.boss.name : `${block.enemy.name} Alpha`,
-      color: final ? block.boss.color : block.enemy.color,
+      kind: bossOverride.kind || (final ? block.boss.kind : enemyKind),
+      name: bossOverride.name || (final ? block.boss.name : `${enemyName} Alpha`),
+      color: bossOverride.color ?? (final ? block.boss.color : enemyColor),
       hp: Math.max(2, Math.ceil(baseBossHp / bossCount)),
     },
     friends,

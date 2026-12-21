@@ -333,9 +333,13 @@ export function populate(g, def, rng) {
 
   for (const p of w.platforms) {
     for (const pr of p.props || []) {
-      const object = buildProp(pr.kind, rng);
+      const object = buildProp(pr.kind, rng, pr.scale);
       object.position.set(pr.x, pr.y, pr.z);
       object.userData.platform = p;
+      if (pr.landmark) {
+        object.userData.landmark = pr.kind;
+        object.rotation.y = Math.atan2(p.x - pr.x, p.z - pr.z);
+      }
       g.scene.add(object); g.decor.push(object);
     }
   }

@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { Player } from './src/player.js';
-import { BonusDoor, Fx } from './src/entities.js';
-import { buildFriend, buildPortal } from './src/models.js';
+import { BonusDoor, Fx, populate } from './src/entities.js';
+import { buildCreature, buildFriend, buildPortal, buildProp } from './src/models.js';
 import { LEVELS } from './src/levels.js';
+import { World } from './src/world.js';
+import { mulberry32 } from './src/util.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -119,6 +121,65 @@ test('le porte bonus sono gialle in entrambi gli stati e il portale principale r
   assert.equal(colorHex(exit.userData.ring.material), 0xff3bd1);
   assert.equal(colorHex(exit.userData.disc.material), 0xffe14a);
   assert.equal(colorHex(exit.children[2].material), 0x3a2a4a);
+});
+
+test('ogni landmark dichiarato viene costruito e popolato anche in modalità low-power', () => {
+  const kinds = new Set(LEVELS.flatMap((level) => level.landmarks));
+  for (const kind of kinds) assert.ok(buildProp(kind, () => 0.5).children.length > 0, `modello assente: ${kind}`);
+  for (const def of LEVELS) {
+    const scene = new THREE.Scene();
+    const world = new World(scene, def, { lowPower: true });
+    const host = world.platforms[0];
+    const placed = host.props.filter((prop) => prop.landmark);
+    assert.deepEqual(placed.map((prop) => prop.kind), def.landmarks, def.id);
+    const next = world.path[1];
+    const forwardDot = (placed[0].x - host.x) * (next.x - host.x) + (placed[0].z - host.z) * (next.z - host.z);
+    assert.ok(forwardDot > 0, `${def.id}: il primo landmark deve essere davanti al giocatore`);
+    for (const prop of placed) {
+      assert.ok(Math.abs(prop.x - host.x) <= host.w / 2 && Math.abs(prop.z - host.z) <= host.d / 2, def.id);
+      assert.ok(Number.isFinite(prop.x) && Number.isFinite(prop.y) && Number.isFinite(prop.z), def.id);
+    }
+    const g = {
+      scene, world, gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], doors: [], decor: [],
+      progress: { minigames: {} },
+    };
+    populate(g, def, mulberry32(def.seed + 7));
+    const meshes = g.decor.filter((object) => object.userData.landmark);
+    assert.deepEqual(meshes.map((object) => object.userData.landmark), def.landmarks, def.id);
+    assert.ok(meshes.every((object) => object.children.length > 0), def.id);
+    meshes.forEach((object, index) => {
+      const prop = placed[index];
+      assert.equal(object.rotation.y, Math.atan2(host.x - prop.x, host.z - prop.z), def.id);
+    });
+  }
+});
+
+test('acqua, canali e oceano sono mesh presenti nei livelli che li citano', () => {
+  for (const id of ['indagini-4', 'carpaneto-5', 'finale-4']) {
+    const def = LEVELS.find((level) => level.id === id);
+    assert.ok(def.water, id);
+    const world = new World(new THREE.Scene(), def, { lowPower: true });
+    const meshes = [];
+    world.group.traverse((object) => { if (object.userData.water) meshes.push(object); });
+    assert.equal(meshes.length, 1, id);
+    assert.equal(meshes[0].position.y, world.waterY, id);
+    assert.equal(world.killY, world.waterY - 2, id);
+    assert.equal(colorHex(meshes[0].material), def.water, id);
+  }
+  const dryWorld = new World(new THREE.Scene(), LEVELS.find((level) => level.id === 'band-1'));
+  assert.equal(dryWorld.waterY, null);
+  let dryMeshes = 0;
+  dryWorld.group.traverse((object) => { if (object.userData.water) dryMeshes++; });
+  assert.equal(dryMeshes, 0);
+});
+
+test('preside e mantide hanno dettagli propri, non soltanto un nome diverso', () => {
+  const principal = buildCreature('principal', 0x6a4a8a);
+  const guard = buildCreature('guard', 0x6a4a8a);
+  assert.ok(principal.userData.inner.children.length > guard.userData.inner.children.length);
+  const mantis = buildCreature('mantis', 0x5a9a4a);
+  const magic = buildCreature('magic', 0x5a9a4a);
+  assert.ok(mantis.userData.inner.children.length > magic.userData.inner.children.length);
 });
 
 console.log(`\n${passed} test su Grisbino, TURBO, menu, portali e amici superati.`);

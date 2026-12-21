@@ -114,6 +114,13 @@ export function buildCreature(kind, color, scale = 1) {
   const part = (m, x, y, z, rz = 0, rx = 0) => { const mesh = at(m, x, y, z); mesh.rotation.z = rz; mesh.rotation.x = rx; inner.add(mesh); return mesh; };
   switch (kind) {
     case 'guard': top(cyl(0.34, 0.4, 0.2, 0x1f3a7a, 12), 0, 1.02); top(box(0.5, 0.05, 0.25, 0x111111), 0, 0.98, 0.35); top(sph(0.06, 0xffd34a), 0, 1.12, 0.3); break;
+    case 'principal':
+      top(box(0.65, 0.08, 0.65, 0x2a2a3a), 0, 1.05);
+      top(box(0.35, 0.25, 0.35, 0x2a2a3a), 0, 1.2);
+      for (const x of [-0.17, 0.17]) part(cyl(0.11, 0.11, 0.035, 0x2a2a2a, 10), x, 0.64, 0.43, 0, Math.PI / 2);
+      top(box(0.14, 0.035, 0.035, 0x2a2a2a), 0, 0.64, 0.45);
+      top(box(0.45, 0.3, 0.12, 0x8a3a3a), 0, 0.35, 0.52);
+      break;
     case 'cultist': top(cone(0.5, 0.8, 0x3a1a5a, 8), 0, 1.15); top(cyl(0.04, 0.04, 0.5, 0xbbbbbb), 0.3, 1.2); top(sph(0.08, 0xff3bd1), 0.3, 1.5); break;
     case 'coyote': top(cone(0.13, 0.4, color, 4), -0.26, 1.05); top(cone(0.13, 0.4, color, 4), 0.26, 1.05); top(box(0.28, 0.2, 0.35, color), 0, 0.5, 0.55); top(sph(0.06, 0x111111), 0, 0.58, 0.74); break;
     case 'bigot': top(cyl(0.6, 0.6, 0.05, 0x111111, 14), 0, 1.0); top(cyl(0.3, 0.3, 0.3, 0x111111, 12), 0, 1.18); break;
@@ -123,6 +130,13 @@ export function buildCreature(kind, color, scale = 1) {
     case 'magnate': top(sph(0.46, 0x99ddff, 1, 1, 1, { transparent: true, opacity: 0.35 }), 0, 0.66, 0.02); top(cyl(0.03, 0.03, 0.7, 0xdddddd), 0, 1.35); top(sph(0.09, 0xff7a2a), 0, 1.75); top(box(0.95, 0.7, 0.4, 0xdadde4), 0, 0.2, -0.45); break;
     case 'croc': top(box(0.65, 0.22, 0.65, color), 0, 0.42, 0.55); for (const x of [-0.22, 0.22]) part(cone(0.07, 0.18, 0xffffff, 4), x, 0.34, 0.82, 0, Math.PI); top(box(0.7, 0.18, 0.5, 0x6a3a5a), 0, 0.92, -0.05); break;
     case 'magic': top(cone(0.48, 0.75, 0x3a1a5a, 8), 0, 1.18); top(cyl(0.035, 0.035, 0.9, 0x8a5a2a), 0.55, 0.75); top(sph(0.11, 0xff7ae8, 1, 1, 1, { emissive: 0xff3bd1, emissiveIntensity: 0.7 }), 0.55, 1.22); break;
+    case 'mantis':
+      part(cyl(0.035, 0.045, 0.55, color, 6), -0.16, 1.15, 0, -0.35);
+      part(cyl(0.035, 0.045, 0.55, color, 6), 0.16, 1.15, 0, 0.35);
+      part(cyl(0.06, 0.08, 0.65, color, 6), -0.48, 0.65, 0.25, -0.8, 0.5);
+      part(cyl(0.06, 0.08, 0.65, color, 6), 0.48, 0.65, 0.25, 0.8, 0.5);
+      top(box(0.3, 0.09, 0.07, 0xd23a5a), 0, 0.45, 0.52);
+      break;
     case 'tree': part(cyl(0.18, 0.25, 0.8, 0x6a4a2a, 7), -0.35, 1.1, 0, -0.5); part(cyl(0.18, 0.25, 0.8, 0x6a4a2a, 7), 0.35, 1.1, 0, 0.5); top(cone(0.65, 0.8, 0x3f9a3a, 7), 0, 1.45); break;
     case 'detective': top(cyl(0.55, 0.55, 0.06, 0x6a4a2a, 12), 0, 1.0); top(cyl(0.3, 0.34, 0.28, 0x6a4a2a, 12), 0, 1.16); part(cyl(0.16, 0.16, 0.05, 0xcccccc, 14), 0.55, 0.65, 0.35, 0, Math.PI / 2); part(cyl(0.035, 0.035, 0.45, 0x6a4a2a), 0.72, 0.43, 0.35, -0.5); break;
     case 'cat': break;
@@ -244,10 +258,12 @@ export function buildSpring() {
   return g;
 }
 
-export function buildProp(kind, rng) {
+export function buildProp(kind, rng, scale = null) {
   const g = new THREE.Group();
-  const s = 0.85 + rng() * 0.6;
+  const randomScale = 0.85 + rng() * 0.6;
+  const s = scale ?? randomScale;
   const b = (m, x = 0, y = 0, z = 0) => g.add(at(m, x, y, z));
+  const part = (m, x = 0, y = 0, z = 0) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
   switch (kind) {
     case 'tree': b(cyl(0.2, 0.28, 1.6, 0x7a4a22, 7), 0, 0.8); b(cone(1.0, 1.6, 0x3f9a3a, 7), 0, 2.2); b(cone(0.75, 1.3, 0x4ab04a, 7), 0, 3.0); break;
     case 'house': { const c = [0xf0d9a8, 0xe8b9a0, 0xc9d9a0][Math.floor(rng() * 3)]; b(box(2, 1.6, 2, c), 0, 0.8); b(cone(1.7, 1.1, 0xb4452d, 4), 0, 2.15).rotation.y = Math.PI / 4; b(box(0.45, 0.8, 0.05, 0x5a3a22), 0, 0.4, 1.02); b(box(0.4, 0.4, 0.05, 0x9ad4ff), 0.6, 1.0, 1.02); break; }
@@ -256,6 +272,326 @@ export function buildProp(kind, rng) {
     case 'antenna': b(cyl(0.1, 0.22, 3.4, 0xcfd3dc, 6), 0, 1.7); for (const y of [2.4, 3.0]) b(box(1.1, 0.08, 0.08, 0xcfd3dc), 0, y); b(sph(0.16, 0xff3bd1, 1, 1, 1, { emissive: 0xff3bd1, emissiveIntensity: 0.8 }), 0, 3.5); break;
     case 'rock': b(new THREE.Mesh(new THREE.DodecahedronGeometry(0.9, 0), mat(0xb5532e)), 0, 0.6).castShadow = true; b(new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), mat(0xa04a2a)), 0.8, 0.3); break;
     case 'rapa': b(sph(0.8, 0xeadcf5, 1, 1.1, 1), 0, 0.8); b(cone(0.8, 0.5, 0x9a4ab0, 12), 0, 1.45).scale.set(1, 0.5, 1); for (const a of [-0.5, 0, 0.5]) b(cone(0.12, 0.8, 0x3aa84a, 5), a * 0.3, 1.9).rotation.z = a * 0.6; break;
+    case 'hamburger': {
+      b(cyl(1.05, 1.15, 0.3, 0xd98a3a, 12), 0, 0.2);
+      b(cyl(1, 1, 0.22, 0x6a3a1a, 12), 0, 0.45);
+      b(box(1.7, 0.12, 1.7, 0xffd23a), 0, 0.62);
+      b(cyl(1.05, 1.05, 0.14, 0x4a9a3a, 12), 0, 0.75);
+      b(sph(1, 0xe8a04a, 1, 0.42, 1), 0, 1.0);
+      for (const [x, z] of [[-0.35, -0.2], [0.25, -0.3], [0, 0.25]]) b(sph(0.07, 0xfff0c0, 1, 0.35, 1), x, 1.36, z);
+      break;
+    }
+    case 'mansion': {
+      b(box(3.4, 2.2, 2.6, 0xe8cfa0), 0, 1.1);
+      b(box(3.8, 0.3, 3, 0x8a4a3a), 0, 2.35);
+      b(cone(2.5, 0.8, 0x8a4a3a, 4), 0, 2.9);
+      for (const x of [-1.35, -0.45, 0.45, 1.35]) b(cyl(0.12, 0.15, 1.8, 0xfff0d0, 6), x, 1.0, 1.35);
+      b(box(0.65, 1.1, 0.08, 0x5a3a22), 0, 0.55, 1.34);
+      for (const x of [-1.1, 1.1]) b(box(0.45, 0.55, 0.08, 0x9ad4ff), x, 1.45, 1.34);
+      break;
+    }
+    case 'stage': {
+      b(box(3.2, 0.35, 2.2, 0x6a3a8a), 0, 0.18);
+      for (const x of [-1.25, 1.25]) {
+        b(box(0.55, 1.1, 0.55, 0x22232b), x, 0.9);
+        part(cyl(0.18, 0.18, 0.05, 0x9aa0aa, 10), x, 1.0, 0.3).rotation.x = Math.PI / 2;
+      }
+      part(box(0.55, 0.38, 0.12, 0xd9781e), 0, 0.85, 0).rotation.z = -0.2;
+      part(box(0.08, 1.25, 0.08, 0x4a2a12), 0.28, 1.35, 0).rotation.z = -0.2;
+      break;
+    }
+    case 'loot': {
+      b(sph(0.65, 0x9a6a3a, 1, 1.15, 0.85), 0, 0.7);
+      b(cyl(0.18, 0.24, 0.25, 0x6a4522, 7), 0, 1.35);
+      for (const [x, z] of [[-0.55, 0.35], [0.5, 0.4], [0.7, -0.25]]) b(sph(0.16, 0xffd23a, 1, 0.35, 1), x, 0.18, z);
+      b(box(0.55, 0.35, 0.45, 0x6a3a8a), -0.65, 0.25, -0.35);
+      b(sph(0.15, 0x9ad4ff, 1, 0.7, 1, { emissive: 0x9ad4ff, emissiveIntensity: 0.35 }), -0.65, 0.55, -0.35);
+      break;
+    }
+    case 'restaurant': {
+      b(box(2.8, 1.8, 2.2, 0xf0d9a8), 0, 0.9);
+      b(box(3.1, 0.25, 2.5, 0x8a3a2a), 0, 1.9);
+      b(box(0.55, 1.0, 0.08, 0x5a3a22), 0, 0.5, 1.14);
+      for (let i = 0; i < 5; i++) b(box(0.5, 0.18, 0.75, i % 2 ? 0xfff0d0 : 0xc83a3a), -1 + i * 0.5, 1.35, 1.35);
+      b(box(1.5, 0.45, 0.12, 0x6a3a8a), 0, 2.25, 0.8);
+      b(sph(0.28, 0xe8a04a, 1.2, 0.55, 1), 0, 2.28, 0.9);
+      break;
+    }
+    case 'school': {
+      b(box(3.0, 1.8, 2.2, 0xe8c46a), 0, 0.9);
+      part(cone(2.1, 0.9, 0x8a4a3a, 4), 0, 2.25).rotation.y = Math.PI / 4;
+      b(box(0.75, 1.4, 0.75, 0xf0d9a8), 0, 2.45, -0.35);
+      b(cone(0.65, 0.55, 0x8a4a3a, 4), 0, 3.4, -0.35);
+      b(sph(0.18, 0xffd23a), 0, 2.75, 0.05);
+      b(box(0.6, 1.0, 0.08, 0x5a3a22), 0, 0.5, 1.14);
+      b(box(0.8, 0.5, 0.08, 0xfff0d0), 0.9, 1.1, 1.14);
+      break;
+    }
+    case 'bookshelf': {
+      b(box(2.4, 2.5, 0.45, 0x5a3a22), 0, 1.25);
+      b(box(2.1, 2.2, 0.5, 0x2a2020), 0, 1.25, 0.05);
+      for (const y of [0.45, 1.1, 1.75, 2.35]) b(box(2.25, 0.12, 0.65, 0x8a5a2a), 0, y, 0.15);
+      for (let shelf = 0; shelf < 3; shelf++) for (let i = 0; i < 6; i++) {
+        const colors = [0xc83a3a, 0x3a6ab8, 0x4a9a3a, 0xe8c46a, 0x8a4ab8];
+        b(box(0.22, 0.48 + (i % 2) * 0.12, 0.35, colors[(i + shelf) % colors.length]), -0.85 + i * 0.34, 0.78 + shelf * 0.65, 0.38);
+      }
+      break;
+    }
+    case 'convent':
+    case 'monastery': {
+      b(box(3.2, 1.9, 2.4, 0xd8c8a0), 0, 0.95);
+      b(box(3.5, 0.25, 2.7, 0x6a4a3a), 0, 2.0);
+      b(box(0.85, 2.8, 0.85, 0xe8d8b8), 0, 1.4, -0.45);
+      b(cone(0.75, 0.75, 0x6a4a3a, 4), 0, 3.15, -0.45);
+      b(box(0.12, 0.75, 0.12, 0x8a6a3a), 0, 3.75, -0.45);
+      b(box(0.5, 0.12, 0.12, 0x8a6a3a), 0, 3.85, -0.45);
+      b(box(0.65, 1.1, 0.08, 0x5a3a22), 0, 0.55, 1.24);
+      for (const x of [-1.05, 1.05]) b(box(0.45, 0.65, 0.08, 0x9ad4ff), x, 1.1, 1.24);
+      break;
+    }
+    case 'scaffold': {
+      for (const x of [-1.1, 1.1]) for (const z of [-0.75, 0.75]) b(cyl(0.07, 0.07, 3.0, 0x9a6a3a, 6), x, 1.5, z);
+      for (const y of [0.85, 1.85, 2.75]) {
+        b(box(2.6, 0.14, 0.75, 0xc8925a), 0, y, 0.75);
+        b(box(2.6, 0.14, 0.75, 0xc8925a), 0, y, -0.75);
+      }
+      part(box(0.12, 3.2, 0.12, 0x6a4a2a), 0, 1.5, 0.75).rotation.z = 0.65;
+      break;
+    }
+    case 'cake': {
+      b(cyl(1.25, 1.35, 0.16, 0xe8e0d8, 14), 0, 0.08);
+      b(cyl(0.95, 1.0, 0.75, 0xd98a5a, 14), 0, 0.52);
+      b(cyl(0.98, 0.98, 0.18, 0xfff0e0, 14), 0, 0.95);
+      b(cyl(0.055, 0.055, 0.65, 0x6aa8d8, 7), 0, 1.35);
+      b(sph(0.12, 0xffd23a, 0.75, 1.35, 0.75, { emissive: 0xff8a2a, emissiveIntensity: 0.9 }), 0, 1.78);
+      for (const a of [0, 2.1, 4.2]) b(sph(0.12, 0xc83a5a), Math.cos(a) * 0.65, 1.12, Math.sin(a) * 0.65);
+      break;
+    }
+    case 'candyGarland': {
+      const colors = [0xff5a7a, 0xffd23a, 0x5ac8ff, 0x8ad84a, 0xb06aff];
+      for (const z of [-0.45, 0.45]) {
+        for (const x of [-1.45, 1.45]) b(cyl(0.07, 0.09, 2.2, 0x8a5a2a, 6), x, 1.1, z);
+        part(box(3.0, 0.06, 0.06, 0xe8e0d8), 0, 1.85, z).rotation.z = 0.08;
+        for (let i = 0; i < 5; i++) {
+          const x = -1.1 + i * 0.55, y = 1.55 - Math.sin((i / 4) * Math.PI) * 0.35;
+          b(sph(0.18, colors[i % colors.length], 1.25, 0.8, 0.8), x, y, z);
+          b(box(0.12, 0.12, 0.12, 0xfff0d0), x - 0.22, y, z);
+          b(box(0.12, 0.12, 0.12, 0xfff0d0), x + 0.22, y, z);
+        }
+      }
+      break;
+    }
+    case 'baba': {
+      b(cyl(1.0, 1.15, 0.18, 0xe8e0d8, 14), 0, 0.09);
+      b(cyl(0.72, 0.9, 0.85, 0xb87332, 12), 0, 0.58);
+      b(cyl(0.73, 0.73, 0.16, 0x6a3a1a, 12), 0, 1.03);
+      b(sph(0.42, 0xfff0d0, 1, 0.65, 1), 0, 1.28);
+      b(sph(0.13, 0xc83a3a), 0, 1.58);
+      break;
+    }
+    case 'armchair': {
+      b(box(1.5, 0.45, 1.35, 0x8a3a5a), 0, 0.65);
+      b(box(1.5, 1.45, 0.35, 0x8a3a5a), 0, 1.35, -0.55);
+      for (const x of [-0.85, 0.85]) b(box(0.35, 0.75, 1.4, 0xa84a6a), x, 0.95);
+      for (const x of [-0.55, 0.55]) for (const z of [-0.45, 0.45]) b(cyl(0.08, 0.1, 0.45, 0x4a2a1a, 6), x, 0.23, z);
+      b(box(1.0, 0.25, 0.9, 0xe8a0b8), 0, 0.98, 0.1);
+      break;
+    }
+    case 'book': {
+      b(box(1.8, 0.28, 1.25, 0x5a2a8a), 0, 0.35);
+      b(box(1.65, 0.22, 1.15, 0xfff0d0), 0, 0.52);
+      b(box(1.8, 0.16, 1.25, 0x8a4ab8), 0, 0.7);
+      b(box(0.18, 0.05, 0.8, 0xffd23a), 0.45, 0.8, 0.35);
+      b(sph(0.22, 0xff3bd1, 1, 0.25, 1, { emissive: 0xff3bd1, emissiveIntensity: 0.8 }), 0, 0.82);
+      break;
+    }
+    case 'saloon':
+    case 'bar':
+    case 'nightclub': {
+      const neon = kind === 'nightclub' ? 0xff3bd1 : kind === 'bar' ? 0x44ffd6 : 0xffd23a;
+      b(box(3.2, 1.9, 2.3, kind === 'nightclub' ? 0x3a2a4a : 0x9a5a3a), 0, 0.95);
+      b(box(3.5, 0.25, 2.6, 0x4a2a1a), 0, 2.0);
+      b(box(0.65, 1.15, 0.08, 0x2a1a1a), 0, 0.58, 1.19);
+      for (const x of [-1.05, 1.05]) b(box(0.55, 0.6, 0.08, 0x9ad4ff, { emissive: neon, emissiveIntensity: 0.25 }), x, 1.1, 1.19);
+      b(box(2.1, 0.5, 0.15, 0x2a2020), 0, 2.35, 0.75);
+      b(box(1.75, 0.12, 0.08, neon, { emissive: neon, emissiveIntensity: 0.9 }), 0, 2.35, 0.85);
+      break;
+    }
+    case 'truck': {
+      b(box(2.2, 1.0, 1.25, 0x8a3a3a), -0.55, 0.85);
+      b(box(1.0, 1.25, 1.2, 0xd23a3a), 1.0, 0.95);
+      b(box(0.75, 0.45, 0.08, 0x9ad4ff), 1.05, 1.25, 0.64);
+      for (const x of [-1.2, 0.85]) for (const z of [-0.68, 0.68]) part(cyl(0.28, 0.28, 0.18, 0x17191f, 10), x, 0.35, z).rotation.x = Math.PI / 2;
+      for (const [x, y] of [[-1.1, 1.55], [-0.45, 1.65], [0.15, 1.5]]) b(box(0.45, 0.45, 0.45, 0x9ad4ff, { emissive: 0x5a8aff, emissiveIntensity: 0.65 }), x, y);
+      break;
+    }
+    case 'sheriffStar': {
+      b(cyl(0.09, 0.12, 1.1, 0x6a4a2a, 6), 0, 0.55);
+      part(cyl(0.62, 0.62, 0.14, 0xffd23a, 5), 0, 1.35).rotation.x = Math.PI / 2;
+      part(cyl(0.25, 0.25, 0.16, 0xe8a04a, 10), 0, 1.35, 0.02).rotation.x = Math.PI / 2;
+      break;
+    }
+    case 'mug': {
+      b(cyl(0.55, 0.48, 0.9, 0xd8a24a, 12), 0, 0.5);
+      b(cyl(0.58, 0.58, 0.12, 0x3a2a1a, 12), 0, 0.98);
+      b(sph(0.5, 0xfff0d0, 1, 0.35, 1), 0, 1.08);
+      part(new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.1, 6, 10), mat(0xd8a24a)), 0.58, 0.55).rotation.y = Math.PI / 2;
+      break;
+    }
+    case 'ring': {
+      b(box(4.0, 0.35, 3.2, 0x6a3a4a), 0, 0.18);
+      b(box(3.6, 0.12, 2.8, 0xd8c8a0), 0, 0.42);
+      for (const x of [-1.8, 1.8]) for (const z of [-1.4, 1.4]) b(cyl(0.08, 0.08, 1.5, 0xc8ccd6, 6), x, 1.0, z);
+      for (const y of [0.85, 1.35]) {
+        for (const z of [-1.4, 1.4]) b(box(3.7, 0.07, 0.07, 0xe8e0d8), 0, y, z);
+        for (const x of [-1.8, 1.8]) b(box(0.07, 0.07, 2.9, 0xe8e0d8), x, y);
+      }
+      break;
+    }
+    case 'bottles': {
+      for (const [x, color] of [[-0.45, 0x3a2a1a], [0.45, 0xf0e8d8]]) {
+        b(cyl(0.28, 0.32, 0.85, color, 10), x, 0.48);
+        b(cyl(0.13, 0.2, 0.45, color, 8), x, 1.08);
+        b(cyl(0.15, 0.15, 0.12, 0xc83a3a, 8), x, 1.35);
+        b(box(0.42, 0.3, 0.05, 0xffd23a), x, 0.55, 0.3);
+      }
+      break;
+    }
+    case 'chairs': {
+      for (const [x, z, angle] of [[-0.85, 0, 0.25], [0.75, 0.35, -0.3], [0, -0.75, 0.1]]) {
+        const chair = new THREE.Group();
+        chair.add(at(box(0.85, 0.16, 0.8, 0x8a5a2a), 0, 0.65, 0));
+        chair.add(at(box(0.85, 0.95, 0.14, 0x8a5a2a), 0, 1.15, -0.35));
+        for (const lx of [-0.32, 0.32]) for (const lz of [-0.28, 0.28]) chair.add(at(cyl(0.055, 0.065, 0.6, 0x5a3a22, 6), lx, 0.3, lz));
+        chair.position.set(x, 0, z); chair.rotation.y = angle; g.add(chair);
+      }
+      break;
+    }
+    case 'belt': {
+      b(box(2.4, 0.35, 0.18, 0x5a2a1a), 0, 0.65);
+      b(box(0.85, 0.75, 0.25, 0xffd23a), 0, 0.65, 0.08);
+      b(box(0.55, 0.45, 0.08, 0xfff0a0, { emissive: 0xffd23a, emissiveIntensity: 0.35 }), 0, 0.65, 0.23);
+      for (const x of [-0.85, 0.85]) part(cyl(0.22, 0.22, 0.12, 0xe8a04a, 10), x, 0.65, 0.12).rotation.x = Math.PI / 2;
+      break;
+    }
+    case 'clueBoard': {
+      for (const x of [-0.85, 0.85]) part(cyl(0.07, 0.08, 1.8, 0x6a4a2a, 6), x, 0.9).rotation.z = x * 0.12;
+      b(box(2.4, 1.55, 0.18, 0x8a5a3a), 0, 1.55);
+      for (const [x, y, color] of [[-0.65, 1.8, 0xfff0d0], [0.25, 1.85, 0x9ad4ff], [-0.2, 1.25, 0xffd23a], [0.7, 1.3, 0xff9ab8]]) b(box(0.65, 0.5, 0.05, color), x, y, 0.13);
+      part(box(1.25, 0.035, 0.035, 0xc83a3a), 0, 1.55, 0.18).rotation.z = 0.35;
+      break;
+    }
+    case 'letter': {
+      b(box(1.8, 0.12, 1.15, 0xfff0d0), 0, 0.3);
+      part(box(0.95, 0.05, 0.08, 0xc8b89a), 0, 0.38, 0).rotation.y = 0.65;
+      part(box(0.95, 0.05, 0.08, 0xc8b89a), 0, 0.38, 0).rotation.y = -0.65;
+      b(cyl(0.18, 0.18, 0.06, 0xc83a3a, 10), 0, 0.42, 0);
+      break;
+    }
+    case 'server': {
+      b(box(1.5, 2.4, 1.0, 0x252a35), 0, 1.2);
+      for (let i = 0; i < 4; i++) {
+        b(box(1.25, 0.4, 0.12, 0x4a5262), 0, 0.45 + i * 0.52, 0.56);
+        for (const x of [-0.4, 0, 0.4]) b(sph(0.055, i % 2 ? 0x44ffd6 : 0xff5a5a, 1, 1, 0.5, { emissive: i % 2 ? 0x44ffd6 : 0xff5a5a, emissiveIntensity: 0.8 }), x, 0.45 + i * 0.52, 0.65);
+      }
+      b(cyl(0.04, 0.04, 0.8, 0x9aa0aa, 6), 0.55, 2.75);
+      break;
+    }
+    case 'gondola': {
+      b(box(2.8, 0.45, 0.85, 0x17191f), 0, 0.4);
+      part(cone(0.48, 0.9, 0x17191f, 4), 1.65, 0.55).rotation.z = -Math.PI / 2;
+      part(cone(0.48, 0.9, 0x17191f, 4), -1.65, 0.55).rotation.z = Math.PI / 2;
+      b(box(2.4, 0.12, 0.9, 0xffd23a), 0, 0.68);
+      b(box(0.9, 0.55, 0.65, 0xc83a3a), -0.25, 0.95);
+      part(cyl(0.045, 0.045, 2.4, 0x8a5a2a, 6), 1.0, 1.25, 0.65).rotation.z = -0.35;
+      break;
+    }
+    case 'ferrisWheel': {
+      part(new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.09, 6, 16), mat(0xe8e0d8)), 0, 2.0);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        part(box(0.055, 3.0, 0.055, 0x9aa0aa), 0, 2.0).rotation.z = a;
+        b(box(0.38, 0.35, 0.38, i % 2 ? 0xff5a7a : 0xffd23a), Math.cos(a) * 1.55, 2.0 + Math.sin(a) * 1.55);
+      }
+      for (const x of [-0.85, 0.85]) part(cyl(0.09, 0.12, 2.2, 0x6a6a7a, 6), x, 0.9).rotation.z = x * 0.35;
+      break;
+    }
+    case 'pizza': {
+      b(cyl(1.25, 1.25, 0.16, 0xc8925a, 14), 0, 0.12);
+      b(cyl(1.08, 1.08, 0.12, 0xffd23a, 14), 0, 0.23);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        b(cyl(0.14, 0.14, 0.08, 0xc83a3a, 8), Math.cos(a) * 0.65, 0.34, Math.sin(a) * 0.65);
+      }
+      for (const [x, z] of [[-0.25, 0.2], [0.3, -0.15], [0.1, 0.45]]) b(box(0.18, 0.08, 0.18, 0x4a9a3a), x, 0.35, z);
+      break;
+    }
+    case 'tears': {
+      const croc = buildCreature('croc', 0x5a9a5a, 0.9);
+      g.add(croc);
+      for (const x of [-0.17, 0.17]) for (let i = 0; i < 3; i++) {
+        b(sph(0.075, 0x5ac8ff, 0.65, 1.25, 0.65, { emissive: 0x3a8aff, emissiveIntensity: 0.45 }), x, 0.48 - i * 0.18, 0.48 + i * 0.04);
+      }
+      break;
+    }
+    case 'statue': {
+      b(box(1.4, 0.45, 1.4, 0x8a8a7a), 0, 0.23);
+      b(cyl(0.55, 0.7, 0.55, 0xb8b8a8, 8), 0, 0.72);
+      b(cone(0.48, 1.25, 0xd8d8c8, 8), 0, 1.55);
+      b(sph(0.28, 0xd8d8c8), 0, 2.25);
+      part(new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.055, 6, 12), mat(0xffd23a, { emissive: 0xffd23a, emissiveIntensity: 0.35 })), 0, 2.48);
+      break;
+    }
+    case 'scooter': {
+      b(box(1.6, 0.16, 0.45, 0x3a8ab8), 0, 0.35);
+      for (const x of [-0.7, 0.7]) part(cyl(0.22, 0.22, 0.16, 0x17191f, 10), x, 0.25).rotation.x = Math.PI / 2;
+      part(cyl(0.055, 0.055, 1.25, 0x9aa0aa, 6), 0.65, 0.95).rotation.z = -0.2;
+      b(box(0.75, 0.08, 0.08, 0x17191f), 0.52, 1.55);
+      b(box(0.45, 0.3, 0.35, 0xffd23a, { emissive: 0xffd23a, emissiveIntensity: 0.3 }), -0.45, 0.6);
+      break;
+    }
+    case 'boat': {
+      b(box(3.4, 0.55, 1.25, 0xe8e0d8), 0, 0.45);
+      part(cone(0.72, 1.1, 0xe8e0d8, 4), 2.0, 0.55).rotation.z = -Math.PI / 2;
+      b(box(3.0, 0.12, 1.3, 0x3a6ab8), 0, 0.75);
+      b(box(1.2, 0.75, 0.9, 0xf0d9a8), -0.45, 1.15);
+      b(cyl(0.06, 0.08, 2.4, 0x6a4a2a, 6), 0.65, 1.85);
+      part(cone(0.85, 1.5, 0xfff0d0, 3), 0.95, 2.25).rotation.z = -0.25;
+      break;
+    }
+    case 'rocket': {
+      b(cyl(0.55, 0.7, 2.8, 0xe8e0d8, 10), 0, 1.8);
+      b(cone(0.56, 1.0, 0xc83a3a, 10), 0, 3.7);
+      part(cyl(0.25, 0.25, 0.08, 0x9ad4ff, 12), 0, 2.35, 0.58).rotation.x = Math.PI / 2;
+      for (const x of [-0.65, 0.65]) part(box(0.35, 1.0, 0.75, 0xc83a3a), x, 0.75).rotation.z = x * 0.35;
+      part(cone(0.38, 1.0, 0xff8a2a, 8, { emissive: 0xff5a2a, emissiveIntensity: 0.8 }), 0, 0.0).rotation.x = Math.PI;
+      break;
+    }
+    case 'shovel': {
+      part(cyl(0.055, 0.055, 2.2, 0x8a5a2a, 6), 0, 1.25).rotation.z = -0.25;
+      part(box(0.55, 0.12, 0.12, 0x6a4a2a), -0.28, 2.35).rotation.z = -0.25;
+      part(box(0.75, 0.85, 0.16, 0xc8ccd6, { emissive: 0x9ad4ff, emissiveIntensity: 0.25 }), 0.3, 0.45).rotation.z = -0.25;
+      break;
+    }
+    case 'bob': {
+      for (const z of [-0.45, 0.45]) {
+        b(box(2.8, 0.12, 0.12, 0x9aa0aa), 0, 0.18, z);
+        part(box(0.12, 0.55, 0.12, 0x9aa0aa), 1.35, 0.42, z).rotation.z = -0.65;
+      }
+      b(box(1.8, 0.25, 0.9, 0xc83a3a), 0, 0.55);
+      b(box(0.85, 0.5, 0.75, 0x3a6ab8), -0.35, 0.9);
+      part(cyl(0.045, 0.045, 1.0, 0x6a4a2a, 6), 0.75, 1.0).rotation.z = -0.55;
+      break;
+    }
+    case 'colony': {
+      b(cyl(1.5, 1.65, 0.3, 0x8a8a9a, 12), 0, 0.15);
+      b(sph(1.25, 0x9ad4ff, 1, 0.55, 1, { transparent: true, opacity: 0.65 }), 0, 0.55);
+      b(box(0.65, 0.85, 0.08, 0x4a5262), 0, 0.55, 1.15);
+      b(cyl(0.05, 0.07, 1.8, 0xc8ccd6, 6), 0.85, 1.25, -0.35);
+      b(sph(0.12, 0xff5a5a, 1, 1, 1, { emissive: 0xff5a5a, emissiveIntensity: 0.8 }), 0.85, 2.2, -0.35);
+      for (const x of [-1.65, 1.65]) b(box(0.85, 0.08, 0.65, 0x3a6ab8), x, 0.45);
+      break;
+    }
     default: break;
   }
   g.scale.setScalar(s);
