@@ -765,7 +765,10 @@ function swapToReserve(reserve, hearts) {
 
 function handleDeath() {
   if (!g.player) return;
-  const outcome = deathOutcome(progress.friends, g.usedAvatars, progress.maxHearts);
+  // Chi è ancora in gabbia in questa tappa non può entrare in campo: sarebbe
+  // prigioniero e soccorritore nello stesso momento.
+  const caged = g.friends.filter((friend) => !friend.freed).map((friend) => friend.def.name);
+  const outcome = deathOutcome(progress.friends, g.usedAvatars, progress.maxHearts, caged);
   if (outcome.reserve) {
     if (!g.usedAvatars.includes(outcome.reserve.name)) g.usedAvatars.push(outcome.reserve.name);
     swapToReserve(outcome.reserve, outcome.hearts);
