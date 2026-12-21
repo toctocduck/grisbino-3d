@@ -1,4 +1,9 @@
-import { LEVEL_BLOCKS, NEW_LEVELS } from './levels.js';
+import { LEVEL_BLOCKS, NEW_LEVELS, LEGACY_LEVELS, CHARACTERS } from './levels.js';
+import { commandGroups } from './commands.js';
+import { COLLECTIBLES, collectionSummary } from './collectibles.js';
+import { codexEntry } from './codex.js';
+import { sceneMarkup } from './cutscenes.js';
+import { CodexViewer } from './codex-viewer.js';
 import { levelLock, completedNewCount } from './progression.js';
 import { MINIGAMES } from './minigame-core.js';
 import { unlockedCount } from './powerups.js';
@@ -79,6 +84,8 @@ export class UI {
     this.hud = $('hud'); this.toastEl = $('toast'); this.dialogEl = $('dialog'); this.bossEl = $('boss');
     this.damageEl = $('damage-indicator');
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');
+    this.codex = $('codex'); this.collection = $('collection'); this.saves = $('saves'); this.cutscene = $('cutscene');
+    this.viewer = null; this.codexIndex = 0; this.cut = null; this.cutIndex = 0;
     this.touchDevice = touchDevice;
     this.selectedRegionId = null;
     this.mapMode = 'world';
@@ -515,6 +522,194 @@ export class UI {
       detail.querySelector('.zone-map-scroll'), detail.querySelector('.zone-map'),
       zoneStopPoints(selectedId)[stopIndex], ZONE_VIEWBOX,
     );
+  }
+
+
+  /* ---------- pausa: riepilogo di tutti i comandi ---------- */
+  renderPauseCommands() {
+    const host = $('pause-commands');
+    if (!host) return [];
+    host.replaceChildren();
+    const groups = commandGroups({ touch: this.touchDevice });
+    for (const group of groups) {
+      const block = element('div', 'cmd-group');
+      block.appendChild(element('h3', '', group.title));
+      const list = element('ul', 'cmd-list');
+      for (const item of group.items) {
+        const row = element('li', 'cmd-row');
+        const keys = element('span', 'cmd-keys');
+        for (const key of item.keys) keys.appendChild(element('kbd', '', key));
+        row.appendChild(keys);
+        row.appendChild(element('span', 'cmd-text', item.text));
+        list.appendChild(row);
+      }
+      block.appendChild(list);
+      host.appendChild(block);
+    }
+    return groups;
+  }
+
+  /* ---------- raccolta amici (codex) ---------- */
+  codexEntries(progress) {
+    const freed = new Set(progress?.friends || []);
+    return Object.entries(CHARACTERS).map(([key, character]) => {
+      const entry = codexEntry(character, key);
+      return entry ? { ...entry, freed: freed.has(entry.name) } : null;
+    }).filter(Boolean);
+  }
+
+  ensureCodexViewer() {
+    const wrap = $('codex-model-wrap'), canvas = $('codex-model');
+    if (!wrap || !canvas) return null;
+    if (!this.viewer) {
+      try { this.viewer = new CodexViewer(); } catch { this.viewer = null; }
+    }
+    const ok = this.viewer?.attach(canvas);
+    if (!ok) { wrap.classList.add('hidden'); return null; }
+    wrap.classList.remove('hidden');
+    return this.viewer;
+  }
+
+  renderCodex(progress) {
+    const entries = this.codexEntries(progress);
+    const grid = $('codex-list');
+    if (!grid || !entries.length) return entries;
+    if (!Number.isInteger(this.codexIndex) || this.codexIndex < 0 || this.codexIndex >= entries.length) this.codexIndex = 0;
+    grid.replaceChildren();
+    entries.forEach((entry, index) => {
+      const card = element('button', `codex-card${entry.freed ? '' : ' locked'}${index === this.codexIndex ? ' active' : ''}`);
+      card.type = 'button';
+      card.dataset.friendKey = entry.key;
+      const swatch = element('span', 'codex-swatch');
+      swatch.style.background = `#${(Number(entry.color) || 0x888888).toString(16).padStart(6, '0')}`;
+      card.appendChild(swatch);
+      card.appendChild(element('span', 'codex-name', entry.name));
+      card.appendChild(element('small', '', entry.freed ? entry.world : 'Da liberare'));
+      card.setAttribute('aria-label', `${entry.name}, ${entry.title}. ${entry.freed ? 'Liberato' : 'Non ancora liberato'}`);
+      card.addEventListener('click', () => { this.codexIndex = index; this.renderCodex(progress); });
+      grid.appendChild(card);
+    });
+    const entry = entries[this.codexIndex];
+    const detail = $('codex-detail');
+    if (detail) {
+      detail.replaceChildren();
+      detail.appendChild(element('h3', '', entry.title));
+      detail.appendChild(element('p', 'codex-meta', `${entry.world}${entry.instrument ? ` · ${entry.instrument}` : ''}`));
+      detail.appendChild(element('p', 'codex-lore', entry.lore));
+      detail.appendChild(element('blockquote', 'codex-line', `«${entry.line}»`));
+      detail.appendChild(element('p', 'codex-status', entry.freed ? 'Liberato: scheda sbloccata.' : 'Non ancora liberato: la sagoma resta al buio, la scheda no.'));
+    }
+    const headline = $('codex-count');
+    if (headline) headline.textContent = `Amici liberati: ${entries.filter((entry) => entry.freed).length}/${entries.length}`;
+    const viewer = this.ensureCodexViewer();
+    if (viewer) {
+      if (entry.freed) viewer.show(entry); else viewer.stop();
+      $('codex-model-wrap')?.classList.toggle('locked', !entry.freed);
+    }
+    return entries;
+  }
+
+  openCodex(progress, index = null) {
+    if (Number.isInteger(index)) this.codexIndex = index;
+    this.renderCodex(progress);
+    this.show(this.codex, true);
+  }
+
+  updateCodex(dt) {
+    if (!this.codex || this.codex.classList.contains('hidden')) return;
+    this.viewer?.update(dt);
+  }
+
+  /* ---------- collezionabili ---------- */
+  _regionLabel(region) {
+    const block = LEVEL_BLOCKS.find((entry) => entry.id === region);
+    if (block) return block.name;
+    const legacyId = String(region || '').replace(/^legacy-/, '');
+    const legacy = LEGACY_LEVELS.find((entry) => entry.id === legacyId);
+    return legacy ? `Archivio · ${legacy.name}` : region;
+  }
+
+  renderCollection(progress) {
+    const host = $('collection-body');
+    const summary = collectionSummary(progress);
+    if (!host) return summary;
+    const found = progress?.collectibles || {};
+    host.replaceChildren();
+    host.appendChild(element('p', 'collection-summary', `Cimeli trovati: ${summary.found}/${summary.total} · mancanti: ${summary.missing}`));
+    const groups = new Map();
+    for (const item of COLLECTIBLES) {
+      if (!groups.has(item.region)) groups.set(item.region, []);
+      groups.get(item.region).push(item);
+    }
+    for (const [region, items] of groups) {
+      const bucket = summary.regions[region] || { found: 0, total: items.length };
+      const section = element('section', 'collection-region');
+      section.appendChild(element('h3', '', `${this._regionLabel(region)} · ${bucket.found}/${bucket.total}`));
+      const list = element('ul', 'collection-list');
+      for (const item of items) {
+        const has = found[item.id] === true;
+        const row = element('li', has ? 'relic found' : 'relic');
+        row.appendChild(element('span', 'relic-dot', ''));
+        const text = element('span', 'relic-text');
+        text.appendChild(element('b', '', has ? item.name : 'Cimelio non trovato'));
+        text.appendChild(element('small', '', has ? item.desc : 'Si sblocca raccogliendolo in una tappa della regione.'));
+        row.appendChild(text);
+        list.appendChild(row);
+      }
+      section.appendChild(list);
+      host.appendChild(section);
+    }
+    return summary;
+  }
+
+  openCollection(progress) {
+    this.renderCollection(progress);
+    this.show(this.collection, true);
+  }
+
+  /* ---------- salvataggi ---------- */
+  setSaveStatus(text, tone = '') {
+    const node = $('save-status');
+    if (!node) return;
+    node.textContent = text;
+    node.className = `save-status${tone ? ` ${tone}` : ''}`;
+  }
+
+  openSaves(progress, info = {}) {
+    this.setSaveStatus(info.text || 'Scarica il salvataggio per conservarlo, oppure carica un file .grisb ricevuto da qualcun altro.', info.tone || '');
+    this.show(this.saves, true);
+  }
+
+  /* ---------- cutscene ---------- */
+  renderCutscene(cut, onNext, onDone) {
+    this.cut = cut; this.cutIndex = 0;
+    this._paintCutscene();
+    const next = $('cutscene-next'), skip = $('cutscene-skip');
+    if (next) next.onclick = () => {
+      if (this.cutIndex + 1 < (this.cut?.panels?.length || 0)) { this.cutIndex++; this._paintCutscene(); }
+      else onDone?.();
+    };
+    if (skip) skip.onclick = () => onDone?.();
+    return cut;
+  }
+
+  _paintCutscene() {
+    const panel = this.cut?.panels?.[this.cutIndex];
+    if (!panel) return null;
+    const art = $('cutscene-art');
+    if (art) art.innerHTML = sceneMarkup(panel);
+    const text = $('cutscene-text');
+    if (text) text.textContent = panel.text;
+    const label = $('cutscene-label');
+    if (label) label.textContent = `${this.cut.chapter ? `Capitolo ${this.cut.chapter} · ` : ''}${this.cut.name}`;
+    const dots = $('cutscene-dots');
+    if (dots) {
+      dots.replaceChildren();
+      for (let i = 0; i < (this.cut?.panels?.length || 0); i++) dots.appendChild(element('span', `dot${i === this.cutIndex ? ' on' : ''}`));
+    }
+    const next = $('cutscene-next');
+    if (next) next.textContent = this.cutIndex + 1 < this.cut.panels.length ? 'Avanti' : 'Gioca';
+    return panel;
   }
 
   renderComplete(stats, hasNext, onNext, onMenu) {

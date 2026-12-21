@@ -8,7 +8,10 @@ import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
 import { Fx, Gem, populate, fartAttack, Shuriken } from './entities.js';
 import { addAmmo, spendAmmo } from './ammo.js';
 import { POWERUPS, POWERUP_IDS, emptyActive, tickPowerups, effectState, activatePower as usePower, awardPower, powerupHud } from './powerups.js';
-import { buildFriendAvatar } from './models.js';
+import { buildFriendAvatar, buildCat } from './models.js';
+import { recordCollectible } from './collectibles.js';
+import { cutsceneFor } from './cutscenes.js';
+import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
 import { deathOutcome } from './avatar.js';
 import { MinigameUI } from './minigames.js';
 import { normalizeProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
@@ -54,9 +57,9 @@ const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(progress
 
 const g = {
   scene, ui, audio, fx, input, touchDevice, tabletDevice, progress, state: 'menu', levelIndex: 0, world: null, player: null,
-  gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], shurikens: [],
+  gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], shurikens: [], relics: [],
   portal: null, boss: null, bosses: [],
-  gemCount: 0, goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false,
+  gemCount: 0, goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
   usedAvatars: [], ammo: 0, noAmmoT: 0, throwCd: 0,
   activePowers: emptyActive(), shieldNoise: 0, powerHint: null,
   collectGem(gem) {
@@ -64,6 +67,15 @@ const g = {
     g.ammo = addAmmo(g.ammo, 1);
     hintShurikenOnce();
     audio.sfx('gem'); g.tryOpenPortal();
+  },
+  collectRelic(relic) {
+    const fresh = recordCollectible(progress, relic.def.id);
+    audio.sfx('gem');
+    if (fresh) {
+      ui.dialog(relic.def.name, relic.def.desc, 4600);
+      ui.toast(`Cimelio in raccolta: ${relic.def.name}`, 2800);
+      persist();
+    } else ui.toast('Cimelio già in raccolta.', 1600);
   },
   hintOnce(text) { if (!g.hints.has(text)) { g.hints.add(text); ui.toast(text); } },
   onFriendFreed(friend) {
@@ -141,7 +153,7 @@ function playerHurt(fromX, fromZ) {
 
 function clearLevel() {
   ui.clearDamage();
-  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors', 'shurikens']) {
+  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors', 'shurikens', 'relics']) {
     g[key].forEach((entity) => entity.dispose?.(g)); g[key] = [];
   }
   g.bosses = []; g.boss = null;
@@ -179,6 +191,7 @@ function startLevel(index) {
   const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
   ui.selectedRegionId = def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
+  g.relics = []; g.relicTotal = 0;
   g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.usedAvatars = []; g.ammo = 0; g.noAmmoT = 0; g.throwCd = 0;
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   if (scene.background?.isTexture) scene.background.dispose();
@@ -209,10 +222,24 @@ function startLevel(index) {
   ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, touchDevice);
   ui.setBoss(null); ui.toast(def.name, 2800);
   const label = def.legacy ? `Archivio · livello ${index - NEW_LEVEL_COUNT + 1}` : `${LEVEL_BLOCKS[def.blockIndex].name} · tappa ${def.levelInBlock}/5`;
-  ui.dialog(label, `${def.intro}${def.ruleName ? ` Regola: ${def.ruleName}.` : ''}`, 6500);
-  audio.startMusic(def.music); g.state = 'play'; g.tryOpenPortal(false);
-  hintTimer = setTimeout(() => ui.show(hint, false), 9000);
+  const beginPlay = () => {
+    ui.show(ui.cutscene, false);
+    ui.dialog(label, `${def.intro}${def.ruleName ? ` Regola: ${def.ruleName}.` : ''}`, 6500);
+    audio.startMusic(def.music); g.state = 'play'; g.tryOpenPortal(false);
+    hintTimer = setTimeout(() => ui.show(hint, false), 9000);
+  };
+  g.cutsceneDone = beginPlay;
+  const cut = seenCutscenes.has(def.id) ? null : cutsceneFor(def);
+  if (cut) {
+    seenCutscenes.add(def.id);
+    g.state = 'cutscene'; input.reset();
+    ui.show(touchControls, false); ui.show(hint, false); ui.setBoss(null);
+    ui.renderCutscene(cut, null, beginPlay);
+    ui.show(ui.cutscene, true);
+  } else beginPlay();
 }
+
+const seenCutscenes = new Set();
 
 function toMenu() {
   clearTimeout(hintTimer);
@@ -241,6 +268,7 @@ function setPause(on) {
     return;
   }
   g.state = on ? 'paused' : 'play';
+  if (on) ui.renderPauseCommands();
   ui.show(ui.pause, on); ui.show(touchControls, !on && touchDevice);
   quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
   if (on) { ui.show(hint, false); document.exitPointerLock?.(); audio.stopMusic(); }
@@ -308,6 +336,81 @@ function launchMinigame(def, returnTo = 'play') {
 
 document.getElementById('btn-resume').onclick = () => setPause(false);
 document.getElementById('btn-quit').onclick = toMenu;
+
+/* ---------- pannelli: raccolta amici, collezionabili, salvataggi ---------- */
+let panelReturn = null; // 'menu' oppure 'pause'
+
+function openPanel(name) {
+  const fromPause = g.state === 'paused';
+  panelReturn = g.state === 'minigame-paused' ? 'minigame' : fromPause ? 'pause' : 'menu';
+  if (fromPause) ui.show(ui.pause, false);
+  ui.show(ui.menu, false); ui.show(ui.done, false); ui.show(ui.cutscene, false);
+  if (name === 'codex') { g.state = 'codex'; ui.openCodex(progress); }
+  else if (name === 'collection') { g.state = 'collection'; ui.openCollection(progress); }
+  else if (name === 'saves') { g.state = 'saves'; ui.openSaves(progress); }
+}
+
+function closePanel() {
+  ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false);
+  ui.viewer?.stop();
+  const back = panelReturn; panelReturn = null;
+  if (back === 'pause' && g.world && g.player) {
+    g.state = 'paused'; ui.renderPauseCommands(); ui.show(ui.pause, true);
+    return;
+  }
+  if (back === 'minigame') { g.state = 'minigame-paused'; ui.show(ui.pause, true); return; }
+  toMenu();
+}
+
+document.getElementById('btn-codex')?.addEventListener('click', () => openPanel('codex'));
+document.getElementById('btn-collection')?.addEventListener('click', () => openPanel('collection'));
+document.getElementById('btn-saves')?.addEventListener('click', () => openPanel('saves'));
+document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
+document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
+for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close']) {
+  document.getElementById(id)?.addEventListener('click', closePanel);
+}
+
+/* ---------- salvataggi su file ---------- */
+const saveFileInput = document.getElementById('save-file');
+function completedCount() {
+  return Object.values(progress.best || {}).filter((entry) => entry?.done === true).length;
+}
+function downloadSave() {
+  const date = new Date();
+  const text = buildSaveFile(progress, { date });
+  const name = saveFileName(progress, date);
+  try {
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = name;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    ui.setSaveStatus(`Scaricato ${name}: ${completedCount()} livelli completati, ${progress.friends.length} amici, ${Object.keys(progress.collectibles || {}).length} cimeli.`, 'ok');
+  } catch {
+    ui.setSaveStatus('Download non riuscito in questo browser.', 'bad');
+  }
+}
+async function importSaveFile(file) {
+  if (!file) return;
+  let text = '';
+  try { text = await file.text(); } catch { ui.setSaveStatus('Lettura del file non riuscita.', 'bad'); return; }
+  const result = parseSaveFile(text);
+  if (!result.ok) { ui.setSaveStatus(`Salvataggio rifiutato: ${result.error}`, 'bad'); return; }
+  for (const key of Object.keys(progress)) delete progress[key];
+  Object.assign(progress, result.progress);
+  persist();
+  ui.setSaveStatus(`Caricato: ${completedCount()} livelli completati, ${progress.friends.length} amici, ${Object.keys(progress.collectibles || {}).length} cimeli.`, 'ok');
+  if (g.state === 'saves') ui.renderMenu(progress, startLevel, launchMinigame);
+}
+document.getElementById('btn-save-download')?.addEventListener('click', downloadSave);
+document.getElementById('btn-save-load')?.addEventListener('click', () => saveFileInput?.click());
+saveFileInput?.addEventListener('change', () => {
+  const file = saveFileInput.files?.[0];
+  importSaveFile(file);
+  saveFileInput.value = '';
+});
 input.onUnlock = () => { if (g.state === 'play') setPause(true); };
 const controllerStatus = document.getElementById('controller-status');
 const refreshControllerStatus = () => {
@@ -349,6 +452,10 @@ function handleSystemInput() {
   else if (g.state === 'paused' || g.state === 'minigame-paused') overlay = ui.pause;
   else if (g.state === 'complete' || g.state === 'failed') overlay = ui.done;
   else if (g.state === 'minigame' && minigames.finished) overlay = minigames.overlay;
+  else if (g.state === 'codex') overlay = ui.codex;
+  else if (g.state === 'collection') overlay = ui.collection;
+  else if (g.state === 'saves') overlay = ui.saves;
+  else if (g.state === 'cutscene') overlay = ui.cutscene;
   if (!overlay) return;
 
   const direction = (input.hit('KeyS', 'ArrowDown', 'KeyD', 'ArrowRight') ? 1 : 0)
@@ -439,10 +546,35 @@ function swapToReserve(reserve, hearts) {
 
 function handleDeath() {
   if (!g.player) return;
-  const outcome = deathOutcome(progress.friends, g.usedAvatars, g.player.hpMax);
-  if (!outcome.reserve) { refillAtCheckpoint(); return; }
-  if (!g.usedAvatars.includes(outcome.reserve.name)) g.usedAvatars.push(outcome.reserve.name);
-  swapToReserve(outcome.reserve, outcome.hearts);
+  const outcome = deathOutcome(progress.friends, g.usedAvatars, progress.maxHearts);
+  if (outcome.reserve) {
+    if (!g.usedAvatars.includes(outcome.reserve.name)) g.usedAvatars.push(outcome.reserve.name);
+    swapToReserve(outcome.reserve, outcome.hearts);
+    return;
+  }
+  // Nessun amico disponibile: se in campo c'era un amico, rientra Grisbino.
+  if (g.player.avatar) { backToGrisbino(); return; }
+  refillAtCheckpoint();
+}
+
+// Tutti gli amici scesi in campo hanno perso i cuori: Grisbino riprende il
+// comando con i cuori massimi. Gli amici restano fuori fino al livello dopo,
+// perché restano nell'elenco degli avatar già usati.
+function backToGrisbino() {
+  const player = g.player;
+  scene.remove(player.mesh);
+  const mesh = buildCat({ fur: 0x8d939c, belly: 0xf4f0e8 });
+  mesh.traverse((object) => { if (object.isMesh) object.castShadow = true; });
+  player.setAvatar(mesh, null);
+  player.mesh.position.copy(player.p);
+  scene.add(player.mesh);
+  for (const friend of g.friends) if (friend.freed) friend.mesh.visible = true;
+  player.hpMax = Math.max(3, Math.min(5, Math.floor(Number(progress.maxHearts) || 3)));
+  player.hp = player.hpMax;
+  player.respawn(); player.invuln = 2.2;
+  audio.sfx('die');
+  ui.dialog('Grisbino', 'Gli amici sono caduti tutti. Torno in campo io: loro restano fuori fino al prossimo livello.', 5200);
+  ui.toast('Grisbino di nuovo al comando.', 3200);
 }
 
 function applyPowerEffects() {
@@ -515,11 +647,12 @@ function step(dt) {
     if (player.hp <= 0) refillAtCheckpoint(); else player.respawn();
   }
   if (player.hp <= 0) handleDeath();
-  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'shurikens']) {
+  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'shurikens', 'relics']) {
     g[key].forEach((entity) => entity.update?.(dt, g));
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
   }
   fx.update(dt);
+  ui.updateCodex(dt);
   if (g.state !== 'play') return;
   g.portal.update(dt, g);
   if (g.state !== 'play') return;
@@ -555,6 +688,8 @@ addEventListener('keydown', (event) => {
     event.preventDefault(); ui.showWorldMap(progress, startLevel, launchMinigame); return;
   }
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
+  if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves'].includes(g.state)) { closePanel(); return; }
+  if (event.code === 'Escape' && !event.repeat && g.state === 'cutscene') { g.cutsceneDone?.(); return; }
   if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) {
     if (g.state === 'play' || g.state === 'minigame') setPause(true);
     else if (g.state === 'paused' || g.state === 'minigame-paused') setPause(false);
