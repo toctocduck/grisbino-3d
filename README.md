@@ -13,6 +13,10 @@ Il 3D usa uno stile PSX: render target interno con lato corto massimo 240 pixel 
 
 L'interfaccia usa Silkscreen, finestre squadrate, bordi duri e ombre pixel in stile SNES. I minigiochi mantengono coordinate logiche 640×360 ma vengono rasterizzati su canvas 320×180 e ingranditi senza interpolazione. Gli shader e il layout sono coperti da test Node con renderer mock; serve ancora una verifica visiva su GPU, browser e dispositivi reali.
 
+## Illustrazione del menu
+
+Il menu principale usa `src/assets/grisbino-sfondo-menu.svg`, che incorpora la JPEG originale generata per il progetto. L'illustrazione ha un aspetto da gouache e matita colorata, colori pastello e nessun testo o logo; non è pixel art e non riproduce personaggi o copertine di terze parti. Il CSS la ritaglia in modo responsive e mantiene il pannello leggermente traslucido per leggibilità. Pausa, minigiochi e scena 3D conservano i loro sfondi precedenti.
+
 ## Page e APK
 
 - [Gioca alla page GitHub Pages](https://toctocduck.github.io/grisbino-3d/). La page pubblica il ramo `main`: le modifiche di `versione-android` compaiono solo dopo merge e deploy.
@@ -136,6 +140,7 @@ La chiave resta `grisbino3d:v1` per non perdere i dati esistenti; il contenuto v
 
 ```
 src/
+  assets/grisbino-sfondo-menu.svg  illustrazione pastello del menu, JPEG incorporata
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
   camera.js        rig in terza persona, offset manuale e riallineamento
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo

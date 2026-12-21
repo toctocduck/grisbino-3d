@@ -61,4 +61,20 @@ test('TURBO è etichettato e collega il scatto a audio e nuvoletta', () => {
   assert.ok(!html.includes('>CARICA</button>'));
 });
 
-console.log(`\n${passed} test Grisbino, deltaplano e TURBO superati.`);
+test('l’illustrazione del menu è locale, integra e non pixelata', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const css = read('./src/style.css');
+  const svg = read('./src/assets/grisbino-sfondo-menu.svg');
+  const menuCss = css.match(/#menu\.overlay\s*\{([^}]*)\}/)?.[1] || '';
+  const encoded = svg.match(/data:image\/jpeg;base64,([A-Za-z0-9+/=]+)/)?.[1] || '';
+  const jpeg = Buffer.from(encoded, 'base64');
+  assert.ok(jpeg.length > 100000);
+  assert.equal(jpeg[0], 0xff);
+  assert.equal(jpeg[1], 0xd8);
+  assert.ok(menuCss.includes("url('./assets/grisbino-sfondo-menu.svg')"));
+  assert.ok(menuCss.includes('image-rendering: auto'));
+  assert.ok(!menuCss.includes('http'));
+  assert.ok(css.includes('#menu .panel { background: rgba(255, 248, 220, .90); }'));
+});
+
+console.log(`\n${passed} test Grisbino, TURBO e illustrazione superati.`);

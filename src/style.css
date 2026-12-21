@@ -348,3 +348,18 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
   .joystick-label { display: none; }
   #touch-system-buttons { top: max(12px, calc(env(safe-area-inset-top) + 8px)); }
 }
+
+/* Illustrazione originale del menu: tratto disegnato, non pixel art. */
+#menu.overlay {
+  background-color: #b9d8c8;
+  background-image: linear-gradient(rgba(255, 248, 220, .08), rgba(24, 16, 24, .16)), url('./assets/grisbino-sfondo-menu.svg');
+  background-position: center, center 62%;
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  image-rendering: auto;
+}
+#menu .panel { background: rgba(255, 248, 220, .90); }
+@media (max-width: 700px) {
+  #menu.overlay { background-position: center, 68% 62%; }
+  #menu .panel { background: rgba(255, 248, 220, .95); }
+}
