@@ -241,14 +241,14 @@ export function buildFriend(name, color) {
       addEyes(g, 1.17, 0.245, 0.105, 0.05);
       // Calotta bionda dietro, ciuffo davanti e basette: il ciuffo è la parte
       // che si deve vedere di profilo, quindi sporge sul lato del viso.
-      b(sph(0.3, 0xe8c86a, 1.04, 0.74, 1), 0, 1.29, -0.06);
-      b(sph(0.17, 0xe8c86a, 1.45, 0.52, 0.55), 0, 1.32, 0.19).rotation.x = -0.28;
-      for (const s of [-1, 1]) b(box(0.07, 0.2, 0.07, 0xe8c86a), s * 0.255, 1.19, 0.15);
+      b(sph(0.3, 0xf0c85a, 1.04, 0.74, 1), 0, 1.29, -0.06);
+      b(sph(0.17, 0xf0c85a, 1.45, 0.52, 0.55), 0, 1.32, 0.19).rotation.x = -0.28;
+      for (const s of [-1, 1]) b(box(0.07, 0.2, 0.07, 0xf0c85a), s * 0.255, 1.19, 0.15);
       // Barba sulla mascella, baffi e ciuffo di mento. La barba sta sotto il
       // livello degli occhi, altrimenti se li mangia.
-      b(sph(0.27, 0xd9b45e, 1, 0.5, 0.85), 0, 0.96, 0.05);
-      b(sph(0.1, 0xd9b45e, 1.3, 1, 0.75), 0, 0.9, 0.2);
-      b(box(0.2, 0.05, 0.06, 0xc9a04a), 0, 1.1, 0.26);
+      b(sph(0.27, 0xcfa042, 1, 0.5, 0.85), 0, 0.96, 0.05);
+      b(sph(0.1, 0xcfa042, 1.3, 1, 0.75), 0, 0.9, 0.2);
+      b(box(0.2, 0.05, 0.06, 0xbf9038), 0, 1.1, 0.26);
       // Occhiali da vista: lenti tonde a cerchio, ponte e stanghette. Le lenti
       // stanno davanti agli occhi, non dentro la testa.
       for (const s of [-1, 1]) {

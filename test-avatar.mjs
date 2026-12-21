@@ -98,9 +98,9 @@ const geometryOf = (mesh) => {
 test('Alex è biondo col ciuffo, la barba e gli occhiali da vista', () => {
   const body = buildFriend('Alex', 0x2a2f3a);
   const meshes = meshesOf(body);
-  const blond = meshes.filter((mesh) => colorOf(mesh) === 0xe8c86a);
+  const blond = meshes.filter((mesh) => colorOf(mesh) === 0xf0c85a);
   assert.ok(blond.length >= 4, `capelli e ciuffo devono essere biondi: ${blond.length}`);
-  const beard = meshes.filter((mesh) => [0xd9b45e, 0xc9a04a].includes(colorOf(mesh)));
+  const beard = meshes.filter((mesh) => [0xcfa042, 0xbf9038].includes(colorOf(mesh)));
   assert.ok(beard.length >= 3, 'barba, mento e baffi devono esserci');
   const rims = meshes.filter((mesh) => geometryOf(mesh).type.includes('Torus'));
   assert.equal(rims.length, 2, 'due lenti tonde');
