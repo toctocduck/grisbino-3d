@@ -89,6 +89,7 @@ const geometryOf = (mesh) => {
   return {
     type,
     radius: parameters.radius ?? args[0],
+    width: parameters.width ?? args[0],
     tube: parameters.tube ?? args[1],
     height: parameters.height ?? (type.includes('Box') ? args[1] : args[2]),
     depth: parameters.depth ?? args[2],
@@ -134,6 +135,34 @@ test('la chitarra di Alex è un pezzo solo: corpo, manico e paletta si toccano',
   const low = Math.min(...pieces.map(vertical).map((part) => part.bottom));
   const high = Math.max(...pieces.map(vertical).map((part) => part.top));
   assert.ok(high - low > 1.1, `chitarra troppo corta: ${(high - low).toFixed(2)}`);
+});
+
+test('Joe ha il becco da anatra, non da pulcino, e il cappello peruviano', () => {
+  const body = buildFriend('Joe', 0xffd83a);
+  const meshes = meshesOf(body);
+  assert.equal(meshes.filter((mesh) => geometryOf(mesh).type.includes('Cone')).length, 0, 'niente becco a punta');
+  const bill = body.children.filter((child) => child.name === 'becco');
+  assert.equal(bill.length, 2, 'due mandibole');
+  for (const part of bill) {
+    const info = geometryOf(part);
+    assert.ok(info.type.includes('Sphere'), 'mandibola schiacciata, non un cono');
+    const width = info.radius * part.scale.x * 2;
+    const height = info.radius * part.scale.y * 2;
+    assert.ok(width / height >= 3, `mandibola troppo a punta: ${width.toFixed(2)} x ${height.toFixed(2)}`);
+    assert.ok(part.position.z > 0.45, 'il becco deve sporgere davanti al corpo');
+  }
+  const hat = body.children.filter((child) => child.name === 'cappello');
+  assert.equal(hat.length, 4, 'calotta, fascia e due righe');
+  assert.ok(hat.some((part) => colorOf(part) === 0xc0392b && part.position.y >= 0.9), 'calotta rossa');
+  assert.ok(hat.some((part) => colorOf(part) === 0xe8e0d0), 'fascia chiara');
+  assert.ok(hat.some((part) => colorOf(part) === 0x2f7a4a), 'riga verde');
+  const flaps = meshes.filter((mesh) => colorOf(mesh) === 0xc0392b && geometryOf(mesh).type.includes('Box'));
+  assert.equal(flaps.length, 2, 'due paraorecchie');
+  for (const flap of flaps) assert.ok(Math.abs(flap.position.x) > 0.3, 'paraorecchie ai lati');
+  const pompom = body.children.find((child) => child.name === 'ponpon');
+  assert.ok(pompom && pompom.position.y > 1.2, 'pon pon sopra la calotta');
+  const flute = body.children.find((child) => child.name === 'flauto');
+  assert.ok(flute && colorOf(flute) === 0xe8e0c8 && (geometryOf(flute).height || 0) >= 0.8, 'il flauto resta');
 });
 
 test('setAvatar sostituisce il corpo, conserva deltaplano e non azzera posizione né cuori', () => {

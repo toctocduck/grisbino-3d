@@ -196,9 +196,15 @@ test('gli amici restano verticali e le rotazioni stanno sui singoli dettagli', (
     assert.equal(friend.rotation.z, 0, `${name} non deve essere ruotato sull’asse Z`);
   }
   const joe = buildFriend('Joe', 0xffd83a);
-  assert.equal(joe.children[1].rotation.x, Math.PI / 2, 'il becco ruota rispetto al corpo');
-  assert.equal(joe.children[6].rotation.x, 0.4, 'il flauto conserva la propria inclinazione X');
-  assert.equal(joe.children[6].rotation.z, -0.65, 'il flauto conserva la propria inclinazione Z');
+  // Il becco non è più un cono ruotato: è fatto di due mandibole piatte, e il
+  // flauto si ritrova per nome invece che per posizione nell'elenco dei figli.
+  const bill = joe.children.filter((child) => child.name === 'becco');
+  assert.equal(bill.length, 2, 'il becco è fatto di due mandibole');
+  assert.ok(bill.every((part) => part.rotation.x === 0 && part.rotation.z === 0), 'le mandibole non ruotano');
+  const flute = joe.children.find((child) => child.name === 'flauto');
+  assert.ok(flute, 'il flauto deve esserci');
+  assert.equal(flute.rotation.x, 0.4, 'il flauto conserva la propria inclinazione X');
+  assert.equal(flute.rotation.z, -0.65, 'il flauto conserva la propria inclinazione Z');
 });
 
 test('le porte bonus sono gialle in entrambi gli stati e il portale principale resta invariato', () => {

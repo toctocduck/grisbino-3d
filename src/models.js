@@ -206,11 +206,27 @@ export function buildFriend(name, color) {
   const b = (m, x, y, z) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
   switch (name) {
     case 'Joe': {
-      // Papera gialla col becco arancione e il flauto dolce ben visibile.
+      // Papera gialla: becco largo e piatto da anatra (due mandibole
+      // schiacciate, non un cono da pulcino), cappello peruviano con paraorecchie
+      // e pon pon, flauto dolce ben visibile.
       b(sph(0.45, 0xffd83a, 1, 1.05, 1.1), 0, 0.5, 0);
-      b(cone(0.16, 0.35, 0xff8a1a, 4), 0, 0.48, 0.5).rotation.x = Math.PI / 2;
+      const billTop = b(sph(0.18, 0xff9a2a, 1.5, 0.34, 1.15), 0, 0.565, 0.5); billTop.name = 'becco';
+      const billLow = b(sph(0.15, 0xff8a1a, 1.4, 0.26, 1.05), 0, 0.5, 0.48); billLow.name = 'becco';
+      for (const side of [-1, 1]) b(sph(0.018, 0x8a5a2a), side * 0.065, 0.61, 0.675);
       addEyes(g, 0.72, 0.34, 0.15);
-      const flute = b(cyl(0.035, 0.035, 0.85, 0xe8e0c8, 8), 0.4, 0.42, 0.32); flute.rotation.set(0.4, 0, -0.65);
+      // Chullo: calotta rossa a righe, fascia chiara, paraorecchie e pon pon.
+      const hat = 0xc0392b, band = 0xe8e0d0, stripe = 0x2f7a4a;
+      const dome = b(sph(0.32, hat, 1, 0.8, 1), 0, 0.92, -0.02); dome.name = 'cappello';
+      b(cyl(0.4, 0.42, 0.1, band, 12), 0, 0.82, -0.02).name = 'cappello';
+      b(cyl(0.315, 0.315, 0.04, band, 12), 0, 0.99, -0.02).name = 'cappello';
+      b(cyl(0.28, 0.29, 0.035, stripe, 12), 0, 1.06, -0.02).name = 'cappello';
+      for (const side of [-1, 1]) {
+        b(box(0.1, 0.3, 0.08, hat), side * 0.4, 0.7, -0.02).rotation.z = side * 0.05;
+        b(sph(0.045, band), side * 0.46, 0.55, -0.02);
+      }
+      b(cyl(0.018, 0.018, 0.1, band, 6), 0, 1.19, -0.02);
+      b(sph(0.075, band), 0, 1.28, -0.02).name = 'ponpon';
+      const flute = b(cyl(0.035, 0.035, 0.85, 0xe8e0c8, 8), 0.4, 0.42, 0.32); flute.rotation.set(0.4, 0, -0.65); flute.name = 'flauto';
       for (let i = 0; i < 4; i++) b(sph(0.018, 0x6a5a45), 0.4 + i * 0.07, 0.5 + i * 0.07, 0.34);
       break;
     }
