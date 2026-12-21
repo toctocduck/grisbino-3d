@@ -233,11 +233,48 @@ export function buildFriend(name, color) {
       break;
     }
     case 'Alex': {
-      // Alex, informatico cinico: abiti scuri, occhiali e chitarra elettrica.
-      b(cyl(0.32, 0.38, 0.8, 0x2a2f3a), 0, 0.55, 0); b(sph(0.28, 0xf0c9a0), 0, 1.15, 0); b(sph(0.3, 0x3a2a1a, 1, 0.6, 1), 0, 1.3, -0.04);
-      for (const s of [-1, 1]) b(cyl(0.09, 0.09, 0.04, 0x222222, 10), s * 0.11, 1.18, 0.25).rotation.x = Math.PI / 2;
-      b(sph(0.23, 0xc0392b, 1.2, 0.7, 0.35), 0.22, 0.56, 0.42); b(box(0.07, 0.62, 0.06, 0x6a4528), 0.58, 0.78, 0.42);
-      b(box(0.1, 0.1, 0.07, 0xd8d8d8), 0.58, 1.12, 0.42);
+      // Alex, informatico cinico: capelli biondi col ciuffo, barba, occhiali da
+      // vista e chitarra elettrica. La chitarra è un gruppo unico: corpo, manico
+      // e paletta si toccano, altrimenti sembra smontata in mano.
+      b(cyl(0.32, 0.38, 0.8, 0x2a2f3a), 0, 0.55, 0);
+      b(sph(0.28, 0xf0c9a0), 0, 1.15, 0);
+      addEyes(g, 1.17, 0.245, 0.105, 0.05);
+      // Calotta bionda dietro, ciuffo davanti e basette: il ciuffo è la parte
+      // che si deve vedere di profilo, quindi sporge sul lato del viso.
+      b(sph(0.3, 0xe8c86a, 1.04, 0.74, 1), 0, 1.29, -0.06);
+      b(sph(0.17, 0xe8c86a, 1.45, 0.52, 0.55), 0, 1.32, 0.19).rotation.x = -0.28;
+      for (const s of [-1, 1]) b(box(0.07, 0.2, 0.07, 0xe8c86a), s * 0.255, 1.19, 0.15);
+      // Barba sulla mascella, baffi e ciuffo di mento. La barba sta sotto il
+      // livello degli occhi, altrimenti se li mangia.
+      b(sph(0.27, 0xd9b45e, 1, 0.5, 0.85), 0, 0.96, 0.05);
+      b(sph(0.1, 0xd9b45e, 1.3, 1, 0.75), 0, 0.9, 0.2);
+      b(box(0.2, 0.05, 0.06, 0xc9a04a), 0, 1.1, 0.26);
+      // Occhiali da vista: lenti tonde a cerchio, ponte e stanghette. Le lenti
+      // stanno davanti agli occhi, non dentro la testa.
+      for (const s of [-1, 1]) {
+        b(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 4, 10), mat(0x2a2a2a)), s * 0.12, 1.17, 0.3);
+        b(box(0.03, 0.03, 0.27, 0x2a2a2a), s * 0.235, 1.18, 0.17);
+      }
+      b(box(0.055, 0.025, 0.03, 0x2a2a2a), 0, 1.17, 0.3);
+      const guitar = new THREE.Group();
+      guitar.name = 'chitarra';
+      guitar.position.set(0.1, 0.55, 0.4);
+      guitar.rotation.set(0.1, 0, -0.85);
+      guitar.scale.setScalar(0.85);
+      g.add(guitar);
+      const bodyLow = at(sph(0.21, 0xc0392b, 1.15, 1, 0.34), 0, -0.04, 0); bodyLow.name = 'corpo';
+      const bodyHigh = at(sph(0.15, 0xc0392b, 1.05, 0.95, 0.34), 0, 0.2, 0); bodyHigh.name = 'corpo';
+      const neck = at(box(0.07, 0.56, 0.06, 0x6a4528), 0, 0.58, 0.01); neck.name = 'manico';
+      const board = at(box(0.075, 0.5, 0.02, 0x2a1a12), 0, 0.58, 0.05); board.name = 'manico';
+      const headstock = at(box(0.12, 0.16, 0.05, 0x2a1a12), 0, 0.92, 0.01); headstock.name = 'paletta';
+      for (const mesh of [bodyLow, bodyHigh, neck, board, headstock]) guitar.add(mesh);
+      // Ponte, corde e tasti: pochi pezzi, ma tengono insieme la lettura.
+      // Le corde stanno davanti alla tastiera, altrimenti spariscono nel legno.
+      guitar.add(at(box(0.19, 0.05, 0.04, 0xd8d8d8), 0, 0.03, 0.085));
+      for (const x of [-0.012, 0.012]) guitar.add(at(box(0.008, 0.74, 0.008, 0xe8e8e8), x, 0.47, 0.09));
+      for (let i = 0; i < 4; i++) guitar.add(at(box(0.075, 0.012, 0.022, 0xe8e0d0), 0, 0.4 + i * 0.08, 0.062));
+      for (const y of [-0.04, 0.1]) guitar.add(at(box(0.11, 0.035, 0.012, 0x1f1f24), 0, y, 0.09));
+      guitar.add(at(sph(0.022, 0xd8d8d8), 0.14, -0.14, 0.09));
       break;
     }
     case 'Brisé': {

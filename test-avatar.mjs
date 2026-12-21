@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { Player } from './src/player.js';
-import { buildFriendAvatar } from './src/models.js';
+import { buildFriend, buildFriendAvatar } from './src/models.js';
 import { findFriend } from './src/levels.js';
 import { pickReserve, deathOutcome, AVATAR_HEARTS } from './src/avatar.js';
 
@@ -71,6 +71,55 @@ test('buildFriendAvatar espone il rig minimo usato dall’animazione', () => {
   assert.equal(mesh.userData.legs.length, 0);
   assert.ok(mesh.userData.tail && mesh.userData.tail.rotation);
   assert.equal(mesh.children.length, 1);
+});
+
+const colorOf = (mesh) => {
+  const color = mesh.material?.color;
+  if (!color) return -1;
+  return Number(typeof color.getHex === 'function' ? color.getHex() : color.value);
+};
+const meshesOf = (root) => { const list = []; root.traverse((o) => { if (o.isMesh) list.push(o); }); return list; };
+
+test('Alex è biondo col ciuffo, la barba e gli occhiali da vista', () => {
+  const body = buildFriend('Alex', 0x2a2f3a);
+  const meshes = meshesOf(body);
+  const blond = meshes.filter((mesh) => colorOf(mesh) === 0xe8c86a);
+  assert.ok(blond.length >= 4, `capelli e ciuffo devono essere biondi: ${blond.length}`);
+  const beard = meshes.filter((mesh) => [0xd9b45e, 0xc9a04a].includes(colorOf(mesh)));
+  assert.ok(beard.length >= 3, 'barba, mento e baffi devono esserci');
+  const rims = meshes.filter((mesh) => mesh.geometry?.constructor?.name === 'TorusGeometry');
+  assert.equal(rims.length, 2, 'due lenti tonde');
+  assert.ok(rims.every((mesh) => mesh.position.y > 1.1 && mesh.position.z > 0.25), 'le lenti stanno sul viso');
+  const temples = meshes.filter((mesh) => colorOf(mesh) === 0x2a2a2a && mesh.geometry?.constructor?.name === 'BoxGeometry');
+  assert.ok(temples.length >= 3, 'ponte e stanghette degli occhiali');
+});
+
+test('la chitarra di Alex è un pezzo solo: corpo, manico e paletta si toccano', () => {
+  const body = buildFriend('Alex', 0x2a2f3a);
+  const guitar = body.children.find((child) => child.name === 'chitarra');
+  assert.ok(guitar, 'la chitarra deve essere un gruppo unico');
+  const pieces = meshesOf(guitar);
+  assert.ok(pieces.length >= 12, `chitarra troppo povera: ${pieces.length}`);
+  const vertical = (mesh) => {
+    const geometry = mesh.geometry?.args || [];
+    const sphere = mesh.geometry?.constructor?.name === 'SphereGeometry';
+    const half = sphere ? (geometry[0] || 0) * (mesh.scale?.y ?? 1) : (geometry[1] || 0) / 2;
+    return { bottom: mesh.position.y - half, top: mesh.position.y + half, x: mesh.position.x };
+  };
+  const bodies = guitar.children.filter((child) => child.name === 'corpo').map(vertical);
+  const necks = guitar.children.filter((child) => child.name === 'manico').map(vertical);
+  const head = guitar.children.filter((child) => child.name === 'paletta').map(vertical);
+  assert.equal(bodies.length, 2, 'due lobi del corpo');
+  assert.ok(necks.length >= 1 && head.length === 1);
+  const bodyTop = Math.max(...bodies.map((part) => part.top));
+  const neckBottom = Math.min(...necks.map((part) => part.bottom));
+  const neckTop = Math.max(...necks.map((part) => part.top));
+  assert.ok(neckBottom <= bodyTop + 0.01, `manico staccato dal corpo: ${neckBottom.toFixed(3)} > ${bodyTop.toFixed(3)}`);
+  assert.ok(head[0].bottom <= neckTop + 0.01, 'paletta staccata dal manico');
+  for (const part of [...bodies, ...necks, ...head]) assert.ok(Math.abs(part.x) < 0.02, 'corpo e manico sullo stesso asse');
+  const low = Math.min(...pieces.map(vertical).map((part) => part.bottom));
+  const high = Math.max(...pieces.map(vertical).map((part) => part.top));
+  assert.ok(high - low > 1.1, `chitarra troppo corta: ${(high - low).toFixed(2)}`);
 });
 
 test('setAvatar sostituisce il corpo, conserva deltaplano e non azzera posizione né cuori', () => {
