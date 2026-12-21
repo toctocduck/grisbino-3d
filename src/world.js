@@ -479,12 +479,14 @@ export class World {
       }
       const pl = g?.player;
       if (!pl || !pl.p) continue;
+      // Chi salta sopra la trappola è salvo: scatta solo chi ci cammina.
+      if (pl.grounded === false) continue;
       if (Math.abs(pl.p.y - t.y) > 1.3) continue;
       if (Math.hypot(pl.p.x - t.x, pl.p.z - t.z) > t.r) continue;
       t.armed = false; t.timer = 2.6; t.anim = 0.12;
       if (t.wire) t.wire.rotation.x = -1.3 * Math.min(1, t.anim * 1.6);
-      const hit = typeof pl.hurt === 'function' ? pl.hurt(t.x, t.z) : false;
-      g.audio?.sfx?.(hit ? 'clang' : 'break');
+      if (typeof pl.hurt === 'function') pl.hurt(t.x, t.z);
+      g.audio?.sfx?.('clang');
       g.hintOnce?.('Trappola per topi: la vedi, saltala.');
     }
   }

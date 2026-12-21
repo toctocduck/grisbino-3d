@@ -11,6 +11,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
+const colorHex = (material) => typeof material.color.getHex === 'function' ? material.color.getHex() : material.color.value;
 const WEATHER_KEYS = ['petali', 'foglie', 'neve', 'sabbia', 'braci', 'spore', 'scintille', 'pioggia', 'polvere'];
 const bossLevels = LEVELS.filter((level) => level.bossMap === true);
 const normalLevels = LEVELS.filter((level) => level.bossMap !== true);
@@ -134,6 +135,12 @@ test('la trappola per topi toglie un cuore, scatta una volta e si riarma', () =>
   let hurts = 0, sounds = [];
   const player = { p: new THREE.Vector3(trap.x, host.y, trap.z), grounded: true, hurt: () => { hurts++; return true; } };
   const g = fakeGame({ player, audio: { sfx: (name) => sounds.push(name) } });
+  // Chi salta sopra la trappola non la fa scattare.
+  player.grounded = false; player.p.y = host.y + 1.1;
+  world.update(0.05, g);
+  assert.equal(hurts, 0, 'la trappola scatta anche in volo');
+  assert.equal(trap.armed, true);
+  player.grounded = true; player.p.y = host.y;
   world.update(0.05, g);
   assert.equal(hurts, 1, 'la trappola non ha colpito');
   assert.equal(trap.armed, false);
@@ -177,7 +184,7 @@ test('ogni livello ha la sua atmosfera, con particelle proporzionate', () => {
     const light = build(def, { lowPower: true });
     assert.ok(full.weather && full.weather.count > 0, `${def.id}: nessuna particella`);
     assert.ok(light.weather.count < full.weather.count, `${def.id}: particelle non ridotte in low-power`);
-    assert.equal(full.weather.points.material.color.value, full.weather.spec.color);
+    assert.equal(colorHex(full.weather.points.material), full.weather.spec.color);
   }
 });
 
