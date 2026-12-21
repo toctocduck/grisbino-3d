@@ -4,7 +4,7 @@ import {
   hashText, looksLikeSave, SAVE_EXTENSION,
 } from './src/savefile.js';
 import { normalizeProgress } from './src/progression.js';
-import { LEVELS, NEW_LEVEL_COUNT } from './src/levels.js';
+import { LEVELS, NEW_START, ARCHIVE_START } from './src/levels.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -33,7 +33,7 @@ test('hashText è stabile e ha 16 cifre esadecimali', () => {
 test('canonicalProgress tiene solo campi noti e ordinati', () => {
   const canonical = canonicalProgress(baseProgress());
   assert.equal(canonical.version, 3);
-  assert.deepEqual(Object.keys(canonical), ['version', 'maxHearts', 'friends', 'best', 'minigames', 'bonus', 'powers', 'collectibles']);
+  assert.deepEqual(Object.keys(canonical), ['version', 'maxHearts', 'boots', 'kit', 'friends', 'best', 'minigames', 'bonus', 'powers', 'collectibles']);
   assert.deepEqual(canonical.friends, ['Alex']);
   assert.deepEqual(Object.keys(canonical.collectibles), ['band/plettro']);
   assert.deepEqual(Object.keys(canonical.powers).sort(), ['fette', 'scudo', 'vento']);
@@ -90,7 +90,7 @@ test('i salvataggi di altre persone si caricano: nessun legame con la macchina',
 });
 
 test('l’avanzamento incoerente viene bloccato anche con hash valido', () => {
-  const skipped = normalizeProgress({ best: { [LEVELS[6].id]: { gems: 1, friends: 0, done: true } } });
+  const skipped = normalizeProgress({ best: { [LEVELS[NEW_START + 4].id]: { gems: 1, friends: 0, done: true } } });
   const errors = validateProgress(canonicalProgress(skipped));
   assert.ok(errors.length >= 1);
   const parsed = parseSaveFile(buildSaveFile(skipped));
@@ -127,10 +127,10 @@ test('il nome del file usa l’estensione .grisb e i livelli completati', () => 
 test('analisi del file: le nuove leghe restano compatibili', () => {
   // Un Archivio con tutti i livelli nuovi completati resta un salvataggio valido.
   const best = {};
-  for (let i = 0; i < NEW_LEVEL_COUNT; i++) best[LEVELS[i].id] = { gems: 3, friends: 1, done: true };
+  for (let i = NEW_START; i < ARCHIVE_START; i++) best[LEVELS[i].id] = { gems: 3, friends: 1, done: true };
   const parsed = parseSaveFile(buildSaveFile({ best, friends: ['Alex'] }));
   assert.equal(parsed.ok, true);
-  assert.equal(Object.keys(parsed.progress.best).length, NEW_LEVEL_COUNT);
+  assert.equal(Object.keys(parsed.progress.best).length, ARCHIVE_START - NEW_START);
 });
 
 console.log(`\n${passed} test sul formato .grisb superati`);

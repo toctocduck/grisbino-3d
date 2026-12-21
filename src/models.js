@@ -78,7 +78,7 @@ function addEyes(g, y, z, spread, size = 0.09, iris = 0x111111) {
 }
 
 /** Grisbino: gatto con gli stivali, cappello piumato e basso sulle spalle. */
-export function buildCat({ fur = 0x8d939c, boots = 0x7a4a22, gloves = null, hat = 0x6b2d8a, bass = true, belly = null } = {}) {
+export function buildCat({ fur = 0x8d939c, boots = 0x7a4a22, gloves = null, hat = 0x6b2d8a, bass = true, belly = null, bootCount = 4, paws = null } = {}) {
   const g = new THREE.Group();
   const body = new THREE.Group(); g.add(body);
   body.add(at(sph(0.38, fur, 1, 0.95, 1.2), 0, 0.58, 0));
@@ -100,25 +100,70 @@ export function buildCat({ fur = 0x8d939c, boots = 0x7a4a22, gloves = null, hat 
   const crown = cyl(0.12, 0.16, 0.14, hat, 12); crown.position.set(0, 0.38, 0.02); head.add(crown);
   const feather = box(0.04, 0.04, 0.3, 0xd23a3a); feather.position.set(0.12, 0.42, -0.08); feather.rotation.x = -0.5; head.add(feather);
   const legs = [];
-  for (const [x, z] of [[-0.2, 0.3], [0.2, 0.3], [-0.2, -0.22], [0.2, -0.22]]) {
+  const feet = [];
+  // Il numero di stivali è un dato di gioco, non solo un colore: Grisbino
+  // comincia scalzo e ne recupera uno per lezione. Il quarto piede scalzo
+  // mostra la zampa nuda, così il conteggio si legge anche da lontano.
+  const wanted = Math.max(0, Math.min(4, Math.floor(Number(bootCount)) || 0));
+  const pawColor = paws === null ? fur : paws;
+  for (const [i, [x, z]] of [[-0.2, 0.3], [0.2, 0.3], [-0.2, -0.22], [0.2, -0.22]].entries()) {
     const leg = new THREE.Group(); leg.position.set(x, 0.38, z);
     leg.add(at(cyl(0.09, 0.09, 0.2, gloves && z > 0 ? gloves : fur), 0, -0.02, 0));
-    leg.add(at(cyl(0.13, 0.1, 0.26, boots), 0, -0.2, 0));
-    leg.add(at(box(0.2, 0.08, 0.3, boots), 0, -0.34, 0.05));
+    const shod = i < wanted;
+    const bootGroup = new THREE.Group();
+    bootGroup.add(at(cyl(0.13, 0.1, 0.26, boots), 0, -0.2, 0));
+    bootGroup.add(at(box(0.2, 0.08, 0.3, boots), 0, -0.34, 0.05));
+    bootGroup.visible = shod;
+    leg.add(bootGroup);
+    const pawGroup = new THREE.Group();
+    pawGroup.add(at(sph(0.115, pawColor, 1, 0.75, 1.15), 0, -0.26, 0.04));
+    for (const toe of [-1, 0, 1]) pawGroup.add(at(sph(0.033, pawColor), toe * 0.055, -0.3, 0.16));
+    pawGroup.visible = !shod;
+    leg.add(pawGroup);
     body.add(leg); legs.push(leg);
+    feet.push({ bootGroup, pawGroup, leg });
   }
   const tail = new THREE.Group(); tail.position.set(0, 0.62, -0.42); body.add(tail);
   tail.add(at(sph(0.1, fur), 0, 0.05, -0.08));
   tail.add(at(sph(0.09, fur), 0, 0.2, -0.16));
   tail.add(at(sph(0.08, fur), 0, 0.34, -0.2));
+  let bassProp = null;
   if (bass) {
     const b = new THREE.Group(); b.position.set(0, 0.72, -0.12); b.rotation.set(0.5, 0, -0.5); body.add(b);
     b.add(box(0.42, 0.3, 0.07, 0xd9781e));
     b.add(at(box(0.07, 0.62, 0.05, 0x4a2a12), 0, 0.42, 0));
     b.add(at(box(0.12, 0.1, 0.05, 0x4a2a12), 0, 0.76, 0));
+    bassProp = b;
   }
-  g.userData = { body, legs, tail, head, belly: bellyPatch };
+  g.userData = { body, legs, tail, head, belly: bellyPatch, feet, bass: bassProp, bootCount: wanted };
   return g;
+}
+
+/**
+ * Cambia al volo quanti stivali indossa un gatto già costruito.
+ * @returns {number} stivali effettivamente indossati
+ */
+export function setCatBoots(cat, count) {
+  const feet = Array.isArray(cat?.userData?.feet) ? cat.userData.feet : null;
+  if (!feet) return 0;
+  const wanted = Math.max(0, Math.min(feet.length, Math.floor(Number(count)) || 0));
+  feet.forEach((foot, index) => {
+    const shod = index < wanted;
+    if (foot.bootGroup) foot.bootGroup.visible = shod;
+    if (foot.pawGroup) foot.pawGroup.visible = !shod;
+  });
+  cat.userData.bootCount = wanted;
+  return wanted;
+}
+
+/** Mostra o nasconde il basso: prima della consegna Grisbino non ce l'ha. */
+export function setCatBass(cat, on) {
+  const prop = cat?.userData?.bass;
+  // Senza il modello del basso non c'è niente da accendere: il chiamante
+  // riceve false e sa che la consegna non è ancora avvenuta.
+  if (!prop) return false;
+  prop.visible = on === true;
+  return prop.visible;
 }
 
 /** Deltaplano a bassa complessità: compare soltanto durante la planata. */

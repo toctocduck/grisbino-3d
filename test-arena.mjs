@@ -98,7 +98,8 @@ test('il lift sale e scende e porta con sé chi ci sta sopra', () => {
 test('le trappole stanno su una o due piattaforme e restano evitabili', () => {
   for (const def of LEVELS) {
     const world = build(def);
-    assert.ok(world.traps.length >= 1 && world.traps.length <= 2, `${def.id}: ${world.traps.length} trappole`);
+    const minTraps = def.tutorial ? 0 : 1;
+    assert.ok(world.traps.length >= minTraps && world.traps.length <= 2, `${def.id}: ${world.traps.length} trappole`);
     const hosts = new Set(world.traps.map((t) => t.platform));
     assert.equal(hosts.size, world.traps.length, `${def.id}: due trappole sulla stessa piattaforma`);
     for (const trap of world.traps) {
@@ -179,7 +180,9 @@ test('ogni livello ha la sua atmosfera, con particelle proporzionate', () => {
     assert.ok(WEATHER_KEYS.includes(atmo.weather), `${def.id}: clima ${atmo.weather}`);
     assert.ok(Number.isInteger(atmo.hemi) && atmo.hemi >= 0 && atmo.hemi <= 0xffffff, `${def.id}: colore luce ${atmo.hemi}`);
     assert.ok(atmo.fogNear > 0 && atmo.fogFar > atmo.fogNear, `${def.id}: nebbia ${atmo.fogNear}/${atmo.fogFar}`);
-    assert.ok(Array.isArray(def.traps) && def.traps.length >= 1, `${def.id}: nessun tipo di trappola`);
+    // La zona 0 è un tutorial: le prime due lezioni non hanno trappole.
+    const wantedTraps = def.tutorial ? 0 : 1;
+    assert.ok(Array.isArray(def.traps) && def.traps.length >= wantedTraps, `${def.id}: nessun tipo di trappola`);
     const full = build(def);
     const light = build(def, { lowPower: true });
     assert.ok(full.weather && full.weather.count > 0, `${def.id}: nessuna particella`);

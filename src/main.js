@@ -5,8 +5,8 @@ import { Player } from './player.js';
 import { Sound } from './audio.js';
 import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
-import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT, CHARACTERS, findFriend } from './levels.js';
-import { Fx, Gem, populate, fartAttack, ThrownSlice } from './entities.js';
+import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CHARACTERS, findFriend } from './levels.js';
+import { Fx, Gem, populate, fartAttack, ThrownSlice, BootPickup } from './entities.js';
 import { addSlices, spendSlice } from './slices.js';
 import { voiceFor } from './voices.js';
 import { POWERUPS, POWERUP_IDS, emptyActive, tickPowerups, effectState, activatePower as usePower, awardPower, powerupHud } from './powerups.js';
@@ -17,7 +17,7 @@ import { cutsceneFor } from './cutscenes.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
 import { deathOutcome, teamWiped, zoneEntry, reserveCount } from './avatar.js';
 import { MinigameUI } from './minigames.js';
-import { normalizeProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
+import { normalizeProgress, newGameProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
 import { mulberry32 } from './util.js';
 import { touchDevice, tabletDevice, safari } from './device.js';
 import { ThirdPersonCamera } from './camera.js';
@@ -68,8 +68,13 @@ if (touchDevice) {
 
 const SAVE = 'grisbino3d:v1';
 const loadSave = () => {
-  try { return normalizeProgress(JSON.parse(localStorage.getItem(SAVE) || '{}')); }
-  catch { return normalizeProgress(null); }
+  // Nessun salvataggio vuol dire partita nuova: Grisbino scalzo, senza basso e
+  // senza fondina, come nella prima lezione di Marie Antoine.
+  try {
+    const stored = localStorage.getItem(SAVE);
+    if (!stored) return newGameProgress();
+    return normalizeProgress(JSON.parse(stored));
+  } catch { return newGameProgress(); }
 };
 const progress = loadSave();
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(progress)); } catch { /* storage non disponibile */ } };
@@ -78,7 +83,7 @@ const cheats = createCheatState();
 const g = {
   scene, ui, audio, fx, input, touchDevice, tabletDevice, progress, cheats, state: 'menu', levelIndex: 0, world: null, player: null,
   gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], thrown: [], relics: [],
-  portal: null, boss: null, bosses: [],
+  portal: null, boot: null, boss: null, bosses: [],
   goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
   usedAvatars: [], fallenAvatars: [], zoneKey: '', slices: 0, noSliceT: 0, throwCd: 0,
   activePowers: emptyActive(), shieldNoise: 0, powerHint: null,
@@ -110,11 +115,29 @@ const g = {
     g.tryOpenPortal();
   },
   getPortalStatus() {
-    return portalStatus(LEVELS[g.levelIndex], {
+    const def = LEVELS[g.levelIndex];
+    const wanted = Math.max(0, Math.floor(Number(def?.rules?.boot) || 0));
+    return portalStatus(def, {
       bossesLeft: g.bosses.filter((boss) => !boss.dead).length,
       friendsLeft: g.friends.filter((friend) => !friend.freed).length,
       collected: g.goalCount, gemGoal: g.gemGoal,
+      bootLeft: wanted > 0 && progress.boots < wanted ? 1 : 0,
     });
+  },
+  collectBoot(pickup) {
+    const order = Math.min(4, Math.max(Math.floor(Number(pickup?.order) || 1), progress.boots));
+    progress.boots = order;
+    persist();
+    const def = LEVELS[g.levelIndex];
+    g.player?.setBootCount(order);
+    audio.sfx('powerup');
+    if (g.player) {
+      fx.ring(g.player.p.clone().setY(g.player.p.y + 0.9), 0xffd23a, 2.6, 0.34);
+      fx.burst(g.player.p.clone().setY(g.player.p.y + 1.1), 0xd9a35c, touchDevice ? 8 : 14, 5);
+    }
+    ui.toast(`Stivale ${order}/4 ${order >= 2 ? '· TURBO attivo' : '· per ora è solo moda'}`, 3200);
+    if (def?.bootLine) ui.dialog('Marie Antoine', def.bootLine, 5600);
+    g.tryOpenPortal();
   },
   portalStatusText() { return formatPortalStatus(g.getPortalStatus()); },
   tryOpenPortal(announce = true) {
@@ -145,6 +168,13 @@ const g = {
       friends: Math.max(Number(previous.friends) || 0, g.freedNow),
       done: true,
     };
+    // Ultima lezione: Marie Antoine consegna basso e fondina, quindi Colpo di
+    // basso e lancio della fetta si accendono per tutte le zone successive.
+    const gift = def.tutorial === true && Number(def.levelInBlock) === INTRO_LEVEL_COUNT && progress.kit.bass !== true;
+    if (gift) {
+      progress.kit = { bass: true, slices: true };
+      g.player?.setBass(true);
+    }
     persist();
     const seconds = Math.floor(g.time), time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     const next = nextLevelIndex(g.levelIndex, progress);
@@ -212,6 +242,22 @@ function playerHurt(fromX, fromZ) {
   if (side) ui.showDamage(side);
 }
 
+/**
+ * Lo stivale di una lezione finisce su una tappa del sentiero, mai nell'arena:
+ * `rules.boot` dice quale stivale e `rules.bootAt` a che punto del percorso.
+ */
+function spawnBoot(def, rules) {
+  g.boot = null;
+  const order = Math.max(0, Math.floor(Number(rules.boot) || 0));
+  if (!order) return;
+  const path = Array.isArray(g.world?.path) ? g.world.path : [];
+  if (!path.length) return;
+  const at = Math.min(1, Math.max(0, Number(rules.bootAt) || 0.8));
+  const slot = Math.min(path.length - 1, Math.max(0, Math.round(at * (path.length - 1))));
+  const platform = path[slot];
+  g.boot = new BootPickup(g, new THREE.Vector3(platform.x, platform.y, platform.z), order);
+}
+
 function clearLevel() {
   ui.clearDamage();
   for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors', 'thrown', 'relics']) {
@@ -221,6 +267,7 @@ function clearLevel() {
   plates.clear();
   g.decor.forEach((object) => scene.remove(object)); g.decor = [];
   if (g.portal) { g.portal.dispose(); g.portal = null; }
+  if (g.boot) { g.boot.dispose(g); g.boot = null; }
   if (g.player) { scene.remove(g.player.mesh); g.player = null; }
   if (g.world) { g.world.dispose(); g.world = null; }
   fx.clear();
@@ -252,7 +299,7 @@ function startLevel(index, options = {}) {
   if (minigames.active) minigames.stop();
   clearTimeout(hintTimer); audioBridge.menuMusic(false); primeAudio(); input.reset(); clearLevel();
   const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
-  ui.selectedRegionId = def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
+  ui.selectedRegionId = def.tutorial ? 'intro' : def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
   g.relics = []; g.relicTotal = 0;
   g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0;
@@ -272,7 +319,10 @@ function startLevel(index, options = {}) {
   hemi.intensity = darkness ? 0.28 : 0.75; sun.intensity = darkness ? 0.35 : 1.15;
   playerLight.intensity = darkness ? 1.6 : 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
-  g.player = new Player(g.world, { rules, hpMax: progress.maxHearts, onHurt: playerHurt, onShield: shieldBlock });
+  g.player = new Player(g.world, {
+    rules, hpMax: progress.maxHearts, onHurt: playerHurt, onShield: shieldBlock,
+    boots: progress.boots, bass: progress.kit.bass,
+  });
   g.player.weapon = BASS_WEAPON;
   applyCheatMods(g.player, cheats);
   announceWeapon(BASS_WEAPON);
@@ -284,6 +334,7 @@ function startLevel(index, options = {}) {
   }
   scene.add(g.player.mesh);
   populate(g, def, mulberry32(def.seed + 7));
+  spawnBoot(def, rules);
   trackNameplates();
   g.gemTotal = g.gems.reduce((sum, gem) => sum + gem.value, 0);
   g.gemGoal = Math.min(Math.max(0, Math.floor(rules.gemGoal || 0)), g.gemTotal);
@@ -297,7 +348,9 @@ function startLevel(index, options = {}) {
   ui.setRule(def.ruleName);
   ui.show(ui.hud, true); ui.show(hint, true); ui.show(touchControls, touchDevice);
   ui.setBoss(null); ui.toast(def.name, 2800);
-  const label = def.legacy ? `Archivio · livello ${index - NEW_LEVEL_COUNT + 1}` : `${LEVEL_BLOCKS[def.blockIndex].name} · tappa ${def.levelInBlock}/5`;
+  const label = def.tutorial
+    ? `${INTRO_BLOCK.name} · lezione ${def.levelInBlock}/${INTRO_LEVEL_COUNT}`
+    : def.legacy ? `Archivio · livello ${index - ARCHIVE_START + 1}` : `${LEVEL_BLOCKS[def.blockIndex].name} · tappa ${def.levelInBlock}/5`;
   const beginPlay = () => {
     ui.show(ui.cutscene, false);
     ui.dialog(label, `${def.intro}${def.ruleName ? ` Regola: ${def.ruleName}.` : ''}`, 6500);
@@ -706,6 +759,12 @@ function announceWeapon(weapon, owner = null) {
 
 function throwSlice() {
   if (!g.player || g.throwCd > 0) return;
+  // Senza fondina la fetta si raccoglie ma non si lancia: la consegna di Marie
+  // Antoine chiude la zona 0.
+  if (progress.kit.slices !== true) {
+    if (g.noSliceT <= 0) { audio.sfx('clang'); ui.toast('La fondina arriva alla fine della zona 0: per ora le fette non si lanciano.', 2400); g.noSliceT = 2.5; }
+    return;
+  }
   // Il tiro parte solo con una fetta in mano: quella fetta esce dal contatore.
   // Con «Fette illimitate», o col codice «fette», il contatore non scende.
   if (!effectState(g.activePowers).infiniteAmmo && !cheats.infiniteAmmo) {
@@ -854,9 +913,14 @@ function handleDeath() {
 function backToGrisbino() {
   const player = g.player;
   scene.remove(player.mesh);
-  const mesh = buildCat({ fur: 0x8d939c, belly: 0xf4f0e8 });
+  const mesh = buildCat({ fur: 0x8d939c, belly: 0xf4f0e8, bootCount: progress.boots, bass: progress.kit.bass });
   mesh.traverse((object) => { if (object.isMesh) object.castShadow = true; });
   player.setAvatar(mesh, null);
+  // Il gatto che rientra ha gli stivali e il basso che il salvataggio gli
+  // riconosce: il conteggio non si eredita dall'amico appena caduto.
+  player.bootCount = Math.max(0, Math.min(4, Math.floor(Number(progress.boots) || 0)));
+  player.turbo = player.bootCount >= 2;
+  player.hasBass = progress.kit.bass === true;
   player.weapon = BASS_WEAPON;
   announceWeapon(BASS_WEAPON);
   player.mesh.position.copy(player.p);
@@ -931,6 +995,16 @@ function step(dt) {
   if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
   if (events.landed) audio.sfx('land');
   if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }
+  if (events.chargeBlocked) {
+    audio.sfx('clang');
+    ui.toast(player.bootCount < 2
+      ? 'Il TURBO è un calcio: serve il secondo stivale. Marie Antoine lo nasconde più avanti.'
+      : 'Il TURBO non risponde: qui non si può calciare.', 2400);
+  }
+  if (events.slapBlocked) {
+    audio.sfx('clang');
+    ui.toast('Grisbino non ha ancora il basso: Marie Antoine lo consegna dopo l’ultimo stivale.', 2600);
+  }
   if (events.slap) weaponStrike();
   if (g.noSliceT > 0) g.noSliceT -= dt;
   if (g.throwCd > 0) g.throwCd -= dt;
@@ -953,6 +1027,10 @@ function step(dt) {
     // «Congelati» ferma solo i nemici: le fette e i portali devono continuare.
     g[key].forEach((entity) => { if (cheats.freeze && key === 'enemies') return; entity.update?.(dt, g); });
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
+  }
+  if (g.boot) {
+    g.boot.update(dt, g);
+    if (g.boot?.dead) { g.boot.dispose(g); g.boot = null; }
   }
   fx.update(dt);
   if (g.state !== 'play') return;

@@ -1,4 +1,4 @@
-import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
+import { LEVELS, LEVEL_BLOCKS, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_START, ARCHIVE_START } from './levels.js';
 import { normalizePowers } from './powerups.js';
 import { COLLECTIBLES } from './collectibles.js';
 
@@ -19,19 +19,59 @@ export function normalizeCollectibles(raw) {
   return out;
 }
 
+const clampInt = (value, min, max, fallback) => {
+  const number = Math.floor(Number(value));
+  if (!Number.isFinite(number)) return fallback;
+  return Math.min(max, Math.max(min, number));
+};
+
+/** Quante lezioni della zona 0 risultano completate. */
+export function introDoneCount(progress) {
+  return INTRO_LEVELS.filter((level) => progress?.best?.[level.id]?.done === true).length;
+}
+
+/**
+ * La zona 1 si apre solo dopo la zona 0. I salvataggi scritti prima della
+ * zona 0 non hanno lezione fatta ma hanno progresso nelle zone: per loro il
+ * tutorial è considerato superato, altrimenti si troverebbero la zona 1 chiusa.
+ */
+export function introComplete(progress) {
+  if (done(progress, INTRO_LEVELS[INTRO_LEVEL_COUNT - 1].id)) return true;
+  return LEVELS.some((level) => !level.tutorial && done(progress, level.id));
+}
+
 export function normalizeProgress(raw) {
   const value = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const best = value.best && typeof value.best === 'object' && !Array.isArray(value.best) ? value.best : {};
+  // Il salvataggio vecchio non ha il campo stivali: vale il gatto completo.
+  const lessons = INTRO_LEVELS.filter((level) => best[level.id]?.done === true).length;
+  const boots = Math.max(lessons, clampInt(value.boots, 0, 4, 4));
+  const rawKit = value.kit && typeof value.kit === 'object' && !Array.isArray(value.kit) ? value.kit : null;
+  // Basso e fondina arrivano con la consegna finale: senza i quattro stivali
+  // non possono esistere. Un salvataggio senza campo vale come vecchio.
+  const kit = rawKit
+    ? { bass: rawKit.bass === true, slices: rawKit.slices === true }
+    : { bass: true, slices: true };
+  const full = { bass: kit.bass, slices: kit.slices };
+  if (boots < 4) { full.bass = false; full.slices = false; }
   return {
     ...value,
     version: 3,
     collectibles: normalizeCollectibles(value.collectibles),
-    best: value.best && typeof value.best === 'object' && !Array.isArray(value.best) ? value.best : {},
+    best,
     friends: Array.isArray(value.friends) ? normalizeFriendNames(value.friends) : [],
     minigames: value.minigames && typeof value.minigames === 'object' && !Array.isArray(value.minigames) ? value.minigames : {},
     bonus: value.bonus && typeof value.bonus === 'object' && !Array.isArray(value.bonus) ? value.bonus : {},
     powers: normalizePowers(value.powers),
     maxHearts: Math.max(3, Math.min(5, Math.floor(Number(value.maxHearts)) || 3)),
+    boots,
+    kit: full,
   };
+}
+
+/** Partita nuova: Grisbino scalzo, senza basso e senza fondina. */
+export function newGameProgress() {
+  return normalizeProgress({ boots: 0, kit: { bass: false, slices: false } });
 }
 
 const done = (progress, id) => progress.best?.[id]?.done === true;
@@ -39,22 +79,36 @@ const done = (progress, id) => progress.best?.[id]?.done === true;
 export function levelLock(index, progress) {
   if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length) return { locked: true, reason: 'Livello inesistente.' };
   const level = LEVELS[index];
-  if (index >= NEW_LEVEL_COUNT) {
+  // Zona 0: quattro lezioni in fila, sempre aperte a chi è indietro.
+  if (level.tutorial) {
+    const order = Math.max(1, Number(level.levelInBlock) || 1);
+    if (order > 1) {
+      const previous = INTRO_LEVELS[order - 2];
+      if (!done(progress, previous.id)) {
+        return { locked: true, reason: `Prima «${previous.name}», la lezione di Marie Antoine.`, tutorial: true };
+      }
+    }
+    return { locked: false, reason: '' };
+  }
+  if (index >= ARCHIVE_START) {
     const freed = progress.friends?.length || 0;
     const locked = Boolean(level.requires && freed < level.requires);
     return { locked, reason: locked ? `Servono ${level.requires} amici. Ne hai ${freed}.` : '' };
   }
 
-  const blockIndex = Math.floor(index / 5);
-  const levelInBlock = index % 5;
+  const blockIndex = Math.max(0, Math.floor(Number(level.blockIndex) || 0));
+  const levelInBlock = Math.max(1, Number(level.levelInBlock) || 1);
   const block = LEVEL_BLOCKS[blockIndex];
+  if (blockIndex === 0 && !introComplete(progress)) {
+    return { locked: true, reason: 'Prima finisci la zona 0: «La consegna» di Marie Antoine.', tutorial: true };
+  }
   if (blockIndex > 0) {
     const previous = LEVEL_BLOCKS[blockIndex - 1];
     if (!done(progress, previous.levels[4].id)) {
       return { locked: true, reason: `Completa prima «${previous.levels[4].name}».` };
     }
   }
-  if (levelInBlock === 4) {
+  if (levelInBlock === 5) {
     const missing = block.levels.slice(0, 4).filter((entry) => !done(progress, entry.id)).length;
     if (missing > 0) {
       return { locked: true, reason: `Completa i quattro livelli precedenti. Ne mancano ${missing}.`, missing };
@@ -64,7 +118,9 @@ export function levelLock(index, progress) {
 }
 
 export function nextLevelIndex(current, progress) {
-  const end = current < NEW_LEVEL_COUNT ? NEW_LEVEL_COUNT : LEVELS.length;
+  // Dalla zona 0 e dalle dieci zone si prosegue fino all'Archivio escluso;
+  // dall'Archivio si resta nell'Archivio, come prima.
+  const end = current >= ARCHIVE_START ? LEVELS.length : ARCHIVE_START;
   for (let index = current + 1; index < end; index++) {
     if (!levelLock(index, progress).locked) return index;
   }
@@ -72,7 +128,7 @@ export function nextLevelIndex(current, progress) {
 }
 
 export function completedNewCount(progress) {
-  return LEVELS.slice(0, NEW_LEVEL_COUNT).filter((level) => done(progress, level.id)).length;
+  return LEVELS.slice(NEW_START, ARCHIVE_START).filter((level) => done(progress, level.id)).length;
 }
 
 export function currentBlockIndex(progress) {
@@ -86,7 +142,13 @@ export function portalStatus(def, state) {
   const friendsLeft = rules.requireFriends ? Math.max(0, state.friendsLeft || 0) : 0;
   const gemGoal = Math.max(0, Math.floor(state.gemGoal || 0));
   const gemsLeft = Math.max(0, gemGoal - Math.max(0, state.collected || 0));
-  return { ready: bossesLeft === 0 && friendsLeft === 0 && gemsLeft === 0, bossesLeft, friendsLeft, gemsLeft, gemGoal };
+  // Nella zona 0 il portale resta chiuso finché lo stivale della lezione non è
+  // raccolto: senza questo vincolo si potrebbe saltare il tutorial correndo.
+  const bootLeft = rules.boot ? Math.max(0, state.bootLeft || 0) : 0;
+  return {
+    ready: bossesLeft === 0 && friendsLeft === 0 && gemsLeft === 0 && bootLeft === 0,
+    bossesLeft, friendsLeft, gemsLeft, gemGoal, bootLeft,
+  };
 }
 
 export function portalStatusText(status) {
@@ -95,6 +157,7 @@ export function portalStatusText(status) {
   if (status.friendsLeft) missing.push(`ancora ${status.friendsLeft} ${status.friendsLeft === 1 ? 'amico' : 'amici'} da salvare`);
   if (status.bossesLeft) missing.push(`ancora ${status.bossesLeft} ${status.bossesLeft === 1 ? 'boss' : 'boss'} da battere`);
   if (status.gemsLeft) missing.push(`ancora ${status.gemsLeft} ${status.gemsLeft === 1 ? 'fetta-indizio' : 'fette-indizio'} da raccogliere`);
+  if (status.bootLeft) missing.push('ancora lo stivale della lezione');
   return `Portale chiuso: ${missing.join(', ')}!`;
 }
 

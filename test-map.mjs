@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './src/levels.js';
+import { LEVELS, LEVEL_BLOCKS, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_LEVEL_COUNT, NEW_START, ARCHIVE_START } from './src/levels.js';
 import { normalizeProgress, levelLock } from './src/progression.js';
 import {
   MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, ZONE_VIEWBOX, routePath,
@@ -36,16 +36,17 @@ test('i nomi doppi restano interi nelle etichette della mappa', () => {
   assert.ok(!/Marie(?! Antoine)/.test(text), 'Marie Antoine non va mai abbreviato in Marie');
 });
 
-test('ogni regione contiene cinque tappe e tutte le 55 tappe compaiono una sola volta', () => {
+test('le regioni coprono le 55 tappe e la zona 0 resta fuori dalla mappa', () => {
   const indexes = [];
   for (const region of MAP_REGIONS) {
     const state = mapRegionState(region.id, empty());
     assert.equal(state.entries.length, 5, region.id);
     indexes.push(...state.entries.map((entry) => entry.index));
   }
-  assert.equal(indexes.length, LEVELS.length);
-  assert.equal(new Set(indexes).size, LEVELS.length);
-  assert.deepEqual([...indexes].sort((a, b) => a - b), Array.from({ length: LEVELS.length }, (_, index) => index));
+  assert.equal(indexes.length, LEVELS.length - INTRO_LEVEL_COUNT);
+  assert.equal(new Set(indexes).size, LEVELS.length - INTRO_LEVEL_COUNT);
+  assert.deepEqual([...indexes].sort((a, b) => a - b), Array.from({ length: LEVELS.length - INTRO_LEVEL_COUNT }, (_, index) => INTRO_LEVEL_COUNT + index));
+  assert.deepEqual(INTRO_LEVELS.map((level) => regionIdForLevel(LEVELS.indexOf(level))), ['intro', 'intro', 'intro', 'intro']);
 });
 
 test('i path collegano le regioni nell’ordine e la deviazione porta all’Archivio', () => {
@@ -69,30 +70,38 @@ test('ogni sotto-mappa ha cinque nodi nel viewBox e un path che li collega', () 
   assert.throws(() => zoneStopPoints('missing'), /sconosciuta/);
 });
 
-test('stato iniziale: prima regione aperta, successiva bloccata e Archivio parziale', () => {
+test('stato iniziale: zona 1 chiusa dalla zona 0, Archivio parziale', () => {
   const progress = empty();
+  // Senza lezioni di Marie Antoine la zona 1 resta chiusa: prima la zona 0.
   const first = mapRegionState('band', progress);
   assert.equal(first.completed, 0);
-  assert.equal(first.available, 4);
-  assert.equal(first.locked, false);
-  assert.equal(first.currentIndex, 0);
+  assert.equal(first.available, 0);
+  assert.equal(first.locked, true);
+  assert.equal(first.currentIndex, -1);
+  assert.equal(mapRegionState('band', progress).entries[0].lock.tutorial, true);
   assert.equal(mapRegionState('lodigiani', progress).locked, true);
   const archive = mapRegionState('archive', progress);
   assert.equal(archive.available, 4);
   assert.equal(archive.entries[4].lock.locked, true);
   assert.equal(currentMapRegion(progress), 'band');
+  for (const level of INTRO_LEVELS) progress.best[level.id] = { gems: 0, friends: 0, done: true };
+  const after = mapRegionState('band', progress);
+  assert.equal(after.available, 4);
+  assert.equal(after.locked, false);
+  assert.equal(after.currentIndex, INTRO_LEVEL_COUNT);
 });
 
 test('la mappa usa levelLock senza cambiarne le regole di progressione', () => {
   const progress = empty();
-  for (let index = 0; index < 4; index++) complete(progress, index);
+  for (const level of INTRO_LEVELS) progress.best[level.id] = { gems: 0, friends: 0, done: true };
+  for (let index = NEW_START; index < NEW_START + 4; index++) complete(progress, index);
   assert.equal(mapRegionState('band', progress).entries[4].lock.locked, false);
   assert.equal(mapRegionState('lodigiani', progress).locked, true);
-  complete(progress, 4);
+  complete(progress, NEW_START + 4);
   assert.equal(mapRegionState('band', progress).complete, true);
   assert.equal(mapRegionState('lodigiani', progress).locked, false);
   assert.equal(currentMapRegion(progress), 'lodigiani');
-  for (let index = 5; index < NEW_LEVEL_COUNT; index++) complete(progress, index);
+  for (let index = NEW_START + 5; index < ARCHIVE_START; index++) complete(progress, index);
   assert.equal(currentMapRegion(progress), 'archive');
 });
 
@@ -111,7 +120,7 @@ test('le porte contate sulla mappa sono solo quelle già scoperte', () => {
 
 test('Archivio e Marte conservano il requisito dei cinque amici', () => {
   const progress = empty();
-  assert.equal(regionIdForLevel(NEW_LEVEL_COUNT), 'archive');
+  assert.equal(regionIdForLevel(ARCHIVE_START), 'archive');
   assert.equal(regionIdForLevel(LEVELS.length - 1), 'archive');
   assert.equal(mapRegionState('archive', progress).entries[4].lock.locked, true);
   progress.friends = ['A', 'B', 'C', 'D', 'E'];
@@ -120,12 +129,14 @@ test('Archivio e Marte conservano il requisito dei cinque amici', () => {
 });
 
 test('gli indici livello restano collegati alla regione corretta', () => {
-  assert.equal(regionIdForLevel(0), 'band');
-  assert.equal(regionIdForLevel(49), 'finale');
-  assert.equal(regionIdForLevel(50), 'archive');
+  assert.equal(regionIdForLevel(0), 'intro');
+  assert.equal(regionIdForLevel(3), 'intro');
+  assert.equal(regionIdForLevel(4), 'band');
+  assert.equal(regionIdForLevel(53), 'finale');
   assert.equal(regionIdForLevel(54), 'archive');
+  assert.equal(regionIdForLevel(58), 'archive');
   assert.equal(regionIdForLevel(-1), null);
-  assert.equal(regionIdForLevel(55), null);
+  assert.equal(regionIdForLevel(59), null);
   assert.equal(getMapRegion('archive').legacy, true);
   assert.throws(() => getMapRegion('missing'), /sconosciuta/);
 });

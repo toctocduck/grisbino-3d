@@ -11,7 +11,7 @@
 // Per questo il caricamento rivalida anche la struttura e l'avanzamento.
 
 import { normalizeProgress } from './progression.js';
-import { LEVELS, NEW_LEVEL_COUNT, findFriend } from './levels.js';
+import { LEVELS, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_START, ARCHIVE_START, findFriend } from './levels.js';
 import { COLLECTIBLES } from './collectibles.js';
 
 export const SAVE_EXTENSION = '.grisb';
@@ -25,6 +25,8 @@ const MAX_PLAYS = 99999;
 
 const KNOWN_COLLECTIBLES = new Set(COLLECTIBLES.map((item) => item.id));
 const KNOWN_LEVELS = new Set(LEVELS.map((level) => level.id));
+// Ultima tappa di ogni zona nuova: serve ai controlli di coerenza.
+const LEVEL_BLOCKS_FINALS = Array.from({ length: 10 }, (_, block) => LEVELS[NEW_START + block * 5 + 4]?.id);
 const int = (value, fallback = 0) => {
   const number = Math.floor(Number(value));
   return Number.isFinite(number) ? number : fallback;
@@ -86,6 +88,8 @@ export function canonicalProgress(progress) {
   return {
     version: 3,
     maxHearts: clamp(normalized.maxHearts || 3, 3, 5),
+    boots: clamp(normalized.boots ?? 4, 0, 4),
+    kit: { bass: normalized.kit?.bass === true, slices: normalized.kit?.slices === true },
     friends,
     best,
     minigames,
@@ -120,23 +124,41 @@ export function validateProgress(progress) {
     if (int(entry.gems) < 0 || int(entry.gems) > MAX_GEMS) { errors.push(`Fette fuori intervallo in ${id}.`); break; }
     if (int(entry.friends) < 0 || int(entry.friends) > 8) { errors.push(`Amici fuori intervallo in ${id}.`); break; }
   }
+  // Stivali e consegna: la fondina non esiste senza i quattro stivali.
+  const boots = int(source.boots ?? 4);
+  if (boots < 0 || boots > 4) errors.push('Stivali fuori intervallo (0-4).');
+  const kit = source.kit && typeof source.kit === 'object' ? source.kit : null;
+  if (boots < 4 && kit && (kit.bass === true || kit.slices === true)) {
+    errors.push('Basso e fondina risultano consegnati senza i quattro stivali.');
+  }
   // Invariante di gioco: un livello nuovo è raggiungibile solo se la regione
   // precedente è stata chiusa, e la quinta tappa richiede le prime quattro.
+  // La zona 0 ha quattro lezioni in fila, senza tappa finale.
   const best = source.best || {};
-  for (let index = 0; index < NEW_LEVEL_COUNT; index++) {
+  for (let order = 2; order <= INTRO_LEVEL_COUNT; order++) {
+    const level = INTRO_LEVELS[order - 1];
+    if (best[level.id]?.done !== true) continue;
+    const previous = INTRO_LEVELS[order - 2];
+    if (best[previous.id]?.done !== true) {
+      errors.push(`Avanzamento incoerente: ${level.name} risulta completato senza la lezione precedente.`);
+      break;
+    }
+  }
+  for (let index = NEW_START; index < ARCHIVE_START; index++) {
     const level = LEVELS[index];
     if (best[level.id]?.done !== true) continue;
-    const blockIndex = Math.floor(index / 5);
-    const levelInBlock = index % 5;
+    const blockIndex = Math.max(0, Math.floor(Number(level.blockIndex) || 0));
+    const levelInBlock = Math.max(1, Number(level.levelInBlock) || 1);
     if (blockIndex > 0) {
-      const previousFinal = LEVELS[blockIndex * 5 - 1];
-      if (best[previousFinal.id]?.done !== true) {
+      const previousFinal = LEVEL_BLOCKS_FINALS[blockIndex - 1];
+      if (!previousFinal || best[previousFinal]?.done !== true) {
         errors.push(`Avanzamento incoerente: ${level.name} risulta completato senza la regione precedente.`);
         break;
       }
     }
-    if (levelInBlock === 4) {
-      const missing = LEVELS.slice(blockIndex * 5, blockIndex * 5 + 4).filter((entry) => best[entry.id]?.done !== true);
+    if (levelInBlock === 5) {
+      const blockFirst = NEW_START + blockIndex * 5;
+      const missing = LEVELS.slice(blockFirst, blockFirst + 4).filter((entry) => best[entry.id]?.done !== true);
       if (missing.length) {
         errors.push(`Avanzamento incoerente: ${level.name} richiede le quattro tappe precedenti.`);
         break;

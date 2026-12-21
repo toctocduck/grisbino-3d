@@ -38,6 +38,8 @@ test('gli id sono unici e ricostruibili', () => {
 
 test('ogni livello nasconde cimeli della propria regione', () => {
   for (const level of LEVELS) {
+    // La zona 0 è un tutorial: niente cimeli da cercare mentre si impara.
+    if (level.tutorial) { assert.equal(collectiblesForLevel(level).length, 0, level.id); continue; }
     const region = collectibleRegion(level);
     const items = collectiblesForLevel(level);
     assert.ok(items.length >= 3, `livello ${level.id} senza cimeli`);

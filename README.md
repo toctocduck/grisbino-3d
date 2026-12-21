@@ -3,7 +3,7 @@
 ![Rappresentazione grafica stile gioco retro di sta boiata di storia](https://raw.githubusercontent.com/toctocduck/grisbino-3d/249055901f4318a3cadff836ef8014c3bbac1392/src/assets/grisbino-sfondo-menu.svg)
 
 Platformer 3D in **three.js**, ambientato nel mondo del *Ciclo di Grisbino* (Petites Maisons Books).
-Guida Grisbino in 50 livelli nuovi. Libera gli amici e apri il portale. Altri 5 livelli sono nell’Archivio.
+Guida Grisbino in 50 livelli nuovi, dopo le quattro lezioni della zona 0. Libera gli amici e apri il portale. Altri 5 livelli sono nell’Archivio.
 
 Personaggi e situazioni vengono dal [libro](https://cagibi.petitesmaisons.it/cdg/). Livelli, mosse, minigiochi e musica sono originali. Modelli ed effetti sono generati dal codice; il font Silkscreen viene caricato da Google Fonts.
 
@@ -233,11 +233,23 @@ Quando anche l'ultimo amico sceso in campo perde i cuori, **Grisbino rientra** c
 
 Ogni livello apre con una cutscene in due pannelli (tre per le quinte tappe e per l'Archivio): testo e illustrazione. I testi sono riscritture originali della lore del libro, nel registro di un racconto per bambini che però non nasconde il lato grottesco, greve e volgare del ciclo: la cutscene è la parte narrativa, non un filtro. Le illustrazioni sono SVG procedurali (`sceneMarkup` in `src/cutscenes.js`) con palette fisse per regione: niente immagini raster, niente asset esterni, stesso disegno a ogni caricamento perché il seme deriva dal testo del pannello.
 
-Il flusso è nello stato `cutscene`: la cutscene appare dopo la costruzione del livello e prima di `play`; `Avanti` scorre i pannelli, `Salta` e `Esc` chiudono e avviano. Ogni cutscene viene proposta una volta per sessione, così un livello ripetuto dopo un fallimento non ricomincia dal racconto. `test-cutscenes.mjs` verifica che tutti i 55 livelli abbiano testo scritto, almeno due pannelli e scene coerenti con la regione.
+Il flusso è nello stato `cutscene`: la cutscene appare dopo la costruzione del livello e prima di `play`; `Avanti` scorre i pannelli, `Salta` e `Esc` chiudono e avviano. Ogni cutscene viene proposta una volta per sessione, così un livello ripetuto dopo un fallimento non ricomincia dal racconto. `test-cutscenes.mjs` verifica che tutti e 59 i livelli abbiano testo scritto, almeno due pannelli e scene coerenti con la regione.
+
+## Zona 0: la scuola di Marie Antoine
+
+Prima delle dieci zone c'è una zona 0 di quattro lezioni, una per volta. Non è una regione della mappa globale: il suo pannello sta sopra la mappa, nell'intestazione del menu, e si apre in qualunque momento perché il tutorial resta ripetibile. Le lezioni sono `intro-1`…`intro-4` in `src/levels.js`, con `blockIndex: -1`, `tutorial: true` e `rules.boot` da 1 a 4. `LEVELS` mette queste quattro davanti a tutto, quindi `NEW_START` vale 4 e i cinquanta livelli nuovi conservano id, seed, `blockIndex` e chiavi di salvataggio: nessuno si sposta.
+
+La difficoltà cresce da sola: tre, cinque, sei e sette isole, nessuna trappola nelle prime due, poi chiazza di latte e trappola per topi, guardie in addestramento da 0,4 a 0,55 di densità, tutte deboli al TURBO. La prima lezione non ha né guardie né boss (`rules.noEnemies` e `rules.skipBoss`): c'è solo il cortile, il primo stivale e il portale. La seconda non ha guardie ma ha il guardiano davanti al portale, e si può battere solo dopo aver raccolto il secondo stivale, perché senza due stivali il TURBO non esiste.
+
+Grisbino comincia scalzo, con `progress.boots` a zero, e ogni lezione nasconde uno stivale sul sentiero: `rules.bootAt` decide il punto del percorso, lo stivale fluttua con un alone giallo ed è un `BootPickup` in `src/entities.js`, che si raccoglie a contatto. Il modello ha quattro zampe, quindi quattro stivali: `buildCat({ bootCount })` costruisce sia lo stivale sia la zampa nuda per ogni piede, e `setCatBoots()` accende i primi *n*. Il primo stivale è solo estetica e lo dice Marie Antoine; dal secondo si accende il TURBO (`player.turbo`, evento `chargeBlocked` quando manca); dal terzo e dal quarto il modello è completo. Il portale resta chiuso finché lo stivale della lezione non è raccolto: `portalStatus()` restituisce `bootLeft` e il messaggio dice «ancora lo stivale della lezione».
+
+Alla fine della quarta lezione Marie Antoine consegna basso e fondina: `progress.kit` diventa `{ bass: true, slices: true }`, il Colpo di basso smette di rispondere con `slapBlocked` e il lancio della fetta smette di essere bloccato. Fino a quel momento `Q` ed `E` non fanno nulla e il gioco lo spiega con un avviso, una volta sola. La zona 1 si apre solo con `introComplete(progress)`, cioè con `intro-4` completata o con qualsiasi tappa non tutorial già fatta: un salvataggio vecchio non si ritrova l'avventura chiusa, e per lo stesso motivo non vede mai la zona 0 se non per scelta.
+
+Lo stato viaggia nel salvataggio: `boots` (0-4) e `kit` sono in `progress`, scritti da `canonicalProgress` e controllati da `validateProgress`, che rifiuta stivali fuori scala, un `kit` senza quattro stivali e una sequenza di lezioni con buchi. `normalizeProgress` ricava `boots` dalle lezioni completate e, se il campo manca del tutto, assume 4 con `kit` completo. Il codice `grimaldello` assegna direttamente quattro stivali, basso e fondina.
 
 ## Progressione e livelli
 
-L'avventura contiene **50 tappe**, disposte in **10 regioni da 5** sulla mappa di Furryland. La mappa globale mostra isole, sentieri e regioni; selezionando una regione si apre la sua sotto-mappa con cinque nodi lungo un percorso illustrato. Le regioni bloccate restano consultabili, ma i livelli disabilitati rispettano ancora `levelLock()`. Nelle prime quattro tappe puoi scegliere l'ordine. La quinta richiede tutte e quattro. La regione successiva richiede la quinta tappa precedente.
+L'avventura contiene **50 tappe**, disposte in **10 regioni da 5** sulla mappa di Furryland, più le **quattro lezioni** della zona 0 che vengono prima e non hanno una regione sulla mappa. La mappa globale mostra isole, sentieri e regioni; selezionando una regione si apre la sua sotto-mappa con cinque nodi lungo un percorso illustrato. Le regioni bloccate restano consultabili, ma i livelli disabilitati rispettano ancora `levelLock()`. Nelle prime quattro tappe puoi scegliere l'ordine. La quinta richiede tutte e quattro. La regione successiva richiede la quinta tappa precedente.
 
 La navigazione ha due livelli distinti: `Torna alla mappa globale` riporta alla vista delle regioni, mentre `Esc` fa la stessa operazione da tastiera. Su phone e tablet entrambe le mappe scorrono orizzontalmente; su desktop occupa tutta la larghezza disponibile senza una seconda colonna. Avviare una tappa ricorda la sua zona al ritorno al menu. I nodi sono pulsanti HTML accessibili, con focus da controller e stati di blocco, completamento e tappa corrente; i path e le decorazioni SVG sono solo decorativi. L'Archivio è una deviazione separata con cinque tappe. Le mappe usano forme vettoriali originali, non gli asset dei giochi citati come riferimento visivo.
 
@@ -268,13 +280,13 @@ Ogni tappa dichiara in `landmarks` gli oggetti citati da titolo, sottotitolo e i
 
 Alcuni titoli richiedevano un avversario specifico: il preside in `band-4`, la mantide in `sogni-2`, il Fantasma glassato in `natale-3`, Sindacopo in `sogni-4` e i coccodrilli del club in `torneo-4` hanno ora dati e modelli propri. In `natale-4` sono presenti sia Joe sia Susina; in `carpaneto-4` sia Alex sia Frate Ivan, come dichiarano i testi. Id, seed, regole di sblocco e chiavi dei salvataggi non cambiano.
 
-I test costruiscono e popolano ogni landmark di tutte le 55 tappe in modalità low-power, controllano posizione e orientamento e verificano i piani d'acqua. Questo controllo automatico non sostituisce la verifica visiva su browser, GPU e dispositivi reali.
+I test costruiscono e popolano ogni landmark di tutte le 59 tappe in modalità low-power, controllano posizione e orientamento e verificano i piani d'acqua. Questo controllo automatico non sostituisce la verifica visiva su browser, GPU e dispositivi reali.
 
 ### Le mappe dei boss
 
 Le tappe con boss non sono più catene di isole: `bossMap: true` costruisce una mappa unica. C'è una partenza, un corridoio d'ingresso, una piazza di 26x26, due terrazze laterali per gli amici, colonne e stendardi con i colori della zona. Senza acqua il suolo è un terreno continuo di 96x96 sotto le lastre, con un gradino di 0,3 che resta sotto la soglia di passo, quindi si combatte su una mappa sola e non si precipita nel vuoto. Con l'acqua (in `carpaneto-5`) l'arena resta sul pelo dell'oceano.
 
-Sono arene 18 tappe su 55: le cinque finali di regione, le tappe con un boss dedicato (il preside in `band-4`, la mantide in `sogni-2`, il Fantasma glassato in `natale-3`, Sindacopo in `sogni-4`) e tutte e cinque le tappe del Torneo, che è un ring. Nelle arene non ci sono regole di crollo o di oscillazione: l'ingresso resta stabile. I cinque livelli dell'Archivio restano a isole, perché sono le mappe storiche della zona e non soltanto la stanza del boss.
+Sono arene 18 tappe su 55 delle dieci zone, mentre le quattro lezioni della zona 0 restano a isole: le cinque finali di regione, le tappe con un boss dedicato (il preside in `band-4`, la mantide in `sogni-2`, il Fantasma glassato in `natale-3`, Sindacopo in `sogni-4`) e tutte e cinque le tappe del Torneo, che è un ring. Nelle arene non ci sono regole di crollo o di oscillazione: l'ingresso resta stabile. I cinque livelli dell'Archivio restano a isole, perché sono le mappe storiche della zona e non soltanto la stanza del boss.
 
 ### Atmosfere per zona
 
@@ -282,6 +294,7 @@ Ogni livello dichiara `atmosphere`: colore della luce emisferica, distanza della
 
 ## Come si gioca
 
+- Nella zona 0 Grisbino è scalzo: trova lo stivale della lezione, il TURBO arriva col secondo, basso e fondina alla consegna finale.
 - Raccogli le **fette di sbvrropizza** (gialle 1, rosse 5, verdi 10, viola 25).
 - Rompi le casse, accendi gli **amplificatori** (checkpoint) e salta sui trampolini.
 - Libera gli **amici** nelle gabbie sulle isole laterali: servono doppio salto e planata.
@@ -308,7 +321,7 @@ La console non è una sequenza di tasti alla PlayStation: è una riga di testo, 
 | Codice | Effetto | Scrive nel salvataggio |
 |---|---|---|
 | `bignamino` | elenca tutti i codici divisi per famiglia, con gli alias | no |
-| `grimaldello` | apre tutte le 55 tappe e le dieci zone, liberando gli amici che le ultime tappe richiedono | sì |
+| `grimaldello` | apre tutte le 59 tappe e le dieci zone, liberando gli amici che le ultime tappe richiedono, e assegna i quattro stivali con basso e fondina | sì |
 | `gattabuia` | svuota la gattabuia per la sessione: mostra e arruola tutti e 30 gli amici, senza toccare il salvataggio | no |
 | `sbvrropizza` | sbvrropizza infinita: i tiri non consumano le fette raccolte (interruttore) | no |
 | `guanti` | i guanti di Brisé: invulnerabilità, le cadute nel vuoto non tolgono cuori (interruttore) | no |
@@ -331,7 +344,7 @@ La console non è una sequenza di tasti alla PlayStation: è una riga di testo, 
 
 Ogni codice ha anche gli alias vecchi e inglesi, perché i nomi banali di prima restano accettati come scorciatoia: `sblocca`, `amici`, `fette`, `dio`, `cuori`, `pizza`, `vai`, `gigante`, `piccolo`, `luna`, `testa`, `turbo`, `congelati`, `lento`, `disco`, `pioggia`, `avatar`, `miracolo`, `reset`, `chiudi`, `comandi` e `help`. `findCommand` risolve entrambi i nomi verso lo stesso comando, e il bignamino stampa gli alias accanto a ogni codice.
 
-Due famiglie, come nei platform 3D a 64 bit. I codici dei conti sistemano i numeri: `grimaldello` segna completate tutte e 55 le tappe e libera gli amici che la tappa finale pretende, quindi le dieci zone si aprono a cascata perché ogni blocco guarda l'ultima tappa del precedente; `gattabuia` svela tutti e trenta per la sessione, senza scriverli nella raccolta; `sbvrropizza` toglie il consumo delle munizioni; `gattone` porta il massimo a cinque cuori. I codici di fisica cambiano misure e tempo: `sindacopo` e `lumachino` si escludono a vicenda, `antirazzo` alza il salto e abbassa la gravità, `rapa` ingrandisce solo la testa, `stivali` moltiplica la velocità, `baba` rallenta il tempo del gioco e non l'interfaccia, `glassato` ferma solo i nemici lasciando attive fette, casse e portali, `nightclub` colora le luci esistenti senza aggiungere geometria.
+Due famiglie, come nei platform 3D a 64 bit. I codici dei conti sistemano i numeri: `grimaldello` segna completate tutte e 59 le tappe, quindi anche le quattro lezioni, libera gli amici che la tappa finale pretende e mette `progress.boots` a 4 con `kit` completo, quindi le dieci zone si aprono a cascata perché ogni blocco guarda l'ultima tappa del precedente; `gattabuia` svela tutti e trenta per la sessione, senza scriverli nella raccolta; `sbvrropizza` toglie il consumo delle munizioni; `gattone` porta il massimo a cinque cuori. I codici di fisica cambiano misure e tempo: `sindacopo` e `lumachino` si escludono a vicenda, `antirazzo` alza il salto e abbassa la gravità, `rapa` ingrandisce solo la testa, `stivali` moltiplica la velocità, `baba` rallenta il tempo del gioco e non l'interfaccia, `glassato` ferma solo i nemici lasciando attive fette, casse e portali, `nightclub` colora le luci esistenti senza aggiungere geometria.
 
 Le regole di persistenza sono esplicite: i codici di fisica vivono nella sessione e spariscono al ricaricamento, mentre `grimaldello` e `gattone` scrivono nel salvataggio perché il loro mestiere è cambiare l'avanzamento. `runCheat` restituisce `save: true` solo per quei due, e `main.js` chiama `persist()` solo in quel caso. `gattabuia` sta nel mezzo: accende `state.revealFriends`, quindi il codice mostra e arruola tutti e trenta nella sessione, ma `progress.friends` non viene toccato, e alla partita dopo la raccolta torna ai soli amici davvero liberati. Anche la schermata della raccolta legge una copia con gli amici svelati, non il salvataggio. Il codice `saloon` forza l'ingresso anche in una tappa bloccata, senza sbloccare il resto; `doppelganger` riusa `buildFriendAvatar` e l'arma personale dell'amico, quindi non inventa modelli.
 
@@ -367,7 +380,7 @@ Le porte hanno difficoltà crescente, dai tier 1 ai 7. Anello e disco sono giall
 
 ## Salvataggi su file `.grisb`
 
-Il salvataggio rapido resta nel `localStorage`, chiave `grisbino3d:v1`, migrata alla versione 3: a `best`, `friends`, minigiochi, bonus, cuori massimi e poteri si aggiunge `collectibles`. Un profilo senza questi campi viene normalizzato senza errori.
+Il salvataggio rapido resta nel `localStorage`, chiave `grisbino3d:v1`, migrata alla versione 3: a `best`, `friends`, minigiochi, bonus, cuori massimi e poteri si aggiungono `collectibles`, `boots` (0-4) e `kit` (basso e fondina). Un profilo senza questi campi viene normalizzato senza errori: `boots` mancante vale 4 e `kit` completo, perché i salvataggi precedenti alla zona 0 vengono da un Grisbino già vestito.
 
 Dal menu, e dalla pausa, `Salvataggi` apre il pannello dei file. `Scarica salvataggio` produce un file `.grisb` di tre righe:
 
@@ -428,7 +441,7 @@ src/
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo
   world.js         generatore procedurale: isole, mappe-arena, lift, trappole e atmosfere
   entities.js      gemme, casse, nemici, boss, amici, checkpoint, portali, porte
-  levels.js        50 livelli nuovi, 10 regioni e 5 livelli legacy
+  levels.js        4 lezioni della zona 0, 50 livelli nuovi, 10 regioni e 5 livelli legacy
   map.js           cartografia globale, coordinate delle sotto-map, path e stato delle regioni
   avatar.js        scelta dell'amico di riserva, cuori del cambio avatar, squadra a terra
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
@@ -437,7 +450,7 @@ src/
   codex.js         schede dei 30 amici, derivate dalla lore del libro
   codex-viewer.js  visore WebGL del modello nella scheda amico
   collectibles.js  cimeli per regione, assegnazione ai livelli, riepilogo
-  cutscenes.js     55 cutscene, scene SVG procedurali e palette delle regioni
+  cutscenes.js     59 cutscene, scene SVG procedurali e palette delle regioni
   savefile.js      formato .grisb, hash FNV-1a, validazione e nomi file
   minigame-core.js logica pura dei tre minigiochi
   minigames.js     rendering canvas 2D e input dei minigiochi
@@ -470,12 +483,13 @@ test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HU
 test-avatar.mjs   test della riserva, del cambio avatar e della morte per danno
 test-gameover.mjs test della squadra a terra e della schermata GAME OVER
 test-zone.mjs     test della persistenza degli amici per zona e del codice «amici»
+test-intro.mjs    test della zona 0: lezioni, stivali, TURBO, portale e consegna
 test-slices.mjs   test del contatore unico, del volo della fetta, dei bersagli e dell'HUD
 test-powerups.mjs test di sblocco, cariche, cronometri, effetti, HUD e scudo
 test-savefile.mjs test di hash, round-trip, rifiuto delle manomissioni, limiti e nomi file
 test-collectibles.mjs test di cimeli, copertura delle regioni, registrazione e riepilogo
 test-codex.mjs    test di completezza e forma delle 30 schede amico
-test-cutscenes.mjs test di copertura delle 55 cutscene, testi, scene e markup SVG
+test-cutscenes.mjs test di copertura delle 59 cutscene, testi, scene e markup SVG
 test-panels.mjs   test di riepilogo comandi, raccolta, collezionabili, cutscene e salvataggi
 test-roofs.mjs    test di falde, piramidi, gronda, appoggio sui muri e rotazioni degli edifici
 test-labels.mjs   test di vita, colori, nomi, visibilità e gestione dei cartellini

@@ -374,7 +374,111 @@ export const LEVEL_BLOCKS = BLOCK_DEFS.map((block, blockIndex) => ({
   ruleName: block.ruleName,
   levels: NEW_LEVELS.slice(blockIndex * 5, blockIndex * 5 + 5),
 }));
+
+// Zona 0: quattro lezioni, non cinque tappe. Grisbino è scalzo, Marie Antoine
+// lo guida e a ogni lezione recupera uno dei quattro stivali: il primo è solo
+// un accessorio, il secondo accende il TURBO, il terzo e il quarto completano
+// il modello. Alla fine Marie Antoine consegna basso e fondina per le fette, quindi il
+// Colpo di basso e il lancio arrivano soltanto nella zona 1.
+const INTRO_THEME = {
+  sky: [0xffe2b8, 0x9ad4ff], fog: 0xffe8c8, grass: 0x7ac85a, earth: 0x8a5a3a,
+  props: ['tree', 'house'], landmarks: ['stage'], islands: 4,
+  water: null,
+  enemy: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, weak: 'charge', speed: 2.1, hp: 1, density: 0.4 },
+  boss: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, hp: 2 },
+  atmosphere: { weather: 'petali', hemi: 0xfff4de, fogNear: 40, fogFar: 130 },
+  music: { root: 55, bpm: 104, pat: 0 },
+};
+
+const INTRO_DEFS = [
+  {
+    name: 'Scalzo nel cortile',
+    sub: 'Marie Antoine insegna a muoversi, guardare e saltare',
+    intro: 'Grisbino si è svegliato scalzo: gli stivali sono spariti. Marie Antoine lo aspetta nel cortile. Muoviti, gira la camera e salta fino al primo stivale.',
+    ruleName: 'Impara a muoverti e a saltare',
+    bootLine: 'Primo stivale: per ora è solo moda. Un gatto con uno stivale solo cammina uguale, ma sta molto meglio.',
+    islands: 3, traps: [], rules: { boot: 1, bootAt: 0.85, noEnemies: true, skipBoss: true },
+  },
+  {
+    name: 'Il secondo stivale',
+    sub: 'Con due stivali si può tirare calci, cioè TURBO',
+    intro: 'Marie Antoine ha nascosto il secondo stivale a metà sentiero. Con due stivali il TURBO funziona: rompi le casse e non fermarti.',
+    ruleName: 'Con due stivali si accende il TURBO',
+    bootLine: 'Secondo stivale: adesso il TURBO ha senso. Calcia le casse e guarda cosa succede dietro.',
+    islands: 5, traps: [], rules: { boot: 2, bootAt: 0.55, noEnemies: true },
+  },
+  {
+    name: 'Il terzo stivale',
+    sub: 'Una guardia distratta e un sentiero più stretto',
+    intro: 'Il terzo stivale è oltre una guardia in addestramento. Cede solo al TURBO: il basso non c’è ancora, quindi niente Colpo di basso.',
+    ruleName: 'Le guardie in addestramento cedono al TURBO',
+    bootLine: 'Terzo stivale: manca ancora un piede. La guardia, intanto, ha smesso di fare domande.',
+    islands: 6, traps: ['latte'], rules: { boot: 3, bootAt: 0.7 },
+    enemy: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, weak: 'charge', speed: 2.4, hp: 1, density: 0.5 },
+  },
+  {
+    name: 'La consegna',
+    sub: 'L’ultimo stivale, poi il basso e la fondina',
+    intro: 'Ultima lezione: due guardie e l’ultimo stivale in fondo al cortile. Marie Antoine aspetta vicino al portale con la custodia del basso.',
+    ruleName: 'Quattro stivali, poi la consegna',
+    bootLine: 'Quarto stivale: ora sei tu. Marie Antoine ha ancora una cosa da darti.',
+    islands: 7, traps: ['latte', 'topo'], rules: { boot: 4, bootAt: 0.75 },
+    enemy: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, weak: 'charge', speed: 2.6, hp: 1, density: 0.55 },
+  },
+];
+
+export const INTRO_LEVELS = INTRO_DEFS.map((level, index) => ({
+  id: `intro-${index + 1}`,
+  name: level.name,
+  sub: level.sub,
+  intro: level.intro,
+  chapter: `Lezione ${['I', 'II', 'III', 'IV'][index]}`,
+  ruleName: level.ruleName,
+  rules: { ...level.rules },
+  tutorial: true,
+  bootLine: level.bootLine,
+  blockIndex: -1,
+  levelInBlock: index + 1,
+  legacy: false,
+  seed: 7 + index * 13,
+  islands: level.islands,
+  sky: INTRO_THEME.sky,
+  fog: INTRO_THEME.fog,
+  grass: INTRO_THEME.grass,
+  earth: INTRO_THEME.earth,
+  props: INTRO_THEME.props,
+  water: INTRO_THEME.water,
+  landmarks: INTRO_THEME.landmarks,
+  enemy: { ...INTRO_THEME.enemy, ...(level.enemy || {}) },
+  boss: { ...INTRO_THEME.boss, ...(level.boss || {}) },
+  atmosphere: { ...INTRO_THEME.atmosphere },
+  traps: level.traps,
+  bossMap: false,
+  friends: [],
+  minigame: null,
+  music: {
+    root: INTRO_THEME.music.root + index,
+    bpm: INTRO_THEME.music.bpm + index * 2,
+    pat: index % 3,
+    kit: kitFor('band').id,
+  },
+}));
+
+export const INTRO_BLOCK = {
+  id: 'intro',
+  name: 'La scuola di Marie Antoine',
+  ruleName: 'Un tutorial, uno stivale per volta',
+  levels: INTRO_LEVELS,
+};
+
+export const INTRO_LEVEL_COUNT = INTRO_LEVELS.length;
+/** Indice del primo livello delle dieci zone nuove. */
+export const NEW_START = INTRO_LEVEL_COUNT;
+/** Indice del primo livello dell'Archivio. */
+export const ARCHIVE_START = INTRO_LEVEL_COUNT + NEW_LEVEL_COUNT;
+
 export const LEVELS = [
+  ...INTRO_LEVELS,
   ...NEW_LEVELS,
   ...LEGACY_LEVELS.map((level) => ({
     ...level,

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildCat, buildHangGlider } from './models.js';
+import { buildCat, buildHangGlider, setCatBoots, setCatBass } from './models.js';
 import { angleLerp, clamp } from './util.js';
 
 const HW = 0.4, H = 1.1, STEP = 0.4, E = 0.001;
@@ -22,7 +22,12 @@ export class Player {
     this.onHurt = typeof options.onHurt === 'function' ? options.onHurt : null;
     this.p = new THREE.Vector3(); this.v = new THREE.Vector3();
     // Grisbino è grigio con la pancia bianca; il deltaplano è un accessorio separato.
-    this.mesh = buildCat({ fur: 0x8d939c, belly: 0xf4f0e8 });
+    // Nella zona 0 comincia scalzo e senza basso: il modello lo mostra.
+    this.bootCount = Math.max(0, Math.min(4, Math.floor(Number(options.boots)) || 0));
+    this.hasBass = options.bass !== false;
+    this.mesh = buildCat({ fur: 0x8d939c, belly: 0xf4f0e8, bootCount: this.bootCount, bass: this.hasBass });
+    // Il TURBO è un calcio: serve almeno un paio di stivali.
+    this.turbo = this.bootCount >= 2;
     this.mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.glider = buildHangGlider(); this.mesh.add(this.glider); this.mesh.userData.glider = this.glider;
     this.spawn = new THREE.Vector3();
@@ -65,6 +70,25 @@ export class Player {
     mesh.userData = { ...(mesh.userData || {}), glider: this.glider };
     this.mesh = mesh; this.avatar = name || null;
     return true;
+  }
+  /**
+   * Stivali indossati: il modello cambia piede per piede e il TURBO si accende
+   * con il secondo stivale.
+   */
+  setBootCount(count) {
+    // Il conteggio è di Grisbino, non del corpo che sta usando in questo
+    // momento: se il posto è di un amico il modello non ha stivali da cambiare,
+    // ma il TURBO resta quello che Grisbino si è guadagnato.
+    this.bootCount = Math.max(0, Math.min(4, Math.floor(Number(count)) || 0));
+    setCatBoots(this.mesh, this.bootCount);
+    this.turbo = this.bootCount >= 2;
+    return this.bootCount;
+  }
+  /** Basso e fondina arrivano alla fine della zona 0: senza basso niente colpo. */
+  setBass(on) {
+    this.hasBass = on === true;
+    setCatBass(this.mesh, this.hasBass);
+    return this.hasBass;
   }
   hurt(fromX, fromZ) {
     // Modalità dio: il colpo arriva, il cuore no.
@@ -115,12 +139,20 @@ export class Player {
     const moving = ml > 0.1;
 
     if (input.hit('ShiftLeft', 'ShiftRight') && this.chargeCd <= 0 && this.charging <= 0) {
-      this.charging = 0.55; this.chargeCd = 1.0; ev.charge = true;
-      this.chargeDir = moving ? Math.atan2(mx, mz) : this.facing;
+      // Con meno di due stivali il calcio non parte: si segnala e basta, così
+      // il tutorial può spiegare cosa manca senza muovere il gatto.
+      if (!this.turbo) ev.chargeBlocked = true;
+      else {
+        this.charging = 0.55; this.chargeCd = 1.0; ev.charge = true;
+        this.chargeDir = moving ? Math.atan2(mx, mz) : this.facing;
+      }
     }
     if (input.hit('KeyE', 'KeyF', 'Mouse0') && this.slapCd <= 0) {
-      this.slapCd = clamp(Number(this.weapon?.cooldown) || 0.7, 0.25, 2);
-      ev.slap = true; this.slapAnim = 0.3; this.strikeAnim = 0.3;
+      if (!this.hasBass) ev.slapBlocked = true;
+      else {
+        this.slapCd = clamp(Number(this.weapon?.cooldown) || 0.7, 0.25, 2);
+        ev.slap = true; this.slapAnim = 0.3; this.strikeAnim = 0.3;
+      }
     }
 
     // Sbvrrolatte: la chiazza rallenta chi ci cammina dentro.

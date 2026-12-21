@@ -82,6 +82,10 @@ export function unlockAllLevels(progress) {
     if (previous.done !== true) opened++;
     progress.best[level.id] = { ...previous, done: true };
   }
+  // Il grimaldello apre anche la consegna di Marie Antoine: quattro stivali,
+  // basso e fondina. Altrimenti aprirebbe zone che Grisbino non può giocare.
+  progress.boots = 4;
+  progress.kit = { bass: true, slices: true };
   return opened;
 }
 

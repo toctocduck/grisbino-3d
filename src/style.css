@@ -146,6 +146,11 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .map-region.complete { background: #e8f6df; }
 .map-region.locked { filter: grayscale(.65); opacity: .68; }
 .map-region.locked.selected { opacity: 1; }
+.intro-panel { margin-bottom: 12px; background: rgba(255, 244, 214, .78); }
+.intro-lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.intro-lesson { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.intro-lesson-number { flex: 0 0 auto; width: 24px; height: 24px; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 50%; background: #ffe9b0; font-size: 12px; font-weight: 800; }
+.intro-lesson .zone-stop-card { flex: 1 1 auto; min-width: 0; }
 .map-legend { margin: 8px 2px 0; font-size: 11px; line-height: 1.45; }
 .region-back { width: 100%; min-height: 44px; margin-bottom: 10px; padding: 8px 10px; background: #ffe9b0; text-align: center; font-weight: 800; }
 .region-kicker { color: #6a4a3a; font-weight: 800; }

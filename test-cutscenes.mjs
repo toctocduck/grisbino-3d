@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { LEVELS, NEW_LEVEL_COUNT } from './src/levels.js';
+import { LEVELS, NEW_START, ARCHIVE_START } from './src/levels.js';
 import { SCENES, cutsceneFor, hasScriptedCutscene, sceneMarkup } from './src/cutscenes.js';
 
 let passed = 0;
@@ -21,8 +21,8 @@ test('esistono scene grafiche con palette completa', () => {
   }
 });
 
-test('tutti i 55 livelli hanno una cutscene scritta con almeno due pannelli', () => {
-  assert.equal(LEVELS.length, 55);
+test('tutti i 59 livelli hanno una cutscene scritta con almeno due pannelli', () => {
+  assert.equal(LEVELS.length, 59);
   for (const level of LEVELS) {
     assert.equal(hasScriptedCutscene(level.id), true, `manca il testo di ${level.id}`);
     const cut = cutsceneFor(level);
@@ -45,7 +45,7 @@ test('le tappe nuove usano una scena della loro regione', () => {
     west: ['deserto'], torneo: ['ring'], indagini: ['notturno', 'server'], silicio: ['server'],
     carpaneto: ['monastero', 'isola'], finale: ['spazio'],
   };
-  for (const level of LEVELS.slice(0, NEW_LEVEL_COUNT)) {
+  for (const level of LEVELS.slice(NEW_START, ARCHIVE_START)) {
     const allowed = regionScenes[level.id.replace(/-\d+$/, '')];
     const cut = cutsceneFor(level);
     assert.ok(allowed.includes(cut.panels[0].scene), `${level.id} usa ${cut.panels[0].scene}, attese ${allowed.join('/')}`);

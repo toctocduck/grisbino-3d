@@ -84,8 +84,8 @@ await test('kitFor accetta id, zona e oggetto, e non inventa kit', () => {
   assert.equal(kitFor(custom), custom, 'un oggetto kit passa intatto');
 });
 
-await test('tutti i cinquantacinque livelli hanno un kit valido nella musica', () => {
-  assert.equal(LEVELS.length, 55);
+await test('tutti i cinquantanove livelli hanno un kit valido nella musica', () => {
+  assert.equal(LEVELS.length, 59);
   for (const level of LEVELS) {
     assert.ok(level.music && typeof level.music === 'object', `${level.id}: musica mancante`);
     assert.ok(KITS[level.music.kit], `${level.id}: kit ${level.music.kit} inesistente`);
@@ -95,6 +95,7 @@ await test('tutti i cinquantacinque livelli hanno un kit valido nella musica', (
   assert.equal(byId['sogni-1'].music.kit, 'onirico');
   assert.equal(byId['west-3'].music.kit, 'saloon');
   assert.equal(byId['finale-5'].music.kit, 'epico');
+  assert.equal(byId['intro-1'].music.kit, 'paese');
   assert.equal(byId.gossolombolo.music.kit, 'paese');
   assert.equal(byId.carpaneto.music.kit, 'agreste');
   assert.equal(byId.pittolo.music.kit, 'saloon');

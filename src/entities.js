@@ -171,6 +171,49 @@ export class Relic {
   dispose(g) { g.scene.remove(this.mesh); }
 }
 
+/* ---------- stivali della zona 0 ---------- */
+// Ogni lezione di Marie Antoine nasconde uno stivale. È l'unico oggetto che
+// cambia il modello di Grisbino e sblocca il TURBO, quindi si raccoglie con un
+// contatto secco, senza animazioni di inseguimento come le fette.
+export class BootPickup {
+  constructor(g, pos, order = 1) {
+    this.order = order; this.pos = pos.clone(); this.baseY = pos.y; this.t = 0; this.dead = false;
+    const group = new THREE.Group();
+    const leather = new THREE.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.75, metalness: 0.1 });
+    const cuff = new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.6 });
+    const boot = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.34, 10), leather);
+    shaft.position.y = 0.18; boot.add(shaft);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.11, 0.42), leather);
+    foot.position.set(0, -0.02, 0.09); boot.add(foot);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 6, 12), cuff);
+    rim.rotation.x = Math.PI / 2; rim.position.y = 0.35; boot.add(rim);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.03), new THREE.MeshStandardMaterial({ color: 0xe8c23a, roughness: 0.3, metalness: 0.6 }));
+    buckle.position.set(0, 0.16, 0.17); boot.add(buckle);
+    boot.position.y = 1; group.add(boot);
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 18), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
+    halo.rotation.x = -Math.PI / 2; halo.position.y = 0.05; group.add(halo);
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0xd9c9a0, roughness: 0.8 }));
+    pin.position.y = 0.25; group.add(pin);
+    this.mesh = group; this.bootMesh = boot; this.halo = halo;
+    group.position.copy(pos); g.scene.add(group);
+  }
+  update(dt, g) {
+    this.t += dt;
+    this.bootMesh.rotation.y += dt * 1.6;
+    this.bootMesh.position.y = 1 + Math.sin(this.t * 2.2) * 0.1;
+    this.halo.material.opacity = 0.4 + Math.sin(this.t * 3.4) * 0.14;
+    const p = g.player?.p;
+    if (!p) return;
+    const flat = Math.hypot(p.x - this.pos.x, p.z - this.pos.z);
+    if (flat < 1.6 && Math.abs(p.y - this.pos.y) < 2.2) {
+      this.dead = true;
+      g.collectBoot?.(this);
+    }
+  }
+  dispose(g) { g.scene.remove(this.mesh); }
+}
+
 /* ---------- casse di pizza ---------- */
 export class Crate {
   constructor(g, pos) {
@@ -503,7 +546,7 @@ export function populate(g, def, rng) {
 
   let enemySerial = 0;
   w.path.slice(2).forEach((p) => {
-    if (p.crumble || rng() > def.enemy.density) return;
+    if (rules.noEnemies || p.crumble || rng() > def.enemy.density) return;
     const n = 1 + (rng() < 0.3 ? 1 : 0);
     for (let k = 0; k < n; k++) {
       const enemyDef = { ...def.enemy };

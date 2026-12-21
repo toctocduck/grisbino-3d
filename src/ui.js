@@ -1,4 +1,4 @@
-import { LEVEL_BLOCKS, NEW_LEVELS, LEGACY_LEVELS, CHARACTERS } from './levels.js';
+import { LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVELS, NEW_LEVELS, LEGACY_LEVELS, CHARACTERS } from './levels.js';
 import { commandGroups } from './commands.js';
 import { COLLECTIBLES, collectionSummary } from './collectibles.js';
 import { codexEntry, hiddenCodexEntry } from './codex.js';
@@ -528,6 +528,38 @@ export class UI {
     this._focus(target);
   }
 
+  /**
+   * Zona 0: quattro lezioni in fila, fuori dalla mappa delle dieci regioni.
+   * Sta sopra la mappa globale perché è il punto di partenza e perché la sua
+   * progressione non segue le cinque tappe delle zone.
+   */
+  _buildIntroPanel(progress, onPlay) {
+    const section = element('section', 'map-world-panel intro-panel');
+    section.setAttribute('aria-labelledby', 'intro-title');
+    const entries = INTRO_LEVELS.map((level) => LEVELS.indexOf(level));
+    const completed = entries.filter((index) => progress.best?.[LEVELS[index].id]?.done === true).length;
+    const heading = element('div', 'map-section-heading');
+    const title = element('h2', '', `Zona 0 · ${INTRO_BLOCK.name}`);
+    title.id = 'intro-title';
+    heading.appendChild(title);
+    heading.appendChild(element('p', '',
+      `${INTRO_BLOCK.ruleName}. Lezioni completate: ${completed}/${entries.length}. Grisbino comincia scalzo, uno stivale per lezione, il TURBO accende con il secondo; basso e fondina arrivano alla consegna.`));
+    section.appendChild(heading);
+    const list = element('ol', 'intro-lessons');
+    list.setAttribute('aria-label', 'Le quattro lezioni della zona 0');
+    entries.forEach((index) => {
+      const level = LEVELS[index];
+      const item = element('li', 'intro-lesson');
+      item.appendChild(element('span', 'intro-lesson-number', String(level.levelInBlock)));
+      item.appendChild(this._levelCard(level, index, '', progress, onPlay, true));
+      list.appendChild(item);
+    });
+    section.appendChild(list);
+    section.appendChild(element('p', 'map-legend',
+      'La zona 1 si apre quando l’ultima lezione è completata. Porte bonus, boss e amici in gabbia cominciano dalla zona 1.'));
+    return section;
+  }
+
   renderMenu(progress, onPlay, onMinigame) {
     const currentId = currentMapRegion(progress);
     if (!MAP_REGIONS.some((region) => region.id === this.selectedRegionId)) this.selectedRegionId = currentId;
@@ -543,6 +575,7 @@ export class UI {
     const layout = element('div', `map-layout ${this.mapMode}-mode`);
     layout.setAttribute('data-map-mode', this.mapMode);
     if (this.mapMode === 'world') {
+      this.cards.appendChild(this._buildIntroPanel(progress, onPlay));
       const world = this._buildWorldMap(progress, selectedId, currentId,
         (regionId) => this._selectMapRegion(regionId, progress, onPlay, onMinigame));
       layout.appendChild(world.panel); this.cards.appendChild(layout);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { LEVELS, NEW_LEVELS, LEGACY_LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './src/levels.js';
+import { LEVELS, NEW_LEVELS, LEGACY_LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_START, ARCHIVE_START } from './src/levels.js';
 import { normalizeProgress, levelLock, nextLevelIndex, completedNewCount, currentBlockIndex, portalStatus, portalStatusText, recordMinigameStart, recordMinigameResult } from './src/progression.js';
 import { createMinigame, MINIGAMES } from './src/minigame-core.js';
 
@@ -8,11 +8,15 @@ function test(name, fn) { fn(); tests++; console.log(`ok ${tests} - ${name}`); }
 const complete = (progress, level) => { progress.best[level.id] = { ...(progress.best[level.id] || {}), done: true }; };
 const empty = () => normalizeProgress(null);
 
-test('55 livelli totali: 50 nuovi e 5 originali', () => {
+test('59 livelli totali: 4 lezioni, 50 nuovi e 5 originali', () => {
+  assert.equal(INTRO_LEVEL_COUNT, 4);
   assert.equal(NEW_LEVEL_COUNT, 50);
   assert.equal(NEW_LEVELS.length, 50);
   assert.equal(LEGACY_LEVELS.length, 5);
-  assert.equal(LEVELS.length, 55);
+  assert.equal(LEVELS.length, 59);
+  assert.equal(NEW_START, 4);
+  assert.equal(ARCHIVE_START, 54);
+  assert.deepEqual(INTRO_LEVELS.map((l) => l.id), ['intro-1', 'intro-2', 'intro-3', 'intro-4']);
   assert.deepEqual(LEGACY_LEVELS.map((l) => l.id), ['gossolombolo', 'carpaneto', 'pittolo', 'rapanui', 'marte']);
 });
 
@@ -21,7 +25,7 @@ test('10 blocchi da cinque livelli, id e nomi nuovi univoci', () => {
   for (const block of LEVEL_BLOCKS) assert.equal(block.levels.length, 5);
   assert.equal(new Set(NEW_LEVELS.map((l) => l.id)).size, 50);
   assert.equal(new Set(NEW_LEVELS.map((l) => l.name)).size, 50);
-  assert.equal(new Set(LEVELS.map((l) => l.id)).size, 55);
+  assert.equal(new Set(LEVELS.map((l) => l.id)).size, 59);
 });
 
 test('titoli, sottotitoli e landmark corrispondono alle ambientazioni', () => {
@@ -135,25 +139,27 @@ test('il vecchio Majin Magi diventa Brisé nei salvataggi, senza doppioni', () =
   assert.deepEqual(normalizeProgress({ friends: ['Majin Magi', 'Majin Magi', 'Brisé'] }).friends, ['Brisé']);
 });
 
-test('primi quattro livelli apribili, quinto bloccato fino a quattro completamenti', () => {
+test('dopo la zona 0 i primi quattro livelli sono apribili, il quinto no', () => {
   const progress = empty();
-  for (let i = 0; i < 4; i++) assert.equal(levelLock(i, progress).locked, false);
-  assert.equal(levelLock(4, progress).locked, true);
-  assert.equal(levelLock(4, progress).missing, 4);
+  for (const level of INTRO_LEVELS) complete(progress, level);
+  for (let i = 0; i < 4; i++) assert.equal(levelLock(NEW_START + i, progress).locked, false);
+  assert.equal(levelLock(NEW_START + 4, progress).locked, true);
+  assert.equal(levelLock(NEW_START + 4, progress).missing, 4);
   for (let i = 0; i < 3; i++) complete(progress, NEW_LEVELS[i]);
-  assert.equal(levelLock(4, progress).missing, 1);
+  assert.equal(levelLock(NEW_START + 4, progress).missing, 1);
   complete(progress, NEW_LEVELS[3]);
-  assert.deepEqual(levelLock(4, progress), { locked: false, reason: '' });
+  assert.deepEqual(levelLock(NEW_START + 4, progress), { locked: false, reason: '' });
 });
 
 test('blocco successivo richiede il quinto livello precedente', () => {
   const progress = empty();
-  assert.equal(levelLock(5, progress).locked, true);
+  for (const level of INTRO_LEVELS) complete(progress, level);
+  assert.equal(levelLock(NEW_START + 5, progress).locked, true);
   for (let i = 0; i < 4; i++) complete(progress, NEW_LEVELS[i]);
-  assert.equal(levelLock(5, progress).locked, true);
+  assert.equal(levelLock(NEW_START + 5, progress).locked, true);
   complete(progress, NEW_LEVELS[4]);
-  assert.equal(levelLock(5, progress).locked, false);
-  assert.equal(levelLock(9, progress).locked, true);
+  assert.equal(levelLock(NEW_START + 5, progress).locked, false);
+  assert.equal(levelLock(NEW_START + 9, progress).locked, true);
 });
 
 test('il requisito originale di Marte resta basato su cinque amici', () => {
@@ -166,15 +172,24 @@ test('il requisito originale di Marte resta basato su cinque amici', () => {
 });
 
 test('nextLevelIndex salta i bloccati e non mescola Archivio e avventura', () => {
+  const fresh = empty();
+  // Zona 0: ogni lezione apre la successiva solo quando è completata.
+  assert.equal(nextLevelIndex(0, fresh), -1);
   const progress = empty();
+  complete(progress, INTRO_LEVELS[0]);
   assert.equal(nextLevelIndex(0, progress), 1);
-  assert.equal(nextLevelIndex(3, progress), -1);
+  complete(progress, INTRO_LEVELS[1]);
+  assert.equal(nextLevelIndex(1, progress), 2);
+  complete(progress, INTRO_LEVELS[2]);
+  assert.equal(nextLevelIndex(2, progress), 3);
+  complete(progress, INTRO_LEVELS[3]);
+  assert.equal(nextLevelIndex(3, progress), NEW_START);
   for (let i = 0; i < 4; i++) complete(progress, NEW_LEVELS[i]);
-  assert.equal(nextLevelIndex(3, progress), 4);
+  assert.equal(nextLevelIndex(NEW_START + 3, progress), NEW_START + 4);
   complete(progress, NEW_LEVELS[4]);
-  assert.equal(nextLevelIndex(4, progress), 5);
-  assert.equal(nextLevelIndex(49, progress), -1);
-  assert.equal(nextLevelIndex(50, progress), 51);
+  assert.equal(nextLevelIndex(NEW_START + 4, progress), NEW_START + 5);
+  assert.equal(nextLevelIndex(NEW_START + 49, progress), -1);
+  assert.equal(nextLevelIndex(ARCHIVE_START, progress), ARCHIVE_START + 1);
 });
 
 test('contatori di progressione corretti', () => {
@@ -295,7 +310,7 @@ test('factory valida tipo e seed deterministico', () => {
 test('portale: boss multipli, amici obbligatori e obiettivo fette', () => {
   const def = { rules: { bossCount: 2, requireFriends: true, gemGoal: 35 } };
   let status = portalStatus(def, { bossesLeft: 2, friendsLeft: 2, collected: 10, gemGoal: 35 });
-  assert.deepEqual(status, { ready: false, bossesLeft: 2, friendsLeft: 2, gemsLeft: 25, gemGoal: 35 });
+  assert.deepEqual(status, { ready: false, bossesLeft: 2, friendsLeft: 2, gemsLeft: 25, gemGoal: 35, bootLeft: 0 });
   assert.match(portalStatusText(status), /2 boss/);
   status = portalStatus(def, { bossesLeft: 0, friendsLeft: 0, collected: 35, gemGoal: 35 });
   assert.equal(status.ready, true);

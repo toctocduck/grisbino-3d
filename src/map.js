@@ -1,4 +1,4 @@
-import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
+import { LEVELS, LEVEL_BLOCKS, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_START, ARCHIVE_START } from './levels.js';
 import { levelLock } from './progression.js';
 
 export const MAP_VIEWBOX = Object.freeze({ width: 1000, height: 650 });
@@ -55,15 +55,18 @@ export function getMapRegion(regionId) {
 
 export function regionIdForLevel(index) {
   if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length) return null;
-  if (index >= NEW_LEVEL_COUNT) return 'archive';
-  return LEVEL_BLOCKS[Math.floor(index / 5)]?.id || null;
+  if (index < INTRO_LEVEL_COUNT) return 'intro';
+  if (index >= ARCHIVE_START) return 'archive';
+  return LEVEL_BLOCKS[Math.floor((index - NEW_START) / 5)]?.id || null;
 }
 
 export function mapRegionState(regionId, progress) {
   const region = getMapRegion(regionId);
   const indexes = region.legacy
-    ? LEVELS.slice(NEW_LEVEL_COUNT).map((level, index) => NEW_LEVEL_COUNT + index)
-    : LEVEL_BLOCKS.find((block) => block.id === regionId).levels.map((level) => LEVELS.indexOf(level));
+    ? LEVELS.slice(ARCHIVE_START).map((level, index) => ARCHIVE_START + index)
+    : regionId === 'intro'
+      ? INTRO_LEVELS.map((level) => LEVELS.indexOf(level))
+      : LEVEL_BLOCKS.find((block) => block.id === regionId).levels.map((level) => LEVELS.indexOf(level));
   const entries = indexes.map((index) => {
     const level = LEVELS[index];
     return {
