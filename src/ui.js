@@ -1,10 +1,10 @@
-import { LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVELS, NEW_LEVELS, LEGACY_LEVELS, CHARACTERS } from './levels.js';
+import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVELS, NEW_LEVELS, LEGACY_LEVELS, CHARACTERS } from './levels.js';
 import { commandGroups } from './commands.js';
 import { COLLECTIBLES, collectionSummary } from './collectibles.js';
 import { codexEntry, hiddenCodexEntry } from './codex.js';
 import { sceneMarkup } from './cutscenes.js';
 import { CodexViewer } from './codex-viewer.js';
-import { levelLock, completedNewCount } from './progression.js';
+import { levelLock, completedNewCount, resumeLevelIndex } from './progression.js';
 import { MINIGAMES } from './minigame-core.js';
 import { unlockedCount } from './powerups.js';
 import { sliceLabel } from './slices.js';
@@ -562,8 +562,27 @@ export class UI {
     return section;
   }
 
+  /**
+   * Pulsante principale del menu: dice sempre da dove si riparte, così non
+   * serve cercare la tappa giusta sulla mappa.
+   */
+  updatePlayButton(progress) {
+    const label = $('play-label'), next = $('play-next'), button = $('btn-play');
+    if (!label || !next) return -1;
+    const index = resumeLevelIndex(progress);
+    const level = LEVELS[index];
+    const started = LEVELS.some((entry) => progress?.best?.[entry.id]?.done === true);
+    label.textContent = started ? 'Continua' : 'Gioca';
+    next.textContent = started && level
+      ? `${level.tutorial ? 'Zona 0' : `Tappa ${index + 1}`} · ${level.name}`
+      : 'Si comincia dalla prima lezione';
+    button?.setAttribute('aria-label', `${label.textContent}: ${next.textContent}`);
+    return index;
+  }
+
   renderMenu(progress, onPlay, onMinigame) {
     const currentId = currentMapRegion(progress);
+    this.updatePlayButton(progress);
     if (!MAP_REGIONS.some((region) => region.id === this.selectedRegionId)) this.selectedRegionId = currentId;
     if (this.mapMode !== 'zone') this.mapMode = 'world';
     const selectedId = this.selectedRegionId;

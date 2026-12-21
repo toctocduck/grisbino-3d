@@ -19,7 +19,7 @@ import { creditsFor } from './credits.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
 import { deathOutcome, teamWiped, zoneEntry, reserveCount } from './avatar.js';
 import { MinigameUI } from './minigames.js';
-import { normalizeProgress, newGameProgress, levelLock, nextLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
+import { normalizeProgress, newGameProgress, levelLock, nextLevelIndex, resumeLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
 import { mulberry32 } from './util.js';
 import { touchDevice, tabletDevice, safari } from './device.js';
 import { ThirdPersonCamera } from './camera.js';
@@ -710,6 +710,11 @@ function closePanel() {
 document.getElementById('btn-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-collection')?.addEventListener('click', () => openPanel('collection'));
 document.getElementById('btn-saves')?.addEventListener('click', () => openPanel('saves'));
+// Pulsante principale: riprende la prima tappa non completata senza passare dalla mappa.
+document.getElementById('btn-play')?.addEventListener('click', () => {
+  if (g.state !== 'menu') return;
+  startLevel(resumeLevelIndex(progress));
+});
 document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
 for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close']) {

@@ -127,6 +127,28 @@ export function nextLevelIndex(current, progress) {
   return -1;
 }
 
+/**
+ * Tappa da cui ripartire con il pulsante del menu: la prima non completata che
+ * non ha il lucchetto, Archivio compreso; a partita nuova è la prima lezione.
+ * I salvataggi vecchi, con le zone avanti ma la zona 0 vuota, saltano le
+ * lezioni: per loro il tutorial è già considerato superato.
+ */
+export function resumeLevelIndex(progress) {
+  const skipIntro = introComplete(progress);
+  for (let index = 0; index < LEVELS.length; index++) {
+    const level = LEVELS[index];
+    if (skipIntro && level.tutorial) continue;
+    if (done(progress, level.id)) continue;
+    if (!levelLock(index, progress).locked) return index;
+  }
+  // Restano solo tappe chiuse da un requisito, per esempio gli amici
+  // dell'Archivio: meglio riaprire l'ultima accessibile che un lucchetto.
+  for (let index = LEVELS.length - 1; index >= 0; index--) {
+    if (!levelLock(index, progress).locked) return index;
+  }
+  return 0;
+}
+
 export function completedNewCount(progress) {
   return LEVELS.slice(NEW_START, ARCHIVE_START).filter((level) => done(progress, level.id)).length;
 }

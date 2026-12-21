@@ -65,34 +65,67 @@
 
   <div id="menu" class="overlay">
     <div class="panel">
-      <h1 class="logo"><span class="l1">T-BOY's GRISBINO</span><span class="l2">ADVENTURES IN FURRYLAND</span></h1>
-      <p class="tag">Un platformer ispirato al <i>Ciclo di Grisbino</i>. Esplora la mappa di Furryland: quattro lezioni per cominciare, 50 tappe, 20 porte bonus e 5 livelli nell’Archivio.</p>
+      <header class="menu-hero">
+        <svg class="logo-mark" viewBox="0 0 96 96" role="img" aria-label="Grisbino: gatto grigio con cilindro viola e piuma gialla">
+          <rect x="3" y="3" width="90" height="90" rx="20" fill="#141821" stroke="#ffd23a" stroke-width="5" />
+          <path d="M25 44 L27 20 L45 33 Z" fill="#9aa0a8" stroke="#181018" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M71 44 L69 20 L51 33 Z" fill="#9aa0a8" stroke="#181018" stroke-width="2.5" stroke-linejoin="round" />
+          <ellipse cx="48" cy="55" rx="25" ry="21" fill="#9aa0a8" stroke="#181018" stroke-width="3" />
+          <ellipse cx="48" cy="63" rx="14" ry="9.5" fill="#fff8dc" stroke="#181018" stroke-width="2.5" />
+          <ellipse cx="38" cy="50" rx="5" ry="6" fill="#2a9a3a" stroke="#181018" stroke-width="2" />
+          <ellipse cx="58" cy="50" rx="5" ry="6" fill="#2a9a3a" stroke="#181018" stroke-width="2" />
+          <circle cx="38" cy="50" r="1.8" fill="#12160f" />
+          <circle cx="58" cy="50" r="1.8" fill="#12160f" />
+          <path d="M45 59 L51 59 L48 62 Z" fill="#d4627a" />
+          <path d="M48 62 V66 M48 66 Q44 69 41 66 M48 66 Q52 69 55 66" fill="none" stroke="#181018" stroke-width="2" stroke-linecap="round" />
+          <path d="M33 60 L20 57 M33 64 L20 66 M63 60 L76 57 M63 64 L76 66" stroke="#181018" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+          <path d="M29 33 L33 12 L63 12 L67 33 Z" fill="#6b2d8a" stroke="#181018" stroke-width="3" stroke-linejoin="round" />
+          <rect x="31" y="23" width="34" height="6" fill="#ffd23a" opacity="0.85" />
+          <rect x="24" y="31" width="48" height="9" rx="4" fill="#6b2d8a" stroke="#181018" stroke-width="3" />
+          <path d="M62 13 C70 4 80 6 83 12 C76 20 68 22 61 20 Z" fill="#ffd23a" stroke="#181018" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M63 18 C70 14 76 11 80 9" fill="none" stroke="#181018" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <div class="logo-lockup">
+          <span class="logo-kicker">T-Boy's</span>
+          <h1 class="logo"><span class="l1">Grisbino</span><span class="l2">Adventures in Furryland</span></h1>
+        </div>
+      </header>
+      <p class="tag">Platform 3D in stile PS1: quattro lezioni, 50 tappe, 20 porte bonus, 5 livelli d’Archivio.</p>
+      <div class="menu-actions">
+        <button id="btn-play" class="btn-play" type="button">
+          <span class="btn-play-label" id="play-label">Gioca</span>
+          <span class="btn-play-next" id="play-next">Si comincia dalla prima lezione</span>
+        </button>
+      </div>
       <div class="menu-tabs" role="group" aria-label="Raccolte e salvataggi">
         <button id="btn-codex" type="button">Raccolta amici</button>
         <button id="btn-collection" type="button">Collezionabili</button>
         <button id="btn-saves" type="button">Salvataggi</button>
       </div>
       <div id="cards"></div>
-      <div class="controls desktop-only">
+      <details class="help">
+        <summary>Comandi, touch e controller</summary>
+        <div class="controls desktop-only">
         <b>Comandi</b><br />
         <kbd>WASD</kbd> muoviti · <kbd>Mouse</kbd> visuale libera a 360° · <kbd>frecce</kbd> inclina la camera · <kbd>Spazio</kbd> salta; premi di nuovo per il doppio salto, tieni premuto per planare<br />
         <kbd>Shift</kbd> TURBO degli stivali: scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore · <kbd>E</kbd> o click Colpo di basso, onda sonora ravvicinata; con un amico in campo diventa la sua arma personale · <kbd>Q</kbd> lancia una fetta di sbvrropizza raccolta; ogni tiro ne consuma una · <kbd>P</kbd> pausa · <kbd>M</kbd> audio<br />
         <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> poteri temporanei: si sbloccano vincendo i minigiochi, durano pochi secondi e consumano una carica<br />
         <kbd>\</kbd> console dei codici: mette in pausa e ascolta un comando; <kbd>Invio</kbd> esegue, <kbd>Esc</kbd> o <kbd>\</kbd> chiudono<br />
         Nella mappa scegli una regione per aprire la sotto-mappa; <kbd>Esc</kbd> torna alla mappa globale.
-      </div>
-      <div class="controls touch-only">
+        </div>
+        <div class="controls touch-only">
         <b>Comandi touch</b><br />
         <kbd>Levetta</kbd> muoviti · swipe sullo sfondo per inclinare la camera, che poi torna al centro<br />
         <kbd>SALTO/PLANA</kbd> salta; premi di nuovo per il doppio salto, tieni premuto per planare<br />
         <kbd>TURBO</kbd> scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore · <kbd>ATTACCA</kbd> Colpo di basso immediato, o l'arma dell'amico in campo · <kbd>FETTA</kbd> lancia una fetta di sbvrropizza raccolta; una fetta per tiro · le icone dei poteri in alto a sinistra si toccano per attivarli<br />
         <kbd>Start</kbd> pausa · <kbd>Select</kbd> audio. Nei minigiochi TURBO è nascosto.<br />
         Nella mappa tocca una regione per aprire la sotto-mappa; trascina orizzontalmente per esplorarla. Usa Torna alla mappa globale per cambiare vista.
-      </div>
-      <div class="controls controller-help">
+        </div>
+        <div class="controls controller-help">
         Controller standard: stick sinistro o D-pad per muoverti, stick destro per la camera, A/Cross per saltare, B/Cerchio per il colpo, X/Quadrato per il TURBO con colpo posteriore della puzzetta, Y/Triangolo per lanciare una fetta di sbvrropizza raccolta, LB/RB/LT per i tre poteri temporanei, Start pausa e Select audio. Nei menu usa D-pad e A.<br />
         <span id="controller-status"></span>
-      </div>
+        </div>
+      </details>
       <p class="project-link"><a href="https://github.com/toctocduck/grisbino-3d" target="_blank" rel="noopener noreferrer">Progetto e codice su GitHub</a></p>
     </div>
   </div>
