@@ -15,6 +15,7 @@ export const COMMANDS = {
     { keys: ['M'], text: 'audio on/off' },
     { keys: ['\\'], text: 'console dei codici, in pausa' },
   ],
+  // Solo build apk: il sito web non mostra più comandi touch.
   touch: [
     { keys: ['Levetta'], text: 'muoviti sulle isole' },
     { keys: ['Swipe'], text: 'inclina la camera, poi torna al centro' },
@@ -47,12 +48,15 @@ export const COMMANDS = {
   ],
 };
 
-/** Gruppi di comandi adatti al dispositivo in uso. */
-export function commandGroups(options = {}) {
-  const groups = [];
-  if (options.touch) groups.push({ id: 'touch', title: 'Touch', items: COMMANDS.touch });
-  else groups.push({ id: 'desktop', title: 'Tastiera e mouse', items: COMMANDS.desktop });
-  groups.push({ id: 'controller', title: 'Controller', items: COMMANDS.controller });
-  groups.push({ id: 'menu', title: 'Menu e mappa', items: COMMANDS.menu });
-  return groups;
+/**
+ * Gruppi di comandi per il riepilogo in pausa: sempre tastiera e controller.
+ * Il gruppo `touch` resta in COMMANDS perché lo usa la build apk, ma il sito
+ * web non lo mostra più: da telefono il gioco non viene nemmeno caricato.
+ */
+export function commandGroups() {
+  return [
+    { id: 'desktop', title: 'Tastiera e mouse', items: COMMANDS.desktop },
+    { id: 'controller', title: 'Controller', items: COMMANDS.controller },
+    { id: 'menu', title: 'Menu e mappa', items: COMMANDS.menu },
+  ];
 }

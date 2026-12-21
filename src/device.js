@@ -26,5 +26,10 @@ export function detectSafari(nav = globalThis.navigator) {
 }
 
 export const touchDevice = detectTouchDevice();
+// Il sito web non ha più comandi touch: da Android e iOS il gioco non parte
+// (src/boot.js) e un portatile touch è comunque un PC con tastiera. Le interfacce
+// che parlano di tocco leggono questo flag, non l'hardware: la build apk lo
+// riporta a touchDevice per riaccendere pad e testi touch.
+export const touchUi = false;
 export const tabletDevice = detectTabletDevice();
 export const safari = detectSafari();
