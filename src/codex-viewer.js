@@ -10,6 +10,7 @@ export class CodexViewer {
   constructor() {
     this.renderer = null; this.scene = null; this.camera = null;
     this.model = null; this.canvas = null; this.ok = false; this.t = 0; this.width = 0; this.height = 0;
+    this.silhouette = false; this.silhouetteMaterial = null;
   }
 
   /** Collega il canvas e prepara scena, luci e camera. Idempotente. */
@@ -33,8 +34,12 @@ export class CodexViewer {
     return this.ok;
   }
 
-  /** Mostra il modello di un amico. Restituisce false se il visore è spento. */
-  show(character) {
+  /**
+   * Mostra il modello di un amico. Con `silhouette` il modello resta nero e
+   * senza luci, così un amico non liberato si vede solo come profilo.
+   * Restituisce false se il visore è spento.
+   */
+  show(character, { silhouette = false } = {}) {
     if (!this.ok || !character?.name) return false;
     if (this.model) { this.scene.remove(this.model); this.model = null; }
     try {
@@ -45,11 +50,28 @@ export class CodexViewer {
     }
     this.model.position.set(0, 0, 0);
     this.model.rotation.y = 0;
+    this.silhouette = Boolean(silhouette);
+    if (this.silhouette) this.paintSilhouette();
     this.scene.add(this.model);
     this.t = 0;
     // Primo frame immediato: la scheda non deve restare vuota fino al loop.
     this.update(0);
     return true;
+  }
+
+  /**
+   * Un solo materiale nero, non illuminato, su tutti i pezzi: il modello perde
+   * colori, forme interne e riflessi e resta una macchia scura sul fondo chiaro.
+   */
+  paintSilhouette() {
+    if (!this.model) return;
+    if (!this.silhouetteMaterial) this.silhouetteMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const black = this.silhouetteMaterial;
+    this.model.traverse((object) => {
+      if (!object.isMesh) return;
+      object.material = black;
+      object.castShadow = false;
+    });
   }
 
   resize(width, height) {

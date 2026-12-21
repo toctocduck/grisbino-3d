@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CHARACTERS } from './src/levels.js';
 import { CodexViewer } from './src/codex-viewer.js';
-import { FRIEND_LORE, codexEntry, codexComplete } from './src/codex.js';
+import { FRIEND_LORE, HIDDEN_TEXT, codexEntry, codexComplete, hiddenCodexEntry } from './src/codex.js';
 import { LEVELS } from './src/levels.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -79,15 +79,75 @@ test('il visore della raccolta disegna e ruota il modello', () => {
   assert.equal(viewer.attach(null), true);
 });
 
+const colorOf = (mesh) => {
+  const color = mesh.material?.color;
+  if (!color) return -1;
+  return Number(typeof color.getHex === 'function' ? color.getHex() : color.value);
+};
+const meshesOf = (root) => { const list = []; root.traverse((o) => { if (o.isMesh) list.push(o); }); return list; };
+
+test('la scheda di un amico non liberato è cieca: ogni testo diventa ???', () => {
+  const entry = codexEntry(CHARACTERS.joe, 'joe');
+  const hidden = hiddenCodexEntry(entry);
+  for (const field of ['name', 'title', 'world', 'instrument', 'weapon', 'lore', 'line']) {
+    assert.equal(hidden[field], HIDDEN_TEXT, `${field} non coperto`);
+  }
+  assert.equal(HIDDEN_TEXT, '???');
+  assert.equal(hidden.key, 'joe', 'la chiave resta per il visore');
+  assert.equal(hidden.color, CHARACTERS.joe.color, 'il colore serve alla sagoma');
+  // La scheda vera non viene toccata: chi ha liberato l'amico la vede intera.
+  assert.equal(entry.name, 'Joe');
+  assert.ok(entry.lore.includes('papera'));
+  assert.equal(hiddenCodexEntry(null), null);
+  assert.equal(codexEntry(null, 'x'), null);
+});
+
+test('il visore dei bloccati è una sagoma nera, non un modello colorato', () => {
+  const canvas = { width: 0, height: 0, clientWidth: 240, clientHeight: 260 };
+  const viewer = new CodexViewer();
+  assert.equal(viewer.attach(canvas), true);
+  assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }, { silhouette: true }), true);
+  const meshes = meshesOf(viewer.model);
+  assert.ok(meshes.length >= 6, 'sagoma vuota');
+  for (const mesh of meshes) {
+    assert.equal(colorOf(mesh), 0x000000, 'un pezzo conserva il colore');
+    const type = mesh.material?.type || mesh.material?.constructor?.name || '';
+    assert.ok(type.includes('Basic'), `materiale illuminato: ${type}`);
+  }
+  const first = meshes[0].material;
+  assert.ok(meshes.every((mesh) => mesh.material === first), 'sagoma non uniforme: più materiali');
+  // Tornando su un amico liberato il visore rimette i colori veri.
+  assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
+  assert.ok(meshesOf(viewer.model).some((mesh) => colorOf(mesh) !== 0x000000), 'modello rimasto nero');
+});
+
 test('il visore si aggiorna anche fuori dal play e mostra la sagoma dei bloccati', () => {
   const main = read('./src/main.js');
   assert.equal(main.split('ui.updateCodex(dt)').length - 1, 1);
   const loop = main.slice(main.indexOf('function loop(now)'));
   assert.ok(loop.includes('ui.updateCodex(dt);'));
   const ui = read('./src/ui.js');
-  assert.ok(ui.includes('viewer.show(entry);'));
+  assert.ok(ui.includes('viewer.show(entry, { silhouette: !entry.freed });'));
   assert.ok(!ui.includes('else viewer.stop();'));
   assert.ok(ui.includes('this.viewer?.update(0);'));
+});
+
+test('la vista non stampa nome, mondo né scheda degli amici non liberati', () => {
+  const ui = read('./src/ui.js');
+  assert.ok(ui.includes("import { codexEntry, hiddenCodexEntry } from './codex.js';"));
+  assert.ok(ui.includes("const shown = entry.freed ? entry : hiddenCodexEntry(entry);"));
+  assert.ok(ui.includes("element('span', 'codex-name', shown.name)"));
+  assert.ok(ui.includes("detail.appendChild(element('h3', '', shown.title));"));
+  assert.ok(ui.includes("element('p', 'codex-lore', shown.lore)"));
+  assert.ok(ui.includes('«${shown.line}»'));
+  assert.ok(ui.includes("'Amico non ancora liberato'"));
+  assert.ok(ui.includes("swatch.style.background = entry.freed"));
+  assert.ok(ui.includes(": '#1a1a1a';"));
+  assert.ok(ui.includes("if (entry.freed) card.dataset.friendKey = entry.key;"));
+  assert.equal(ui.includes('Da liberare'), false, 'la scheda bloccata non deve dire Da liberare');
+  const css = read('./src/style.css');
+  assert.ok(css.includes('.codex-model-wrap.locked'));
+  assert.equal(css.includes('grayscale(1) brightness(.28)'), false, 'la sagoma non è più il modello spento');
 });
 
 console.log(`\n${passed} test sulla raccolta amici superati`);

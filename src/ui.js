@@ -1,7 +1,7 @@
 import { LEVEL_BLOCKS, NEW_LEVELS, LEGACY_LEVELS, CHARACTERS } from './levels.js';
 import { commandGroups } from './commands.js';
 import { COLLECTIBLES, collectionSummary } from './collectibles.js';
-import { codexEntry } from './codex.js';
+import { codexEntry, hiddenCodexEntry } from './codex.js';
 import { sceneMarkup } from './cutscenes.js';
 import { CodexViewer } from './codex-viewer.js';
 import { levelLock, completedNewCount } from './progression.js';
@@ -621,35 +621,44 @@ export class UI {
     if (!Number.isInteger(this.codexIndex) || this.codexIndex < 0 || this.codexIndex >= entries.length) this.codexIndex = 0;
     grid.replaceChildren();
     entries.forEach((entry, index) => {
+      // Un amico non liberato non ha testi: nome, mondo e scheda diventano ???,
+      // e anche il colore della striscia sparisce, altrimenti lo tradirebbe.
+      const shown = entry.freed ? entry : hiddenCodexEntry(entry);
       const card = element('button', `codex-card${entry.freed ? '' : ' locked'}${index === this.codexIndex ? ' active' : ''}`);
       card.type = 'button';
-      card.dataset.friendKey = entry.key;
+      if (entry.freed) card.dataset.friendKey = entry.key;
       const swatch = element('span', 'codex-swatch');
-      swatch.style.background = `#${(Number(entry.color) || 0x888888).toString(16).padStart(6, '0')}`;
+      swatch.style.background = entry.freed
+        ? `#${(Number(entry.color) || 0x888888).toString(16).padStart(6, '0')}`
+        : '#1a1a1a';
       card.appendChild(swatch);
-      card.appendChild(element('span', 'codex-name', entry.name));
-      card.appendChild(element('small', '', entry.freed ? entry.world : 'Da liberare'));
-      card.setAttribute('aria-label', `${entry.name}, ${entry.title}. ${entry.freed ? 'Liberato' : 'Non ancora liberato'}`);
+      card.appendChild(element('span', 'codex-name', shown.name));
+      card.appendChild(element('small', '', shown.world));
+      card.setAttribute('aria-label', entry.freed ? `${entry.name}, ${entry.title}. Liberato` : 'Amico non ancora liberato');
       card.addEventListener('click', () => { this.codexIndex = index; this.renderCodex(progress); });
       grid.appendChild(card);
     });
     const entry = entries[this.codexIndex];
+    const shown = entry.freed ? entry : hiddenCodexEntry(entry);
     const detail = $('codex-detail');
     if (detail) {
+      const meta = entry.freed
+        ? `${entry.world}${entry.instrument ? ` · ${entry.instrument}` : ''}${entry.weapon ? ` · arma: ${entry.weapon}` : ''}`
+        : `${shown.world} · ${shown.instrument} · arma: ${shown.weapon}`;
       detail.replaceChildren();
-      detail.appendChild(element('h3', '', entry.title));
-      detail.appendChild(element('p', 'codex-meta', `${entry.world}${entry.instrument ? ` · ${entry.instrument}` : ''}${entry.weapon ? ` · arma: ${entry.weapon}` : ''}`));
-      detail.appendChild(element('p', 'codex-lore', entry.lore));
-      detail.appendChild(element('blockquote', 'codex-line', `«${entry.line}»`));
-      detail.appendChild(element('p', 'codex-status', entry.freed ? 'Liberato: scheda sbloccata.' : 'Non ancora liberato: la sagoma resta al buio, la scheda no.'));
+      detail.appendChild(element('h3', '', shown.title));
+      detail.appendChild(element('p', 'codex-meta', meta));
+      detail.appendChild(element('p', 'codex-lore', shown.lore));
+      detail.appendChild(element('blockquote', 'codex-line', `«${shown.line}»`));
+      detail.appendChild(element('p', 'codex-status', entry.freed ? 'Liberato: scheda sbloccata.' : 'Non ancora liberato: scheda e sagoma restano al buio.'));
     }
     const headline = $('codex-count');
     if (headline) headline.textContent = `Amici liberati: ${entries.filter((entry) => entry.freed).length}/${entries.length}`;
     const viewer = this.ensureCodexViewer();
     if (viewer) {
-      // Il modello gira per tutti: se l'amico non è liberato resta al buio,
-      // così si vede la sagoma invece di un riquadro vuoto.
-      viewer.show(entry);
+      // Il modello gira per tutti: chi non è liberato diventa una sagoma nera,
+      // così si legge il profilo senza vedere colori, vestiti o attrezzi.
+      viewer.show(entry, { silhouette: !entry.freed });
       $('codex-model-wrap')?.classList.toggle('locked', !entry.freed);
     }
     return entries;

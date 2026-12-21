@@ -66,7 +66,7 @@ globalThis.document = {
 const { UI } = await import('./src/ui.js');
 const { normalizeProgress } = await import('./src/progression.js');
 const { COMMANDS } = await import('./src/commands.js');
-const { LEVELS } = await import('./src/levels.js');
+const { LEVELS, CHARACTERS } = await import('./src/levels.js');
 const { cutsceneFor } = await import('./src/cutscenes.js');
 const { COLLECTIBLES } = await import('./src/collectibles.js');
 
@@ -137,6 +137,39 @@ test('la raccolta amici mostra schede, scheda scelta e conteggio', () => {
   const after = flatText(document.getElementById('codex-detail'));
   assert.notEqual(before, after);
   assert.equal(document.getElementById('codex-list').children[1].classList.contains('active'), true);
+});
+
+test('un amico non liberato mostra ??? al posto di ogni testo, nome compreso', () => {
+  ui.codexIndex = 0;
+  ui.renderCodex(progress);
+  const list = document.getElementById('codex-list');
+  const locked = list.children.find((card) => card.classList.contains('locked'));
+  assert.ok(locked, 'manca una scheda bloccata');
+  assert.equal(locked.children[1].textContent, '???', 'il nome non è coperto');
+  assert.equal(locked.children[2].textContent, '???', 'il mondo non è coperto');
+  assert.equal(locked.getAttribute('aria-label'), 'Amico non ancora liberato');
+  assert.equal(locked.dataset.friendKey, undefined, 'la chiave resta nel DOM');
+  assert.equal(locked.children[0].style.background, '#1a1a1a', 'la striscia conserva il colore');
+  locked.click();
+  const detail = document.getElementById('codex-detail');
+  const text = flatText(detail);
+  assert.ok(text.includes('???'), 'scheda bloccata senza ???');
+  assert.equal(text.includes('Liberato'), false);
+  assert.equal(text.includes('Da liberare'), false);
+  assert.equal(text.includes('Non ancora liberato'), true);
+  // Nessun testo della scheda sopravvive: restano ???, i segni e la riga di stato.
+  const stripped = text
+    .replace('Non ancora liberato: scheda e sagoma restano al buio.', '')
+    .replace('arma:', '');
+  assert.match(stripped, /^[?·«»\s]+$/, `testo non coperto: ${stripped}`);
+  for (const character of Object.values(CHARACTERS)) {
+    assert.equal(text.includes(character.name), false, `nome visibile: ${character.name}`);
+  }
+  // Tornando su una scheda liberata i testi veri ricompaiono.
+  list.children[0].click();
+  const freed = flatText(document.getElementById('codex-detail'));
+  assert.ok(freed.includes('Alex'));
+  assert.ok(!freed.includes('??? · ???'));
 });
 
 test('i collezionabili elencano regioni, trovati e mancanti', () => {

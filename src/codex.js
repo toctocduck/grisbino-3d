@@ -170,6 +170,28 @@ export function codexEntry(character, key) {
   };
 }
 
+/** Testo unico con cui la raccolta copre una scheda non ancora sbloccata. */
+export const HIDDEN_TEXT = '???';
+
+/**
+ * Scheda cieca: ogni testo che descrive l'amico diventa "???". Restano solo la
+ * chiave, il colore e lo stato, che la vista non stampa: serve a mostrare la
+ * sagoma di chi non è stato liberato senza anticipare nome, mondo o battuta.
+ */
+export function hiddenCodexEntry(entry) {
+  if (!entry) return null;
+  return {
+    ...entry,
+    name: HIDDEN_TEXT,
+    title: HIDDEN_TEXT,
+    world: HIDDEN_TEXT,
+    instrument: HIDDEN_TEXT,
+    weapon: HIDDEN_TEXT,
+    lore: HIDDEN_TEXT,
+    line: HIDDEN_TEXT,
+  };
+}
+
 /** Vero se ogni amico del gioco ha una scheda scritta. */
 export function codexComplete(characters) {
   return Object.entries(characters || {}).every(([key, character]) => Boolean(FRIEND_LORE[key]) && Boolean(character?.name));

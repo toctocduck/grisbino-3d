@@ -308,11 +308,13 @@ Non c'è nessuna difesa contro chi modifica il salvataggio: il gioco gira nel br
 
 ## Raccolta amici
 
-Il menu apre `Raccolta amici`: 29 schede, una per amico, con modello 3D che gira nella scheda. Le descrizioni stanno in `src/codex.js` e rielaborano la lore del libro: chi è il personaggio, il suo ruolo nella band, il mondo in cui compare e una battuta. Le schede restano leggibili anche per gli amici non ancora liberati, mentre il modello resta al buio: la conoscenza della lore non è un premio di gioco.
+Il menu apre `Raccolta amici`: 29 schede, una per amico, con modello 3D che gira nella scheda. Le descrizioni stanno in `src/codex.js` e rielaborano la lore del libro: chi è il personaggio, il suo ruolo nella band, il mondo in cui compare e una battuta.
+
+Un amico non ancora liberato non mostra nulla di sé: nome, titolo, mondo, strumento, arma, lore e battuta diventano `???` in ogni punto della scheda, compresa l'etichetta per i lettori di schermo, e la striscia colorata diventa nera. Anche il modello è una sagoma nera, dipinta con un solo materiale `MeshBasicMaterial` non illuminato su ogni pezzo, su un fondo chiaro che la rende leggibile: si vede il profilo, non i colori, i vestiti o gli attrezzi. La vista ricava i testi da `hiddenCodexEntry()` in `src/codex.js`, che restituisce una copia mascherata senza toccare la scheda vera, mentre il visore riceve `silhouette: !entry.freed`. Il conteggio `Amici liberati: X/29` resta visibile perché non rivela nessuno.
 
 La scheda nomina anche l'arma personale dell'amico, la stessa che usa quando scende in campo al posto di Grisbino.
 
-Il visore è un secondo contesto WebGL creato su richiesta (`src/codex-viewer.js`), con `alpha: true` per la trasparenza. La rotazione la aggiorna il loop principale con `ui.updateCodex(dt)`, chiamato a ogni frame e non solo durante il gioco: prima restava dentro `step()`, quindi con la raccolta aperta il modello non veniva mai disegnato e il riquadro mostrava solo il gradiente. `openCodex` dimensiona il canvas e disegna subito il primo frame; gli amici non liberati mostrano la sagoma scura del modello, non un riquadro vuoto, e il visore usa lo stesso prop dell'arma che compare in campo. Se WebGL manca o fallisce, il visore si spegne e la scheda resta utilizzabile: il testo non dipende dal 3D.
+Il visore è un secondo contesto WebGL creato su richiesta (`src/codex-viewer.js`), con `alpha: true` per la trasparenza. La rotazione la aggiorna il loop principale con `ui.updateCodex(dt)`, chiamato a ogni frame e non solo durante il gioco: prima restava dentro `step()`, quindi con la raccolta aperta il modello non veniva mai disegnato e il riquadro mostrava solo il gradiente. `openCodex` dimensiona il canvas e disegna subito il primo frame; gli amici non liberati mostrano la sagoma nera del modello, non un riquadro vuoto, e il visore usa lo stesso prop dell'arma che compare in campo. Se WebGL manca o fallisce, il visore si spegne e la scheda resta utilizzabile: il testo non dipende dal 3D.
 
 ## Collezionabili
 
