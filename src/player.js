@@ -28,6 +28,10 @@ export class Player {
     this.spawn = new THREE.Vector3();
     this.avatar = null;
     this.hpMax = clamp(Math.floor(options.hpMax) || 3, 3, 5); this.hp = this.hpMax;
+    // Poteri temporanei: moltiplicatori di movimento e scudo, decisi da main a ogni frame.
+    this.boost = { speed: 1, jump: 1 };
+    this.shielded = false;
+    this.onShield = typeof options.onShield === 'function' ? options.onShield : null;
     this.facing = 0; this.reset(world.start);
     this.t = 0;
   }
@@ -55,6 +59,8 @@ export class Player {
     return true;
   }
   hurt(fromX, fromZ) {
+    // Lo scudo di mozzarella assorbe il colpo senza togliere cuori e senza spinta.
+    if (this.shielded) { if (this.onShield) this.onShield(fromX, fromZ); return false; }
     if (this.invuln > 0) return false;
     this.hp--; this.invuln = 1.6;
     const dx = this.p.x - fromX, dz = this.p.z - fromZ, l = Math.hypot(dx, dz) || 1;
@@ -104,7 +110,8 @@ export class Player {
     }
     if (input.hit('KeyE', 'KeyF', 'Mouse0') && this.slapCd <= 0) { this.slapCd = 0.7; ev.slap = true; this.slapAnim = 0.3; }
 
-    let targetX = mx * SPEED, targetZ = mz * SPEED;
+    const speed = SPEED * Math.max(0.2, Number(this.boost?.speed) || 1);
+    let targetX = mx * speed, targetZ = mz * speed;
     if (this.charging > 0) {
       let steer = 0;
       if (moving) steer = angleLerp(this.chargeDir, Math.atan2(mx, mz), 0.04) - this.chargeDir;
@@ -120,7 +127,7 @@ export class Player {
 
     // salto: normale, doppio, planata; gravità e spinta possono essere modificate dal blocco
     const gravity = GRAV * (this.rules.gravityScale ?? 1);
-    const jump = JUMP * (this.rules.jumpScale ?? 1);
+    const jump = JUMP * (this.rules.jumpScale ?? 1) * Math.max(0.2, Number(this.boost?.jump) || 1);
     if (this.grounded) { this.coyote = 0.1; this.airJump = true; this.gliding = false; }
     if (input.hit('Space')) {
       if (this.coyote > 0) { this.v.y = jump; this.coyote = 0; this.grounded = false; ev.jumped = 'jump'; }

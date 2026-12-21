@@ -494,7 +494,7 @@ test('gamepad applica deadzone radiale e edge detection', () => {
   assert.equal(input.down('Space'), true);
 });
 
-test('gamepad mappa B, X, Start, Select, D-pad e stick destro con comandi immediati', () => {
+test('gamepad mappa B, X, Y, LB/RB/LT, Start, Select, D-pad e stick destro con comandi immediati', () => {
   const pad = makePad();
   gamepads = [pad];
   setButton(pad, 1, true);
@@ -506,6 +506,9 @@ test('gamepad mappa B, X, Start, Select, D-pad e stick destro con comandi immedi
   setButton(pad, 1, false);
   setButton(pad, 2, true);
   setButton(pad, 3, true);
+  setButton(pad, 4, true);
+  setButton(pad, 5, true);
+  setButton(pad, 6, true);
   setButton(pad, 8, true);
   setButton(pad, 9, true);
   setButton(pad, 12, true);
@@ -513,6 +516,9 @@ test('gamepad mappa B, X, Start, Select, D-pad e stick destro con comandi immedi
   input.pollGamepads(0.1);
   assert.equal(input.hit('ShiftLeft'), true);
   assert.equal(input.hit('KeyQ'), true, 'Y/Triangolo lancia la fetta');
+  assert.equal(input.hit('Digit1'), true, 'LB attiva il primo potere');
+  assert.equal(input.hit('Digit2'), true, 'RB attiva il secondo potere');
+  assert.equal(input.hit('Digit3'), true, 'LT attiva il terzo potere');
   assert.equal(input.hit('GamepadSelect'), true);
   assert.equal(input.hit('GamepadStart'), true);
   assert.equal(input.down('KeyW'), true);

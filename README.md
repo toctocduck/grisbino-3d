@@ -49,6 +49,7 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 | **TURBO degli stivali**: scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore e rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
 | **Colpo di basso**: onda sonora ravvicinata | `E`, `F` o click | pulsante destro, B/Cerchio |
 | **Fetta-shuriken**: fetta di sbvrropizza lanciata in avanti, consuma una fetta raccolta | `Q` | Y/Triangolo |
+| **Poteri temporanei**: scudo, fette illimitate, vento in coda | `1`, `2`, `3` | LB/RB/LT |
 | Entrare in una porta bonus | `E`, `F` o click | B/Cerchio vicino alla porta |
 | Pausa | `P` o `Esc` | Start |
 | Audio | `M` | Select |
@@ -66,9 +67,23 @@ Le munizioni sono le fette raccolte: ogni fetta presa aggiunge una fetta-shurike
 
 Consumo pratico: un nemico comune lascia 2 o 3 fette, un boss 12, una gabbia 6. Il tetto di 30 evita di accumulare munizioni per tutta la tappa senza mai dover colpire in mischia.
 
+## Poteri temporanei
+
+Tre poteri, uno per tipo di minigioco. Il primo si sblocca vincendo una porta di **Duello lampo**, il secondo una di **Rally Sbvrro-bombe**, il terzo una di **Volo radente**. Ogni vittoria aggiunge cariche: una ai tier 1-3, due ai tier 4-6, tre dal tier 7, con un tetto di 5 cariche per potere. Le cariche restano nel salvataggio e passano da un livello all'altro.
+
+| Potere | Porta che lo sblocca | Effetto | Durata |
+|---|---|---|---|
+| Scudo di mozzarella | Duello lampo | assorbe i colpi dei nemici: niente cuori persi e niente spinta | 12 s |
+| Fette illimitate | Rally Sbvrro-bombe | i lanci non consumano munizioni e il contatore mostra `∞` | 15 s |
+| Vento in coda | Volo radente | velocità +45% e salto +12% | 18 s |
+
+Si attivano con `1`, `2` e `3`, con LB/RB/LT sul controller oppure toccando la loro icona nel HUD su mobile. Ogni attivazione spende una carica; chiedere un potere già attivo viene rifiutato senza costare nulla. Un potere per tipo alla volta, e i cronometri si fermano in pausa e durante i minigiochi.
+
+Limiti dichiarati: lo scudo non protegge dalla caduta nel vuoto né dal cronometro di livello, che restano le due cause di sconfitta più frequenti; la carica spesa non torna se il livello viene riavviato; i poteri non sono utilizzabili dentro i minigiochi, dove le regole restano quelle del gioco. Il tetto di 5 evita di accumulare decine di cariche rigiocando le porte più facili.
+
 ## HUD di gioco
 
-In alto a sinistra ci sono i cuori pieni per le vite disponibili e vuoti per quelle perse, il numero di fette con l'icona di una fetta di pizza, le munizioni shuriken con l'icona di una stella-fetta e gli amici liberati sul totale con l'icona di due persone. In alto a destra il nome della tappa è maiuscolo e ingrandito. Le icone sono SVG generati localmente, senza emoji o asset esterni. La regola della zona resta visibile nell’HUD per tutta la partita, anche dopo la chiusura del dialogo iniziale. Nei cinque livelli Archivio, che non hanno una regola di zona, il messaggio resta nascosto.
+In alto a sinistra ci sono i cuori pieni per le vite disponibili e vuoti per quelle perse, il numero di fette con l'icona di una fetta di pizza, le munizioni shuriken con l'icona di una stella-fetta e gli amici liberati sul totale con l'icona di due persone. Sotto compaiono le icone dei poteri sbloccati, con le cariche a riposo e i secondi residui quando sono attivi; la riga sparisce finché non vinci il primo minigioco. In alto a destra il nome della tappa è maiuscolo e ingrandito. Le icone sono SVG generati localmente, senza emoji o asset esterni. La regola della zona resta visibile nell’HUD per tutta la partita, anche dopo la chiusura del dialogo iniziale. Nei cinque livelli Archivio, che non hanno una regola di zona, il messaggio resta nascosto.
 
 Su touch statistiche e titolo occupano due colonne, Start e Select restano nella riga superiore e boss e suggerimento vengono collocati sotto di essi. In landscape dialoghi e avvisi usano lo spazio centrale tra levetta e pulsanti. Il layout rispetta le safe-area e riduce icone e testi in landscape con altezza ridotta.
 
@@ -157,6 +172,7 @@ I test costruiscono e popolano ogni landmark di tutte le 55 tappe in modalità l
 - Sconfiggi tutti i boss richiesti e soddisfa gli eventuali obiettivi di amici o fette: si apre il portale e il livello è concluso.
 - Se esaurisci i cuori contro un nemico, l'ultimo amico liberato prende il posto di Grisbino con tre cuori.
 - Raccogli fette anche per lanciarle: ogni fetta diventa una munizione shuriken.
+- Vinci i minigiochi per sbloccare i tre poteri temporanei e accumulare cariche da spendere nei livelli.
 - Nei livelli a tempo, allo scadere del cronometro puoi riprovare o tornare al menu.
 
 ## Minigiochi e porte bonus
@@ -169,11 +185,11 @@ Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione c
 
 Su touch i minigiochi usano levetta, `SALTO/PLANA` e `ATTACCA`; Start sospende il gioco. La levetta controlla le direzioni e, in Volo radente, salto e abbassamento.
 
-Le porte hanno difficoltà crescente, dai tier 1 ai 7. Anello e disco sono gialli, con base color bronzo; dopo la vittoria le tonalità gialle sono più chiare. Il portale d'uscita principale conserva invece l'anello magenta. Prima della scoperta la mappa mostra soltanto una porta nascosta, senza rivelare il minigioco. Dopo la prima visita puoi rigiocare dalla regione corrispondente. La prima vittoria dà `25 × tier` fette e un cuore massimo, fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano i premi. Le fette bonus non contano negli obiettivi «indizi».
+Le porte hanno difficoltà crescente, dai tier 1 ai 7. Anello e disco sono gialli, con base color bronzo; dopo la vittoria le tonalità gialle sono più chiare. Il portale d'uscita principale conserva invece l'anello magenta. Prima della scoperta la mappa mostra soltanto una porta nascosta, senza rivelare il minigioco. Dopo la prima visita puoi rigiocare dalla regione corrispondente. La prima vittoria dà `25 × tier` fette e un cuore massimo, fino a 5. Ogni vittoria aggiunge anche le cariche del potere legato a quel tipo di minigioco: la prima sblocca il potere, le successive si sommano fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano i premi di fette e cuori, ma continuano a dare cariche. Le fette bonus non contano negli obiettivi «indizi».
 
 ## Salvataggi
 
-La chiave resta `grisbino3d:v1` per non perdere i dati esistenti; il contenuto viene migrato alla versione 2. Sono preservati `best` e `friends`, e vengono aggiunti record dei minigiochi, bonus e massimo dei cuori. I progressi sono salvati nel `localStorage`.
+La chiave resta `grisbino3d:v1` per non perdere i dati esistenti; il contenuto viene migrato alla versione 2. Sono preservati `best` e `friends`, e vengono aggiunti record dei minigiochi, bonus, massimo dei cuori e poteri. Un salvataggio senza `powers` parte con i tre poteri bloccati e zero cariche, senza errori. I progressi sono salvati nel `localStorage`.
 
 ## Struttura
 
@@ -183,6 +199,7 @@ src/
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
   camera.js        rig in terza persona, mouse libero a 360° e assistente touch/gamepad
   ammo.js          munizioni delle fette-shuriken, tetto e costo del lancio
+  powerups.js      poteri temporanei: sblocco, cariche, cronometri ed effetti
   damage.js        direzione della sorgente del danno rispetto alla camera
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo
   world.js         generatore procedurale, piattaforme mobili e che crollano
@@ -209,6 +226,7 @@ test-features.mjs  test di Grisbino, TURBO, menu, portali, amici, landmark e acq
 test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HUD
 test-avatar.mjs   test della riserva, del cambio avatar e della morte per danno
 test-shuriken.mjs test di munizioni, volo della fetta, bersagli e HUD
+test-powerups.mjs test di sblocco, cariche, cronometri, effetti, HUD e scudo
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

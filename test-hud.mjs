@@ -39,6 +39,12 @@ class MockElement {
     if (selector.startsWith('.')) return this.classList.contains(selector.slice(1));
     return this.tagName.toLowerCase() === selector.toLowerCase();
   }
+  addEventListener(type, handler) {
+    if (!this.listeners) this.listeners = new Map();
+    this.listeners.set(type, handler);
+  }
+  click() { this.listeners?.get('click')?.(); }
+  blur() {}
   querySelector(selector) {
     for (const child of this.children) {
       if (child.matches(selector)) return child;
@@ -78,6 +84,7 @@ for (const className of ['rule hud-extra hidden', 'goal hud-extra hidden', 'time
   const node = new MockElement('span'); node.className = className; extras.appendChild(node);
 }
 hud.appendChild(extras);
+const powers = new MockElement('div'); powers.className = 'powerups hidden'; hud.appendChild(powers);
 const level = new MockElement('div'); level.className = 'lvl'; hud.appendChild(level);
 
 const { UI } = await import('./src/ui.js');
@@ -173,6 +180,54 @@ test('la regola della zona resta visibile tra un frame e l’altro e si nasconde
   assert.equal(rule.classList.contains('hidden'), true);
   assert.equal(rule.textContent, '');
   assert.equal(rule.getAttribute('aria-label'), '');
+});
+
+test('fette illimitate mostrano il simbolo dell’infinito e l’etichetta dedicata', () => {
+  ui.setHud({ ...baseState, ammo: 3, ammoInfinite: true });
+  const ammo = hud.querySelector('.ammo');
+  assert.equal(ammo.querySelector('.hud-number').textContent, '∞');
+  assert.equal(ammo.getAttribute('aria-label'), 'Fette-shuriken illimitate');
+  ui.setHud({ ...baseState, ammo: 3 });
+  assert.equal(ammo.querySelector('.hud-number').textContent, '3');
+  assert.equal(ammo.getAttribute('aria-label'), 'Fette-shuriken: 3');
+});
+
+const powerRow = (overrides = {}) => ({
+  id: 'scudo', icon: 'shield', name: 'Scudo di mozzarella', keyLabel: '1',
+  unlocked: true, charges: 2, remaining: 0, label: 'Scudo di mozzarella: 2 cariche, tasto 1', ...overrides,
+});
+
+test('i poteri sbloccati compaiono con cariche, secondi residui e si nascondono da soli', () => {
+  const triggered = [];
+  ui.onPower = (id) => triggered.push(id);
+  ui.setHud({ ...baseState, powerups: [powerRow(), powerRow({ id: 'vento', icon: 'wind', unlocked: false, charges: 0 })] });
+  assert.equal(powers.classList.contains('hidden'), false);
+  assert.equal(powers.children.length, 1, 'i poteri non sbloccati non occupano spazio');
+  const chip = powers.children[0];
+  assert.equal(chip.dataset.power, 'scudo');
+  assert.equal(chip.querySelector('.power-count').textContent, '2');
+  assert.equal(chip.getAttribute('aria-label'), 'Scudo di mozzarella: 2 cariche, tasto 1');
+  assert.ok(chip.children[0].classList.contains('hud-icon-shield'));
+  chip.click();
+  assert.deepEqual(triggered, ['scudo']);
+
+  ui.setHud({ ...baseState, powerups: [powerRow()] });
+  assert.equal(powers.children[0], chip, 'senza cambi la riga non viene ricostruita');
+
+  ui.setHud({ ...baseState, powerups: [powerRow({ remaining: 6.4, label: 'Scudo di mozzarella attivo: 7 secondi' })] });
+  const activeChip = powers.children[0];
+  assert.equal(activeChip.querySelector('.power-count').textContent, '7s');
+  assert.ok(activeChip.classList.contains('active'));
+
+  ui.setHud({ ...baseState, powerups: [powerRow({ charges: 0, label: 'Scudo di mozzarella: nessuna carica' })] });
+  assert.ok(powers.children[0].classList.contains('off'));
+  assert.equal(powers.children[0].querySelector('.power-count').textContent, '0');
+
+  ui.setHud({ ...baseState, powerups: [powerRow({ unlocked: false })] });
+  assert.equal(powers.classList.contains('hidden'), true);
+  assert.equal(powers.children.length, 0);
+  ui.setHud(baseState);
+  assert.equal(powers.classList.contains('hidden'), true, 'uno stato senza poteri nasconde la riga');
 });
 
 test('HTML, CSS e main collegano titolo, regola e layout touch senza icone esterne', () => {

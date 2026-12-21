@@ -1,6 +1,7 @@
 import { LEVEL_BLOCKS, NEW_LEVELS } from './levels.js';
 import { levelLock, completedNewCount } from './progression.js';
 import { MINIGAMES } from './minigame-core.js';
+import { unlockedCount } from './powerups.js';
 import { touchDevice } from './device.js';
 import {
   MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, ZONE_VIEWBOX,
@@ -43,6 +44,24 @@ const hudIcon = (name, modifier = '') => {
       fill: '#ffd23a', ...outline,
     }));
     svg.appendChild(svgElement('circle', { class: 'shuriken-core', cx: 16, cy: 16, r: 2.6, fill: '#c83232' }));
+  } else if (name === 'shield') {
+    svg.appendChild(svgElement('path', {
+      class: 'shield-shell',
+      d: 'M16 2 L28 6.5 V16 C28 23 22 27.5 16 30 C10 27.5 4 23 4 16 V6.5 Z',
+      fill: '#f4f0e8', ...outline,
+    }));
+    svg.appendChild(svgElement('path', { class: 'shield-cross', d: 'M16 9 V23', stroke: '#d98a3a', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+    svg.appendChild(svgElement('circle', { class: 'shield-hole', cx: 11, cy: 13, r: 1.8, fill: '#d98a3a' }));
+  } else if (name === 'infinity') {
+    svg.appendChild(svgElement('path', {
+      class: 'infinity-loop',
+      d: 'M10.5 10 C4 10 4 22 10.5 22 C15.5 22 16.5 10 21.5 10 C28 10 28 22 21.5 22 C16.5 22 15.5 10 10.5 10 Z',
+      fill: 'none', stroke: '#d98a3a', 'stroke-width': 3.4, 'stroke-linejoin': 'round',
+    }));
+  } else if (name === 'wind') {
+    for (const d of ['M3 11 H20 C24 11 24 5 20 5', 'M3 17 H24 C29 17 29 24 24 24', 'M6 23 H15']) {
+      svg.appendChild(svgElement('path', { class: 'wind-line', d, fill: 'none', stroke: '#2a6ad2', 'stroke-width': 2.6, 'stroke-linecap': 'round' }));
+    }
   } else if (name === 'friends') {
     svg.appendChild(svgElement('circle', { cx: 23, cy: 9, r: 3.5, fill: '#ffd23a', ...outline }));
     svg.appendChild(svgElement('path', { d: 'M18 27 V21 C18 16 29 16 29 21 V27 Z', fill: '#e88a3a', ...outline }));
@@ -64,7 +83,8 @@ export class UI {
     this.selectedRegionId = null;
     this.mapMode = 'world';
     this.shakeT = 0; this.damageT = 0; this.damageSide = null; this._toast = 0; this._dlg = 0;
-    this._heartsKey = null; this._levelName = null; this._ruleName = null;
+    this._heartsKey = null; this._levelName = null; this._ruleName = null; this._powersKey = null;
+    this.onPower = () => {};
   }
   toast(text, ms = 2200) {
     this.toastEl.textContent = text; this.toastEl.classList.add('show');
@@ -143,15 +163,46 @@ export class UI {
     node.setAttribute('role', 'img');
     node.setAttribute('aria-label', label);
   }
+  /** Righe dei poteri temporanei: solo quelli sbloccati, con cariche o secondi. */
+  setPowerups(list) {
+    const node = this.hud.querySelector('.powerups');
+    if (!node) return;
+    const items = Array.isArray(list) ? list.filter((power) => power && power.unlocked) : [];
+    node.classList.toggle('hidden', items.length === 0);
+    const key = items.map((power) => `${power.id}:${power.charges}:${Math.ceil(Number(power.remaining) || 0)}`).join('|');
+    if (key === this._powersKey) return;
+    this._powersKey = key;
+    node.replaceChildren(...items.map((power) => this._powerChip(power)));
+  }
+
+  _powerChip(power) {
+    const active = Number(power.remaining) > 0;
+    const charges = Math.max(0, Math.floor(Number(power.charges) || 0));
+    const button = element('button', `power power-${power.id}`);
+    button.type = 'button';
+    button.dataset.power = power.id;
+    button.tabIndex = -1;
+    button.classList.toggle('active', active);
+    button.classList.toggle('off', !active && charges === 0);
+    button.appendChild(hudIcon(power.icon || 'shield', `power-icon-${power.id}`));
+    button.appendChild(element('span', 'power-count', active ? `${Math.ceil(Number(power.remaining))}s` : String(charges)));
+    button.setAttribute('aria-label', String(power.label || power.id));
+    button.title = String(power.label || power.id);
+    button.addEventListener?.('click', () => { button.blur?.(); this.onPower?.(power.id); });
+    return button;
+  }
+
   setHud(state) {
     this._setHearts(state.hp, state.hpMax);
     const gems = Math.max(0, Math.floor(Number(state.gems) || 0));
     this._setIconStat('.gems', 'pizza', gems, `Fette di sbvrropizza: ${gems}`);
     const ammo = Math.max(0, Math.floor(Number(state.ammo) || 0));
-    this._setIconStat('.ammo', 'shuriken', ammo, `Fette-shuriken: ${ammo}`);
+    const ammoInfinite = state.ammoInfinite === true;
+    this._setIconStat('.ammo', 'shuriken', ammoInfinite ? '∞' : ammo, ammoInfinite ? 'Fette-shuriken illimitate' : `Fette-shuriken: ${ammo}`);
     const friendsTotal = Math.max(0, Math.floor(Number(state.friendsTotal) || 0));
     const friends = Math.min(friendsTotal, Math.max(0, Math.floor(Number(state.friends) || 0)));
     this._setIconStat('.friends', 'friends', `${friends}/${friendsTotal}`, `Amici liberati: ${friends} su ${friendsTotal}`);
+    this.setPowerups(state.powerups);
     const level = String(state.level || '');
     const levelNode = this.hud.querySelector('.lvl');
     if (this._levelName !== level) {
@@ -442,7 +493,7 @@ export class UI {
     this.cards.replaceChildren();
     const discovered = NEW_LEVELS.filter((level) => level.minigame && progress.minigames[level.minigame.id]?.plays > 0).length;
     this.cards.appendChild(element('p', 'menu-summary',
-      `Avventura: ${completedNewCount(progress)}/50 · Cuori: ${progress.maxHearts}/5 · Porte scoperte: ${discovered}/20`));
+      `Avventura: ${completedNewCount(progress)}/50 · Cuori: ${progress.maxHearts}/5 · Porte scoperte: ${discovered}/20 · Poteri: ${unlockedCount(progress)}/3`));
 
     const layout = element('div', `map-layout ${this.mapMode}-mode`);
     layout.setAttribute('data-map-mode', this.mapMode);

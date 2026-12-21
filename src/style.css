@@ -463,3 +463,37 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
   .touch-device #toast { bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 42vw; font-size: 11px; }
   .touch-device #dialog { bottom: calc(86px + env(safe-area-inset-bottom)); max-width: 42vw; max-height: 42vh; overflow-y: auto; font-size: 11px; }
 }
+
+/* Poteri temporanei: riga di icone sotto gli indicatori principali. */
+#hud .powerups {
+  position: absolute; left: 14px; top: 66px; display: flex; align-items: center; gap: 8px;
+  z-index: 6; pointer-events: none;
+}
+#hud .powerups.hidden { display: none; }
+#hud .power {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; min-height: 34px;
+  border: 3px solid var(--ink); border-radius: 12px; background: var(--paper);
+  box-shadow: 3px 3px 0 var(--ink); color: var(--ink);
+  font: inherit; font-weight: 800; font-size: 14px; line-height: 1;
+  pointer-events: none;
+}
+#hud .power .hud-icon { width: 22px; height: 22px; }
+#hud .power .power-count { font-size: 14px; }
+#hud .power.active { background: var(--y); }
+#hud .power.off { opacity: .45; }
+.touch-device #hud {
+  grid-template-areas: "stats title" "extras title" "powers powers" "boss boss" "hint hint";
+}
+.touch-device #hud .powerups { grid-area: powers; position: static; max-width: none; flex-wrap: wrap; gap: 4px; }
+.touch-device #hud .power {
+  pointer-events: auto; min-height: 30px; padding: 3px 6px;
+  box-shadow: 2px 2px 0 var(--ink); font-size: 12px;
+}
+.touch-device #hud .power .hud-icon { width: 18px; height: 18px; }
+.touch-device #hud .power .power-count { font-size: 12px; }
+.tablet-device #hud .power { min-height: 34px; font-size: 14px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .touch-device #hud .power { min-height: 26px; padding: 2px 5px; font-size: 10px; }
+  .touch-device #hud .power .hud-icon { width: 15px; height: 15px; }
+  .touch-device #hud .power .power-count { font-size: 10px; }
+}

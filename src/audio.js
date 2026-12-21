@@ -59,6 +59,7 @@ export class Sound {
       case 'throw': this.noise(0.07, 0.05, 0.01); this.tone(1500, 0.07, 'triangle', 0.05, -800); break;
       case 'hit': this.tone(260, 0.12, 'square', 0.12, -150); break;
       case 'clang': this.tone(700, 0.12, 'triangle', 0.12, -400); break;
+      case 'powerup': [392, 523, 784, 1047].forEach((f, i) => this.tone(f, 0.12, 'triangle', 0.11, 0, i * 0.055)); break;
       case 'hurt': this.tone(220, 0.3, 'sawtooth', 0.15, -160); break;
       case 'break': this.noise(0.2, 0.14); this.tone(200, 0.1, 'square', 0.08, -80); break;
       case 'spring': this.tone(250, 0.3, 'sine', 0.15, 700); break;

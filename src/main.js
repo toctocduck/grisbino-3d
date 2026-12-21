@@ -7,6 +7,7 @@ import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
 import { Fx, Gem, populate, fartAttack, Shuriken } from './entities.js';
 import { addAmmo, spendAmmo } from './ammo.js';
+import { POWERUPS, POWERUP_IDS, emptyActive, tickPowerups, effectState, activatePower as usePower, awardPower, powerupHud } from './powerups.js';
 import { buildFriendAvatar } from './models.js';
 import { deathOutcome } from './avatar.js';
 import { MinigameUI } from './minigames.js';
@@ -35,6 +36,7 @@ scene.add(sun); scene.add(sun.target);
 const playerLight = new THREE.PointLight(0xffd23a, 0, 22, 2); scene.add(playerLight);
 
 const input = new Input(canvas), audio = new Sound(), ui = new UI(), minigames = new MinigameUI(audio), fx = new Fx(scene, touchDevice);
+ui.onPower = (id) => tryActivatePower(id);
 
 if (touchDevice) {
   for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
@@ -56,6 +58,7 @@ const g = {
   portal: null, boss: null, bosses: [],
   gemCount: 0, goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false,
   usedAvatars: [], ammo: 0, noAmmoT: 0, throwCd: 0,
+  activePowers: emptyActive(), shieldNoise: 0, powerHint: null,
   collectGem(gem) {
     g.gemCount += gem.value; g.goalCount += gem.value;
     g.ammo = addAmmo(g.ammo, 1);
@@ -177,13 +180,14 @@ function startLevel(index) {
   ui.selectedRegionId = def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
   g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.usedAvatars = []; g.ammo = 0; g.noAmmoT = 0; g.throwCd = 0;
+  g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
   scene.fog = new THREE.Fog(def.fog, darkness ? 10 : 36, darkness ? 52 : 130);
   hemi.intensity = darkness ? 0.28 : 0.75; sun.intensity = darkness ? 0.35 : 1.15;
   playerLight.intensity = darkness ? 1.6 : 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
-  g.player = new Player(g.world, { rules, hpMax: progress.maxHearts, onHurt: playerHurt });
+  g.player = new Player(g.world, { rules, hpMax: progress.maxHearts, onHurt: playerHurt, onShield: shieldBlock });
   // Il primo tratto del percorso è la direzione iniziale, non un asse fisso.
   const firstPath = g.world.path?.[1];
   if (firstPath) {
@@ -275,15 +279,27 @@ function launchMinigame(def, returnTo = 'play') {
         if (returnState === 'play' && g.player && !g.player.avatar) { g.player.hpMax = progress.maxHearts; g.player.hp = Math.min(g.player.hpMax, g.player.hp + 1); }
         messages.push(`Cuore massimo ${progress.maxHearts}/5`);
       }
+      const power = awardPower(progress, def.type, def.tier);
+      if (power) {
+        if (power.gained > 0) messages.push(power.first ? `Potere sbloccato: ${power.name} ×${power.gained}` : `${power.name} +${power.gained} (${power.charges})`);
+        else messages.push(`${power.name} già al massimo`);
+        if (power.first) g.powerHint = power.id;
+      }
       persist();
       return messages.join(' · ');
     },
     onRetry() { launchMinigame(def, returnState); },
     onExit() {
       minigames.stop();
+      const hintPower = g.powerHint; g.powerHint = null;
       if (returnState === 'play' && g.world && g.player) {
         g.state = 'play'; input.reset(); ui.show(ui.pause, false); ui.show(ui.hud, true); ui.show(touchControls, touchDevice);
         audio.init(); audio.startMusic(LEVELS[g.levelIndex].music);
+        if (hintPower) {
+          const def = POWERUPS[hintPower];
+          const how = touchDevice ? 'Tocca la sua icona nel HUD per attivarlo.' : `Tasto ${def.keyLabel} per attivarlo.`;
+          ui.dialog(def.name, `${def.line} ${how} Le cariche restano anche tra un livello e l'altro.`, 7000);
+        }
       } else toMenu();
     },
   });
@@ -355,12 +371,16 @@ function slapEffect() {
 }
 function throwSlice() {
   if (!g.player || g.throwCd > 0) return;
-  const spent = spendAmmo(g.ammo);
-  if (!spent.fired) {
-    if (g.noAmmoT <= 0) { audio.sfx('clang'); ui.toast('Fette finite: raccoglile in giro.', 1800); g.noAmmoT = 2.5; }
-    return;
+  // Con «Fette illimitate» il lancio non tocca il contatore delle munizioni.
+  if (!effectState(g.activePowers).infiniteAmmo) {
+    const spent = spendAmmo(g.ammo);
+    if (!spent.fired) {
+      if (g.noAmmoT <= 0) { audio.sfx('clang'); ui.toast('Fette finite: raccoglile in giro.', 1800); g.noAmmoT = 2.5; }
+      return;
+    }
+    g.ammo = spent.ammo;
   }
-  g.ammo = spent.ammo; g.throwCd = THROW_COOLDOWN;
+  g.throwCd = THROW_COOLDOWN;
   g.shurikens.push(new Shuriken(g, g.player));
   audio.sfx('throw');
   fx.ring(g.player.p.clone().setY(g.player.p.y + 1), 0xffd23a, 1.1, 0.22);
@@ -424,12 +444,57 @@ function handleDeath() {
   swapToReserve(outcome.reserve, outcome.hearts);
 }
 
+function applyPowerEffects() {
+  const powers = effectState(g.activePowers);
+  if (g.player) {
+    g.player.boost.speed = powers.speed;
+    g.player.boost.jump = powers.jump;
+    g.player.shielded = powers.shield;
+  }
+  return powers;
+}
+
+function updatePowers(dt) {
+  const ticked = tickPowerups(g.activePowers, dt);
+  g.activePowers = ticked.active;
+  applyPowerEffects();
+  for (const id of ticked.expired) ui.toast(`${POWERUPS[id].name} finito.`, 1500);
+  if (g.shieldNoise > 0) g.shieldNoise -= dt;
+  for (const id of POWERUP_IDS) {
+    if (input.hit(POWERUPS[id].key)) tryActivatePower(id);
+  }
+}
+
+/** Spende una carica e accende il potere; le cariche restano nel salvataggio. */
+function tryActivatePower(id) {
+  if (g.state !== 'play' || !g.player) return;
+  const result = usePower(progress, id, g.activePowers);
+  if (!result.ok) { ui.toast(result.reason, 1800); return; }
+  g.activePowers = result.active;
+  applyPowerEffects();
+  persist();
+  const def = POWERUPS[id];
+  audio.sfx('powerup');
+  fx.burst(g.player.p.clone().setY(g.player.p.y + 1), def.color, touchDevice ? 8 : 14, 5);
+  ui.toast(`${def.name}: ${def.line}`, 3200);
+}
+
+function shieldBlock() {
+  if (g.shieldNoise > 0) return;
+  g.shieldNoise = 2.2;
+  audio.sfx('clang');
+  if (g.player) fx.ring(g.player.p.clone().setY(g.player.p.y + 1), 0xf4f0e8, 2.4, 0.3);
+  ui.toast('Scudo di mozzarella: colpo assorbito.', 1400);
+}
+
 function step(dt) {
   ui.updateDamage(dt);
   const player = g.player, def = LEVELS[g.levelIndex], rules = def.rules || {};
   g.time += dt;
   if (rules.timeLimit && g.time >= rules.timeLimit) { failLevel('Tempo scaduto. Riprova.'); return; }
   g.world.update(dt, g);
+  if (g.state !== 'play') return;
+  updatePowers(dt);
   if (g.state !== 'play') return;
   for (const door of g.doors) door.update(dt, g);
   if (g.state !== 'play') return;
@@ -462,8 +527,10 @@ function step(dt) {
   const visibleBoss = g.bosses.filter((boss) => !boss.dead && Math.abs(player.p.x - arena.x) < arena.w / 2 + 6 && Math.abs(player.p.z - arena.z) < arena.d / 2 + 6 && Math.abs(player.p.y - arena.y) < 6)
     .sort((a, b) => a.pos.distanceToSquared(player.p) - b.pos.distanceToSquared(player.p))[0];
   if (visibleBoss) ui.setBoss(visibleBoss.name, visibleBoss.hp / visibleBoss.hpMax); else ui.setBoss(null);
+  const powers = effectState(g.activePowers);
   ui.setHud({
-    hp: player.hp, hpMax: player.hpMax, gems: g.gemCount, ammo: g.ammo, friends: g.freedNow, friendsTotal: def.friends.length,
+    hp: player.hp, hpMax: player.hpMax, gems: g.gemCount, ammo: g.ammo, ammoInfinite: powers.infiniteAmmo,
+    powerups: powerupHud(progress, g.activePowers), friends: g.freedNow, friendsTotal: def.friends.length,
     level: def.name, gemGoal: g.gemGoal, goalCount: g.goalCount, timeLeft: rules.timeLimit ? Math.max(0, rules.timeLimit - g.time) : undefined,
     wind: events.wind, windEnabled: Boolean(rules.wind),
   });

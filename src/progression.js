@@ -1,4 +1,5 @@
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
+import { normalizePowers } from './powerups.js';
 
 const FRIEND_NAME_ALIASES = new Map([['Sburzia', 'Sbvrzia']]);
 const normalizeFriendNames = (names) => [...new Set(names
@@ -14,6 +15,7 @@ export function normalizeProgress(raw) {
     friends: Array.isArray(value.friends) ? normalizeFriendNames(value.friends) : [],
     minigames: value.minigames && typeof value.minigames === 'object' && !Array.isArray(value.minigames) ? value.minigames : {},
     bonus: value.bonus && typeof value.bonus === 'object' && !Array.isArray(value.bonus) ? value.bonus : {},
+    powers: normalizePowers(value.powers),
     maxHearts: Math.max(3, Math.min(5, Math.floor(Number(value.maxHearts)) || 3)),
   };
 }
