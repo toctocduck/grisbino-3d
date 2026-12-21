@@ -661,10 +661,11 @@ export function buildFriend(name, color) {
 }
 
 /**
- * Fetta-shuriken: un cuneo di pizza con la crosta su un lato e due ritagli di
- * pomodoro. Gira su se stessa, quindi resta leggibile anche di profilo.
+ * Fetta lanciata: un cuneo di sbvrropizza con la crosta su un lato e due ritagli
+ * di pomodoro. È la fetta raccolta che parte dalla mano. Gira su se stessa,
+ * quindi resta leggibile anche di profilo.
  */
-export function buildShuriken() {
+export function buildThrownSlice() {
   const g = new THREE.Group();
   const disc = new THREE.Group();
   g.add(disc);

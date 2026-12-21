@@ -85,7 +85,7 @@ export function portalStatus(def, state) {
   const bossesLeft = rules.skipBoss ? 0 : Math.max(0, state.bossesLeft || 0);
   const friendsLeft = rules.requireFriends ? Math.max(0, state.friendsLeft || 0) : 0;
   const gemGoal = Math.max(0, Math.floor(state.gemGoal || 0));
-  const gemsLeft = Math.max(0, gemGoal - Math.max(0, state.gemCount || 0));
+  const gemsLeft = Math.max(0, gemGoal - Math.max(0, state.collected || 0));
   return { ready: bossesLeft === 0 && friendsLeft === 0 && gemsLeft === 0, bossesLeft, friendsLeft, gemsLeft, gemGoal };
 }
 

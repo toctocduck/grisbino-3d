@@ -210,7 +210,7 @@ test('main, HUD e comandi collegano cariche, tasti e fine del potere', () => {
   assert.ok(main.includes("if (input.hit(POWERUPS[id].key)) tryActivatePower(id)"));
   assert.ok(main.includes('g.activePowers = emptyActive()'));
   assert.ok(main.includes('powerups: powerupHud(progress, g.activePowers)'));
-  assert.ok(main.includes('ammoInfinite'));
+  assert.ok(main.includes('slicesInfinite: powers.infiniteAmmo'), 'il potere mostra le fette infinite sull’unico contatore');
   assert.ok(main.includes('onShield: shieldBlock'));
   assert.ok(ui.includes('setPowerups(state.powerups)'));
   assert.ok(ui.includes('this.onPower?.(power.id)'));

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildProp, buildShuriken } from './models.js';
+import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildProp, buildThrownSlice } from './models.js';
 import { cageShimmer, portalShimmer, disposeShimmer } from './shimmer.js';
 import { MINIGAMES } from './minigame-core.js';
 import { collectiblesForLevel } from './collectibles.js';
@@ -312,18 +312,19 @@ export function fartAttack(g, player) {
   return hits;
 }
 
-/* ---------- fette-shuriken ---------- */
+/* ---------- fette lanciate ---------- */
 /**
- * La terza arma: una fetta lanciata in avanti. Ignora le debolezze dei nemici,
- * quindi colpisce chiunque, e sparisce al primo bersaglio o dopo un volo corto.
+ * La terza arma: una fetta di sbvrropizza presa dallo zaino e lanciata in avanti.
+ * Ignora le debolezze dei nemici, quindi colpisce chiunque, e sparisce al primo
+ * bersaglio o dopo un volo corto.
  */
-export class Shuriken {
+export class ThrownSlice {
   constructor(g, player) {
     const dir = Number(player.facing) || 0;
     this.dir = dir; this.life = SLICE_LIFE; this.dead = false; this.t = 0;
     this.pos = player.p.clone().add(new THREE.Vector3(Math.sin(dir) * 0.7, 0.95, Math.cos(dir) * 0.7));
     this.vel = new THREE.Vector3(Math.sin(dir) * SLICE_SPEED, 2.4, Math.cos(dir) * SLICE_SPEED);
-    this.mesh = buildShuriken(); this.mesh.position.copy(this.pos);
+    this.mesh = buildThrownSlice(); this.mesh.position.copy(this.pos);
     this.mesh.rotation.y = dir;
     this.scene = g.scene; this.scene.add(this.mesh);
   }

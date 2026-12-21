@@ -5,8 +5,8 @@ import { Player } from './player.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT, CHARACTERS, findFriend } from './levels.js';
-import { Fx, Gem, populate, fartAttack, Shuriken } from './entities.js';
-import { AMMO_MAX, addAmmo, spendAmmo } from './ammo.js';
+import { Fx, Gem, populate, fartAttack, ThrownSlice } from './entities.js';
+import { addSlices, spendSlice } from './slices.js';
 import { POWERUPS, POWERUP_IDS, emptyActive, tickPowerups, effectState, activatePower as usePower, awardPower, powerupHud } from './powerups.js';
 import { buildFriendAvatar, buildCat } from './models.js';
 import { BASS_WEAPON, weaponFor, withinWeapon } from './weapons.js';
@@ -62,15 +62,15 @@ const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(progress
 const cheats = createCheatState();
 const g = {
   scene, ui, audio, fx, input, touchDevice, tabletDevice, progress, cheats, state: 'menu', levelIndex: 0, world: null, player: null,
-  gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], shurikens: [], relics: [],
+  gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], thrown: [], relics: [],
   portal: null, boss: null, bosses: [],
-  gemCount: 0, goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
-  usedAvatars: [], ammo: 0, noAmmoT: 0, throwCd: 0,
+  goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
+  usedAvatars: [], slices: 0, noSliceT: 0, throwCd: 0,
   activePowers: emptyActive(), shieldNoise: 0, powerHint: null,
   collectGem(gem) {
-    g.gemCount += gem.value; g.goalCount += gem.value;
-    g.ammo = addAmmo(g.ammo, 1);
-    hintShurikenOnce();
+    // La fetta raccolta è la munizione: entra nello stesso contatore che si spende.
+    g.slices = addSlices(g.slices, gem.value); g.goalCount += gem.value;
+    hintThrowOnce();
     audio.sfx('gem'); g.tryOpenPortal();
   },
   collectRelic(relic) {
@@ -95,7 +95,7 @@ const g = {
     return portalStatus(LEVELS[g.levelIndex], {
       bossesLeft: g.bosses.filter((boss) => !boss.dead).length,
       friendsLeft: g.friends.filter((friend) => !friend.freed).length,
-      gemCount: g.goalCount, gemGoal: g.gemGoal,
+      collected: g.goalCount, gemGoal: g.gemGoal,
     });
   },
   portalStatusText() { return formatPortalStatus(g.getPortalStatus()); },
@@ -123,14 +123,14 @@ const g = {
     const def = LEVELS[g.levelIndex];
     const previous = progress.best[def.id] || { gems: 0, friends: 0 };
     progress.best[def.id] = {
-      gems: Math.max(Number(previous.gems) || 0, g.gemCount),
+      gems: Math.max(Number(previous.gems) || 0, g.goalCount),
       friends: Math.max(Number(previous.friends) || 0, g.freedNow),
       done: true,
     };
     persist();
     const seconds = Math.floor(g.time), time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     const next = nextLevelIndex(g.levelIndex, progress);
-    ui.renderComplete({ name: def.name, gems: g.gemCount, gemTotal: g.gemTotal, friends: g.freedNow, friendsTotal: def.friends.length, time, ruleName: def.ruleName }, next >= 0,
+    ui.renderComplete({ name: def.name, gems: g.goalCount, gemTotal: g.gemTotal, friends: g.freedNow, friendsTotal: def.friends.length, time, ruleName: def.ruleName }, next >= 0,
       () => { ui.show(ui.done, false); startLevel(next); },
       () => { ui.show(ui.done, false); toMenu(); });
     ui.show(ui.done, true);
@@ -175,11 +175,11 @@ function trackNameplates() {
 }
 
 const THROW_COOLDOWN = 0.45;
-let shurikenHintShown = false;
-function hintShurikenOnce() {
-  if (shurikenHintShown) return;
-  shurikenHintShown = true;
-  ui.toast(touchDevice ? 'FETTA lancia una fetta-shuriken: una fetta per lancio.' : 'Q lancia una fetta-shuriken: una fetta per lancio.', 2800);
+let throwHintShown = false;
+function hintThrowOnce() {
+  if (throwHintShown) return;
+  throwHintShown = true;
+  ui.toast(touchDevice ? 'FETTA lancia una fetta che hai raccolto: ogni tiro ne consuma una.' : 'Q lancia una fetta di sbvrropizza raccolta: ogni tiro ne consuma una.', 2800);
 }
 
 const cameraRig = new ThirdPersonCamera(camera);
@@ -196,7 +196,7 @@ function playerHurt(fromX, fromZ) {
 
 function clearLevel() {
   ui.clearDamage();
-  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors', 'shurikens', 'relics']) {
+  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors', 'thrown', 'relics']) {
     g[key].forEach((entity) => entity.dispose?.(g)); g[key] = [];
   }
   g.bosses = []; g.boss = null;
@@ -237,7 +237,7 @@ function startLevel(index, options = {}) {
   ui.selectedRegionId = def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
   g.relics = []; g.relicTotal = 0;
-  g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.usedAvatars = []; g.ammo = 0; g.noAmmoT = 0; g.throwCd = 0;
+  g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.usedAvatars = []; g.noSliceT = 0; g.throwCd = 0;
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
@@ -262,7 +262,7 @@ function startLevel(index, options = {}) {
   g.gemGoal = Math.min(Math.max(0, Math.floor(rules.gemGoal || 0)), g.gemTotal);
   g.bossDone = g.bosses.length === 0;
   const bank = Math.max(0, Math.floor(Number(progress.bonus.pizzaBank) || 0));
-  if (bank > 0) { g.gemCount = bank; g.ammo = addAmmo(0, bank); progress.bonus.pizzaBank = 0; persist(); }
+  if (bank > 0) { g.slices = addSlices(0, bank); progress.bonus.pizzaBank = 0; persist(); }
   cameraRig.options.distance = camDistance;
   cameraRig.reset(g.player.p, g.player.facing);
   camYaw = cameraRig.baseYaw;
@@ -336,11 +336,11 @@ let discoWas = false;
 
 const cheatActions = {
   addPizza(amount) {
-    const before = g.ammo;
-    g.ammo = addAmmo(g.ammo, amount);
-    g.gemCount += amount; g.goalCount += amount;
+    const before = g.slices;
+    g.slices = addSlices(g.slices, amount);
+    g.goalCount += amount;
     g.tryOpenPortal(false);
-    return g.ammo - before;
+    return g.slices - before;
   },
   jumpToLevel(index) {
     closeConsole();
@@ -382,7 +382,7 @@ const cheatActions = {
   refill() {
     if (!g.player) return false;
     g.player.hp = g.player.hpMax;
-    g.ammo = AMMO_MAX;
+    g.slices = addSlices(g.slices, 30);
     audio.sfx('powerup');
     return true;
   },
@@ -466,7 +466,7 @@ function launchMinigame(def, returnTo = 'play') {
       const reward = recordMinigameResult(progress, def, result);
       const messages = [];
       if (reward.pizza > 0) {
-        if (returnState === 'play') { g.gemCount += reward.pizza; g.tryOpenPortal(false); messages.push(`+${reward.pizza} fette bonus`); }
+        if (returnState === 'play') { g.slices = addSlices(g.slices, reward.pizza); g.tryOpenPortal(false); messages.push(`+${reward.pizza} fette bonus`); }
         else { progress.bonus.pizzaBank = (Number(progress.bonus.pizzaBank) || 0) + reward.pizza; messages.push(`+${reward.pizza} fette nel prossimo livello`); }
       }
       if (reward.heartGained) {
@@ -665,17 +665,18 @@ function announceWeapon(weapon, owner = null) {
 
 function throwSlice() {
   if (!g.player || g.throwCd > 0) return;
-  // Con «Fette illimitate», o col codice «fette», il lancio non tocca il contatore.
+  // Il tiro parte solo con una fetta in mano: quella fetta esce dal contatore.
+  // Con «Fette illimitate», o col codice «fette», il contatore non scende.
   if (!effectState(g.activePowers).infiniteAmmo && !cheats.infiniteAmmo) {
-    const spent = spendAmmo(g.ammo);
+    const spent = spendSlice(g.slices);
     if (!spent.fired) {
-      if (g.noAmmoT <= 0) { audio.sfx('clang'); ui.toast('Fette finite: raccoglile in giro.', 1800); g.noAmmoT = 2.5; }
+      if (g.noSliceT <= 0) { audio.sfx('clang'); ui.toast('Nessuna fetta in mano: raccoglile in giro.', 1800); g.noSliceT = 2.5; }
       return;
     }
-    g.ammo = spent.ammo;
+    g.slices = spent.slices;
   }
   g.throwCd = THROW_COOLDOWN;
-  g.shurikens.push(new Shuriken(g, g.player));
+  g.thrown.push(new ThrownSlice(g, g.player));
   audio.sfx('throw');
   fx.ring(g.player.p.clone().setY(g.player.p.y + 1), 0xffd23a, 1.1, 0.22);
 }
@@ -835,7 +836,7 @@ function step(dt) {
   if (events.landed) audio.sfx('land');
   if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }
   if (events.slap) weaponStrike();
-  if (g.noAmmoT > 0) g.noAmmoT -= dt;
+  if (g.noSliceT > 0) g.noSliceT -= dt;
   if (g.throwCd > 0) g.throwCd -= dt;
   if (input.hit('KeyQ')) throwSlice();
   chargeCollisions();
@@ -849,7 +850,7 @@ function step(dt) {
     }
   }
   if (player.hp <= 0) handleDeath();
-  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'shurikens', 'relics']) {
+  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'thrown', 'relics']) {
     // «Congelati» ferma solo i nemici: le fette e i portali devono continuare.
     g[key].forEach((entity) => { if (cheats.freeze && key === 'enemies') return; entity.update?.(dt, g); });
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
@@ -865,7 +866,7 @@ function step(dt) {
   if (visibleBoss) ui.setBoss(visibleBoss.name, visibleBoss.hp / visibleBoss.hpMax); else ui.setBoss(null);
   const powers = effectState(g.activePowers);
   ui.setHud({
-    hp: player.hp, hpMax: player.hpMax, gems: g.gemCount, ammo: g.ammo, ammoInfinite: powers.infiniteAmmo || cheats.infiniteAmmo,
+    hp: player.hp, hpMax: player.hpMax, slices: g.slices, slicesInfinite: powers.infiniteAmmo || cheats.infiniteAmmo,
     powerups: powerupHud(progress, g.activePowers), friends: g.freedNow, friendsTotal: def.friends.length,
     level: def.name, gemGoal: g.gemGoal, goalCount: g.goalCount, timeLeft: rules.timeLimit ? Math.max(0, rules.timeLimit - g.time) : undefined,
     wind: events.wind, windEnabled: Boolean(rules.wind),

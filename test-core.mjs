@@ -294,29 +294,29 @@ test('factory valida tipo e seed deterministico', () => {
 
 test('portale: boss multipli, amici obbligatori e obiettivo fette', () => {
   const def = { rules: { bossCount: 2, requireFriends: true, gemGoal: 35 } };
-  let status = portalStatus(def, { bossesLeft: 2, friendsLeft: 2, gemCount: 10, gemGoal: 35 });
+  let status = portalStatus(def, { bossesLeft: 2, friendsLeft: 2, collected: 10, gemGoal: 35 });
   assert.deepEqual(status, { ready: false, bossesLeft: 2, friendsLeft: 2, gemsLeft: 25, gemGoal: 35 });
   assert.match(portalStatusText(status), /2 boss/);
-  status = portalStatus(def, { bossesLeft: 0, friendsLeft: 0, gemCount: 35, gemGoal: 35 });
+  status = portalStatus(def, { bossesLeft: 0, friendsLeft: 0, collected: 35, gemGoal: 35 });
   assert.equal(status.ready, true);
   assert.equal(portalStatusText(status), 'Portale aperto!');
 });
 
 test('portale: messaggio esplicito su cosa manca, con invito a salvare', () => {
   const text = (state) => portalStatusText(portalStatus({ rules: { requireFriends: true } }, state));
-  assert.equal(text({ bossesLeft: 0, friendsLeft: 1, gemCount: 0, gemGoal: 0 }), 'Portale chiuso: ancora 1 amico da salvare!');
-  assert.equal(text({ bossesLeft: 0, friendsLeft: 3, gemCount: 0, gemGoal: 0 }), 'Portale chiuso: ancora 3 amici da salvare!');
-  assert.equal(text({ bossesLeft: 1, friendsLeft: 0, gemCount: 0, gemGoal: 0 }), 'Portale chiuso: ancora 1 boss da battere!');
-  assert.equal(text({ bossesLeft: 0, friendsLeft: 0, gemCount: 2, gemGoal: 5 }), 'Portale chiuso: ancora 3 fette-indizio da raccogliere!');
-  assert.equal(text({ bossesLeft: 2, friendsLeft: 1, gemCount: 0, gemGoal: 1 }),
+  assert.equal(text({ bossesLeft: 0, friendsLeft: 1, collected: 0, gemGoal: 0 }), 'Portale chiuso: ancora 1 amico da salvare!');
+  assert.equal(text({ bossesLeft: 0, friendsLeft: 3, collected: 0, gemGoal: 0 }), 'Portale chiuso: ancora 3 amici da salvare!');
+  assert.equal(text({ bossesLeft: 1, friendsLeft: 0, collected: 0, gemGoal: 0 }), 'Portale chiuso: ancora 1 boss da battere!');
+  assert.equal(text({ bossesLeft: 0, friendsLeft: 0, collected: 2, gemGoal: 5 }), 'Portale chiuso: ancora 3 fette-indizio da raccogliere!');
+  assert.equal(text({ bossesLeft: 2, friendsLeft: 1, collected: 0, gemGoal: 1 }),
     'Portale chiuso: ancora 1 amico da salvare, ancora 2 boss da battere, ancora 1 fetta-indizio da raccogliere!');
-  assert.equal(text({ bossesLeft: 0, friendsLeft: 0, gemCount: 5, gemGoal: 5 }), 'Portale aperto!');
+  assert.equal(text({ bossesLeft: 0, friendsLeft: 0, collected: 5, gemGoal: 5 }), 'Portale aperto!');
 });
 
 test('portale: skipBoss esclude i boss ma non gli indizi', () => {
   const def = { rules: { skipBoss: true, gemGoal: 20 } };
-  assert.equal(portalStatus(def, { bossesLeft: 4, friendsLeft: 0, gemCount: 19, gemGoal: 20 }).ready, false);
-  assert.equal(portalStatus(def, { bossesLeft: 4, friendsLeft: 0, gemCount: 20, gemGoal: 20 }).ready, true);
+  assert.equal(portalStatus(def, { bossesLeft: 4, friendsLeft: 0, collected: 19, gemGoal: 20 }).ready, false);
+  assert.equal(portalStatus(def, { bossesLeft: 4, friendsLeft: 0, collected: 20, gemGoal: 20 }).ready, true);
 });
 
 test('minigiochi: una sola ricompensa per porta e massimo cinque cuori', () => {

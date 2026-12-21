@@ -18,8 +18,8 @@ export const POWERUPS = {
   fette: {
     id: 'fette', name: 'Fette illimitate', short: 'Fette', minigame: 'bomb', door: 'Rally Sbvrro-bombe',
     key: 'Digit2', keyLabel: '2', pad: 5, icon: 'infinity', color: 0xffd23a, duration: 15,
-    effect: 'lancia fette-shuriken senza consumare munizioni',
-    line: 'Per 15 secondi le fette-shuriken non consumano munizioni.',
+    effect: 'lancia fette senza consumare le fette raccolte',
+    line: 'Per 15 secondi i tiri non consumano le fette in mano.',
   },
   vento: {
     id: 'vento', name: 'Vento in coda', short: 'Vento', minigame: 'air', door: 'Volo radente',

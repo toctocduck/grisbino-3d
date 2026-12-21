@@ -12,7 +12,6 @@
 // che toccano l'avanzamento (sblocca, amici) e i cuori: quelli scrivono nel
 // salvataggio, perché il loro mestiere è proprio cambiare l'avanzamento.
 import { LEVELS, CHARACTERS } from './levels.js';
-import { AMMO_MAX } from './ammo.js';
 
 /** Interruttori semplici: on/off, senza valori da ricordare. */
 export const CHEAT_FLAGS = Object.freeze([
@@ -182,11 +181,11 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'fette', aliases: ['munizioni', 'infinite', 'ammo'], usage: 'fette',
-    summary: 'fette-shuriken illimitate (interruttore)',
+    summary: 'fette illimitate: i tiri non consumano le fette raccolte (interruttore)',
     run: (ctx) => {
       ctx.state.infiniteAmmo = !ctx.state.infiniteAmmo;
       return ok(toggleText(ctx.state.infiniteAmmo,
-        'Fette illimitate: il contatore non scende più. Il lancio resta uno alla volta.',
+        'Fette illimitate: il contatore delle fette non scende più. Il tiro resta uno alla volta.',
         'Fette di nuovo contate: ogni lancio consuma una fetta raccolta.'));
     },
   },
@@ -211,12 +210,12 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'pizza', aliases: ['fettepizza', 'slices'], usage: 'pizza [numero]',
-    summary: 'aggiunge fette e munizioni (default 30)',
+    summary: 'aggiunge fette in mano, che sono le munizioni (default 30)',
     run: (ctx, args) => {
       if (!ctx.actions?.addPizza) return fail('Serve un livello in corso: le fette si mettono nello zaino, non nel menu.');
       const amount = Math.max(1, Math.min(999, Math.floor(Number(args[0])) || 30));
       const added = ctx.actions.addPizza(amount);
-      return ok(`Aggiunte ${added} fette (massimo ${AMMO_MAX} munizioni). Il resto è nel contatore del livello.`);
+      return ok(`Aggiunte ${added} fette: sono le munizioni, si lanciano con Q.`);
     },
   },
   {
@@ -335,11 +334,11 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'miracolo', aliases: ['heal', 'cura'], usage: 'miracolo',
-    summary: 'cuori pieni, munizioni piene, subito',
+    summary: 'cuori pieni e trenta fette in mano, subito',
     run: (ctx) => {
       if (!ctx.actions?.refill) return fail('Serve un livello in corso: non c\'è nessuno da curare.');
       ctx.actions.refill();
-      return ok('Miracolo: cuori pieni e fette fino al massimo.');
+      return ok('Miracolo: cuori pieni e trenta fette in mano.');
     },
   },
   {
