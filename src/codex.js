@@ -29,7 +29,7 @@ export const FRIEND_LORE = {
   luca: {
     world: 'Pittolo e la colonia su Marte',
     instrument: 'badile',
-    lore: 'Luca è il corvo col badile, tecnico pratico della banda: scava, sistema, minaccia. Nel libro il badile è strumento, arma e argomento di conversazione. Viene liberato due volte, a Pittolo e nella colonia, e ogni volta rivendica la proprietà dell\'attrezzo prima di ringraziare. Nella colonia impugna la Super ScvreBadile, versione potenziata dello stesso concetto.',
+    lore: 'Luca è il corvo col badile, tecnico pratico della banda: scava, sistema, minaccia. Nel libro il badile è strumento, arma e argomento di conversazione. Viene liberato due volte, a Pittolo e nella colonia, e ogni volta rivendica la proprietà dell\'attrezzo prima di ringraziare. Nella colonia impugna la Super ScvreBadile, versione potenziata dello stesso concetto. Fuori servizio si definisce archeologo dilettante: scava per passione, cataloga le buche come siti e non ha mai restituito un reperto, badile compreso.',
   },
   ivan: {
     world: 'Carpaneto Shinken',

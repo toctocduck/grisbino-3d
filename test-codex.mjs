@@ -40,6 +40,18 @@ test('Marie Antoine è un mago e conserva il nome doppio', () => {
   assert.equal(CHARACTERS.marie.title, 'Marie Antoine, mago spaziale');
 });
 
+test('Luca è archeologo per passione e la sua battuta parla di scavi', () => {
+  const entry = codexEntry(CHARACTERS.luca, 'luca');
+  assert.ok(entry.lore.includes('archeolog'), 'la passione manca dalla scheda');
+  assert.ok(entry.lore.includes('per passione'));
+  assert.ok(entry.lore.includes('siti'), 'le buche devono diventare siti');
+  assert.ok(entry.line.includes('archeologia'));
+  assert.ok(entry.line.includes('sito'));
+  assert.ok(entry.line.includes('badile'), 'il badile resta il suo chiodo fisso');
+  assert.equal(entry.line, CHARACTERS.luca.line);
+  assert.ok(entry.line.length <= 90, `battuta troppo lunga per il fumetto: ${entry.line.length}`);
+});
+
 test('codexEntry restituisce i campi usati dalla vista', () => {
   const entry = codexEntry(CHARACTERS.joe, 'joe');
   assert.equal(entry.name, 'Joe');

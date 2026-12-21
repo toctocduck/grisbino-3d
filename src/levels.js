@@ -96,7 +96,7 @@ export const CHARACTERS = {
   joe: { name: 'Joe', title: 'Joe, la papera col flauto', color: 0xffd83a, line: 'Sberequak! Il flauto era nella gabbia con me.' },
   tom: { name: 'Tom', title: 'Tom, il paladino', color: 0xc8ccd6, line: 'Ho protetto l’uscita. Adesso proteggo il pranzo.' },
   ciriaco: { name: 'Ciriaco', title: 'Ciriaco, re dei sogni', color: 0x9ad48a, line: 'Ho sognato di essere libero. Poi mi sono svegliato. Era vero.' },
-  luca: { name: 'Luca', title: 'Luca, corvo col badile', color: 0x1b1b24, line: 'Il badile resta mio. Per il resto, grazie.' },
+  luca: { name: 'Luca', title: 'Luca, corvo col badile', color: 0x1b1b24, line: 'Il badile serve alla scienza: faccio archeologia. Ogni buca è un sito, ogni sito è mio.' },
   ivan: { name: 'Frate Ivan', title: 'Frate Ivan', color: 0x7a5a38, line: 'Pax et sbvrropizza. Anche la Via prevede una pausa.' },
   brise: { name: 'Brisé', title: 'Brisé, gatto con gli stivali', color: 0x6a6a7a, line: 'Gli stivali sono miei. Il resto è negoziabile.' },
   didino: { name: 'Didino', title: 'Didino, rapa umanoide', color: 0xe6d6f2, line: 'Sono libero. Niente agrodolce, però.' },
