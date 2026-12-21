@@ -23,17 +23,26 @@
     <span class="damage-edge damage-left" data-side="left"></span>
   </div>
 
-  <div id="hud" class="hidden">
-    <span class="hp"></span><span class="gems"></span><span class="friends"></span><span class="lvl"></span>
-    <span class="goal hidden"></span><span class="timer hidden"></span><span class="wind hidden"></span>
+  <div id="hud" class="hidden" role="group" aria-label="Stato del livello">
+    <div class="hud-stats">
+      <span class="hp hud-stat"></span>
+      <span class="gems hud-stat"></span>
+      <span class="friends hud-stat"></span>
+    </div>
+    <div class="hud-extras">
+      <span class="goal hud-extra hidden"></span>
+      <span class="timer hud-extra hidden"></span>
+      <span class="wind hud-extra hidden"></span>
+    </div>
+    <div class="lvl" role="heading" aria-level="2"></div>
+    <div id="boss"><div class="n"></div><div class="bar"><div class="f"></div></div></div>
+    <div id="hint" class="hidden">
+      <span class="desktop-only">Mouse: visuale libera a 360° senza riallineamento · P pausa · M audio</span>
+      <span class="touch-only">Levetta per muoverti · swipe per inclinare la camera, che poi torna al centro</span>
+    </div>
   </div>
-  <div id="boss"><div class="n"></div><div class="bar"><div class="f"></div></div></div>
   <div id="toast"></div>
   <div id="dialog"></div>
-  <div id="hint" class="hidden">
-    <span class="desktop-only">Mouse: visuale libera a 360° senza riallineamento · P pausa · M audio</span>
-    <span class="touch-only">Levetta per muoverti · swipe per inclinare la camera, che poi torna al centro</span>
-  </div>
 
   <div id="touch-controls" class="touch-only hidden" aria-label="Controlli touch">
     <div id="touch-system-buttons">

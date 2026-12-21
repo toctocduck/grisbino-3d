@@ -34,7 +34,7 @@ L’APK è una build debug, non pubblicata su Play Store. Richiede Android 6.0 o
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # output statico in dist/
-npm test         # test Node di progressione, input, camera, mappe, danno, minigiochi, rendering retro e caratteristiche di Grisbino
+npm test         # test Node di progressione, input, camera, mappe, danno, minigiochi, rendering retro, caratteristiche e HUD
 ```
 
 Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/pages.yml`: in Settings → Pages serve *Source: GitHub Actions*.
@@ -56,6 +56,12 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 Grisbino è grigio con la pancia bianca. Il deltaplano compare soltanto mentre la planata è attiva e scompare quando tocca terra, interrompe la planata o attiva il TURBO. Il TURBO emette una nuvoletta verde e una puzzetta sintetizzata a ogni scatto.
 
 I nomi A/B/X sono quelli Xbox; su altri controller cambia la serigrafia, non la posizione nella mappatura standard. Il colpo e il TURBO da controller sono immediati.
+
+## HUD di gioco
+
+In alto a sinistra ci sono i cuori pieni per le vite disponibili e vuoti per quelle perse, il numero di fette con l'icona di una fetta di pizza e gli amici liberati sul totale con l'icona di due persone. In alto a destra il nome della tappa è maiuscolo e ingrandito. Le icone sono SVG generati localmente, senza emoji o asset esterni.
+
+Su touch statistiche e titolo occupano due colonne, Start e Select restano nella riga superiore e boss e suggerimento vengono collocati sotto di essi. In landscape dialoghi e avvisi usano lo spazio centrale tra levetta e pulsanti. Il layout rispetta le safe-area e riduce icone e testi in landscape con altezza ridotta.
 
 ## Indicatore di danno
 
@@ -173,6 +179,7 @@ test-movement.mjs  test di movimento relativo alla camera
 test-damage.mjs    test di direzione del danno, callback, timeout e overlay
 test-retro.mjs     test di risoluzione, shader e sequenza di rendering
 test-features.mjs  test di Grisbino, TURBO, menu, portali e orientamento degli amici
+test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HUD
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

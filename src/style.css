@@ -18,7 +18,7 @@ button:focus-visible, summary:focus-visible, .card:focus-visible { outline: 3px 
 .touch-only { display: none; }
 .hidden { display: none !important; }
 #hud { position: fixed; top: 14px; left: 14px; display: flex; gap: 10px; z-index: 5; }
-#hud span { background: rgba(255, 244, 214, .92); border: 3px solid var(--ink); border-radius: 14px; padding: 6px 12px; font-weight: 800; font-size: 18px; }
+#hud .hud-stat, #hud .hud-extra, #hud .lvl { background: rgba(255, 244, 214, .92); border: 3px solid var(--ink); border-radius: 14px; padding: 6px 12px; font-weight: 800; font-size: 18px; }
 #hud .hp { color: var(--r); letter-spacing: 2px; }
 #toast, #dialog { position: fixed; left: 50%; transform: translate(-50%, 10px); opacity: 0; transition: all .25s; pointer-events: none; z-index: 6; text-align: center; }
 #toast { top: 70px; z-index: 60; background: var(--y); border: 3px solid var(--ink); border-radius: 14px; padding: 8px 18px; font-weight: 800; }
@@ -73,7 +73,7 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .touch-device .touch-only { display: block; }
 .touch-device span.touch-only { display: inline; }
 .touch-device #hud { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); gap: 6px; max-width: calc(100vw - 180px); flex-wrap: wrap; }
-.touch-device #hud span { border-width: 2px; border-radius: 10px; padding: 4px 8px; font-size: 12px; }
+.touch-device #hud .hud-stat, .touch-device #hud .hud-extra, .touch-device #hud .lvl { border-width: 2px; border-radius: 10px; padding: 4px 8px; font-size: 12px; }
 .touch-device #hud .lvl { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .touch-device #boss { top: max(58px, env(safe-area-inset-top)); width: min(360px, 62vw); font-size: 12px; }
 .touch-device #toast { top: max(100px, env(safe-area-inset-top)); max-width: 90vw; font-size: 13px; }
@@ -234,7 +234,7 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .tablet-device .gameboy-a { width: 90px; height: 90px; }
 .tablet-device .gameboy-charge { width: 72px; height: 72px; font-size: 12px; }
 .tablet-device #hud { max-width: calc(100vw - 330px); gap: 8px; }
-.tablet-device #hud span { font-size: 14px; padding: 6px 10px; }
+.tablet-device #hud .hud-stat, .tablet-device #hud .hud-extra, .tablet-device #hud .lvl { font-size: 14px; padding: 6px 10px; }
 .tablet-device #hud .lvl { max-width: 240px; }
 .tablet-device #dialog { bottom: calc(208px + env(safe-area-inset-bottom)); max-width: min(700px, 88vw); font-size: 15px; }
 .tablet-device .panel { width: min(920px, calc(100vw - 48px)); padding: 24px; margin: 20px auto; }
@@ -265,7 +265,8 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
   box-shadow: 8px 8px 0 rgba(24, 16, 24, .55);
 }
 .logo { font-weight: 700; text-shadow: 4px 4px 0 var(--y); }
-#hud span, .touch-device #hud span {
+#hud .hud-stat, #hud .hud-extra, #hud .lvl,
+.touch-device #hud .hud-stat, .touch-device #hud .hud-extra, .touch-device #hud .lvl {
   border-radius: 0;
   background: var(--paper);
   color: var(--ink);
@@ -374,4 +375,85 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 @media (max-width: 700px) {
   #menu.overlay { background-position: center, 68% 62%; }
   #menu .panel { background: rgba(255, 248, 220, .95); }
+}
+
+/* HUD a icone: statistiche a sinistra e nome del livello grande a destra. */
+#hud { inset: 0; display: block; pointer-events: none; }
+#hud .hud-stats, #hud .hud-extras {
+  position: absolute; left: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  max-width: calc(34vw - 28px);
+}
+#hud .hud-stats { top: 14px; }
+#hud .hud-extras { top: 110px; }
+#hud .hud-stat, #hud .hud-extra, #hud .lvl { display: inline-flex; align-items: center; justify-content: center; gap: 7px; line-height: 1; }
+#hud .hud-stat { min-height: 42px; }
+#hud .hud-extra { min-height: 34px; font-size: 14px; }
+#hud .hp { padding: 5px 9px; color: var(--ink); }
+#hud .hearts { display: inline-flex; align-items: center; gap: 3px; }
+#hud .hud-icon { display: block; width: 26px; height: 26px; flex: 0 0 auto; }
+#hud .hp .hud-icon { width: 24px; height: 24px; }
+#hud .hud-number { display: inline; min-width: 1ch; font: inherit; text-align: right; }
+#hud .heart-shape { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+#hud .heart-full .heart-shape { fill: #e83b4f; }
+#hud .heart-empty { opacity: .55; }
+#hud .heart-empty .heart-shape { fill: transparent; stroke: #6a5a5a; }
+#hud .lvl {
+  position: absolute; top: 14px; right: 14px; max-width: 34vw; padding: 10px 14px;
+  justify-content: flex-end; text-align: right; text-transform: uppercase;
+  font-size: clamp(22px, 2.8vw, 40px); line-height: 1.08; letter-spacing: 1px; overflow-wrap: anywhere;
+}
+#boss { top: 14px; width: min(360px, 24vw); }
+#toast { top: 180px; max-width: min(680px, 90vw); }
+
+/* Su touch la griglia evita sovrapposizioni con Start, Select e controlli. */
+.touch-device #hud {
+  top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+  bottom: auto; left: max(8px, env(safe-area-inset-left));
+  display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  grid-template-areas: "stats title" "extras title" "boss boss" "hint hint";
+  gap: 6px 8px; max-width: none;
+}
+.touch-device #hud .hud-stats { grid-area: stats; position: static; max-width: none; align-content: flex-start; gap: 4px; }
+.touch-device #hud .hud-extras { grid-area: extras; position: static; max-width: none; gap: 4px; }
+.touch-device #hud .hud-stat, .touch-device #hud .hud-extra, .touch-device #hud .lvl {
+  border-width: 2px; border-radius: 0; padding: 4px 6px; font-size: 12px; box-shadow: 2px 2px 0 var(--ink);
+}
+.touch-device #hud .hud-stat { min-height: 32px; gap: 4px; }
+.touch-device #hud .hud-extra { min-height: 28px; font-size: 10px; }
+.touch-device #hud .hud-icon { width: 20px; height: 20px; }
+.touch-device #hud .hp .hud-icon { width: 18px; height: 18px; }
+.touch-device #hud .hearts { gap: 2px; }
+.touch-device #hud .lvl {
+  grid-area: title; position: static; align-self: start; width: 100%; max-width: none; margin-top: 56px;
+  padding: 7px 8px; justify-content: flex-end; font-size: clamp(15px, 4.4vw, 22px); line-height: 1.1; letter-spacing: .5px;
+  overflow: visible; text-overflow: clip; white-space: normal;
+}
+.touch-device #boss {
+  grid-area: boss; position: static; transform: none; justify-self: center;
+  width: min(360px, 80vw); margin-top: 2px; font-size: 12px;
+}
+.touch-device #hint {
+  grid-area: hint; position: static; transform: none; justify-self: center;
+  width: fit-content; max-width: 100%; margin-top: 2px; font-size: 11px;
+}
+.touch-device #toast { top: auto; bottom: calc(180px + env(safe-area-inset-bottom)); max-width: 90vw; font-size: 12px; }
+.touch-device #dialog { bottom: calc(256px + env(safe-area-inset-bottom)); }
+.tablet-device #hud .hud-stat { min-height: 38px; font-size: 14px; }
+.tablet-device #hud .hud-extra { min-height: 30px; font-size: 12px; }
+.tablet-device #hud .hud-icon { width: 24px; height: 24px; }
+.tablet-device #hud .hp .hud-icon { width: 22px; height: 22px; }
+.tablet-device #hud .lvl { font-size: clamp(18px, 3vw, 30px); }
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .touch-device #hud { grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); gap: 4px 6px; }
+  .touch-device #hud .hud-stat, .touch-device #hud .hud-extra, .touch-device #hud .lvl { padding: 3px 5px; font-size: 10px; }
+  .touch-device #hud .hud-stat { min-height: 28px; }
+  .touch-device #hud .hud-extra { min-height: 24px; font-size: 9px; }
+  .touch-device #hud .hud-icon { width: 17px; height: 17px; }
+  .touch-device #hud .hp .hud-icon { width: 16px; height: 16px; }
+  .touch-device #hud .lvl { margin-top: 54px; padding: 5px 7px; font-size: clamp(14px, 2.4vw, 20px); }
+  .touch-device #boss { width: min(320px, 52vw); font-size: 10px; }
+  .touch-device #hint { font-size: 10px; }
+  .touch-device #toast { bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 42vw; font-size: 11px; }
+  .touch-device #dialog { bottom: calc(86px + env(safe-area-inset-bottom)); max-width: 42vw; max-height: 42vh; overflow-y: auto; font-size: 11px; }
 }

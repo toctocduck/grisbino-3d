@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+class MockClassList {
+  constructor(element) { this.element = element; }
+  values() { return new Set(this.element.className.split(/\s+/).filter(Boolean)); }
+  write(values) { this.element.className = [...values].join(' '); }
+  add(...names) { const values = this.values(); names.forEach((name) => values.add(name)); this.write(values); }
+  remove(...names) { const values = this.values(); names.forEach((name) => values.delete(name)); this.write(values); }
+  contains(name) { return this.values().has(name); }
+  toggle(name, force) {
+    const values = this.values();
+    const enabled = force === undefined ? !values.has(name) : Boolean(force);
+    if (enabled) values.add(name); else values.delete(name);
+    this.write(values);
+    return enabled;
+  }
+}
+
+class MockElement {
+  constructor(tagName) {
+    this.tagName = tagName.toUpperCase();
+    this.className = ''; this.children = []; this.attributes = new Map();
+    this.style = {}; this.dataset = {}; this.parentNode = null; this.title = '';
+    this._textContent = ''; this.classList = new MockClassList(this);
+  }
+  set textContent(value) { this._textContent = String(value); this.children = []; }
+  get textContent() { return this._textContent; }
+  appendChild(node) { this.children.push(node); node.parentNode = this; this._textContent = ''; return node; }
+  replaceChildren(...nodes) { this.children = []; this._textContent = ''; nodes.forEach((node) => this.appendChild(node)); }
+  setAttribute(name, value) {
+    const text = String(value);
+    this.attributes.set(name, text);
+    if (name === 'class') this.className = text;
+    if (name === 'id') this.id = text;
+  }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
+  matches(selector) {
+    if (selector.startsWith('.')) return this.classList.contains(selector.slice(1));
+    return this.tagName.toLowerCase() === selector.toLowerCase();
+  }
+  querySelector(selector) {
+    for (const child of this.children) {
+      if (child.matches(selector)) return child;
+      const nested = child.querySelector(selector);
+      if (nested) return nested;
+    }
+    return null;
+  }
+  querySelectorAll(selector) {
+    const found = [];
+    for (const child of this.children) {
+      if (child.matches(selector)) found.push(child);
+      found.push(...child.querySelectorAll(selector));
+    }
+    return found;
+  }
+}
+
+const elements = new Map();
+globalThis.document = {
+  getElementById(id) {
+    if (!elements.has(id)) elements.set(id, new MockElement('div'));
+    return elements.get(id);
+  },
+  createElement(tag) { return new MockElement(tag); },
+  createElementNS(namespace, tag) { return new MockElement(tag); },
+};
+
+const hud = document.getElementById('hud');
+const stats = new MockElement('div'); stats.className = 'hud-stats';
+for (const className of ['hp hud-stat', 'gems hud-stat', 'friends hud-stat']) {
+  const node = new MockElement('span'); node.className = className; stats.appendChild(node);
+}
+hud.appendChild(stats);
+const extras = new MockElement('div'); extras.className = 'hud-extras';
+for (const className of ['goal hud-extra hidden', 'timer hud-extra hidden', 'wind hud-extra hidden']) {
+  const node = new MockElement('span'); node.className = className; extras.appendChild(node);
+}
+hud.appendChild(extras);
+const level = new MockElement('div'); level.className = 'lvl'; hud.appendChild(level);
+
+const { UI } = await import('./src/ui.js');
+const ui = new UI();
+const baseState = {
+  hp: 3, hpMax: 3, gems: 0, friends: 0, friendsTotal: 2,
+  level: 'Il furto dei Lodigiani', gemGoal: 0, goalCount: 0,
+  timeLeft: undefined, wind: 0, windEnabled: false,
+};
+
+let passed = 0;
+function test(name, callback) {
+  callback();
+  passed++;
+  console.log(`ok ${passed} - ${name}`);
+}
+
+test('i cuori mostrano le vite piene e vuote senza ricostruirli a ogni frame', () => {
+  ui.setHud({ ...baseState, hp: 2, hpMax: 4 });
+  const hp = hud.querySelector('.hp');
+  const hearts = hp.querySelector('.hearts');
+  assert.equal(hearts.children.length, 4);
+  assert.deepEqual(hearts.children.map((icon) => icon.classList.contains('heart-full')), [true, true, false, false]);
+  assert.deepEqual(hearts.children.map((icon) => icon.classList.contains('heart-empty')), [false, false, true, true]);
+  assert.ok(hearts.children.every((icon) => icon.tagName === 'SVG'));
+  assert.equal(hp.getAttribute('aria-label'), 'Cuori rimanenti: 2 su 4');
+  ui.setHud({ ...baseState, hp: 2, hpMax: 4, gems: 9 });
+  assert.equal(hp.querySelector('.hearts'), hearts);
+  ui.setHud({ ...baseState, hp: 1, hpMax: 4 });
+  const updatedHearts = hp.querySelector('.hearts');
+  assert.notEqual(updatedHearts, hearts);
+  assert.deepEqual(updatedHearts.children.map((icon) => icon.classList.contains('heart-full')), [true, false, false, false]);
+});
+
+test('fette e amici usano icone SVG, numeri visibili ed etichette accessibili', () => {
+  ui.setHud({ ...baseState, gems: 27, friends: 1, friendsTotal: 3 });
+  const gems = hud.querySelector('.gems'), friends = hud.querySelector('.friends');
+  assert.ok(gems.children[0].classList.contains('hud-icon-pizza'));
+  assert.equal(gems.querySelector('.hud-number').textContent, '27');
+  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbvrropizza: 27');
+  assert.ok(friends.children[0].classList.contains('hud-icon-friends'));
+  assert.equal(friends.querySelector('.hud-number').textContent, '1/3');
+  assert.equal(friends.getAttribute('aria-label'), 'Amici liberati: 1 su 3');
+});
+
+test('il nome del livello e gli indicatori secondari seguono lo stato', () => {
+  ui.setHud({ ...baseState, gemGoal: 20, goalCount: 7, timeLeft: 25, windEnabled: true, wind: -1.2 });
+  const title = hud.querySelector('.lvl');
+  assert.equal(title.textContent, 'Il furto dei Lodigiani');
+  assert.equal(title.title, 'Il furto dei Lodigiani');
+  assert.equal(title.getAttribute('aria-label'), 'Livello: Il furto dei Lodigiani');
+  assert.equal(hud.querySelector('.goal').textContent, 'Indizi 7/20');
+  assert.equal(hud.querySelector('.goal').classList.contains('hidden'), false);
+  assert.equal(hud.querySelector('.timer').textContent, 'Tempo 0:25');
+  assert.equal(hud.querySelector('.timer').classList.contains('urgent'), true);
+  assert.equal(hud.querySelector('.wind').textContent, 'Vento -1.2');
+  ui.setHud({ ...baseState, level: 'Marte' });
+  assert.equal(title.textContent, 'Marte');
+  assert.equal(hud.querySelector('.goal').classList.contains('hidden'), true);
+  assert.equal(hud.querySelector('.timer').classList.contains('hidden'), true);
+  assert.equal(hud.querySelector('.wind').classList.contains('hidden'), true);
+});
+
+test('HTML, CSS e main collegano il titolo e il layout touch senza icone esterne', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const html = read('./index.html'), css = read('./src/style.css'), main = read('./src/main.js'), source = read('./src/ui.js');
+  const hudHtml = html.slice(html.indexOf('<div id="hud"'), html.indexOf('<div id="toast"'));
+  assert.ok(hudHtml.includes('class="hud-stats"'));
+  assert.ok(hudHtml.includes('class="lvl"'));
+  assert.ok(hudHtml.includes('<div id="boss">'));
+  assert.ok(hudHtml.includes('<div id="hint"'));
+  assert.ok(main.includes('level: def.name'));
+  assert.ok(css.includes('text-transform: uppercase'));
+  assert.ok(css.includes('grid-template-areas: "stats title" "extras title" "boss boss" "hint hint"'));
+  assert.ok(css.includes('.touch-device #hud .lvl'));
+  assert.ok(css.includes('safe-area-inset-top'));
+  assert.ok(!source.includes('<img'));
+  assert.ok(!/[♥♡🍕👥⏱]/u.test(source));
+});
+
+console.log(`\n${passed} test HUD a icone superati.`);

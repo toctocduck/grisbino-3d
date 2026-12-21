@@ -119,9 +119,9 @@ test('integrazione PSX, font SNES, canvas 320×180 e layout scorrevole', () => {
   assert.ok(main.includes('texture.magFilter = THREE.NearestFilter'));
   assert.ok(minigames.includes('this.ctx.scale(MINIGAME_CONTEXT_SCALE, MINIGAME_CONTEXT_SCALE)'));
   assert.ok(!minigames.includes('sans-serif'));
-  assert.ok(ui.includes('`HP ${Math.max(0, state.hp)}'));
-  assert.ok(ui.includes('`Fette ${state.gems}`'));
-  assert.ok(ui.includes('`Amici ${state.friends}/${state.friendsTotal}`'));
+  assert.ok(ui.includes("hudIcon('heart'"));
+  assert.ok(ui.includes("_setIconStat('.gems', 'pizza'"));
+  assert.ok(ui.includes("_setIconStat('.friends', 'friends'"));
   assert.ok(!/[♥♡🍕👥⏱]/u.test(ui));
   assert.ok(css.includes('align-items: safe center'));
   assert.ok(css.includes('image-rendering: pixelated'));

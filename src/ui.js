@@ -19,6 +19,33 @@ const svgElement = (tag, attributes) => {
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
   return node;
 };
+const hudIcon = (name, modifier = '') => {
+  const svg = svgElement('svg', {
+    class: `hud-icon hud-icon-${name}${modifier ? ` ${modifier}` : ''}`,
+    viewBox: '0 0 32 32', 'aria-hidden': 'true', focusable: 'false',
+  });
+  const outline = { stroke: '#181018', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
+  if (name === 'heart') {
+    svg.appendChild(svgElement('path', {
+      class: 'heart-shape',
+      d: 'M16 28 C13 25 3 18 3 10.5 C3 4.5 10.5 2 14 6 L16 8 L18 6 C21.5 2 29 4.5 29 10.5 C29 18 19 25 16 28 Z',
+    }));
+  } else if (name === 'pizza') {
+    svg.appendChild(svgElement('path', { class: 'pizza-slice', d: 'M6 10 L26 10 L16 29 Z', fill: '#ffd23a', ...outline }));
+    svg.appendChild(svgElement('path', { class: 'pizza-crust', d: 'M4 4 Q16 0 28 4 L27 11 Q16 7 5 11 Z', fill: '#d98a3a', ...outline }));
+    for (const [cx, cy, r] of [[13, 15, 2], [19, 17, 2], [15, 23, 1.7]]) {
+      svg.appendChild(svgElement('circle', { class: 'pizza-topping', cx, cy, r, fill: '#c83232' }));
+    }
+  } else if (name === 'friends') {
+    svg.appendChild(svgElement('circle', { cx: 23, cy: 9, r: 3.5, fill: '#ffd23a', ...outline }));
+    svg.appendChild(svgElement('path', { d: 'M18 27 V21 C18 16 29 16 29 21 V27 Z', fill: '#e88a3a', ...outline }));
+    svg.appendChild(svgElement('circle', { cx: 11, cy: 7, r: 4.5, fill: '#f0c9a0', ...outline }));
+    svg.appendChild(svgElement('path', { d: 'M3 28 V20 C3 13 19 13 19 20 V28 Z', fill: '#5a8fd8', ...outline }));
+  } else {
+    throw new Error(`Icona HUD sconosciuta: ${name}`);
+  }
+  return svg;
+};
 const timeText = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.max(0, Math.floor(seconds % 60))).padStart(2, '0')}`;
 
 export class UI {
@@ -30,6 +57,7 @@ export class UI {
     this.selectedRegionId = null;
     this.mapMode = 'world';
     this.shakeT = 0; this.damageT = 0; this.damageSide = null; this._toast = 0; this._dlg = 0;
+    this._heartsKey = null; this._levelName = null;
   }
   toast(text, ms = 2200) {
     this.toastEl.textContent = text; this.toastEl.classList.add('show');
@@ -69,11 +97,48 @@ export class UI {
     this.damageEl.setAttribute('data-active-side', '');
     for (const edge of this.damageEl.querySelectorAll?.('.damage-edge') || []) edge.classList.remove('active');
   }
+  _setHearts(hp, hpMax) {
+    const max = Math.max(0, Math.floor(Number(hpMax) || 0));
+    const current = Math.min(max, Math.max(0, Math.floor(Number(hp) || 0)));
+    const node = this.hud.querySelector('.hp');
+    const key = `${current}/${max}`;
+    if (this._heartsKey !== key) {
+      const hearts = element('span', 'hearts');
+      for (let index = 0; index < max; index++) {
+        hearts.appendChild(hudIcon('heart', index < current ? 'heart-full' : 'heart-empty'));
+      }
+      node.replaceChildren(hearts);
+      this._heartsKey = key;
+    }
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', `Cuori rimanenti: ${current} su ${max}`);
+  }
+  _setIconStat(selector, icon, value, label) {
+    const node = this.hud.querySelector(selector);
+    let number = node.querySelector('.hud-number');
+    if (!number) {
+      number = element('span', 'hud-number');
+      node.replaceChildren(hudIcon(icon), number);
+    }
+    number.textContent = String(value);
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', label);
+  }
   setHud(state) {
-    this.hud.querySelector('.hp').textContent = `HP ${Math.max(0, state.hp)}/${Math.max(0, state.hpMax)}`;
-    this.hud.querySelector('.gems').textContent = `Fette ${state.gems}`;
-    this.hud.querySelector('.friends').textContent = `Amici ${state.friends}/${state.friendsTotal}`;
-    this.hud.querySelector('.lvl').textContent = state.level;
+    this._setHearts(state.hp, state.hpMax);
+    const gems = Math.max(0, Math.floor(Number(state.gems) || 0));
+    this._setIconStat('.gems', 'pizza', gems, `Fette di sbvrropizza: ${gems}`);
+    const friendsTotal = Math.max(0, Math.floor(Number(state.friendsTotal) || 0));
+    const friends = Math.min(friendsTotal, Math.max(0, Math.floor(Number(state.friends) || 0)));
+    this._setIconStat('.friends', 'friends', `${friends}/${friendsTotal}`, `Amici liberati: ${friends} su ${friendsTotal}`);
+    const level = String(state.level || '');
+    const levelNode = this.hud.querySelector('.lvl');
+    if (this._levelName !== level) {
+      levelNode.textContent = level;
+      levelNode.title = level;
+      this._levelName = level;
+    }
+    levelNode.setAttribute('aria-label', `Livello: ${level}`);
     const goal = this.hud.querySelector('.goal');
     goal.classList.toggle('hidden', !state.gemGoal);
     goal.textContent = `Indizi ${Math.min(state.goalCount ?? state.gems, state.gemGoal || 0)}/${state.gemGoal || 0}`;
