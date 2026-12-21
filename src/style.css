@@ -572,3 +572,7 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .cutscene-dots .dot.on { background: var(--r); }
 .cutscene-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .cutscene-buttons button { flex: 1 1 140px; text-align: center; font-weight: 800; min-height: 44px; }
+
+/* La conferma di fine livello lascia trasparire lo shader psichedelico sotto. */
+#complete { background: rgba(24, 16, 24, .38); }
+#complete .panel { background: #fffdf0; }

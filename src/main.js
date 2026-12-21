@@ -20,6 +20,8 @@ import { touchDevice, tabletDevice, safari } from './device.js';
 import { ThirdPersonCamera } from './camera.js';
 import { RetroRenderer } from './retro.js';
 import { damageDirection } from './damage.js';
+import { Nameplates } from './labels.js';
+import { tickShimmer } from './shimmer.js';
 
 const canvas = document.getElementById('c');
 const hint = document.getElementById('hint');
@@ -132,6 +134,43 @@ const g = {
   },
 };
 
+const plates = new Nameplates({ scene });
+
+/** Cartellini sopra la testa: nome per tutti, barra vita per chi ne ha una. */
+function trackNameplates() {
+  plates.clear();
+  if (!g.player) return;
+  plates.track({
+    name: 'Grisbino', offset: 2.2, maxDistance: 42, tone: 'hero',
+    position: () => (g.player ? g.player.p : null),
+    state: () => (g.player
+      ? { name: g.player.avatar || 'Grisbino', hp: g.player.hp, hpMax: g.player.hpMax, dead: g.player.hp <= 0 }
+      : { dead: true }),
+  });
+  for (const friend of g.friends) {
+    plates.track({
+      name: friend.def.name, offset: 2.85, maxDistance: 36,
+      position: () => friend.pos,
+      state: () => ({ name: friend.def.name, note: friend.freed ? 'libero' : 'in gabbia', dead: friend.dead === true }),
+    });
+  }
+  for (const enemy of g.enemies) {
+    if (enemy.boss) continue; // i boss hanno già il loro cartellino, più in alto
+    plates.track({
+      name: enemy.def.name, offset: 1.95, maxDistance: 30, removeOnDeath: true,
+      position: () => enemy.pos,
+      state: () => ({ name: enemy.def.name, hp: enemy.hp, hpMax: enemy.hpMax ?? enemy.def.hp, dead: enemy.dead === true }),
+    });
+  }
+  for (const boss of g.bosses) {
+    plates.track({
+      name: boss.name, offset: 3.5, maxDistance: 44, tone: 'boss', removeOnDeath: true,
+      position: () => boss.pos,
+      state: () => ({ name: boss.name, hp: boss.hp, hpMax: boss.hpMax, dead: boss.dead === true, tone: 'boss' }),
+    });
+  }
+}
+
 const THROW_COOLDOWN = 0.45;
 let shurikenHintShown = false;
 function hintShurikenOnce() {
@@ -157,6 +196,7 @@ function clearLevel() {
     g[key].forEach((entity) => entity.dispose?.(g)); g[key] = [];
   }
   g.bosses = []; g.boss = null;
+  plates.clear();
   g.decor.forEach((object) => scene.remove(object)); g.decor = [];
   if (g.portal) { g.portal.dispose(); g.portal = null; }
   if (g.player) { scene.remove(g.player.mesh); g.player = null; }
@@ -209,6 +249,7 @@ function startLevel(index) {
   }
   scene.add(g.player.mesh);
   populate(g, def, mulberry32(def.seed + 7));
+  trackNameplates();
   g.gemTotal = g.gems.reduce((sum, gem) => sum + gem.value, 0);
   g.gemGoal = Math.min(Math.max(0, Math.floor(rules.gemGoal || 0)), g.gemTotal);
   g.bossDone = g.bosses.length === 0;
@@ -697,14 +738,24 @@ addEventListener('keydown', (event) => {
 });
 
 let last = performance.now();
+let psyche = 0, psycheTime = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
   input.pollGamepads(dt);
   handleSystemInput();
+  tickShimmer(dt);
   if (g.state === 'play') { step(dt); updateCamera(dt); }
   else if (g.state === 'minigame') minigames.update(dt, input);
-  if (g.world) retro.render(scene, camera); else retro.clear();
+  // Fine livello: lo sfondo va in aberrazione cromatica finché resta la conferma.
+  const closing = g.state === 'complete' || g.state === 'failed';
+  psyche += ((closing ? 1 : 0) - psyche) * Math.min(1, dt * 2.4);
+  if (!closing && psyche < 0.01) psyche = 0;
+  psycheTime += dt;
+  if (g.world) {
+    plates.update(camera, g.state === 'play');
+    retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });
+  } else retro.clear();
   input.endFrame();
 }
 toMenu(); requestAnimationFrame(loop);
