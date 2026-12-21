@@ -37,6 +37,19 @@ test('nomi sconosciuti o elenchi non validi non inventano una riserva', () => {
   assert.equal(pickReserve(['Joe'], ['Joe']), null);
 });
 
+test('chi è in gabbia in questa tappa non può essere la riserva di se stesso', () => {
+  assert.equal(pickReserve(['Joe', 'Alex'], [], ['Alex']).name, 'Joe');
+  assert.equal(pickReserve(['Joe', 'Alex'], [], ['Alex', 'Joe']), null);
+  assert.equal(pickReserve(['Joe'], [], ['Joe']), null);
+  assert.equal(pickReserve(['Joe'], [], null).name, 'Joe');
+  const locked = deathOutcome(['Joe'], [], 4, ['Joe']);
+  assert.equal(locked.reserve, null);
+  assert.equal(locked.grisbino, true);
+  assert.equal(locked.hearts, 4);
+  // il prigioniero liberato torna selezionabile appena esce dalla lista dei nomi in gabbia
+  assert.equal(pickReserve(['Joe'], [], []).name, 'Joe');
+});
+
 test('la morte per danno sceglie la riserva con tre cuori, altrimenti riporta Grisbino', () => {
   const withReserve = deathOutcome(['Joe'], [], 5);
   assert.equal(withReserve.reserve.name, 'Joe');
@@ -204,7 +217,8 @@ test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   assert.ok(main.includes("import { buildFriendAvatar, buildCat } from './models.js';"));
   assert.ok(main.includes('if (player.hp <= 0) handleDeath();'));
   assert.ok(main.includes('if (player.hp <= 0) refillAtCheckpoint(); else player.respawn();'));
-  assert.ok(main.includes('const outcome = deathOutcome(progress.friends, g.usedAvatars, progress.maxHearts);'));
+  assert.ok(main.includes('const caged = g.friends.filter((friend) => !friend.freed).map((friend) => friend.def.name);'));
+  assert.ok(main.includes('const outcome = deathOutcome(progress.friends, g.usedAvatars, progress.maxHearts, caged);'));
   assert.ok(main.includes('if (g.player.avatar) { backToGrisbino(); return; }'));
   assert.ok(main.includes('function backToGrisbino()'));
   assert.ok(main.includes('player.hpMax = hearts; player.hp = hearts;'));

@@ -3,23 +3,28 @@
 // cuori pieni. Se cadono tutti gli amici scesi in campo, Grisbino torna al
 // comando con i cuori massimi: gli amici restano fuori fino al livello dopo.
 // La caduta nel vuoto non attiva il cambio: lì si riparte dal checkpoint.
+// Chi è rinchiuso in gabbia nella tappa corrente non è una riserva valida:
+// liberarlo con sé stesso sarebbe un cortocircuito.
 
 import { findFriend } from './levels.js';
 
 export const AVATAR_HEARTS = 3;
 
 /**
- * Ultimo amico liberato non ancora sceso in campo.
+ * Ultimo amico liberato non ancora sceso in campo, esclusi i prigionieri della
+ * tappa corrente.
  * @param {string[]} freedNames nomi nell'ordine di liberazione
  * @param {string[]} usedNames amici già usati come avatar in questo livello
+ * @param {string[]} cagedNames nomi degli amici ancora in gabbia in questa tappa
  * @returns {{name:string,title:string,color:number,line:string}|null}
  */
-export function pickReserve(freedNames, usedNames = []) {
+export function pickReserve(freedNames, usedNames = [], cagedNames = []) {
   const used = new Set(Array.isArray(usedNames) ? usedNames : []);
+  const caged = new Set(Array.isArray(cagedNames) ? cagedNames : []);
   const freed = Array.isArray(freedNames) ? freedNames : [];
   for (let i = freed.length - 1; i >= 0; i--) {
     const def = findFriend(freed[i]);
-    if (def && !used.has(def.name)) return def;
+    if (def && !used.has(def.name) && !caged.has(def.name)) return def;
   }
   return null;
 }
@@ -29,8 +34,8 @@ export function pickReserve(freedNames, usedNames = []) {
  * `grisbino: true` significa che in campo deve rientrare il gatto, non un amico.
  * @returns {{reserve:object|null, hearts:number, grisbino:boolean}}
  */
-export function deathOutcome(freedNames, usedNames, hpMax) {
-  const reserve = pickReserve(freedNames, usedNames);
+export function deathOutcome(freedNames, usedNames, hpMax, cagedNames = []) {
+  const reserve = pickReserve(freedNames, usedNames, cagedNames);
   if (reserve) return { reserve, hearts: AVATAR_HEARTS, grisbino: false };
   return { reserve: null, hearts: Math.max(1, Math.floor(Number(hpMax) || AVATAR_HEARTS)), grisbino: true };
 }
