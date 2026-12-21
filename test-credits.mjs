@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { CREDITS, FINAL_LEVEL, isFinaleLevel, creditsFor, creditsLines } from './src/credits.js';
+import { LEVELS, ARCHIVE_START, NEW_START, NEW_LEVEL_COUNT } from './src/levels.js';
+
+let passed = 0;
+function test(name, callback) {
+  callback();
+  passed++;
+  console.log(`ok ${passed} - ${name}`);
+}
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const all = creditsLines().join(' \n ');
+
+test('i titoli di coda arrivano solo dopo l’ultima tappa delle dieci zone', () => {
+  assert.equal(FINAL_LEVEL.id, 'finale-5');
+  assert.equal(FINAL_LEVEL, LEVELS[ARCHIVE_START - 1]);
+  assert.equal(ARCHIVE_START - NEW_START, NEW_LEVEL_COUNT);
+  assert.equal(isFinaleLevel(FINAL_LEVEL), true);
+  assert.equal(isFinaleLevel(LEVELS[ARCHIVE_START - 2]), false);
+  assert.equal(isFinaleLevel(LEVELS[0]), false);
+  assert.equal(isFinaleLevel(null), false);
+  assert.equal(isFinaleLevel({}), false);
+  // Archivio e lezioni non chiudono l'avventura.
+  for (const level of LEVELS.filter((entry) => entry.tutorial || entry.legacy)) {
+    assert.equal(creditsFor(level), null, level.id);
+  }
+  assert.equal(creditsFor(FINAL_LEVEL), CREDITS);
+});
+
+test('sezioni e righe sono piene, leggibili e senza segnaposto', () => {
+  assert.equal(CREDITS.title, 'Titoli di coda');
+  assert.ok(CREDITS.subtitle.length > 10);
+  assert.ok(CREDITS.sections.length >= 7, `sezioni: ${CREDITS.sections.length}`);
+  const titles = new Set();
+  for (const section of CREDITS.sections) {
+    assert.ok(section.title && section.title.length <= 40, `titolo sezione: ${section.title}`);
+    titles.add(section.title);
+    assert.ok(section.lines.length >= 1, `${section.title}: sezione vuota`);
+    for (const line of section.lines) {
+      assert.ok(line.trim().length >= 10, `${section.title}: riga troppo corta`);
+      assert.ok(line.length <= 220, `${section.title}: riga di ${line.length} caratteri`);
+      assert.ok(!/\{|\}|TODO|FIXME|lorem/i.test(line), `${section.title}: segnaposto in «${line}»`);
+    }
+  }
+  assert.equal(titles.size, CREDITS.sections.length, 'sezioni con lo stesso titolo');
+  assert.ok(CREDITS.footer.includes('MIT') && CREDITS.footer.includes('Tommaso Croce'));
+  assert.equal(all.includes('  '), false);
+});
+
+test('i crediti nominano davvero quello che il gioco carica', () => {
+  for (const token of ['three.js', 'MIT', 'threejs.org', 'Vite', 'Tone.js', '@tonejs/midi', 'jsDelivr', 'Node.js']) {
+    assert.ok(all.includes(token), `manca ${token}`);
+  }
+  assert.ok(all.includes('Silkscreen') && all.includes('Jason Kottke'), 'manca il font');
+  assert.ok(all.includes('SIL Open Font License') && all.includes('Google Fonts'));
+  assert.ok(all.includes('WebAudio'), 'manca la sintesi audio');
+  assert.ok(all.includes('GitHub Pages') && all.includes('GitHub Actions'));
+  assert.ok(all.includes('WebView'), 'manca la nota sull’APK');
+});
+
+test('il libro è citato per esteso, con autori e editore', () => {
+  assert.ok(all.includes('Il Ciclo di Grisbino'), 'manca il titolo del libro');
+  assert.ok(all.includes('T-Boy'), 'manca T-Boy');
+  assert.ok(all.includes('ChatGippitì 2.0'), 'manca la co-autrice');
+  assert.ok(all.includes('Petites Maisons Books'), 'manca l’editore');
+  assert.ok(all.includes('cagibi.petitesmaisons.it/cdg/'), 'manca il link al libro');
+  // La provenienza resta distinta: il libro dà i personaggi, il gioco il resto.
+  assert.ok(/parafrasi/i.test(all), 'manca la nota sulle parafrasi');
+});
+
+test('quello che dichiara il progetto combacia con i file', () => {
+  const pkg = JSON.parse(read('./package.json'));
+  assert.match(String(pkg.dependencies.three), /\^?0\.170/);
+  assert.ok(all.includes('0.170'), 'la versione di three.js nei crediti non torna');
+  const audio = read('./src/audio-bridge.js');
+  assert.ok(audio.includes('cdn.jsdelivr.net/npm/tone@15'), 'Tone non arriva da jsDelivr 15');
+  assert.ok(audio.includes('@tonejs/midi@2'), 'manca @tonejs/midi 2');
+  const html = read('./index.html');
+  assert.ok(html.includes('family=Silkscreen'), 'il font non è Silkscreen');
+  const levels = LEVELS.length;
+  assert.ok(!all.includes(`${levels + 1} tappe`), 'conteggio delle tappe sbagliato nei crediti');
+  assert.ok(all.includes('59 tappe'), 'mancano le 59 tappe');
+});
+
+test('la pagina ha il pannello dei titoli e la UI lo riempie', () => {
+  const html = read('./index.html');
+  for (const id of ['credits', 'credits-title', 'credits-sub', 'credits-body', 'credits-footer', 'btn-credits-menu']) {
+    assert.ok(html.includes(`id="${id}"`), `manca #${id}`);
+  }
+  const ui = read('./src/ui.js');
+  assert.match(ui, /renderCredits\(credits, stats = \{\}, onMenu\)/);
+  assert.match(ui, /credits-section/);
+  assert.match(ui, /this\.credits = \$\('credits'\)/);
+  const main = read('./src/main.js');
+  assert.match(main, /import \{ creditsFor \} from '\.\/credits\.js';/);
+  assert.match(main, /function openCredits\(credits, stats = \{\}\)/);
+  assert.match(main, /if \(credits\) \{ openCredits\(credits, stats\); return; \}/);
+  assert.match(main, /g\.state = 'credits'/);
+  const css = read('./src/style.css');
+  assert.match(css, /#credits \{/);
+  assert.match(css, /\.credits-body \{/);
+});
+
+test('i titoli non bloccano il resto del gioco', () => {
+  const main = read('./src/main.js');
+  // Il pannello di fine livello resta per tutte le altre tappe.
+  assert.match(main, /ui\.renderComplete\(stats, next >= 0,/);
+  // La navigazione da controller conosce la nuova schermata.
+  assert.match(main, /else if \(g\.state === 'credits'\) overlay = ui\.credits;/);
+  // Tornando al menu il pannello sparisce.
+  assert.match(main, /ui\.show\(ui\.versus, false\); ui\.show\(ui\.credits, false\);/);
+});

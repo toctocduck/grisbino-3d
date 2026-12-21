@@ -233,7 +233,27 @@ Quando anche l'ultimo amico sceso in campo perde i cuori, **Grisbino rientra** c
 
 Ogni livello apre con una cutscene in due pannelli (tre per le quinte tappe e per l'Archivio): testo e illustrazione. I testi sono riscritture originali della lore del libro, nel registro di un racconto per bambini che però non nasconde il lato grottesco, greve e volgare del ciclo: la cutscene è la parte narrativa, non un filtro. Le illustrazioni sono SVG procedurali (`sceneMarkup` in `src/cutscenes.js`) con palette fisse per regione: niente immagini raster, niente asset esterni, stesso disegno a ogni caricamento perché il seme deriva dal testo del pannello.
 
-Il flusso è nello stato `cutscene`: la cutscene appare dopo la costruzione del livello e prima di `play`; `Avanti` scorre i pannelli, `Salta` e `Esc` chiudono e avviano. Ogni cutscene viene proposta una volta per sessione, così un livello ripetuto dopo un fallimento non ricomincia dal racconto. `test-cutscenes.mjs` verifica che tutti e 59 i livelli abbiano testo scritto, almeno due pannelli e scene coerenti con la regione.
+Il flusso è nello stato `cutscene`: la cutscene appare dopo la costruzione del livello e prima di `play`; `Avanti` scorre i pannelli, `Salta` e `Esc` chiudono e portano alla scenetta animata (o direttamente al gioco, se la scenetta non c'è). Ogni cutscene viene proposta una volta per sessione, così un livello ripetuto dopo un fallimento non ricomincia dal racconto. `test-cutscenes.mjs` verifica che tutti e 59 i livelli abbiano testo scritto, almeno due pannelli e scene coerenti con la regione.
+
+## Introduzione animata: il versus
+
+Nelle 51 tappe con un boss e almeno un amico in gabbia, dopo i pannelli narrati arriva una scenetta di circa sei secondi: Grisbino, l'amico prigioniero e il boss si scambiano tre battute, una per uno, con la camera dentro la scena 3D. È il versus dei picchiaduro a 64 bit, senza filmati: niente modelli doppi, nessuna immagine prerenderizzata.
+
+Chi parla e dove guarda la camera viene da `src/versus.js`. `versusScript(level)` restituisce tre battute: l'amico chiede aiuto, il boss lo insulta, Grisbino risponde. Le battute del boss sono scritte a mano per tipo (`guard`, `bigot`, `coyote`, `croc`, `cultist`, `magic`, `mantis`, `tree`, `cat`, `detective`, `spider`, `rapajoe`, `drone`, `magnate`, `sindaca`, `principal`), con un tipo di riserva per i nemici futuri; quelle dell'amico sono otto variazioni scelte dal hash dell'id, quindi ogni tappa ha la sua. I nomi veri dei personaggi entrano nella riga: nel testo c'è il boss della tappa, non un segnaposto.
+
+La regia è `createVersusRunner`: accumula il tempo, chiede a `versusAt` la battuta corrente e a `shotCamera` la posizione della camera. Le inquadrature sono quattro, con taglio secco: il primo piano dell'amico in gabbia, il boss ripreso dal basso a 7,4 unità, Grisbino a 3,6 unità, poi una carrellata larga sul cartello VS. La camera si mette davanti al soggetto, leggermente di lato, e guarda il petto: niente testa tagliata, niente camera dietro le spalle.
+
+`camera` e `ui` sono parametri del runner, quindi i test usano due oggetti finti e verificano la sequenza senza browser: tre cambi di battuta, il VS, la fine chiamata una volta sola, la camera che non torna indietro. In `main.js` il mondo è fermo (`g.state === 'versus'` ferma `step`), la scenetta usa i modelli già in scena (Grisbino alla partenza, il primo amico non liberato, il boss vivo), l'HUD e i cartellini sono spenti, `Spazio`, `Invio`, `Esc` o il pulsante `Salta` chiudono subito e riportano la camera dietro Grisbino con `cameraRig.reset`. Come le cutscene, si vede una volta per sessione: chi ricomincia la tappa dopo un ko non la rivede.
+
+Le battute sono parafrasi originali, non citazioni del libro. Il testo resta breve: la riga più lunga sta sotto i 190 caratteri, perché deve stare in una fascia sola anche su un telefono in orizzontale.
+
+## Titoli di coda
+
+L'ultima tappa delle dieci zone (`finale-5`, il boss `L’AntiRazzoPupazzo`) non chiude con il solito riepilogo: apre i titoli di coda. La regola sta in `src/credits.js` (`isFinaleLevel`, `creditsFor`), non in `main.js`, e vale solo per l'ultimo livello nuovo: Archivio e lezioni della zona 0 restano sul pannello normale.
+
+Il pannello è `#credits` in `index.html`, disegnato da `ui.renderCredits()`: titolo, sottotitolo con il tempo dell'ultima tappa e le tappe completate, sezioni scorrevoli, nota finale e un solo pulsante, `Torna al menu`. `g.state` diventa `credits`, la musica si ferma, il pianeta non si muove e il controller può arrivare al pulsante come negli altri pannelli.
+
+Le sezioni sono otto e dichiarano solo quello che il progetto usa davvero: il libro (*Il Ciclo di Grisbino* di T-Boy & ChatGippitì 2.0, Petites Maisons Books, con il link a cagibi.petitesmaisons.it/cdg/), il gioco (ideazione, codice, livelli, testi), motore e strumenti (three.js 0.170 MIT, Vite 5 MIT, Tone.js 15 e @tonejs/midi 2 MIT da jsDelivr, Node.js per i test), caratteri (Silkscreen di Jason Kottke, 2001, SIL Open Font License 1.1, da Google Fonts), musica e suoni (tutto sintetizzato, nessun campione di terzi, tema della home esportabile in MIDI), immagini (illustrazione del menu e ritratto di Grisbino generati con un generatore di immagini e adattati a codice), pubblicazione (GitHub Pages, GitHub Actions, APK di debug per la WebView) e grazie. `test-credits.mjs` confronta le righe con `package.json`, con il CDN in `audio-bridge.js` e con il font in `index.html`: se una versione cambia e i crediti no, il test lo dice.
 
 ## Zona 0: la scuola di Marie Antoine
 
@@ -434,6 +454,7 @@ src/
   assets/grisbino-sfondo-menu.svg  illustrazione pastello del menu, JPEG incorporata
   assets/grisbino-ritratto.svg     ritratto con basso e sbvrropizza, PNG su fondo trasparente
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
+
   camera.js        rig in terza persona, mouse libero a 360° e assistente touch/gamepad
   slices.js        fette raccolte come munizioni: raccolta, spesa del tiro ed etichetta HUD
   powerups.js      poteri temporanei: sblocco, cariche, cronometri ed effetti
@@ -451,6 +472,8 @@ src/
   codex-viewer.js  visore WebGL del modello nella scheda amico
   collectibles.js  cimeli per regione, assegnazione ai livelli, riepilogo
   cutscenes.js     59 cutscene, scene SVG procedurali e palette delle regioni
+  versus.js        introduzione animata: battute per tipo di boss, regia e inquadrature
+  credits.js       titoli di coda: sezioni, licenze e regola dell'ultima tappa
   savefile.js      formato .grisb, hash FNV-1a, validazione e nomi file
   minigame-core.js logica pura dei tre minigiochi
   minigames.js     rendering canvas 2D e input dei minigiochi
@@ -484,6 +507,8 @@ test-avatar.mjs   test della riserva, del cambio avatar e della morte per danno
 test-gameover.mjs test della squadra a terra e della schermata GAME OVER
 test-zone.mjs     test della persistenza degli amici per zona e del codice «amici»
 test-intro.mjs    test della zona 0: lezioni, stivali, TURBO, portale e consegna
+test-versus.mjs   test del versus: battute, tempi, inquadrature e regia con camera finta
+test-credits.mjs  test dei titoli di coda: sezioni, licenze, font e ultima tappa
 test-slices.mjs   test del contatore unico, del volo della fetta, dei bersagli e dell'HUD
 test-powerups.mjs test di sblocco, cariche, cronometri, effetti, HUD e scudo
 test-savefile.mjs test di hash, round-trip, rifiuto delle manomissioni, limiti e nomi file
