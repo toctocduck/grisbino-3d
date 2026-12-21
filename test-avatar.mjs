@@ -79,6 +79,21 @@ const colorOf = (mesh) => {
   return Number(typeof color.getHex === 'function' ? color.getHex() : color.value);
 };
 const meshesOf = (root) => { const list = []; root.traverse((o) => { if (o.isMesh) list.push(o); }); return list; };
+// three vero espone geometry.parameters, il finto three dei test geometry.args:
+// la stessa asserzione deve valere in CI e in locale.
+const geometryOf = (mesh) => {
+  const geometry = mesh.geometry || {};
+  const type = geometry.type || geometry.constructor?.name || '';
+  const parameters = geometry.parameters || {};
+  const args = geometry.args || [];
+  return {
+    type,
+    radius: parameters.radius ?? args[0],
+    tube: parameters.tube ?? args[1],
+    height: parameters.height ?? (type.includes('Box') ? args[1] : args[2]),
+    depth: parameters.depth ?? args[2],
+  };
+};
 
 test('Alex è biondo col ciuffo, la barba e gli occhiali da vista', () => {
   const body = buildFriend('Alex', 0x2a2f3a);
@@ -87,10 +102,10 @@ test('Alex è biondo col ciuffo, la barba e gli occhiali da vista', () => {
   assert.ok(blond.length >= 4, `capelli e ciuffo devono essere biondi: ${blond.length}`);
   const beard = meshes.filter((mesh) => [0xd9b45e, 0xc9a04a].includes(colorOf(mesh)));
   assert.ok(beard.length >= 3, 'barba, mento e baffi devono esserci');
-  const rims = meshes.filter((mesh) => mesh.geometry?.constructor?.name === 'TorusGeometry');
+  const rims = meshes.filter((mesh) => geometryOf(mesh).type.includes('Torus'));
   assert.equal(rims.length, 2, 'due lenti tonde');
   assert.ok(rims.every((mesh) => mesh.position.y > 1.1 && mesh.position.z > 0.25), 'le lenti stanno sul viso');
-  const temples = meshes.filter((mesh) => colorOf(mesh) === 0x2a2a2a && mesh.geometry?.constructor?.name === 'BoxGeometry');
+  const temples = meshes.filter((mesh) => colorOf(mesh) === 0x2a2a2a && geometryOf(mesh).type.includes('Box'));
   assert.ok(temples.length >= 3, 'ponte e stanghette degli occhiali');
 });
 
@@ -101,9 +116,8 @@ test('la chitarra di Alex è un pezzo solo: corpo, manico e paletta si toccano',
   const pieces = meshesOf(guitar);
   assert.ok(pieces.length >= 12, `chitarra troppo povera: ${pieces.length}`);
   const vertical = (mesh) => {
-    const geometry = mesh.geometry?.args || [];
-    const sphere = mesh.geometry?.constructor?.name === 'SphereGeometry';
-    const half = sphere ? (geometry[0] || 0) * (mesh.scale?.y ?? 1) : (geometry[1] || 0) / 2;
+    const info = geometryOf(mesh);
+    const half = info.type.includes('Sphere') ? (info.radius || 0) * (mesh.scale?.y ?? 1) : (info.height || 0) / 2;
     return { bottom: mesh.position.y - half, top: mesh.position.y + half, x: mesh.position.x };
   };
   const bodies = guitar.children.filter((child) => child.name === 'corpo').map(vertical);
