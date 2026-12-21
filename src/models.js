@@ -240,7 +240,20 @@ export function buildFriend(name, color) {
       b(box(0.1, 0.1, 0.07, 0xd8d8d8), 0.58, 1.12, 0.42);
       break;
     }
-    case 'Majin Magi': b(box(1.2, 0.7, 0.8, 0xd23a8a), 0, 0.65, 0); b(box(0.5, 0.5, 0.78, 0xf0a0cc), 0.45, 1.1, 0); for (const x of [-0.4, 0.4]) for (const z of [-0.42, 0.42]) b(cyl(0.22, 0.22, 0.15, 0x111111, 12), x, 0.25, z).rotation.x = Math.PI / 2; addEyes(g, 1.15, 0.45, 0.15); break;
+    case 'Brisé': {
+      // Brisé, gatto con gli stivali: orecchie, coda e due stivali in evidenza.
+      b(sph(0.42, color, 1, 1.15, 1), 0, 0.75, 0);
+      b(sph(0.33, color), 0, 1.35, 0.05);
+      for (const s of [-1, 1]) b(cone(0.13, 0.3, color, 4), s * 0.19, 1.62, 0.02);
+      addEyes(g, 1.4, 0.3, 0.13, 0.075, 0x2a9a3a);
+      b(sph(0.11, 0xf0e0d0, 1.3, 0.8, 0.7), 0, 1.26, 0.3);
+      b(cyl(0.055, 0.035, 0.7, color, 6), 0.3, 0.95, -0.36).rotation.x = 0.6;
+      for (const s of [-1, 1]) {
+        b(box(0.26, 0.42, 0.44, 0x8a5a22), s * 0.2, 0.21, 0.04);
+        b(box(0.3, 0.1, 0.48, 0xc8a45a), s * 0.2, 0.42, 0.04);
+      }
+      break;
+    }
     case 'Didino': b(sph(0.5, 0xe6d6f2, 1, 1.15, 1), 0, 0.65, 0); b(cone(0.12, 0.5, 0x3aa84a, 5), -0.12, 1.5, 0); b(cone(0.12, 0.55, 0x3aa84a, 5), 0.12, 1.5, 0); b(cone(0.3, 0.45, 0x5a3a2a, 6), 0, 0.5, 0.35).rotation.x = Math.PI; for (const s of [-1, 1]) b(cyl(0.12, 0.12, 0.03, 0x222222, 10), s * 0.18, 0.85, 0.46).rotation.x = Math.PI / 2; break;
     case 'ChatGippitì': b(box(0.7, 0.7, 0.7, 0xf2f2f2), 0, 0.6, 0); b(box(0.12, 0.12, 0.05, 0x44ffd6), -0.15, 0.7, 0.36); b(box(0.12, 0.12, 0.05, 0x44ffd6), 0.15, 0.7, 0.36); b(cyl(0.03, 0.03, 0.3, 0xaaaaaa), 0, 1.1, 0); b(sph(0.07, 0xff4040), 0, 1.3, 0); b(cyl(0.3, 0.3, 0.1, 0x8a8a8a, 8), 0, 0.98, 0); break;
     default: b(sph(0.42, color, 1, 1.05, 1), 0, 0.55, 0); b(sph(0.32, color), 0, 1.08, 0.08); b(cone(0.11, 0.28, color, 4), -0.2, 1.36, 0.02); b(cone(0.11, 0.28, color, 4), 0.2, 1.36, 0.02); addEyes(g, 1.12, 0.34, 0.13, 0.07); b(sph(0.24, 0xf0c9a0, 1, 0.65, 0.35), 0, 0.55, 0.38); break;
@@ -380,7 +393,7 @@ export function buildWeaponProp(kind = 'orb', color = 0xffd23a) {
  */
 // Questi cinque amici hanno già lo strumento nel modello da gabbia: un secondo
 // prop in mano sarebbe un doppione, quindi l'arma resta quella disegnata.
-const HOLDS_INSTRUMENT = new Set(['Joe', 'Luca', 'Tom', 'Alex', 'Ciriaco']);
+const HOLDS_INSTRUMENT = new Set(['Joe', 'Luca', 'Tom', 'Alex', 'Ciriaco', 'Brisé']);
 
 export function buildFriendAvatar(name, color, weapon = null) {
   const g = new THREE.Group();

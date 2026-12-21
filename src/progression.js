@@ -2,7 +2,7 @@ import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
 import { normalizePowers } from './powerups.js';
 import { COLLECTIBLES } from './collectibles.js';
 
-const FRIEND_NAME_ALIASES = new Map([['Sburzia', 'Sbvrzia']]);
+const FRIEND_NAME_ALIASES = new Map([['Sburzia', 'Sbvrzia'], ['Majin Magi', 'Brisé']]);
 const normalizeFriendNames = (names) => [...new Set(names
   .filter((name) => typeof name === 'string')
   .map((name) => FRIEND_NAME_ALIASES.get(name) || name))];

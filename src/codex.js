@@ -36,10 +36,10 @@ export const FRIEND_LORE = {
     instrument: 'voce e campane',
     lore: 'Frate Ivan è il monaco della scuola di Carpaneto, maestro della Via e della pausa. Nel libro insegna una disciplina che comprende il combattimento, la pazienza e il pranzo. I neo-bigotti occupano il monastero e lo rinchiudono nel convento annesso alla magione dei Lodigiani. Il suo monopattino è considerato un\'arma segreta solo da lui; la formula di saluto è "pax et sbvrropizza".',
   },
-  majin: {
-    world: 'Rapa Nui',
-    instrument: 'impianto stereo',
-    lore: 'Majin Magi è il camioncino gommoso, lottatore da ring e mezzo di trasporto della banda. Nel libro si muove a sospensioni morbide e parcheggia dove capita, preferibilmente sopra qualcosa di importante. A Rapa Nui il culto del 5G lo tiene fermo in un parcheggio che nessuno gli ha assegnato. Il suo repertorio di mosse è ampio quanto la sua incapacità di frenare.',
+  brise: {
+    world: 'Rapa Nui e l’inferno',
+    instrument: 'stivali',
+    lore: 'Brisé è il gatto con gli stivali, benefattore dell’aldilà e anima buona con un debito di gratitudine verso chiunque abbia incontrato. Nel libro finisce nell’inferno governato da Rapa Nui, costretto a fare il buffone di corte per il divertimento del rapa: passa le giornate tra sfide di addominali e gare di puzzette, senza perdere la dignità. Quando l’aldilà dei buoni lo accoglie, i diavoletti che aveva aiutato lo salutano con gratitudine. Nel gioco lo trovi in gabbia nel livello di Rapa Nui, ancora in costume da numero comico: la sua arma sono gli stivali.',
   },
   didino: {
     world: 'Rapa Nui e Pittolo',

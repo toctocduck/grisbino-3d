@@ -52,8 +52,8 @@ export const WEAPONS = Object.freeze({
   ivan: make('ivan', 'Frate Ivan', 'Campana del vespro', 'campanata', {
     instrument: 'voce e campane', sfx: 'bell', color: 0xffd76a, range: 2.7, halfAngle: 1.2, cooldown: 0.6, prop: 'bell',
   }),
-  majin: make('majin', 'Majin Magi', 'Sgommata gommosa', 'sgommata', {
-    instrument: 'impianto stereo', sfx: 'bubble', color: 0xd23a8a, range: 3.2, halfAngle: RAD, cooldown: 1.0, prop: 'bubble',
+  brise: make('brise', 'Brisé', 'Stivalata', 'stivalata', {
+    instrument: 'stivali', sfx: 'boot', color: 0x6a6a7a, range: 3.2, halfAngle: RAD, cooldown: 1.0, prop: 'orb',
   }),
   didino: make('didino', 'Didino', 'Testata di rapa', 'testata', {
     instrument: 'nessuno, e lo ricorda', sfx: 'punch', color: 0xe6d6f2, range: 2.5, halfAngle: 0.65, cooldown: 0.5, prop: 'orb',

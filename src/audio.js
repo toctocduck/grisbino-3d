@@ -73,6 +73,7 @@ export class Sound {
       case 'organ': [196, 247, 294, 392].forEach((f, i) => this.tone(f, 0.44, 'sine', 0.07, 0, i * 0.015)); break;
       case 'whistle': this.tone(1400, 0.18, 'sine', 0.09, 500); this.tone(1860, 0.14, 'sine', 0.06, 300, 0.09); break;
       case 'roots': this.noise(0.3, 0.1); this.tone(90, 0.26, 'triangle', 0.12, -40); break;
+      case 'boot': this.noise(0.18, 0.14); this.tone(110, 0.2, 'square', 0.16, -70); this.tone(320, 0.1, 'triangle', 0.05, -160, 0.03); break;
       case 'harp': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.07, 0, i * 0.045)); break;
       case 'horn': this.tone(220, 0.24, 'sawtooth', 0.10, 160); this.tone(165, 0.2, 'sawtooth', 0.06, 90, 0.02); break;
       case 'squeeze': this.tone(300, 0.26, 'sawtooth', 0.08, 80); this.tone(320, 0.26, 'sawtooth', 0.07, -80, 0.015); break;
