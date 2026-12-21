@@ -454,7 +454,6 @@ src/
   assets/grisbino-sfondo-menu.svg  illustrazione pastello del menu, JPEG incorporata
   assets/grisbino-ritratto.svg     ritratto con basso e sbvrropizza, PNG su fondo trasparente
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
-
   camera.js        rig in terza persona, mouse libero a 360° e assistente touch/gamepad
   slices.js        fette raccolte come munizioni: raccolta, spesa del tiro ed etichetta HUD
   powerups.js      poteri temporanei: sblocco, cariche, cronometri ed effetti
