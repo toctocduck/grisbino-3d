@@ -2,6 +2,8 @@
 
 > Progettino personale, molto ludico e per nulla serio: nasce per divertimento tra amici, senza alcuna pretesa.
 
+!(Rappresentazione grafica stile gioco retro di sta boiata di storia)[https://raw.githubusercontent.com/toctocduck/grisbino-3d/249055901f4318a3cadff836ef8014c3bbac1392/src/assets/grisbino-sfondo-menu.svg]
+
 Platformer 3D in **three.js**, ambientato nel mondo del *Ciclo di Grisbino* (Petites Maisons Books).
 Guida Grisbino in 50 livelli nuovi. Libera gli amici e apri il portale. Altri 5 livelli sono nell’Archivio.
 
