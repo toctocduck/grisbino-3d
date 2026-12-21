@@ -219,6 +219,8 @@ Se i cuori finiscono per colpa di un nemico, e non per una caduta nel vuoto, Gri
 
 La caduta nel vuoto consuma un cuore e riporta al checkpoint con lo stesso personaggio, anche se era l'ultimo cuore. Le riserve usate si azzerano a ogni livello, mentre l'elenco degli amici liberati resta nel salvataggio. Se l'amico scelto è libero in quel livello, il suo modello in gabbia non resta a mezz'aria. Il cuore massimo guadagnato nei minigiochi vale solo per Grisbino: l'amico di riserva resta a tre cuori.
 
+Chi in quel momento è ancora rinchiuso in gabbia nella tappa non è una riserva valida, anche se risulta liberato in una partita precedente: liberare un prigioniero con sé stesso sarebbe un cortocircuito logico. `handleDeath()` in `src/main.js` passa a `deathOutcome()` l'elenco dei nomi non ancora liberati nella scena, e la scelta li salta; se il pool resta vuoto si torna al recupero dei cuori di Grisbino. Appena la gabbia si apre, il nome esce dall'elenco e l'amico torna selezionabile.
+
 Quando anche l'ultimo amico sceso in campo perde i cuori, **Grisbino rientra** con il cuore massimo del profilo (3-5). Gli amici già usati restano nell'elenco degli avatar della tappa, quindi non tornano fino al livello successivo: la regola è gestita da `deathOutcome()` in `src/avatar.js`, che ora restituisce anche il campo `grisbino`. Il ritorno ricostruisce il modello del gatto (`buildCat`) e rimette visibili le gabbie aperte.
 
 ## Cutscene prima di ogni livello
