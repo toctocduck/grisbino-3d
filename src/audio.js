@@ -81,6 +81,7 @@ export class Sound {
       case 'wood': this.noise(0.1, 0.12); this.tone(140, 0.12, 'square', 0.1, -60); break;
       case 'harmonica': this.tone(392, 0.24, 'square', 0.07); this.tone(415, 0.24, 'square', 0.06, 0, 0.01); break;
       case 'violin': this.tone(880, 0.3, 'sawtooth', 0.07, 40); this.tone(1174, 0.24, 'triangle', 0.05, 0, 0.03); break;
+      case 'ballad': [392, 494, 587, 784].forEach((f, i) => this.tone(f, 0.26, 'triangle', 0.07, 0, i * 0.06)); this.tone(196, 0.42, 'sine', 0.06, 0, 0.02); break;
       case 'mandolin': [659, 880, 659, 880].forEach((f, i) => this.tone(f, 0.09, 'triangle', 0.06, 0, i * 0.05)); break;
       case 'throw': this.noise(0.07, 0.05, 0.01); this.tone(1500, 0.07, 'triangle', 0.05, -800); break;
       case 'hit': this.tone(260, 0.12, 'square', 0.12, -150); break;

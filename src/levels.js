@@ -126,6 +126,7 @@ export const CHARACTERS = {
   eustachio: { name: 'Eustachio', title: 'Eustachio, capitano del Benaco', color: 0x3a6a9a, line: 'L’Aurora sta a galla. Tu tieni gli stivali.' },
   rosa: { name: 'Rosa', title: 'Rosa', color: 0xe8a0b8, line: 'Salviamo Lucinda. Poi spieghi il bob senza freni.' },
   lucinda: { name: 'Lucinda', title: 'Lucinda, principessa', color: 0xffd8e8, line: 'Il rapimento era scomodo. Il bob è peggio.' },
+  povia: { name: 'Povia', title: 'Povia, cantautore', color: 0xd9a43a, line: 'Ho la chitarra accordata. Il resto lo vediamo dopo.' },
 };
 
 /** Ritrova un amico già liberato per nome, così l'avatar riusa lo stesso modello. */
@@ -143,7 +144,7 @@ const BLOCK_DEFS = [
     levels: [
       { name: 'Il basso di Grisbino', sub: 'Il palco e le prime prove', chapter: 'I', friend: 'alex', landmarks: ['stage'], intro: 'Grisbino riunisce Alex a Borgotrebbia sul palco delle prime prove. Libera Alex e inizia a rimettere in piedi la band.' },
       { name: 'Furto a Borgotrebbia', sub: 'Il bottino e le guardie', chapter: 'II', friend: 'joe', weak: 'slap', landmarks: ['loot'], intro: 'Dopo il furto a Borgotrebbia, Grisbino deve attraversare le isole e liberare Joe.' },
-      { name: 'Il mega hamburger di Paolone', sub: 'L’hamburger nel ristorante di Paolone', chapter: 'XI', friend: 'paolone', weak: 'charge', landmarks: ['hamburger', 'restaurant'], intro: 'Paolone ha preparato un hamburger gigantesco nel suo ristorante di Borgotrebbia. Libera Paolone e sconfiggi i suoi avversari.' },
+      { name: 'Il mega hamburger di Paolone', sub: 'L’hamburger nel ristorante di Paolone', chapter: 'XI', friend: 'paolone', friend2: 'povia', weak: 'charge', landmarks: ['hamburger', 'restaurant'], intro: 'Paolone ha preparato un hamburger gigantesco nel suo ristorante. Povia suonava sul palco: libera tutti e due e sconfiggi i loro avversari.' },
       { name: 'Il sogno del preside', sub: 'Ciriaco e la scuola dei ladri', chapter: 'XVII', friend: 'ciriaco', weak: 'both', landmarks: ['school'], boss: { kind: 'principal', name: 'Il preside', color: 0x6a4a8a }, intro: 'Ciriaco sogna una scuola per ladri. Sconfiggi il preside nelle isole oniriche e liberalo.' },
       { name: 'La specialità del Gattone', sub: 'L’hamburger e il Capobanda del Gattone', chapter: 'XXI', friend: 'tom', friend2: 'paolone', weak: 'slap', landmarks: ['hamburger'], intro: 'La banda vuole portar via l’hamburger di Paolone. Ferma il Capobanda del Gattone e libera Paolone e Tom.' },
     ],

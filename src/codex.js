@@ -91,6 +91,11 @@ export const FRIEND_LORE = {
     instrument: 'arpa di foglie',
     lore: 'Alexa è un arbusto di capperi con occhiali spessi: foglie, bacche e nessun ruolo nella band, perché di mestiere fa la pianta. Nel libro sogna a occhi aperti e non distingue bene il sogno dal bosco. I sogni di Sindacopo la confondono finché Grisbino non la tira fuori. Il suo commento ricorrente riguarda gli occhiali, che nei sogni non si appannano mai. Quando si muove, il vento tra le foglie suona da solo: è tutto quello che le serve per l\'arpeggio.',
   },
+  povia: {
+    world: 'Borgotrebbia',
+    instrument: 'chitarra acustica',
+    lore: 'Povia è il cantautore con la chitarra acustica, la coppola in panno e un repertorio di storie di gente comune che finiscono tutte con lo stesso ritornello. Nel libro passa di paese in paese cantando quello che gli raccontano al bar, e nessuno è mai sicuro di avergli detto davvero tutto. A Borgotrebbia lo trovano in gabbia con la chitarra accordata e la scaletta già pronta. Quando lo liberano chiede solo un palco, e precisa che il ritornello non si spiega: si canta. Il suo difetto professionale è che le strofe finiscono sempre con qualcuno che muore male e un accordo minore.',
+  },
   matteo: {
     world: 'Pittolo',
     instrument: 'clacson intonato',

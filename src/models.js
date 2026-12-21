@@ -645,6 +645,22 @@ export function buildFriend(name, color) {
       b(new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.015, 4, 12), mat(0xd9b23a)), 0, 1.08, 0.02).rotation.x = Math.PI / 2;
       break;
     }
+    case 'Povia': {
+      // Cantautore: coppola in panno, sciarpa rossa e chitarra acustica
+      // tenuta di traverso, con buca e corde in vista.
+      humanoid(b, g, { top: 0x2e6b4f, bottom: 0x3a2f2a, shoes: 0x1a1410, hair: 0x2a1a12 });
+      b(cyl(0.27, 0.25, 0.09, 0x3a3a44, 10), 0, 1.44, 0);
+      b(box(0.38, 0.05, 0.2, 0x2a2a34), 0, 1.39, 0.2);
+      b(cyl(0.27, 0.27, 0.13, 0xc84a3a, 10), 0, 0.9, 0);
+      b(box(0.1, 0.32, 0.06, 0xc84a3a), 0.15, 0.74, 0.18).rotation.z = 0.2;
+      const guitar = b(box(0.42, 0.5, 0.12, 0xd8a25a), 0, 0.58, 0.33);
+      guitar.rotation.z = -0.28; guitar.name = 'chitarra';
+      b(box(0.26, 0.12, 0.1, 0xd8a25a), 0, 0.85, 0.36).rotation.z = -0.28;
+      b(cyl(0.035, 0.035, 0.62, 0x5a3a1a, 6), 0.22, 1.1, 0.32).rotation.z = -0.55;
+      b(sph(0.055, 0x2a1a0a), 0.05, 0.6, 0.4);
+      b(box(0.3, 0.02, 0.02, 0xe8e0d0), 0.05, 0.71, 0.4).rotation.z = -0.28;
+      break;
+    }
     default:
       // Ospite neutro: nessun orecchio e nessun muso, così un nome senza modello
       // dedicato non sembra un gatto. Meglio anonimo che fuorviante.
@@ -792,7 +808,7 @@ export function buildWeaponProp(kind = 'orb', color = 0xffd23a) {
  */
 // Questi cinque amici hanno già lo strumento nel modello da gabbia: un secondo
 // prop in mano sarebbe un doppione, quindi l'arma resta quella disegnata.
-const HOLDS_INSTRUMENT = new Set(['Joe', 'Luca', 'Tom', 'Alex', 'Ciriaco', 'Brisé']);
+const HOLDS_INSTRUMENT = new Set(['Joe', 'Luca', 'Tom', 'Alex', 'Ciriaco', 'Brisé', 'Povia']);
 
 export function buildFriendAvatar(name, color, weapon = null) {
   const g = new THREE.Group();

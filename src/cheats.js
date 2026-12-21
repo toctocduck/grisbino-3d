@@ -172,7 +172,7 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'gattabuia', aliases: ['amici', 'compagni', 'friends'], usage: 'gattabuia', family: 'conti', saves: true,
-    summary: 'svuota la gattabuia: libera tutti e 29 gli amici della raccolta',
+    summary: 'svuota la gattabuia: libera tutti e 30 gli amici della raccolta',
     run: (ctx) => {
       const fresh = freeAllFriends(ctx.progress);
       const total = allFriendNames().length;

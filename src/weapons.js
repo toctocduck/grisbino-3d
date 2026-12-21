@@ -85,6 +85,9 @@ export const WEAPONS = Object.freeze({
   alexa: make('alexa', 'Alexa', 'Arpeggio di foglie', 'arpeggio', {
     instrument: 'arpa di foglie', sfx: 'harp', color: 0x6aa84a, range: 3.6, halfAngle: 1.0, cooldown: 0.7, prop: 'bow',
   }),
+  povia: make('povia', 'Povia', 'Ritornello', 'ritornello', {
+    instrument: 'chitarra acustica', sfx: 'ballad', color: 0xd9a43a, range: 4.0, halfAngle: 1.35, cooldown: 0.9, prop: 'guitar',
+  }),
   matteo: make('matteo', 'Matteo', 'Clacson intonato', 'clacson', {
     instrument: 'clacson intonato', sfx: 'horn', color: 0xd23a3a, range: 3.4, halfAngle: 0.6, cooldown: 0.8, prop: 'horn',
   }),
