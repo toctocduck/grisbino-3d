@@ -36,6 +36,13 @@ const hudIcon = (name, modifier = '') => {
     for (const [cx, cy, r] of [[13, 15, 2], [19, 17, 2], [15, 23, 1.7]]) {
       svg.appendChild(svgElement('circle', { class: 'pizza-topping', cx, cy, r, fill: '#c83232' }));
     }
+  } else if (name === 'shuriken') {
+    svg.appendChild(svgElement('path', {
+      class: 'shuriken-blade',
+      d: 'M16 2 L19.2 12.8 L30 16 L19.2 19.2 L16 30 L12.8 19.2 L2 16 L12.8 12.8 Z',
+      fill: '#ffd23a', ...outline,
+    }));
+    svg.appendChild(svgElement('circle', { class: 'shuriken-core', cx: 16, cy: 16, r: 2.6, fill: '#c83232' }));
   } else if (name === 'friends') {
     svg.appendChild(svgElement('circle', { cx: 23, cy: 9, r: 3.5, fill: '#ffd23a', ...outline }));
     svg.appendChild(svgElement('path', { d: 'M18 27 V21 C18 16 29 16 29 21 V27 Z', fill: '#e88a3a', ...outline }));
@@ -140,6 +147,8 @@ export class UI {
     this._setHearts(state.hp, state.hpMax);
     const gems = Math.max(0, Math.floor(Number(state.gems) || 0));
     this._setIconStat('.gems', 'pizza', gems, `Fette di sbvrropizza: ${gems}`);
+    const ammo = Math.max(0, Math.floor(Number(state.ammo) || 0));
+    this._setIconStat('.ammo', 'shuriken', ammo, `Fette-shuriken: ${ammo}`);
     const friendsTotal = Math.max(0, Math.floor(Number(state.friendsTotal) || 0));
     const friends = Math.min(friendsTotal, Math.max(0, Math.floor(Number(state.friends) || 0)));
     this._setIconStat('.friends', 'friends', `${friends}/${friendsTotal}`, `Amici liberati: ${friends} su ${friendsTotal}`);

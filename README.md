@@ -48,6 +48,7 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 | Salto / doppio salto / planata | `Spazio`, di nuovo `Spazio`, poi tieni premuto | pulsante inferiore, A/Cross |
 | **TURBO degli stivali**: scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore e rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
 | **Colpo di basso**: onda sonora ravvicinata | `E`, `F` o click | pulsante destro, B/Cerchio |
+| **Fetta-shuriken**: fetta di sbvrropizza lanciata in avanti, consuma una fetta raccolta | `Q` | Y/Triangolo |
 | Entrare in una porta bonus | `E`, `F` o click | B/Cerchio vicino alla porta |
 | Pausa | `P` o `Esc` | Start |
 | Audio | `M` | Select |
@@ -57,9 +58,17 @@ Grisbino è grigio con la pancia bianca. Il deltaplano compare soltanto mentre l
 
 I nomi A/B/X sono quelli Xbox; su altri controller cambia la serigrafia, non la posizione nella mappatura standard. Il colpo e il TURBO da controller sono immediati.
 
+## Le tre armi
+
+Grisbino ha tre modi di attaccare. Il **TURBO degli stivali** copre il cono posteriore e rompe casse e gabbie. Il **Colpo di basso** è l'onda ravvicinata frontale. La **fetta-shuriken** è l'unica arma a distanza: parte all'altezza del petto, viaggia per una ventina di unità, ignora le debolezze dei nemici e sparisce al primo bersaglio, su un muro o dopo 1,4 secondi. Non colpisce casse, gabbie o amici.
+
+Le munizioni sono le fette raccolte: ogni fetta presa aggiunge una fetta-shuriken, fino a 30, e ogni lancio ne consuma una. A zero il pulsante non fa nulla e compare un avviso, al massimo uno ogni 2,5 secondi. La fetta spesa non viene tolta dal contatore delle fette: i livelli con obiettivo «raccogli tutte le fette» restano completabili, e le fette del bonus tra un livello e l'altro entrano come munizioni all'inizio della tappa. Le munizioni si azzerano a ogni livello e restano con lo stesso valore quando un amico prende il posto di Grisbino.
+
+Consumo pratico: un nemico comune lascia 2 o 3 fette, un boss 12, una gabbia 6. Il tetto di 30 evita di accumulare munizioni per tutta la tappa senza mai dover colpire in mischia.
+
 ## HUD di gioco
 
-In alto a sinistra ci sono i cuori pieni per le vite disponibili e vuoti per quelle perse, il numero di fette con l'icona di una fetta di pizza e gli amici liberati sul totale con l'icona di due persone. In alto a destra il nome della tappa è maiuscolo e ingrandito. Le icone sono SVG generati localmente, senza emoji o asset esterni. La regola della zona resta visibile nell’HUD per tutta la partita, anche dopo la chiusura del dialogo iniziale. Nei cinque livelli Archivio, che non hanno una regola di zona, il messaggio resta nascosto.
+In alto a sinistra ci sono i cuori pieni per le vite disponibili e vuoti per quelle perse, il numero di fette con l'icona di una fetta di pizza, le munizioni shuriken con l'icona di una stella-fetta e gli amici liberati sul totale con l'icona di due persone. In alto a destra il nome della tappa è maiuscolo e ingrandito. Le icone sono SVG generati localmente, senza emoji o asset esterni. La regola della zona resta visibile nell’HUD per tutta la partita, anche dopo la chiusura del dialogo iniziale. Nei cinque livelli Archivio, che non hanno una regola di zona, il messaggio resta nascosto.
 
 Su touch statistiche e titolo occupano due colonne, Start e Select restano nella riga superiore e boss e suggerimento vengono collocati sotto di essi. In landscape dialoghi e avvisi usano lo spazio centrale tra levetta e pulsanti. Il layout rispetta le safe-area e riduce icone e testi in landscape con altezza ridotta.
 
@@ -147,6 +156,7 @@ I test costruiscono e popolano ogni landmark di tutte le 55 tappe in modalità l
 - Libera gli **amici** nelle gabbie sulle isole laterali: servono doppio salto e planata.
 - Sconfiggi tutti i boss richiesti e soddisfa gli eventuali obiettivi di amici o fette: si apre il portale e il livello è concluso.
 - Se esaurisci i cuori contro un nemico, l'ultimo amico liberato prende il posto di Grisbino con tre cuori.
+- Raccogli fette anche per lanciarle: ogni fetta diventa una munizione shuriken.
 - Nei livelli a tempo, allo scadere del cronometro puoi riprovare o tornare al menu.
 
 ## Minigiochi e porte bonus
@@ -172,6 +182,7 @@ src/
   assets/grisbino-sfondo-menu.svg  illustrazione pastello del menu, JPEG incorporata
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
   camera.js        rig in terza persona, mouse libero a 360° e assistente touch/gamepad
+  ammo.js          munizioni delle fette-shuriken, tetto e costo del lancio
   damage.js        direzione della sorgente del danno rispetto alla camera
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo
   world.js         generatore procedurale, piattaforme mobili e che crollano
@@ -197,6 +208,7 @@ test-retro.mjs     test di risoluzione, shader e sequenza di rendering
 test-features.mjs  test di Grisbino, TURBO, menu, portali, amici, landmark e acque
 test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HUD
 test-avatar.mjs   test della riserva, del cambio avatar e della morte per danno
+test-shuriken.mjs test di munizioni, volo della fetta, bersagli e HUD
 ```
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).

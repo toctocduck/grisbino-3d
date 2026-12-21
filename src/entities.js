@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildProp } from './models.js';
+import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildProp, buildShuriken } from './models.js';
 import { MINIGAMES } from './minigame-core.js';
 
 const hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -7,6 +7,11 @@ const FART_RANGE = 3.2;
 const FART_HALF_ANGLE = Math.PI * 7 / 18;
 const FART_REAR_DOT = -Math.cos(FART_HALF_ANGLE);
 const FART_HEIGHT = 2.2;
+const SLICE_SPEED = 20;
+const SLICE_GRAVITY = 12;
+const SLICE_LIFE = 1.4;
+const SLICE_RADIUS = 0.95;
+const SLICE_HEIGHT = 1.3;
 
 /* ---------- effetti ---------- */
 export class Fx {
@@ -181,7 +186,7 @@ export class Enemy {
     this.t = Math.random() * 10; this.dir = Math.random() * Math.PI * 2; this.dead = false; this.stun = 0; this.flash = 0; this.scene = g.scene;
     this.hover = this.mesh.userData.hover;
   }
-  matches(kind) { return this.def.weak === 'both' || this.def.weak === kind; }
+  matches(kind) { return kind === 'slice' || this.def.weak === 'both' || this.def.weak === kind; }
   hit(g, kind) {
     if (this.dead || this.stun > 0) return false;
     if (!this.matches(kind)) { g.audio.sfx('clang'); this.stun = 0.4; g.hintOnce(kind === 'slap' ? 'Serve il TURBO degli stivali!' : 'Serve il colpo di basso!'); return false; }
@@ -243,6 +248,44 @@ export function fartAttack(g, player) {
     if (enemy.hit(g, 'charge')) hits++;
   }
   return hits;
+}
+
+/* ---------- fette-shuriken ---------- */
+/**
+ * La terza arma: una fetta lanciata in avanti. Ignora le debolezze dei nemici,
+ * quindi colpisce chiunque, e sparisce al primo bersaglio o dopo un volo corto.
+ */
+export class Shuriken {
+  constructor(g, player) {
+    const dir = Number(player.facing) || 0;
+    this.dir = dir; this.life = SLICE_LIFE; this.dead = false; this.t = 0;
+    this.pos = player.p.clone().add(new THREE.Vector3(Math.sin(dir) * 0.7, 0.95, Math.cos(dir) * 0.7));
+    this.vel = new THREE.Vector3(Math.sin(dir) * SLICE_SPEED, 2.4, Math.cos(dir) * SLICE_SPEED);
+    this.mesh = buildShuriken(); this.mesh.position.copy(this.pos);
+    this.mesh.rotation.y = dir;
+    this.scene = g.scene; this.scene.add(this.mesh);
+  }
+  _insideSolid(world) {
+    const p = this.pos;
+    return world.boxes.some((b) => b.solid && p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && p.y > b.y0 && p.y < b.y1);
+  }
+  update(dt, g) {
+    this.t += dt; this.life -= dt;
+    this.vel.y -= SLICE_GRAVITY * dt;
+    this.pos.addScaledVector(this.vel, dt);
+    if (this.mesh.userData.disc) this.mesh.userData.disc.rotation.y += dt * 26;
+    this.mesh.position.copy(this.pos);
+    if (this.life <= 0 || this.pos.y < g.world.killY || this._insideSolid(g.world)) { this.dead = true; return; }
+    for (const enemy of g.enemies) {
+      if (enemy.dead) continue;
+      const reach = SLICE_RADIUS * (enemy.boss ? 1.8 : 1);
+      if (hd(this.pos, enemy.pos) >= reach || Math.abs(enemy.pos.y + 0.8 - this.pos.y) >= SLICE_HEIGHT) continue;
+      enemy.hit(g, 'slice');
+      g.fx.burst(this.pos.clone(), 0xffd23a, 6, 4);
+      this.dead = true; return;
+    }
+  }
+  dispose(g) { (g?.scene || this.scene).remove(this.mesh); }
 }
 
 /** Boss: insegue, salta e scatena un'onda d'urto (il "Megawammer" nel primo livello). */

@@ -56,6 +56,7 @@ export class Sound {
       case 'charge': this.noise(0.35, 0.12); this.tone(180, 0.3, 'sawtooth', 0.08, 200); break;
       case 'fart': this.retroFart(); break;
       case 'slap': this.tone(110, 0.3, 'sawtooth', 0.2, -60); this.noise(0.12, 0.08); break;
+      case 'throw': this.noise(0.07, 0.05, 0.01); this.tone(1500, 0.07, 'triangle', 0.05, -800); break;
       case 'hit': this.tone(260, 0.12, 'square', 0.12, -150); break;
       case 'clang': this.tone(700, 0.12, 'triangle', 0.12, -400); break;
       case 'hurt': this.tone(220, 0.3, 'sawtooth', 0.15, -160); break;

@@ -5,7 +5,8 @@ import { Player } from './player.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, NEW_LEVEL_COUNT } from './levels.js';
-import { Fx, Gem, populate, fartAttack } from './entities.js';
+import { Fx, Gem, populate, fartAttack, Shuriken } from './entities.js';
+import { addAmmo, spendAmmo } from './ammo.js';
 import { buildFriendAvatar } from './models.js';
 import { deathOutcome } from './avatar.js';
 import { MinigameUI } from './minigames.js';
@@ -51,11 +52,16 @@ const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(progress
 
 const g = {
   scene, ui, audio, fx, input, touchDevice, tabletDevice, progress, state: 'menu', levelIndex: 0, world: null, player: null,
-  gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [],
+  gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], shurikens: [],
   portal: null, boss: null, bosses: [],
   gemCount: 0, goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false,
-  usedAvatars: [],
-  collectGem(gem) { g.gemCount += gem.value; g.goalCount += gem.value; audio.sfx('gem'); g.tryOpenPortal(); },
+  usedAvatars: [], ammo: 0, noAmmoT: 0,
+  collectGem(gem) {
+    g.gemCount += gem.value; g.goalCount += gem.value;
+    g.ammo = addAmmo(g.ammo, 1);
+    hintShurikenOnce();
+    audio.sfx('gem'); g.tryOpenPortal();
+  },
   hintOnce(text) { if (!g.hints.has(text)) { g.hints.add(text); ui.toast(text); } },
   onFriendFreed(friend) {
     g.freedNow++;
@@ -111,6 +117,13 @@ const g = {
   },
 };
 
+let shurikenHintShown = false;
+function hintShurikenOnce() {
+  if (shurikenHintShown) return;
+  shurikenHintShown = true;
+  ui.toast(touchDevice ? 'FETTA lancia una fetta-shuriken: una fetta per lancio.' : 'Q lancia una fetta-shuriken: una fetta per lancio.', 2800);
+}
+
 const cameraRig = new ThirdPersonCamera(camera);
 let camYaw = 0;
 let camDistance = cameraRig.options.distance;
@@ -124,7 +137,7 @@ function playerHurt(fromX, fromZ) {
 
 function clearLevel() {
   ui.clearDamage();
-  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors']) {
+  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors', 'shurikens']) {
     g[key].forEach((entity) => entity.dispose?.(g)); g[key] = [];
   }
   g.bosses = []; g.boss = null;
@@ -162,7 +175,7 @@ function startLevel(index) {
   const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
   ui.selectedRegionId = def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
-  g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.usedAvatars = [];
+  g.levelIndex = index; g.gemCount = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.usedAvatars = []; g.ammo = 0; g.noAmmoT = 0;
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
   scene.fog = new THREE.Fog(def.fog, darkness ? 10 : 36, darkness ? 52 : 130);
@@ -182,7 +195,7 @@ function startLevel(index) {
   g.gemGoal = Math.min(Math.max(0, Math.floor(rules.gemGoal || 0)), g.gemTotal);
   g.bossDone = g.bosses.length === 0;
   const bank = Math.max(0, Math.floor(Number(progress.bonus.pizzaBank) || 0));
-  if (bank > 0) { g.gemCount = bank; progress.bonus.pizzaBank = 0; persist(); }
+  if (bank > 0) { g.gemCount = bank; g.ammo = addAmmo(0, bank); progress.bonus.pizzaBank = 0; persist(); }
   cameraRig.options.distance = camDistance;
   cameraRig.reset(g.player.p, g.player.facing);
   camYaw = cameraRig.baseYaw;
@@ -339,6 +352,18 @@ function slapEffect() {
   g.crates.forEach((crate) => { if (!crate.dead && near(crate, 3.2)) crate.smash(g); });
   g.friends.forEach((friend) => { if (!friend.freed && near(friend, 3.4)) friend.free(g); });
 }
+function throwSlice() {
+  if (!g.player) return;
+  const spent = spendAmmo(g.ammo);
+  if (!spent.fired) {
+    if (g.noAmmoT <= 0) { audio.sfx('clang'); ui.toast('Fette finite: raccoglile in giro.', 1800); g.noAmmoT = 2.5; }
+    return;
+  }
+  g.ammo = spent.ammo;
+  g.shurikens.push(new Shuriken(g, g.player));
+  audio.sfx('throw');
+  fx.ring(g.player.p.clone().setY(g.player.p.y + 1), 0xffd23a, 1.1, 0.22);
+}
 function chargeCollisions() {
   const player = g.player; if (player.charging <= 0) return;
   const near = (entity, radius) => Math.hypot(entity.pos.x - player.p.x, entity.pos.z - player.p.z) < radius && Math.abs(entity.pos.y - player.p.y) < 2.2;
@@ -412,6 +437,8 @@ function step(dt) {
   if (events.landed) audio.sfx('land');
   if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }
   if (events.slap) slapEffect();
+  if (g.noAmmoT > 0) g.noAmmoT -= dt;
+  if (input.hit('KeyQ')) throwSlice();
   chargeCollisions();
   if (events.fell) {
     // Caduta nel vuoto: si torna al checkpoint con lo stesso personaggio.
@@ -420,7 +447,7 @@ function step(dt) {
     if (player.hp <= 0) refillAtCheckpoint(); else player.respawn();
   }
   if (player.hp <= 0) handleDeath();
-  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs']) {
+  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'shurikens']) {
     g[key].forEach((entity) => entity.update?.(dt, g));
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
   }
@@ -434,7 +461,7 @@ function step(dt) {
     .sort((a, b) => a.pos.distanceToSquared(player.p) - b.pos.distanceToSquared(player.p))[0];
   if (visibleBoss) ui.setBoss(visibleBoss.name, visibleBoss.hp / visibleBoss.hpMax); else ui.setBoss(null);
   ui.setHud({
-    hp: player.hp, hpMax: player.hpMax, gems: g.gemCount, friends: g.freedNow, friendsTotal: def.friends.length,
+    hp: player.hp, hpMax: player.hpMax, gems: g.gemCount, ammo: g.ammo, friends: g.freedNow, friendsTotal: def.friends.length,
     level: def.name, gemGoal: g.gemGoal, goalCount: g.goalCount, timeLeft: rules.timeLimit ? Math.max(0, rules.timeLimit - g.time) : undefined,
     wind: events.wind, windEnabled: Boolean(rules.wind),
   });

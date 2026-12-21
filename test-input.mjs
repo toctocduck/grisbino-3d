@@ -91,7 +91,8 @@ joystickRing.getBoundingClientRect = () => ({ left: 100, top: 200, width: 150, h
 const a = new Element('gameboy-a', 'Space');
 const b = new Element('gameboy-b', 'KeyE');
 const charge = new Element('gameboy-charge', 'ShiftLeft');
-const buttons = [a, b, charge];
+const fetta = new Element('gameboy-fetta', 'KeyQ');
+const buttons = [a, b, charge, fetta];
 const document = new Document(buttons, joystick, joystickKnob);
 const canvas = new Element('c');
 globalThis.document = document;
@@ -172,10 +173,10 @@ test('rilevamento tablet distingue iPad, Android, desktop touch e phone landscap
   assert.equal(detectTabletDevice({ maxTouchPoints: 5, userAgent: 'Android Mobile' }, true, screen(800, 400)), false);
 });
 
-test('HTML e CSS contengono levetta, tre pulsanti etichettati e safe area', () => {
+test('HTML e CSS contengono levetta, quattro pulsanti etichettati e safe area', () => {
   const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
-  for (const id of ['gameboy-joystick', 'joystick-knob', 'gameboy-a', 'gameboy-b', 'gameboy-charge', 'touch-pause', 'touch-mute', 'controller-status']) {
+  for (const id of ['gameboy-joystick', 'joystick-knob', 'gameboy-a', 'gameboy-b', 'gameboy-charge', 'gameboy-fetta', 'touch-pause', 'touch-mute', 'controller-status']) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
   assert.ok(html.includes('class="joystick-ring"'));
@@ -183,6 +184,8 @@ test('HTML e CSS contengono levetta, tre pulsanti etichettati e safe area', () =
   assert.ok(html.includes('<span>SALTO/<br>PLANA</span>'));
   assert.ok(html.includes('>TURBO</button>'));
   assert.ok(html.includes('>ATTACCA</button>'));
+  assert.ok(html.includes('>FETTA</button>'));
+  assert.ok(html.includes('data-code=\"KeyQ\"'));
   assert.ok(html.includes('data-code="Space"'));
   assert.ok(html.includes('data-code="ShiftLeft"'));
   assert.ok(html.includes('data-code="KeyE"'));
@@ -193,6 +196,7 @@ test('HTML e CSS contengono levetta, tre pulsanti etichettati e safe area', () =
   assert.ok(!html.includes('>SCATTA</button>'));
   assert.ok(!html.includes('>CARICA</button>'));
   assert.ok(css.includes('.gameboy-charge'));
+  assert.ok(css.includes('.gameboy-fetta'));
   assert.ok(css.includes('.touch-device .touch-only'));
   assert.ok(css.includes('.tablet-device #gameboy-joystick'));
   assert.ok(css.includes('#joystick-knob'));
@@ -501,12 +505,14 @@ test('gamepad mappa B, X, Start, Select, D-pad e stick destro con comandi immedi
   input.endFrame();
   setButton(pad, 1, false);
   setButton(pad, 2, true);
+  setButton(pad, 3, true);
   setButton(pad, 8, true);
   setButton(pad, 9, true);
   setButton(pad, 12, true);
   pad.axes[2] = 1;
   input.pollGamepads(0.1);
   assert.equal(input.hit('ShiftLeft'), true);
+  assert.equal(input.hit('KeyQ'), true, 'Y/Triangolo lancia la fetta');
   assert.equal(input.hit('GamepadSelect'), true);
   assert.equal(input.hit('GamepadStart'), true);
   assert.equal(input.down('KeyW'), true);

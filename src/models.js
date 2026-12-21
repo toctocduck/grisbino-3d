@@ -198,6 +198,22 @@ export function buildFriend(name, color) {
 }
 
 /**
+ * Fetta-shuriken: un cuneo di pizza con la crosta su un lato e due ritagli di
+ * pomodoro. Gira su se stessa, quindi resta leggibile anche di profilo.
+ */
+export function buildShuriken() {
+  const g = new THREE.Group();
+  const disc = new THREE.Group();
+  g.add(disc);
+  disc.add(at(cone(0.34, 0.09, 0xffd23a, 3), 0, 0, 0));
+  disc.add(at(box(0.42, 0.06, 0.1, 0xd98a3a), 0, 0.02, -0.2));
+  disc.add(at(sph(0.055, 0xc83232, 1, 0.5, 1), 0.07, 0.06, 0.02));
+  disc.add(at(sph(0.045, 0xc83232, 1, 0.5, 1), -0.06, 0.06, 0.08));
+  g.userData = { disc };
+  return g;
+}
+
+/**
  * Avatar giocabile di un amico liberato. Riusa il modello da gabbia, ma lo chiude
  * in un gruppo con il rig minimo che Player._animate si aspetta di trovare.
  */

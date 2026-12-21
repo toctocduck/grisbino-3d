@@ -67,6 +67,7 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .gameboy-a { right: 0; bottom: 0; width: 82px; height: 82px; background: rgba(255, 210, 58, .95); }
 .gameboy-b { left: 0; bottom: 0; background: rgba(255, 190, 205, .95); }
 .gameboy-charge { right: 0; top: 0; width: 64px; height: 64px; background: rgba(170, 220, 255, .95); font-size: 11px; }
+.gameboy-fetta { left: 0; top: 0; width: 64px; height: 64px; background: rgba(255, 208, 120, .95); font-size: 11px; }
 .gameboy-action.active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); filter: brightness(1.12); }
 
 .touch-device .desktop-only { display: none !important; }
@@ -97,7 +98,7 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
   .touch-device #gameboy-actions { width: 164px; height: 128px; }
   .touch-device .gameboy-action { width: 64px; height: 64px; padding: 4px; font-size: 10px; }
   .touch-device .gameboy-a { width: 70px; height: 70px; }
-  .touch-device .gameboy-charge { width: 56px; height: 56px; font-size: 10px; }
+  .touch-device .gameboy-charge, .touch-device .gameboy-fetta { width: 56px; height: 56px; font-size: 10px; }
   .touch-device #touch-system-buttons { top: calc(6px + env(safe-area-inset-top)); right: calc(6px + env(safe-area-inset-right)); }
   .touch-device #dialog { bottom: calc(158px + env(safe-area-inset-bottom)); }
   .touch-device .panel { margin: 8px auto; padding: 14px; }

@@ -69,7 +69,7 @@ globalThis.document = {
 
 const hud = document.getElementById('hud');
 const stats = new MockElement('div'); stats.className = 'hud-stats';
-for (const className of ['hp hud-stat', 'gems hud-stat', 'friends hud-stat']) {
+for (const className of ['hp hud-stat', 'gems hud-stat', 'ammo hud-stat', 'friends hud-stat']) {
   const node = new MockElement('span'); node.className = className; stats.appendChild(node);
 }
 hud.appendChild(stats);
@@ -83,7 +83,7 @@ const level = new MockElement('div'); level.className = 'lvl'; hud.appendChild(l
 const { UI } = await import('./src/ui.js');
 const ui = new UI();
 const baseState = {
-  hp: 3, hpMax: 3, gems: 0, friends: 0, friendsTotal: 2,
+  hp: 3, hpMax: 3, gems: 0, ammo: 0, friends: 0, friendsTotal: 2,
   level: 'Il colpo a palazzo Lodigiani', gemGoal: 0, goalCount: 0,
   timeLeft: undefined, wind: 0, windEnabled: false,
 };
@@ -118,9 +118,23 @@ test('fette e amici usano icone SVG, numeri visibili ed etichette accessibili', 
   assert.ok(gems.children[0].classList.contains('hud-icon-pizza'));
   assert.equal(gems.querySelector('.hud-number').textContent, '27');
   assert.equal(gems.getAttribute('aria-label'), 'Fette di sbvrropizza: 27');
+  const ammo = hud.querySelector('.ammo');
+  assert.ok(ammo.children[0].classList.contains('hud-icon-shuriken'));
+  assert.equal(ammo.querySelector('.hud-number').textContent, '0');
   assert.ok(friends.children[0].classList.contains('hud-icon-friends'));
   assert.equal(friends.querySelector('.hud-number').textContent, '1/3');
   assert.equal(friends.getAttribute('aria-label'), 'Amici liberati: 1 su 3');
+});
+
+test('le munizioni shuriken hanno icona, numero e etichetta propri', () => {
+  ui.setHud({ ...baseState, ammo: 6 });
+  const ammo = hud.querySelector('.ammo');
+  assert.equal(ammo.querySelector('.hud-number').textContent, '6');
+  assert.equal(ammo.getAttribute('aria-label'), 'Fette-shuriken: 6');
+  ui.setHud({ ...baseState, ammo: -2 });
+  assert.equal(ammo.querySelector('.hud-number').textContent, '0');
+  ui.setHud({ ...baseState, ammo: undefined });
+  assert.equal(ammo.getAttribute('aria-label'), 'Fette-shuriken: 0');
 });
 
 test('il nome del livello e gli indicatori secondari seguono lo stato', () => {

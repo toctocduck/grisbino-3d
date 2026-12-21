@@ -6,6 +6,7 @@ const GAMEPAD_BUTTONS = new Map([
   [0, 'Space'],
   [1, 'KeyE'],
   [2, 'ShiftLeft'],
+  [3, 'KeyQ'],
   [8, 'GamepadSelect'],
   [9, 'GamepadStart'],
   [12, 'KeyW'],
