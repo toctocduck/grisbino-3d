@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildBoot, buildProp, buildThrownSlice } from './models.js';
+import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildBoot, buildProp, buildThrownSlice, buildWeaponProp } from './models.js';
+import { bossKit } from './boss-attacks.js';
 import { cageShimmer, portalShimmer, disposeShimmer } from './shimmer.js';
 import { MINIGAMES } from './minigame-core.js';
 import { collectiblesForLevel } from './collectibles.js';
@@ -414,21 +415,147 @@ export class ThrownSlice {
   dispose(g) { (g?.scene || this.scene).remove(this.mesh); }
 }
 
-/** Boss: insegue, salta e scatena un'onda d'urto (il "Megawammer" nel primo livello). */
+/* ---------- boss ---------- */
+// Ogni boss ha il repertorio del suo tipo (src/boss-attacks.js): la guardia il
+// manganello, il coccodrillo carica e salta, il barbalbero fa uscire radici dal
+// terreno. La macchina a stati è una sola e vale per tutti: posa, colpo,
+// recupero. Cambia solo la tabella, non il codice.
+//
+//   chase    inseguimento e contatto, come prima
+//   windup   posa di avvertimento: l'arma si alza, il colpo è annunciato
+//   act      il colpo vero e proprio (arco, scatto, onda, proiettili, pericoli)
+//   air      salto in corso, non lo si può colpire
+//   recover  respiro dopo il colpo, finestra buona per attaccare
+//
+// Le regole di Kirby e Wario Land che contano qui: ogni colpo si vede arrivare,
+// ogni colpo si può schivare con un salto o con la distanza, e il boss alterna
+// sempre lo stesso giro di mosse, così il giocatore impara il ritmo.
+const BOSS_FIRST_DELAY = 2.2;
+const BOSS_REST = 1.6;
+const BOSS_HOVER_HEIGHT = 1.3;
+
+/** Vero se il punto sta nell'arco frontale del boss. */
+export function withinArc(origin, facing, range, arc, point, height = 2.2) {
+  const dx = point.x - origin.x, dz = point.z - origin.z;
+  const flat = Math.hypot(dx, dz);
+  if (flat > range) return false;
+  if (Math.abs(point.y - origin.y) > height) return false;
+  if (flat < 0.001) return true;
+  const dot = (dx * Math.sin(facing) + dz * Math.cos(facing)) / flat;
+  return dot >= Math.cos(arc);
+}
+
 export class Boss extends Enemy {
   constructor(g, def, pos) {
     const base = { ...def, speed: 3.4, weak: 'both', color: def.color };
     super(g, base, pos, 2.1);
     this.boss = true; this.def = base; this.name = def.name; this.hp = def.hp; this.hpMax = def.hp;
     if (def.kind === 'cat') { this.scene.remove(this.mesh); this.mesh = buildCat({ fur: 0x3a3a46, boots: 0x222222, gloves: 0xffffff, hat: 0x222222, bass: false }); this.mesh.scale.setScalar(2.1); this.mesh.userData.inner = this.mesh.userData.body; this.mesh.userData.hover = false; this.scene.add(this.mesh); }
-    this.state = 'chase'; this.timer = 3; this.vy = 0; this.waveR = 0; this.home = pos.clone();
+    this.kit = bossKit(def.kind);
+    this.turn = 0; this.attack = null; this.mode = 'chase'; this.hitDone = false; this.waveR = 0;
+    this.state = 'chase'; this.timer = BOSS_FIRST_DELAY; this.vy = 0; this.home = pos.clone();
+    // Arma in mano: si vede anche da fermo, quindi il tipo si riconosce prima
+    // che attacchi. Durante la posa si alza, durante il colpo cala.
+    this.weaponProp = null;
+    if (this.kit.weapon) {
+      this.weaponProp = buildWeaponProp(this.kit.weapon, def.color);
+      this.weaponProp.position.set(0.62, 0.55, 0.28);
+      this.weaponProp.scale.setScalar(0.85);
+      this.mesh.add(this.weaponProp);
+    }
+    this.weaponPose = 0;
   }
   hit(g, kind) {
+    // Invulnerabile solo mentre è in aria o mentre sta caricando il colpo: la
+    // posa è un avviso, non una difesa gratuita, quindi dura poco.
     if (this.dead || this.stun > 0 || this.state === 'air' || this.state === 'windup') return false;
-    this.hp--; this.flash = 0.6; this.stun = 1.4; this.state = 'chase'; this.timer = 2; g.audio.sfx('hit'); g.fx.burst(this.pos.clone().setY(this.pos.y + 1.5), 0xffffff, 12, 6);
+    this.hp--; this.flash = 0.6; this.stun = 1.4; this.state = 'chase'; this.timer = BOSS_REST;
+    this.attack = null; this.hitDone = false; this.weaponPose = 0;
+    g.audio.sfx('hit'); g.fx.burst(this.pos.clone().setY(this.pos.y + 1.5), 0xffffff, 12, 6);
     g.ui.setBoss(this.name, this.hp / this.hpMax);
     if (this.hp <= 0) this.die(g);
     return true;
+  }
+  /** Passa alla mossa successiva del repertorio, sempre nello stesso ordine. */
+  startAttack(g) {
+    const roster = this.kit.attacks;
+    this.attack = roster[this.turn % roster.length];
+    this.turn += 1;
+    this.state = 'windup'; this.timer = this.attack.windup; this.hitDone = false;
+    g.audio?.sfx?.(this.attack.telegraphSfx);
+    g.fx?.burst?.(this.pos.clone().setY(this.pos.y + 1.7), this.attack.color, 3, 2);
+    g.ui?.setBoss?.(`${this.name} · ${this.attack.name}`, this.hp / this.hpMax);
+  }
+  /** Il colpo parte: qui nasce tutto quello che il giocatore deve schivare. */
+  beginAttack(g, pl) {
+    const attack = this.attack;
+    this.mode = attack.type; this.hitDone = false;
+    if (attack.type === 'jump') {
+      this.state = 'air'; this.vy = attack.height; this.tx = pl.x; this.tz = pl.z;
+      g.audio?.sfx?.('jump');
+      return;
+    }
+    this.state = 'act'; this.timer = attack.active;
+    if (attack.type === 'swing') {
+      g.fx?.sweep?.(this.pos, this.dir, { range: attack.range, halfAngle: attack.arc, color: attack.color });
+      g.audio?.sfx?.(attack.sfx);
+    } else if (attack.type === 'dash') {
+      g.audio?.sfx?.('charge');
+    } else if (attack.type === 'ring') {
+      this.waveR = 0;
+      g.audio?.sfx?.(attack.sfx); g.ui?.shake?.(0.3);
+      g.fx?.ring?.(this.pos, attack.color, attack.range, 0.6);
+    } else if (attack.type === 'volley') {
+      const base = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z);
+      for (let i = 0; i < attack.count; i++) {
+        const offset = attack.count === 1 ? 0 : (i / (attack.count - 1) - 0.5) * 2 * attack.spread;
+        this.shoot(g, base + offset, attack, { arc: false });
+      }
+      g.audio?.sfx?.(attack.sfx);
+    } else if (attack.type === 'lob') {
+      this.shoot(g, Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z), attack, { arc: true });
+      g.audio?.sfx?.(attack.sfx);
+    } else if (attack.type === 'burst') {
+      for (let i = 0; i < attack.count; i++) {
+        this.shoot(g, (i / attack.count) * Math.PI * 2 + this.t * 0.3, attack, { arc: false });
+      }
+      g.audio?.sfx?.(attack.sfx);
+    } else if (attack.type === 'ground') {
+      const spots = [];
+      spots.push(pl.clone());
+      for (let i = 1; i < attack.count; i++) {
+        const angle = (i / attack.count) * Math.PI * 2;
+        spots.push(new THREE.Vector3(pl.x + Math.cos(angle) * 2.6, pl.y, pl.z + Math.sin(angle) * 2.6));
+      }
+      for (const spot of spots) this.hazard(g, spot, attack);
+      g.audio?.sfx?.(attack.sfx);
+    }
+  }
+  shoot(g, angle, attack, { arc = false } = {}) {
+    if (!g.shots) g.shots = [];
+    const from = this.pos.clone().setY(this.pos.y + BOSS_HOVER_HEIGHT);
+    const dir = new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle));
+    g.shots.push(new BossShot(g, {
+      kind: 'shot', pos: from, dir,
+      speed: attack.speed, gravity: arc ? attack.gravity : 0,
+      lift: arc ? attack.lift : 0, radius: attack.radius, color: attack.color,
+      prop: attack.prop, life: arc ? 4 : 2.6,
+    }));
+  }
+  hazard(g, spot, attack) {
+    if (!g.shots) g.shots = [];
+    const ground = g.world.groundAt(spot.x, spot.z, spot.y + 2);
+    const y = ground > -Infinity ? ground : spot.y;
+    g.shots.push(new BossShot(g, {
+      kind: 'ground', pos: new THREE.Vector3(spot.x, y, spot.z),
+      radius: attack.radius, color: attack.color, telegraph: attack.telegraph, life: attack.telegraph + 0.5,
+    }));
+  }
+  /** Spostamento con il muro dell'arena: nessun boss esce dal ring. */
+  moveTo(g, nx, nz) {
+    const arena = g.world.arena;
+    if (Math.abs(nx - arena.x) < arena.w / 2 - 1.5) this.pos.x = nx;
+    if (Math.abs(nz - arena.z) < arena.d / 2 - 1.5) this.pos.z = nz;
   }
   update(dt, g) {
     if (this.dead) return;
@@ -437,32 +564,149 @@ export class Boss extends Enemy {
     if (this.state === 'chase') {
       if (this.stun <= 0) {
         this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z);
-        const nx = this.pos.x + Math.sin(this.dir) * this.def.speed * dt, nz = this.pos.z + Math.cos(this.dir) * this.def.speed * dt;
-        if (Math.abs(nx - arena.x) < arena.w / 2 - 1.5 && Math.abs(nz - arena.z) < arena.d / 2 - 1.5) { this.pos.x = nx; this.pos.z = nz; }
+        this.moveTo(g, this.pos.x + Math.sin(this.dir) * this.def.speed * dt, this.pos.z + Math.cos(this.dir) * this.def.speed * dt);
         this.contact(g, d);
-        if (this.timer <= 0) { this.state = 'windup'; this.timer = 0.7; }
+        if (this.timer <= 0) this.startAttack(g);
       }
     } else if (this.state === 'windup') {
-      if (this.timer <= 0) { this.state = 'air'; this.vy = 15; this.tx = pl.x; this.tz = pl.z; }
+      // Punta il giocatore fino all'ultimo istante: il colpo è previsto, non
+      // garantito, quindi si può ancora uscire dalla traiettoria.
+      this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z);
+      if (this.timer <= 0) this.beginAttack(g, pl);
     } else if (this.state === 'air') {
       this.vy -= 30 * dt; this.pos.y += this.vy * dt;
-      this.pos.x += (this.tx - this.pos.x) * Math.min(1, dt * 3); this.pos.z += (this.tz - this.pos.z) * Math.min(1, dt * 3);
+      this.pos.x += (this.tx - this.pos.x) * Math.min(1, dt * 3);
+      this.pos.z += (this.tz - this.pos.z) * Math.min(1, dt * 3);
       if (this.pos.y <= arena.y && this.vy < 0) {
-        this.pos.y = arena.y; this.state = 'wave'; this.waveR = 0; g.audio.sfx('slam'); g.ui.shake(0.4);
-        g.fx.ring(this.pos, 0xff5a3a, 12, 0.7);
-        this.waved = false;
+        this.pos.y = arena.y; this.state = 'act'; this.mode = 'ring';
+        this.waveR = 0; this.hitDone = false;
+        this.timer = Math.max(0.3, this.attack.range / this.attack.speed);
+        g.audio?.sfx?.('slam'); g.ui?.shake?.(0.4);
+        g.fx?.ring?.(this.pos, this.attack.color, this.attack.range, 0.7);
       }
-    } else if (this.state === 'wave') {
-      this.waveR += dt * 17;
-      const dist = hd(pl, this.pos);
-      if (!this.waved && Math.abs(dist - this.waveR) < 1.0 && g.player.grounded) { this.waved = true; if (g.player.hurt(this.pos.x, this.pos.z)) g.audio.sfx('hurt'); }
-      if (this.waveR > 12) { this.state = 'chase'; this.timer = 3; this.stun = Math.max(this.stun, 0.8); }
+    } else if (this.state === 'act') {
+      this.runAttack(dt, g, pl, d);
+    } else if (this.state === 'recover') {
+      if (this.timer <= 0) { this.state = 'chase'; this.timer = BOSS_REST; this.attack = null; this.mode = 'chase'; this.weaponPose = 0; }
     }
-    const m = this.mesh; m.position.copy(this.pos); m.rotation.y = this.dir;
-    const squat = this.state === 'windup' ? 0.75 : this.state === 'air' ? 1.2 : 1;
+    this.place(dt);
+  }
+  runAttack(dt, g, pl, d) {
+    const attack = this.attack;
+    if (!attack) { this.state = 'recover'; this.timer = 0.4; return; }
+    if (this.mode === 'swing') {
+      if (!this.hitDone && withinArc(this.pos, this.dir, attack.range, attack.arc, pl)) {
+        this.hitDone = true;
+        if (g.player.hurt(this.pos.x, this.pos.z)) g.audio?.sfx?.('hurt');
+      }
+    } else if (this.mode === 'dash') {
+      this.moveTo(g, this.pos.x + Math.sin(this.dir) * attack.speed * dt, this.pos.z + Math.cos(this.dir) * attack.speed * dt);
+      this.contact(g, d);
+    } else if (this.mode === 'ring') {
+      this.waveR += attack.speed * dt;
+      const dist = hd(pl, this.pos);
+      // L'onda si schiva saltando: a mezz'aria non prende.
+      if (!this.hitDone && Math.abs(dist - this.waveR) < 1.1 && g.player.grounded) {
+        this.hitDone = true;
+        if (g.player.hurt(this.pos.x, this.pos.z)) g.audio?.sfx?.('hurt');
+      }
+    }
+    if (this.timer <= 0) { this.state = 'recover'; this.timer = attack.recover; this.hitDone = false; }
+  }
+  /** Posizione, rotazione, arma e lampo del colpo subito. */
+  place(dt) {
+    const m = this.mesh;
+    m.position.copy(this.pos);
+    m.rotation.y = this.dir;
+    const attack = this.attack;
+    const squat = this.state === 'windup' ? 0.82 : this.state === 'air' ? 1.2 : 1;
     m.scale.set(2.1 / Math.sqrt(squat), 2.1 * squat, 2.1 / Math.sqrt(squat));
     m.visible = this.flash <= 0 || Math.floor(this.t * 30) % 2 === 0;
+    if (!this.weaponProp) return;
+    // Posa: l'arma sale sopra la testa. Colpo: scende nell'arco frontale.
+    const swinging = attack && attack.type === 'swing';
+    let target = 0;
+    if (this.state === 'windup' && swinging) target = -1.5;
+    else if (this.state === 'act' && swinging) target = 1.1;
+    this.weaponPose += (target - this.weaponPose) * Math.min(1, dt * 14);
+    this.weaponProp.rotation.z = this.weaponPose;
+    this.weaponProp.rotation.x = swinging ? -0.4 : 0;
+    this.weaponProp.position.y = 0.55 + Math.abs(this.weaponPose) * 0.12 + Math.sin(this.t * 2.2) * 0.02;
   }
+}
+
+/* ---------- proiettili e pericoli dei boss ---------- */
+// Un solo oggetto per tutte le armi a distanza: sasso, borsetta, moneta, seme,
+// ragnatela, bomba. `kind: 'ground'` invece è un pericolo fermo a terra, che si
+// accende dopo l'avviso: è così che il preside fa l'appello e il barbalbero fa
+// uscire le radici.
+export class BossShot {
+  constructor(g, spec = {}) {
+    this.kind = spec.kind === 'ground' ? 'ground' : 'shot';
+    this.pos = spec.pos.clone();
+    this.radius = Math.max(0.3, Number(spec.radius) || 0.6);
+    this.gravity = Math.max(0, Number(spec.gravity) || 0);
+    this.life = Math.max(0.4, Number(spec.life) || 3);
+    this.color = Number.isFinite(Number(spec.color)) ? Number(spec.color) : 0xffd23a;
+    this.telegraph = Math.min(this.life, Math.max(0.2, Number(spec.telegraph) || 0.9));
+    this.t = 0; this.dead = false; this.done = false; this.burst = false;
+    const dir = spec.dir || new THREE.Vector3(0, 0, 1);
+    this.vel = new THREE.Vector3(dir.x * (Number(spec.speed) || 9), Number(spec.lift) || 0, dir.z * (Number(spec.speed) || 9));
+    this.mesh = this.kind === 'ground' ? this.buildHazard() : buildWeaponProp(spec.prop || 'orb', this.color);
+    if (this.kind === 'shot') this.mesh.scale.setScalar(spec.prop === 'coin' ? 0.9 : 1);
+    this.mesh.position.copy(this.pos);
+    this.scene = g.scene; g.scene.add(this.mesh);
+  }
+  buildHazard() {
+    const group = new THREE.Group();
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.7, 1, 18),
+      new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.35, side: THREE.DoubleSide }),
+    );
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
+    group.add(ring);
+    group.userData.ring = ring;
+    return group;
+  }
+  update(dt, g) {
+    this.t += dt; this.life -= dt;
+    const pl = g.player.p;
+    if (this.kind === 'ground') {
+      const k = Math.min(1, this.t / this.telegraph);
+      const ring = this.mesh.userData.ring;
+      this.mesh.scale.setScalar(this.radius * (0.35 + 0.65 * k));
+      ring.material.opacity = 0.3 + 0.5 * k;
+      ring.material.color.setHex(k > 0.75 ? 0xff4a2a : this.color);
+      if (!this.burst && this.t >= this.telegraph) {
+        this.burst = true;
+        g.audio?.sfx?.('break');
+        g.fx?.burst?.(this.pos.clone().setY(this.pos.y + 0.4), this.color, 8, 5);
+        g.fx?.ring?.(this.pos, this.color, this.radius * 2, 0.35);
+      }
+      if (this.burst && !this.done) {
+        const inside = hd(pl, this.pos) < this.radius && Math.abs(pl.y - this.pos.y) < 2;
+        if (inside) { this.done = true; if (g.player.hurt(this.pos.x, this.pos.z)) g.audio?.sfx?.('hurt'); }
+      }
+      if (this.t >= this.telegraph + 0.35 || this.life <= 0) this.dead = true;
+      return;
+    }
+    this.vel.y -= this.gravity * dt;
+    this.pos.addScaledVector(this.vel, dt);
+    this.mesh.position.copy(this.pos);
+    this.mesh.rotation.y += dt * 7;
+    const ground = g.world.groundAt(this.pos.x, this.pos.z, this.pos.y + 0.4);
+    if (ground > -Infinity && this.pos.y <= ground + 0.15) {
+      g.fx?.burst?.(this.pos.clone(), this.color, 5, 4);
+      this.dead = true; return;
+    }
+    if (this.life <= 0 || this.pos.y < g.world.killY + 2) { this.dead = true; return; }
+    if (hd(pl, this.pos) < this.radius + 0.55 && Math.abs(pl.y + 0.8 - this.pos.y) < 1.6) {
+      this.dead = true;
+      g.fx?.burst?.(this.pos.clone(), this.color, 5, 4);
+      if (g.player.hurt(this.pos.x, this.pos.z)) g.audio?.sfx?.('hurt');
+    }
+  }
+  dispose(g) { (g?.scene || this.scene).remove(this.mesh); }
 }
 
 /* ---------- portale d'uscita ---------- */

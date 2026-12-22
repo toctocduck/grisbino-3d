@@ -122,7 +122,7 @@ const cheats = createCheatState();
 const g = {
   scene, ui, audio, fx, input, touchDevice, tabletDevice, progress, cheats, state: 'menu', levelIndex: 0, world: null, player: null,
   gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], thrown: [], relics: [],
-  portal: null, boot: null, boss: null, bosses: [],
+  portal: null, boot: null, boss: null, bosses: [], shots: [],
   goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
   usedAvatars: [], fallenAvatars: [], zoneKey: '', zoneFreed: [], slices: 0, noSliceT: 0, throwCd: 0,
   // Avatar con cui si è chiusa l'ultima tappa della zona. I cuori non si
@@ -337,7 +337,7 @@ function spawnBoot(def, rules) {
 
 function clearLevel() {
   ui.clearDamage();
-  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors', 'thrown', 'relics']) {
+  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors', 'thrown', 'relics', 'shots']) {
     g[key].forEach((entity) => entity.dispose?.(g)); g[key] = [];
   }
   // Le ondate hanno anche alleati CPU: vanno tolti dalla scena come il resto.
@@ -1365,7 +1365,7 @@ function startWaves(squadNames = []) {
   g.slices = 0; g.goalCount = 0; g.gemTotal = 0; g.gemGoal = 0; g.kills = 0; g.time = 0; g.freedNow = 0;
   g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0;
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
-  g.enemies = []; g.gems = []; g.doors = []; g.friends = []; g.bosses = []; g.relics = [];
+  g.enemies = []; g.gems = []; g.doors = []; g.friends = []; g.bosses = []; g.relics = []; g.shots = [];
   g.waveRun = newWaveRun({ squad, hearts: WAVES_ALLY_HEARTS });
   g.waveSpawnT = 0; g.waveTimer = WAVES_READY_DELAY;
   scene.background = skyTexture(def.sky[0], def.sky[1]);
@@ -1651,7 +1651,7 @@ function step(dt) {
   announceLifeLost(player);
   if (player.hp <= 0) handleDeath();
   if (g.state !== 'play') return;
-  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'thrown', 'relics']) {
+  for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'thrown', 'relics', 'shots']) {
     // «Congelati» ferma solo i nemici: le fette e i portali devono continuare.
     g[key].forEach((entity) => { if (cheats.freeze && key === 'enemies') return; entity.update?.(dt, g); });
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });

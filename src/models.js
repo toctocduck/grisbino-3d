@@ -892,6 +892,51 @@ export function buildWeaponProp(kind = 'orb', color = 0xffd23a) {
       b(box(0.06, 0.3, 0.16, 0x2a2a2a), -0.15, 0, 0);
       b(box(0.06, 0.3, 0.16, 0x2a2a2a), 0.15, 0, 0);
       break;
+    // Armi dei boss (src/boss-attacks.js): quello che il mostro tiene in mano è
+    // già l'avviso del colpo, quindi ogni tipo riconoscibile ha la sua forma.
+    case 'baton':
+      b(cyl(0.045, 0.05, 0.5, 0x2a2a30, 8), 0, -0.1, 0);
+      b(cyl(0.055, 0.055, 0.45, 0x14141a, 8), 0, 0.3, 0);
+      b(cyl(0.05, 0.05, 0.06, 0xd9b23a, 8), 0, 0.06, 0);
+      b(sph(0.06, 0x9aa0a8), 0, 0.55, 0);
+      break;
+    case 'ruler':
+      b(box(0.09, 0.9, 0.04, 0xe8d8a0), 0, 0.1, 0);
+      for (let i = 0; i < 5; i++) b(box(0.035, 0.02, 0.05, 0x8a6a2a), 0.05, -0.26 + i * 0.16, 0);
+      break;
+    case 'megaphone':
+      b(cone(0.22, 0.42, color, 10), 0, 0.16, 0.14).rotation.x = -Math.PI / 2;
+      b(cyl(0.05, 0.05, 0.2, 0x3a3a3a, 8), 0, 0.16, -0.12).rotation.x = Math.PI / 2;
+      b(box(0.05, 0.2, 0.05, 0x3a3a3a), 0, -0.06, -0.08);
+      break;
+    case 'handbag':
+      b(box(0.34, 0.26, 0.16, color), 0, 0, 0);
+      b(new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 6, 10, Math.PI), mat(0x8a6a2a)), 0, 0.14, 0);
+      b(sph(0.03, 0xffd23a), 0, 0.05, 0.09);
+      break;
+    case 'scythe':
+      b(cyl(0.035, 0.04, 1.1, 0x6a4a2a, 7), 0, 0.05, 0);
+      b(box(0.5, 0.07, 0.05, 0xc8ccd4), 0.26, 0.55, 0).rotation.z = -0.35;
+      b(cone(0.1, 0.24, 0xc8ccd4, 4), 0.5, 0.42, 0).rotation.z = -1.2;
+      break;
+    case 'lens':
+      b(cyl(0.16, 0.16, 0.04, 0xd9b23a, 14), 0, 0, 0).rotation.x = Math.PI / 2;
+      b(cyl(0.13, 0.13, 0.02, 0xcfe8ff, 12), 0, 0, 0.03).rotation.x = Math.PI / 2;
+      b(cyl(0.03, 0.03, 0.3, 0x6a4a2a, 6), 0.16, -0.16, 0).rotation.z = 0.8;
+      break;
+    case 'branch':
+      b(cyl(0.06, 0.09, 1.2, 0x6a4a2a, 7), 0, 0.1, 0);
+      b(cyl(0.035, 0.045, 0.4, 0x6a4a2a, 6), 0.16, 0.5, 0).rotation.z = -0.7;
+      b(sph(0.13, 0x3f9a3a, 1, 0.8, 1), 0, 0.74, 0);
+      break;
+    case 'web':
+      b(sph(0.16, 0xf4f4ff, 1, 1, 1, { transparent: true, opacity: 0.55 }), 0, 0, 0);
+      for (let i = 0; i < 3; i++) b(box(0.32, 0.014, 0.014, 0xffffff), 0, 0, 0).rotation.z = (i * Math.PI) / 3;
+      break;
+    case 'coin':
+      b(cyl(0.14, 0.14, 0.04, 0xffd23a, 12), 0, 0, 0).rotation.x = Math.PI / 2;
+      b(box(0.06, 0.06, 0.06, 0xe8b81e), 0, 0, 0);
+      break;
     default:
       b(sph(0.13, color, 1, 1, 1, { emissive: color, emissiveIntensity: 0.4 }), 0, 0, 0);
       break;
