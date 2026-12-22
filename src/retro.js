@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DREAM_FRAGMENT, DREAM_WAVE_VERTEX, dreamUniforms, dreamWaveUniforms } from './dream.js';
+import { DREAM_FRAGMENT, dreamUniforms } from './dream.js';
 
 export const RETRO_COLOR_LEVELS = 31;
 // Griglia di rasterizzazione: il lato corto in pixel interni. A 240 i nomi dei
@@ -45,15 +45,12 @@ export function applyVertexSnap(material) {
   material.onBeforeCompile = (shader, renderer) => {
     previousCompile?.call(material, shader, renderer);
     shader.uniforms.uRetroResolution = retroUniforms.uRetroResolution;
-    shader.uniforms.uDreamWaveAmp = dreamWaveUniforms.uDreamWaveAmp;
-    shader.uniforms.uDreamWaveTime = dreamWaveUniforms.uDreamWaveTime;
-    shader.vertexShader = `uniform vec2 uRetroResolution;\nuniform float uDreamWaveAmp;\nuniform float uDreamWaveTime;\n${shader.vertexShader}`;
+    shader.vertexShader = `uniform vec2 uRetroResolution;\n${shader.vertexShader}`;
     shader.vertexShader = shader.vertexShader.replace(
       '#include <project_vertex>',
-      // Prima l'onda del sogno, poi lo snap: il sogno sposta, lo snap arrotonda
-      // alla griglia, quindi la PS1 resta l'ultima parola sulla posizione.
+      // Il sogno non tocca la geometria: qui l'unica cosa che sposta i vertici è
+      // lo snap della PS1, che li arrotonda alla griglia di rasterizzazione.
       `#include <project_vertex>
-      ${DREAM_WAVE_VERTEX}
       if (gl_Position.w > 0.0) {
         vec2 retroGrid = max(uRetroResolution * 0.5, vec2(1.0));
         vec2 retroNdc = gl_Position.xy / gl_Position.w;
@@ -61,7 +58,7 @@ export function applyVertexSnap(material) {
       }`,
     );
   };
-  material.customProgramCacheKey = () => 'grisbino-retro-vertex-v2';
+  material.customProgramCacheKey = () => 'grisbino-retro-vertex-v3';
   material.needsUpdate = true;
   return material;
 }

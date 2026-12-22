@@ -389,6 +389,9 @@ export const LEVEL_BLOCKS = BLOCK_DEFS.map((block, blockIndex) => ({
 // solo shader del sogno (src/dream.js) che cambia carattere per lezione. Il
 // cortile pastello dell'alba, il giardino di mezzanotte, la serra di zucchero,
 // il cielo cosmico: la stessa geometria di tutorial, letta in quattro modi.
+// Il sogno comune è "memoria dell'infanzia": immagine chiara e slavata, nessuna
+// onda, nessun pulviscolo. `glow` dice quanta luce e quanto alone, `amount`
+// quanto velo e quanto sole: alzare `amount` schiarisce, non distorce.
 const INTRO_FOE = {
   enemy: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, weak: 'charge', speed: 2.1, hp: 1, density: 0.4 },
   boss: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, hp: 2 },
@@ -400,7 +403,7 @@ const INTRO_STYLES = [
     sky: [0xffe2c8, 0xc8e8ff], fog: 0xfff0f4, grass: 0xa8e8a0, earth: 0x9a6a4a,
     props: ['tree', 'house'], water: null, landmarks: ['stage'],
     atmosphere: { weather: 'petali', hemi: 0xfff4de, fogNear: 46, fogFar: 150 },
-    dream: { id: 'cortile-pastello', name: 'Cortile pastello', mode: 0, amount: 0.5, wave: 0.8, tint: 0xffd8ec },
+    dream: { id: 'cortile-pastello', name: 'Cortile pastello', mode: 0, amount: 0.5, glow: 0.9, tint: 0xffe8d0 },
     islands: 3,
   },
   {
@@ -408,7 +411,7 @@ const INTRO_STYLES = [
     sky: [0x1a1836, 0x3a2e60], fog: 0x3a3260, grass: 0x4a6a94, earth: 0x2a2a4a,
     props: ['tree', 'lantern'], water: null, landmarks: ['stage'],
     atmosphere: { weather: 'scintille', hemi: 0x8a8ad0, fogNear: 34, fogFar: 118 },
-    dream: { id: 'giardino-mezzanotte', name: 'Giardino di mezzanotte', mode: 1, amount: 0.62, wave: 1.05, tint: 0x7a9ae0 },
+    dream: { id: 'giardino-mezzanotte', name: 'Giardino di mezzanotte', mode: 1, amount: 0.58, glow: 1.0, tint: 0xb8c8f0 },
     islands: 5,
   },
   {
@@ -417,7 +420,7 @@ const INTRO_STYLES = [
     sky: [0xffd6f2, 0xd6fff2], fog: 0xffe4f6, grass: 0xf2b8d8, earth: 0xc98ab0,
     props: ['cake', 'house'], water: null, landmarks: ['stage'],
     atmosphere: { weather: 'neve', hemi: 0xffe8f8, fogNear: 38, fogFar: 128 },
-    dream: { id: 'serra-zucchero', name: 'Serra di zucchero', mode: 2, amount: 0.66, wave: 1.35, tint: 0xffc8e8 },
+    dream: { id: 'serra-zucchero', name: 'Serra di zucchero', mode: 2, amount: 0.56, glow: 0.9, tint: 0xffe0ec },
     islands: 6,
   },
   {
@@ -426,7 +429,7 @@ const INTRO_STYLES = [
     sky: [0x2a1a4a, 0x7a5ac8], fog: 0x5a4a9a, grass: 0x8a7ad8, earth: 0x4a3a7a,
     props: ['rock', 'lantern'], water: 0x6a5ac0, landmarks: ['stage'],
     atmosphere: { weather: 'spore', hemi: 0xd8c8ff, fogNear: 30, fogFar: 104 },
-    dream: { id: 'cielo-sogno', name: 'Cielo di sogno', mode: 3, amount: 0.7, wave: 1.6, tint: 0xc8b0ff },
+    dream: { id: 'cielo-sogno', name: 'Cielo di sogno', mode: 3, amount: 0.6, glow: 1.2, tint: 0xe0d0ff },
     islands: 7,
   },
 ];
@@ -495,7 +498,7 @@ export const INTRO_LEVELS = INTRO_DEFS.map((level, index) => {
     enemy: { ...INTRO_FOE.enemy, ...(level.enemy || {}) },
     boss: { ...INTRO_FOE.boss, ...(level.boss || {}) },
     atmosphere: { ...style.atmosphere },
-    // Il carattere del sogno: modo, intensità, lente e tinta dello shader.
+    // Il carattere del sogno: modo, intensità, luce e tinta dello shader.
     dream: { ...style.dream },
     traps: level.traps,
     bossMap: false,
