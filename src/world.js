@@ -264,10 +264,17 @@ export class World {
       const host = pool.length ? pool[i % pool.length] : fallback;
       this.friendSpots.push(new THREE.Vector3(host.x, host.y, host.z));
     }
-    const startPlatform = built[0];
-    this.checkpointSpot = new THREE.Vector3(
-      startPlatform.x + startPlatform.w / 2 - 2, startPlatform.y, startPlatform.z + 1,
-    );
+    // Il checkpoint non sta più sulla partenza. Prima l'amplificatore nasceva a
+    // due passi dallo spawn e serviva a niente: o si cadeva prima di trovarlo, o
+    // lo si trovava subito e comunque si ricominciava da dove si era partiti.
+    // Ora sta sull'ultimo tratto prima della piazza, cioè dove si arriva sudati e
+    // da dove si entra nel combattimento: chi cade contro il boss riparte da lì.
+    // Il risveglio del checkpoint è a 1,5 in avanti in z, quindi l'amplificatore
+    // resta al centro della piastra (larga almeno sei) e non sul bordo.
+    const arenaSpine = plan.spine.indexOf(plan.arenaIndex);
+    const porch = built[plan.spine[Math.max(0, arenaSpine - 1)]] || built[0];
+    const lean = porch.w >= 9 ? (rng() < 0.5 ? -1 : 1) * (0.8 + rng() * 0.6) : 0;
+    this.checkpointSpot = new THREE.Vector3(porch.x + lean, porch.y, porch.z);
     this.arenaDressing(rng);
   }
 
@@ -502,13 +509,19 @@ export class World {
 
   actorHosts() {
     const hosts = new Set();
-    const find = (x, z) => this.platforms.find((p) => Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2);
+    // La quota conta: senza il controllo su y il primo ingombro che contiene il
+    // punto è sempre il terreno pieno delle mappe-arena, quindi il tratto vero
+    // (quello del checkpoint o di un prigioniero) restava libero e ci finivano
+    // trappole e crolli.
+    const find = (x, z, y = null) => this.platforms.find((p) => Math.abs(x - p.x) <= p.w / 2
+      && Math.abs(z - p.z) <= p.d / 2
+      && (y === null || Math.abs(y - p.y) < 0.5));
     for (const spot of this.friendSpots || []) {
-      const host = find(spot.x, spot.z);
+      const host = find(spot.x, spot.z, spot.y);
       if (host) hosts.add(host);
     }
     if (this.checkpointSpot) {
-      const cp = find(this.checkpointSpot.x, this.checkpointSpot.z);
+      const cp = find(this.checkpointSpot.x, this.checkpointSpot.z, this.checkpointSpot.y);
       if (cp) hosts.add(cp);
     }
     return hosts;
