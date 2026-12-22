@@ -13,18 +13,23 @@ La pagina può ancora scorrere nei menu. Gli eventi pointer di D-pad, A, B e cam
 
 ## Controlli web usati dall'app
 
-| Comando | Funzione |
-|---|---|
-| D-pad | Movimento e direzioni nei minigiochi |
-| A | Salto, doppio salto, planata e azione principale |
-| B singolo | Colpo di basso dopo la finestra di 240 ms |
-| Doppio B entro 240 ms | Carica degli stivali, senza Colpo singolo |
-| Start | Pausa, anche nei minigiochi |
-| Select | Audio |
-| Swipe sullo sfondo | Inclinazione limitata della camera e ritorno al centro |
-| Controller standard | Stick/D-pad, A/Cross salto, B/Cerchio colpo, X/Quadrato carica, Start/Select |
+Il pad è quello che il sito mostra con ?app=1: levetta analogica a sinistra, quattro pulsanti a destra, START e SELECT in alto a destra. Ogni pulsante porta il codice tasto della tastiera, quindi il gioco non ha un ramo dedicato al telefono.
 
-Nei minigiochi B è immediato e il doppio B è disattivato. Il colpo touch singolo ha 240 ms di latenza per distinguerlo dal doppio B; i pulsanti del controller sono immediati.
+| Comando | Tasto inviato | Funzione |
+|---|---|---|
+| Levetta | — | Movimento e direzioni nei minigiochi |
+| SALTO | Spazio | Salto, doppio salto, planata tenendo premuto |
+| ATTACCA | E | Colpo di basso, o l'arma dell'amico in campo |
+| TURBO | Shift | Scatto con puzzetta che ferisce dietro |
+| COLPO | Q | Colpo a distanza del personaggio, un colpo per tiro |
+| Icone poteri nell'HUD | — | Tocca l'icona per attivare un potere |
+| START | Esc | Pausa, anche nei minigiochi |
+| SELECT | M | Audio acceso o spento |
+| Codici | — | Dal pannello pausa, con la tastiera di sistema |
+| Swipe sullo sfondo | — | Inclinazione della camera, poi torna al centro |
+| Controller standard | — | Stick/D-pad, A salto, B colpo, X turbo, Y colpo a distanza, Start/Select |
+
+I pulsanti touch sono immediati: nessuna finestra di attesa per distinguere colpi singoli e doppi, perché ogni azione ha il suo pulsante. Il contenitore del pad lascia passare alla camera i tocchi che non finiscono su un comando, e i pannelli dei menu stanno sopra al pad invece che sotto.
 
 ## Controller e versioni WebView
 
@@ -62,4 +67,4 @@ L'APK si trova in `app/build/outputs/apk/debug/app-debug.apk`.
 
 Il `localStorage` appartiene al profilo dell'app e non è condiviso con Safari, Chrome o altri browser. Cancellare i dati dell'app cancella anche i progressi. La chiave del gioco resta `grisbino3d:v1`.
 
-Le modifiche al solo sito web non richiedono una nuova compilazione dell'APK: alla riapertura la WebView carica la versione pubblicata su GitHub Pages. Le modifiche al wrapper nativo richiedono invece una nuova build. Il sito su `main` serve già la modalità app con il pad touch: nessuna copia del gioco va unita a `main`. Prima di compilare serve solo che il sito pubblicato su Pages sia aggiornato; il resto  di essere visibile nell'app.
+Le modifiche al solo sito web non richiedono una nuova compilazione dell'APK: alla riapertura la WebView carica la versione pubblicata su GitHub Pages. Le modifiche al wrapper nativo richiedono invece una nuova build. Il wrapper non contiene il gioco: se Pages serve già la 0.44.0, alla riapertura l'app mostra la versione nuova senza ricompilare. Le modifiche al pad o ai testi arrivano allo stesso modo, perché sono nel sito.
