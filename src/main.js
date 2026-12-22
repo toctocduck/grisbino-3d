@@ -7,6 +7,7 @@ import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CHARACTERS, findFriend } from './levels.js';
 import { Enemy, Fx, Gem, populate, fartAttack, ThrownSlice, BootPickup } from './entities.js';
+import { AMP_MUSIC_RATE, tempoMusic, musicRateLabel, clampMusicRate } from './music-tempo.js';
 import { addSlices, spendSlice, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
 import { voiceFor } from './voices.js';
 import { POWERUPS, POWERUP_IDS, emptyActive, tickPowerups, effectState, activatePower as usePower, awardPower, powerupHud } from './powerups.js';
@@ -92,10 +93,29 @@ function stagePanelFor(state) {
 const primeAudio = () => { audio.init(); audioBridge.warmUp(); audioBridge.resume(); };
 audio.toneSfx = (name) => audioBridge.sfxName(name);
 audioBridge.onEngineReady = () => { audio.stopMusic(); };
+// Velocità della musica in corso: 1 normale, 1,5 con l'amplificatore acceso.
+// Vive fuori da g perché la usano anche pausa e ripresa, che non hanno il livello.
+let musicRate = 1;
 function startMusic(music) {
-  if (audioBridge.playPatternLevel(music)) { audio.stopMusic(); return; }
-  audio.startMusic(music);
+  const track = tempoMusic(music, musicRate);
+  if (audioBridge.playPatternLevel(track)) { audio.stopMusic(); return; }
+  audio.startMusic(track);
 }
+/**
+ * Cambia la velocità della musica e, se il livello sta suonando, la fa ripartire
+ * col nuovo tempo: le griglie hanno i tempi già scritti, quindi non c'è un altro
+ * modo di accelerarle. Restituisce l'etichetta da mettere nei messaggi.
+ */
+function setMusicRate(rate = AMP_MUSIC_RATE) {
+  const next = clampMusicRate(rate);
+  if (next === musicRate) return musicRateLabel(musicRate);
+  musicRate = next;
+  const def = LEVELS[g.levelIndex];
+  const track = g.mode === 'waves' ? WAVE_LEVEL.music : def?.music;
+  if (track && g.state === 'play') startMusic(track);
+  return musicRateLabel(musicRate);
+}
+function resetMusicRate() { musicRate = 1; }
 function stopMusic() { audio.stopMusic(); audioBridge.stopMusic(); }
 ui.onPower = (id) => tryActivatePower(id);
 
@@ -153,6 +173,8 @@ const g = {
     } else ui.toast('Cimelio già in raccolta.', 1600);
   },
   hintOnce(text) { if (!g.hints.has(text)) { g.hints.add(text); ui.toast(text); } },
+  // L'amplificatore acceso chiama questo: musica del livello a 1,5x.
+  boostMusic: (rate = AMP_MUSIC_RATE) => setMusicRate(rate),
   onFriendFreed(friend) {
     g.freedNow++;
     if (!progress.friends.includes(friend.def.name)) progress.friends.push(friend.def.name);
@@ -386,7 +408,7 @@ function startLevel(index, options = {}) {
   ui.selectedRegionId = def.tutorial ? 'intro' : def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
   g.relics = []; g.relicTotal = 0;
-  g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0; sliceStreakReset(g.streak);
+  g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0; sliceStreakReset(g.streak); resetMusicRate();
   // Gli amici sono della zona, non della tappa: chi è caduto resta fuori per
   // tutte e cinque le tappe e torna solo entrando in una zona nuova.
   const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });
@@ -1371,7 +1393,7 @@ function startWaves(squadNames = []) {
   const def = WAVE_LEVEL;
   g.mode = 'waves'; g.state = 'play'; g.levelIndex = -1;
   g.slices = 0; g.goalCount = 0; g.gemTotal = 0; g.gemGoal = 0; g.kills = 0; g.time = 0; g.freedNow = 0;
-  g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0; sliceStreakReset(g.streak);
+  g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0; sliceStreakReset(g.streak); resetMusicRate();
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   g.enemies = []; g.gems = []; g.doors = []; g.friends = []; g.bosses = []; g.relics = []; g.shots = [];
   g.waveRun = newWaveRun({ squad, hearts: WAVES_ALLY_HEARTS });

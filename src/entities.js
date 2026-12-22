@@ -234,7 +234,12 @@ export class Checkpoint {
     if (hd(g.player.p, this.pos) < 1.8 && Math.abs(g.player.p.y - this.pos.y) < 2) {
       this.active = true; g.player.spawn.copy(this.pos).add(new THREE.Vector3(0, 0.1, 1.5)); g.player.heal();
       this.scene.remove(this.mesh); this.mesh = buildAmp(true); this.mesh.position.copy(this.pos); this.scene.add(this.mesh);
-      g.ui.toast('Amplificatore acceso. Checkpoint salvato.'); g.audio.sfx('free'); g.fx.ring(this.pos, 0x44ff88, 3, 0.5);
+      // L'amplificatore non salva solo il punto: manda la traccia del livello a
+      // 1,5x. Il gioco risponde con l'etichetta della nuova velocità, così il
+      // messaggio e la costante restano un'unica verità.
+      const speed = g.boostMusic?.() || '';
+      g.ui.toast(`Amplificatore acceso. Checkpoint salvato.${speed ? ` Musica a ${speed}.` : ''}`);
+      g.audio.sfx('free'); g.fx.ring(this.pos, 0x44ff88, 3, 0.5);
     }
   }
   dispose() { this.scene.remove(this.mesh); }
