@@ -61,12 +61,12 @@ test('vertex snapping iniettato dopo project_vertex e applicato una sola volta',
   material.onBeforeCompile(shader, {});
   assert.equal(shader.uniforms.uRetroResolution, retroUniforms.uRetroResolution);
   assert.ok(shader.vertexShader.includes('uniform vec2 uRetroResolution;'));
-  // Prima l'onda del sogno, poi lo snap: il sogno sposta, lo snap arrotonda.
+  // Il sogno non tocca la geometria: l'unico spostamento è lo snap della PS1.
   assert.ok(shader.vertexShader.includes('#include <project_vertex>'));
-  assert.ok(shader.vertexShader.includes('uDreamWaveAmp'));
-  assert.ok(shader.vertexShader.indexOf('dreamSway') < shader.vertexShader.indexOf('floor(retroNdc * retroGrid + 0.5)'));
+  assert.equal(shader.vertexShader.includes('uDreamWave'), false, 'la vecchia onda del sogno è ancora nei materiali');
+  assert.equal(shader.vertexShader.includes('dreamSway'), false, 'il sogno muove ancora i vertici');
   assert.ok(shader.vertexShader.includes('floor(retroNdc * retroGrid + 0.5)'));
-  assert.equal(material.customProgramCacheKey(), 'grisbino-retro-vertex-v2');
+  assert.equal(material.customProgramCacheKey(), 'grisbino-retro-vertex-v3');
 });
 
 test('render target Nearest, post-processing colore e doppia passata', () => {

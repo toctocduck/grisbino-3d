@@ -18,7 +18,7 @@ import { Player } from './src/player.js';
 import { World } from './src/world.js';
 import { populate } from './src/entities.js';
 import { bootSlotFor, bootsShownFor, bootsAfterPickup, bootStageLabel, applyDreamMood } from './src/intro.js';
-import { dreamUniforms, dreamWaveUniforms, DREAM_FRAGMENT, DREAM_WAVE_VERTEX, setDreamStyle } from './src/dream.js';
+import { dreamUniforms, DREAM_FRAGMENT, setDreamStyle } from './src/dream.js';
 import { buildBoot, BOOT_PIECES } from './src/models.js';
 
 let tests = 0;
@@ -332,7 +332,8 @@ test('quattro lezioni, quattro ambientazioni diverse', () => {
     seen.add(key);
     assert.ok(def.dream.name && def.dream.id, `${def.id}: sogno senza nome`);
     assert.ok(def.dream.amount > 0 && def.dream.amount <= 1, `${def.id}: intensità del sogno fuori scala`);
-    assert.ok(def.dream.wave > 0, `${def.id}: nessuna onda`);
+    assert.ok(def.dream.glow > 0 && def.dream.glow <= 1.5, `${def.id}: luce del sogno fuori scala`);
+    assert.equal('wave' in def.dream, false, `${def.id}: la vecchia onda dei vertici è ancora nei dati`);
     assert.ok(Number.isInteger(def.dream.tint), `${def.id}: tinta mancante`);
   }
   assert.deepEqual(INTRO_LEVELS.map((def) => def.dream.mode), [0, 1, 2, 3]);
@@ -345,19 +346,19 @@ test('il sogno si accende sulla lezione e si spegne fuori dalla zona 0', () => {
   const normal = { id: 'band-1', tutorial: false };
   assert.equal(applyDreamMood(normal).amount, 0);
   assert.equal(dreamUniforms.uDreamAmount.value, 0);
-  assert.equal(dreamWaveUniforms.uDreamWaveAmp.value, 0);
   for (const def of INTRO_LEVELS) {
     const applied = applyDreamMood(def);
     assert.equal(applied.mode, def.dream.mode, def.id);
     assert.equal(dreamUniforms.uDreamAmount.value, def.dream.amount, def.id);
-    assert.equal(dreamUniforms.uDreamWave.value, def.dream.wave, def.id);
+    assert.equal(dreamUniforms.uDreamGlow.value, def.dream.glow, def.id);
     assert.deepEqual(
       [dreamUniforms.uDreamTint.value.x, dreamUniforms.uDreamTint.value.y, dreamUniforms.uDreamTint.value.z],
       [((def.dream.tint >> 16) & 255) / 255, ((def.dream.tint >> 8) & 255) / 255, (def.dream.tint & 255) / 255],
       def.id,
     );
-    // L'onda dei vertici cresce con la lente, non è un numero a caso.
-    assert.ok(dreamWaveUniforms.uDreamWaveAmp.value > 0, def.id);
+    // La luce cresce con il ricordo, non è un numero a caso; il sogno resta
+    // fermo, quindi non c'è nessuna ampiezza da verificare.
+    assert.ok(dreamUniforms.uDreamGlow.value > 0, def.id);
   }
   setDreamStyle(null);
   assert.equal(dreamUniforms.uDreamAmount.value, 0);

@@ -1,15 +1,17 @@
 // Shader del sogno della zona 0: si controlla quello che una GPU direbbe solo
 // compilando, cioè che il codice GLSL sia coerente (uniformi dichiarate, graffe
 // chiuse, nessun include nel frammento) e che il resto della pipeline non
-// cambi quando il sogno è spento.
+// cambi quando il sogno è spento. Il sogno è "memoria dell'infanzia": qui si
+// verifica anche che le cose che lo rendevano fastidioso, cioè l'onda dei
+// vertici e il pulviscolo di puntini, siano sparite davvero.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import {
-  DREAM_FRAGMENT, DREAM_WAVE_VERTEX, DREAM_WAVE_MAX,
-  dreamUniforms, dreamWaveUniforms,
-  setDreamStyle, setDreamTime, clampDreamAmount, clampDreamMode, clampDreamWave,
+  DREAM_FRAGMENT, dreamUniforms,
+  setDreamStyle, setDreamTime, clampDreamAmount, clampDreamMode, clampDreamGlow,
 } from './src/dream.js';
+import * as dream from './src/dream.js';
 import { RetroRenderer, POST_FRAGMENT_PLAIN } from './src/retro.js';
 
 let passed = 0;
@@ -50,14 +52,24 @@ test('il frammento del sogno è GLSL coerente', () => {
   assert.ok(code.includes('return texture2D(tDiffuse, uv).rgb;'));
 });
 
-test('l’onda dei vertici sta nel vertex shader e non tocca il frammento', () => {
-  balanced(DREAM_WAVE_VERTEX, 'DREAM_WAVE_VERTEX');
-  const code = stripComments(DREAM_WAVE_VERTEX);
-  assert.ok(code.includes('mvPosition'), 'serve la posizione in vista di project_vertex');
-  assert.ok(code.includes('gl_Position.w'), 'lo spostamento deve essere indipendente dalla profondità');
-  assert.ok(code.includes('uDreamWaveAmp > 0.0001'), 'senza guardia il costo è su ogni vertice di ogni tappa');
-  const used = new Set(code.match(/\buDream[A-Za-z]*/g) || []);
-  assert.deepEqual([...used].sort(), Object.keys(dreamWaveUniforms).sort());
+test('niente onda nei vertici e niente pulviscolo: il ricordo è fermo', () => {
+  const code = stripComments(DREAM_FRAGMENT);
+  // L'onda dei vertici non esiste più: il modulo non esporta nulla che tocchi la
+  // geometria, quindi il vertex shader della PS1 resta l'unico a spostare punti.
+  assert.equal('DREAM_WAVE_VERTEX' in dream, false, 'la vecchia onda dei vertici è ancora esportata');
+  assert.equal('dreamWaveUniforms' in dream, false, 'le uniformi della vecchia onda sono ancora esportate');
+  assert.equal('clampDreamWave' in dream, false, 'clampDreamWave è ancora esportata');
+  assert.equal('DREAM_WAVE_MAX' in dream, false, 'DREAM_WAVE_MAX è ancora esportato');
+  // Nel frammento: nessun campionamento spostato, nessun puntino acceso.
+  assert.equal(code.includes('uDreamWave'), false, 'il frammento legge ancora la vecchia onda');
+  assert.equal(code.includes('sparkle'), false, 'il pulviscolo è ancora nel frammento');
+  assert.equal(code.includes('smoothstep(0.986'), false, 'la soglia del pulviscolo è ancora nel frammento');
+  assert.equal(/warped|centered \* breathe/iu.test(code), false, 'la lente che deforma i bordi è ancora lì');
+  // Quello che invece deve esserci: il pixel letto dritto, la grana tenue, i neri alzati.
+  assert.ok(code.includes('vec3 color = dreamTexel(uv);'), 'il pixel va letto senza spostamenti');
+  assert.ok(code.includes('vec3(0.90)'), 'esposizione alzata: e il carattere del ricordo');
+  assert.ok(code.includes('* 0.02 * amount'), 'la grana deve restare al due per cento');
+  assert.ok(code.includes('clamp(color, vec3(0.0), vec3(1.0))'), 'il colore deve uscire nei limiti');
 });
 
 test('lo shader del post chiama il sogno solo quando la psico è spenta', () => {
@@ -78,42 +90,39 @@ test('lo shader del post chiama il sogno solo quando la psico è spenta', () => 
   assert.equal(POST_FRAGMENT_PLAIN.includes('dreamLook'), false);
 });
 
-test('intensità, modo e lente restano nei limiti dichiarati', () => {
+test('intensità, modo e luce restano nei limiti dichiarati', () => {
   assert.equal(clampDreamAmount(2), 1);
   assert.equal(clampDreamAmount(-3), 0);
   assert.equal(clampDreamAmount(Number.NaN), 0);
   assert.equal(clampDreamMode(2.6), 3);
   assert.equal(clampDreamMode(-1), 0);
   assert.equal(clampDreamMode(9), 3);
-  assert.equal(clampDreamWave(9), 2.5);
-  assert.equal(clampDreamWave(-1), 0);
+  assert.equal(clampDreamGlow(9), 1.5);
+  assert.equal(clampDreamGlow(-1), 0);
+  assert.equal(clampDreamGlow(Number.NaN), 0);
 });
 
 test('accendere e spegnere il sogno non lascia residui', () => {
-  setDreamStyle({ mode: 3, amount: 0.7, wave: 1.6, tint: 0xc8b0ff });
-  assert.equal(dreamUniforms.uDreamAmount.value, 0.7);
+  setDreamStyle({ mode: 3, amount: 0.6, glow: 1.2, tint: 0xe0d0ff });
+  assert.equal(dreamUniforms.uDreamAmount.value, 0.6);
   assert.equal(dreamUniforms.uDreamMode.value, 3);
-  assert.equal(dreamUniforms.uDreamWave.value, 1.6);
-  assert.ok(Math.abs(dreamUniforms.uDreamTint.value.x - 0xc8 / 255) < 0.002);
-  assert.ok(Math.abs(dreamWaveUniforms.uDreamWaveAmp.value - 1.6 * DREAM_WAVE_MAX) < 1e-9);
-  // Oltre il limite: la lente si ferma, il vertice non si sposta all'infinito.
-  setDreamStyle({ mode: 1, amount: 1, wave: 99, tint: 0xffffff });
-  assert.equal(dreamUniforms.uDreamWave.value, 2.5);
-  assert.equal(dreamWaveUniforms.uDreamWaveAmp.value, 2.5 * DREAM_WAVE_MAX);
-  // Spento: zero su tutto, anche l'onda dei vertici.
+  assert.equal(dreamUniforms.uDreamGlow.value, 1.2);
+  assert.ok(Math.abs(dreamUniforms.uDreamTint.value.x - 0xe0 / 255) < 0.002);
+  // Oltre il limite: la luce si ferma, il velo non diventa bianco.
+  setDreamStyle({ mode: 1, amount: 1, glow: 99, tint: 0xffffff });
+  assert.equal(dreamUniforms.uDreamGlow.value, 1.5);
+  // Spento: zero su tutto, anche la luce.
   const off = setDreamStyle(null);
-  assert.deepEqual(off, { mode: 0, amount: 0, wave: 0 });
+  assert.deepEqual(off, { mode: 0, amount: 0, glow: 0 });
   assert.equal(dreamUniforms.uDreamAmount.value, 0);
-  assert.equal(dreamUniforms.uDreamWave.value, 0);
-  assert.equal(dreamWaveUniforms.uDreamWaveAmp.value, 0);
+  assert.equal(dreamUniforms.uDreamGlow.value, 0);
   assert.equal(dreamUniforms.uDreamTint.value.x, 1);
 });
 
-test('l’orologio del sogno è uno solo per frammento e vertici', () => {
+test('l’orologio del sogno è uno solo e non muove nulla', () => {
   const time = setDreamTime(12.5);
   assert.equal(time, 12.5);
   assert.equal(dreamUniforms.uDreamTime.value, 12.5);
-  assert.equal(dreamWaveUniforms.uDreamWaveTime.value, 12.5);
   assert.equal(setDreamTime(Number.NaN), 0);
   assert.equal(setDreamTime(-4), 0);
 });
