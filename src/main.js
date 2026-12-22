@@ -18,7 +18,7 @@ import { versusScript } from './versus.js';
 import { cinemaScript, createCinemaRunner } from './cinema.js';
 import { creditsFor } from './credits.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
-import { GRISBINO_LIVES, FRIEND_LIVES, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex } from './avatar.js';
+import { GRISBINO_LIVES, livesFor, isRobot, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex } from './avatar.js';
 import { affinityMultiplier, natureLabel, natureSummary } from './affinity.js';
 import { Ally } from './allies.js';
 import {
@@ -396,18 +396,16 @@ function startLevel(index, options = {}) {
   // con cui si è chiusa la tappa precedente: se Grisbino è già caduto, si
   // riparte con l'amico che ha il comando.
   const carried = Math.max(1, Math.floor(Number(g.zoneHp) || GRISBINO_LIVES));
-  g.player.hpMax = GRISBINO_LIVES;
-  g.player.hp = Math.min(GRISBINO_LIVES, carried);
-  g.player.heal();
+  g.player.applySpecies('Grisbino', carried);
   if (g.zoneAvatar) {
     const character = findFriend(g.zoneAvatar);
     if (character) {
       const weapon = weaponFor(character.name);
       g.player.setAvatar(buildFriendAvatar(character.name, character.color, weapon), character.name);
       g.player.weapon = weapon;
-      g.player.hpMax = FRIEND_LIVES;
-      g.player.hp = Math.min(FRIEND_LIVES, Math.max(1, carried));
-      g.player.heal();
+      // Le vite con cui si entra sono quelle della specie dell'avatar: sette per
+      // un gatto, tre per gli altri amici, la carica per un robot.
+      g.player.applySpecies(character.name, carried);
       g.player.mesh.position.copy(g.player.p);
     } else { g.zoneAvatar = null; }
   }
@@ -1130,17 +1128,20 @@ function swapToReserve(reserve, hearts, fallen = null) {
   // Se lo stesso amico è libero in questo livello, il suo modello non resta a mezz'aria.
   const freed = g.friends.find((friend) => friend.freed && friend.def.name === reserve.name);
   if (freed) freed.mesh.visible = false;
-  player.hpMax = hearts; player.hp = hearts; player.heal();
+  // Il rimpiazzo entra con le vite della sua specie, non con un numero fisso.
+  player.applySpecies(reserve.name, hearts);
   player.respawn(); player.invuln = 2.2;
   g.zoneAvatar = reserve.name; g.zoneHp = hearts;
   audio.sfx('free');
   fx.burst(player.p.clone().setY(player.p.y + 1.1), reserve.color || 0xffe14a, 20, 6);
+  // Il rimpiazzo annuncia la sua specie: i gatti hanno sette vite, gli altri tre, il robot la carica.
+  const presentazione = isRobot(reserve.name) ? 'con la batteria carica' : `con ${hearts} cuori`;
   ui.dialog(reserve.title, fallen
     ? `${reserve.name} prende il posto di ${fallen}, fuori per il resto della zona. Arma: ${weapon.name}. ${natureSummary(reserve.name)}`
-    : `${reserve.name} prende il comando con tre cuori. Arma: ${weapon.name}. ${natureSummary(reserve.name)}`, 4600);
+    : `${reserve.name} prende il comando ${presentazione}. Arma: ${weapon.name}. ${natureSummary(reserve.name)}`, 4600);
   ui.toast(fallen
-    ? `${fallen} è ko: fuori per il resto della zona. In campo ${reserve.name}, 3 cuori.`
-    : `${reserve.name} in campo con 3 cuori. Attacco: ${weapon.name}.`, 3800);
+    ? `${fallen} è ko: fuori per il resto della zona. In campo ${reserve.name}, ${presentazione}.`
+    : `${reserve.name} in campo ${presentazione}. Attacco: ${weapon.name}.`, 3800);
 }
 
 /**
@@ -1210,6 +1211,8 @@ function handleDeath() {
   const inField = g.player.avatar;
   const fallenNow = inField && !g.fallenAvatars.includes(inField) ? inField : null;
   if (fallenNow) g.fallenAvatars.push(fallenNow);
+  // Un robot caduto non respawna: si spegne e resta fuori per il resto della zona.
+  if (fallenNow && isRobot(fallenNow)) ui.toast(`${fallenNow} è caduto: i robot non tornano in campo.`, 3400);
   // Chi è ancora in gabbia in questa tappa non può entrare in campo: sarebbe
   // prigioniero e soccorritore nello stesso momento.
   const outcome = deathOutcome(availableFriends(), g.usedAvatars, cagedFriends());
@@ -1309,7 +1312,7 @@ function startWaves(squadNames = []) {
   g.world = new World(scene, def, { lowPower: touchDevice });
   g.world.updateWaveGates(1);
   g.player = new Player(g.world, {
-    rules: def.rules, hpMax: WAVES_ALLY_HEARTS, onHurt: playerHurt, onShield: shieldBlock,
+    rules: def.rules, hpMax: GRISBINO_LIVES, onHurt: playerHurt, onShield: shieldBlock,
     boots: progress.boots, bass: progress.kit.bass,
   });
   g.player.weapon = BASS_WEAPON;
@@ -1440,7 +1443,7 @@ function wavesHeroDown() {
   g.player.weapon = weapon;
   g.player.mesh.position.copy(g.player.p);
   scene.add(g.player.mesh);
-  g.player.hpMax = WAVES_ALLY_HEARTS; g.player.hp = WAVES_ALLY_HEARTS; g.player.heal();
+  g.player.applySpecies(result.next, livesFor(result.next));
   g.player.spawn.copy(g.player.p);
   g.player.respawn(); g.player.invuln = 2.2;
   announceWeapon(weapon, result.next);
@@ -1528,6 +1531,7 @@ function stepWaves(dt) {
   const status = waveStatus(g.waveRun);
   ui.setHud({
     hp: player.hp, hpMax: player.hpMax, health: player.health, healthMax: player.healthMax,
+    robot: player.robot, stall: player.chargeStall, stallMax: player.stallMax,
     slices: 0, slicesInfinite: false,
     powerups: powerupHud(progress, g.activePowers), friends: status.squad,
     friendsTotal: Math.max(1, g.waveRun?.order?.length || 1),
@@ -1605,6 +1609,7 @@ function step(dt) {
   const powers = effectState(g.activePowers);
   ui.setHud({
     hp: player.hp, hpMax: player.hpMax, health: player.health, healthMax: player.healthMax,
+    robot: player.robot, stall: player.chargeStall, stallMax: player.stallMax,
     slices: g.slices, slicesInfinite: powers.infiniteAmmo || cheats.infiniteAmmo,
     powerups: powerupHud(progress, g.activePowers), friends: g.freedNow, friendsTotal: def.friends.length,
     level: def.name, gemGoal: g.gemGoal, goalCount: g.goalCount, timeLeft: rules.timeLimit ? Math.max(0, rules.timeLimit - g.time) : undefined,

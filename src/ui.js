@@ -109,7 +109,7 @@ export class UI {
     this.selectedRegionId = null;
     this.mapMode = 'world';
     this.shakeT = 0; this.damageT = 0; this.damageSide = null; this._toast = 0; this._dlg = 0;
-    this._heartsKey = null; this._levelName = null; this._ruleName = null; this._powersKey = null;
+    this._heartsKey = null; this._chargeKey = null; this._levelName = null; this._ruleName = null; this._powersKey = null;
     this.onPower = () => {};
   }
   toast(text, ms = 2200) {
@@ -164,13 +164,23 @@ export class UI {
   }
   /**
    * Cuori: sono le vite, non la barra. Restano in cima alla pastiglia, con la
-   * barra della salute della vita in corso sotto (`_setHealth`).
+   * barra della salute della vita in corso sotto (`_setHealth`). Un robot non
+   * ha cuori: la sua unica vita è la carica, e la pastiglia cambia forma.
    */
-  _setHearts(hp, hpMax) {
-    const max = Math.max(0, Math.floor(Number(hpMax) || 0));
-    const current = Math.min(max, Math.max(0, Math.floor(Number(hp) || 0)));
+  _setHearts(hp, hpMax, robot = false) {
     const node = this.hud.querySelector('.hp');
     if (!node) return;
+    node.classList.toggle('robot', robot === true);
+    if (robot) {
+      const hearts = node.querySelector('.hearts');
+      if (hearts) hearts.replaceChildren();
+      this._heartsKey = 'robot';
+      node.setAttribute('role', 'img');
+      node.setAttribute('aria-label', 'Robot: nessun cuore, conta la carica');
+      return;
+    }
+    const max = Math.max(0, Math.floor(Number(hpMax) || 0));
+    const current = Math.min(max, Math.max(0, Math.floor(Number(hp) || 0)));
     const key = `${current}/${max}`;
     if (this._heartsKey !== key) {
       let hearts = node.querySelector('.hearts');
@@ -213,6 +223,43 @@ export class UI {
     bar.setAttribute('role', 'img');
     bar.setAttribute('aria-label', `Salute della vita in corso: ${current} su ${max}`);
   }
+  /**
+   * Carica di un robot: una barra continua, non tacche, con il conto alla
+   * rovescia quando è ferma a ricaricare. Sostituisce del tutto i cuori.
+   */
+  _setCharge(charge, chargeMax, stall = 0, stallMax = 0) {
+    const node = this.hud.querySelector('.hp');
+    if (!node) return;
+    const max = Math.max(1, Math.floor(Number(chargeMax) || 1));
+    const current = Math.min(max, Math.max(0, Math.floor(Number(charge) || 0)));
+    let bar = node.querySelector('.charge');
+    if (!bar) {
+      bar = element('span', 'charge');
+      bar.appendChild(element('span', 'charge-track'));
+      node.appendChild(bar);
+    }
+    let track = bar.querySelector('.charge-track');
+    if (!track) { track = element('span', 'charge-track'); bar.appendChild(track); }
+    let fill = track.querySelector('.charge-fill');
+    if (!fill) { fill = element('span', 'charge-fill'); track.appendChild(fill); }
+    let value = bar.querySelector('.charge-value');
+    if (!value) { value = element('span', 'charge-value'); bar.appendChild(value); }
+    const stalled = Number(stall) > 0;
+    const seconds = Math.max(0, Math.ceil(Number(stall) || 0));
+    const key = `${current}/${max}/${stalled ? seconds : 0}`;
+    if (this._chargeKey !== key) {
+      const ratio = current / max;
+      bar.dataset.tone = stalled ? 'stalled' : ratio > 0.66 ? 'good' : ratio > 0.33 ? 'warn' : 'bad';
+      fill.style.width = `${Math.round(ratio * 100)}%`;
+      value.textContent = stalled ? `${seconds}s` : `${current}/${max}`;
+      this._chargeKey = key;
+    }
+    bar.setAttribute('role', 'img');
+    bar.setAttribute('aria-label', stalled
+      ? `Carica esaurita: ricarica in ${seconds} secondi`
+      : `Carica: ${current} su ${max}`);
+  }
+
   _setIconStat(selector, icon, value, label) {
     const node = this.hud.querySelector(selector);
     let number = node.querySelector('.hud-number');
@@ -254,8 +301,11 @@ export class UI {
   }
 
   setHud(state) {
-    this._setHearts(state.hp, state.hpMax);
-    this._setHealth(state.health, state.healthMax);
+    const robot = state.robot === true;
+    this._setHearts(state.hp, state.hpMax, robot);
+    // Un robot non ha la barra della salute: la sua vita è la carica.
+    if (robot) this._setCharge(state.health, state.healthMax, state.stall, state.stallMax);
+    else this._setHealth(state.health, state.healthMax);
     // Un contatore solo: le fette raccolte sono le munizioni dei lanci.
     const slices = Math.max(0, Math.floor(Number(state.slices) || 0));
     const slicesInfinite = state.slicesInfinite === true;
