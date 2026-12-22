@@ -39,7 +39,13 @@ function makeGame({ distance = 4, kind = 'guard', hp = 6, freeze = false } = {})
       grounded: true, hurts: 0, invuln: 0,
       // Come nel gioco: dopo un colpo si è invulnerabili per un attimo, quindi
       // il conteggio dice quanti colpi arrivano, non quanti frame passano.
-      hurt() { if (this.invuln > 0) return false; this.invuln = 1.6; this.hurts++; return true; },
+      // Registra anche quanto pesa il colpo: un attacco di boss deve passare 2,
+      // il semplice contatto 1.
+      powers: [],
+      hurt(x, z, amount = 1) {
+        if (this.invuln > 0) return false;
+        this.invuln = 1.6; this.hurts++; this.powers.push(amount); return true;
+      },
     },
   };
   const boss = new Boss(g, { kind, name: 'Prova', color: 0x3e6ab8, hp }, new THREE.Vector3(arena.x, arena.y, arena.z));
@@ -51,6 +57,9 @@ function makeGame({ distance = 4, kind = 'guard', hp = 6, freeze = false } = {})
 }
 
 /** Gira boss e proiettili, senza toccare il resto del gioco. */
+/** Distanza fra due punti: lo stub di three usato nei test non ha distanceTo. */
+function gap(a, b) { return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); }
+
 function run(g, seconds, dt = 1 / 60) {
   const steps = Math.round(seconds / dt);
   g.peakShots = g.peakShots || 0;
@@ -214,6 +223,52 @@ test('main.js aggiorna e ripulisce anche i colpi dei boss', () => {
   assert.ok(entities.includes("import { bossKit } from './boss-attacks.js';"));
   assert.equal(entities.includes("state === 'wave'"), false, 'la vecchia onda unica è rimasta');
   assert.ok(entities.includes('beginAttack(g, pl)'));
+});
+
+test('un attacco di boss pesa due punti, il contatto di passaggio uno', () => {
+  const attack = makeGame({ kind: 'guard', distance: 2.5, freeze: true });
+  run(attack.g, 9);
+  assert.ok(attack.g.player.powers.length > 0, 'il manganello non ha mai colpito');
+  assert.equal(Math.max(...attack.g.player.powers), 2, 'il colpo deve togliere due punti');
+  // Il corpo del boss che ti viene addosso resta un urto da un punto.
+  const bump = makeGame({ kind: 'guard', distance: 0.4, freeze: true });
+  bump.boss.update(1 / 60, bump.g);
+  assert.deepEqual(bump.g.player.powers, [1], 'il contatto deve pesare un punto solo');
+  // Anche la carica del coccodrillo è un attacco annunciato.
+  const dash = makeGame({ kind: 'croc', distance: 4, freeze: true });
+  run(dash.g, 9);
+  assert.ok(dash.g.player.powers.length > 0, 'la carica non ha mai colpito');
+  assert.equal(Math.max(...dash.g.player.powers), 2, 'la carica deve togliere due punti');
+});
+
+test('il boss non sta piantato: gira intorno, avanza nella posa, si riposiziona', () => {
+  const { g, boss } = makeGame({ kind: 'guard', distance: 3 });
+  const last = boss.pos.clone();
+  const track = { chase: 0, windup: 0, recover: 0 };
+  for (let i = 0; i < 60 * 10; i++) {
+    if (g.player.invuln > 0) g.player.invuln -= 1 / 60;
+    boss.update(1 / 60, g);
+    track[boss.state] = (track[boss.state] || 0) + gap(boss.pos, last);
+    last.copy(boss.pos);
+  }
+  assert.ok(track.chase > 0.5, `in inseguimento si muove troppo poco (${track.chase.toFixed(2)})`);
+  assert.ok(track.windup > 0.2, `la posa è un fermo immagine (${track.windup.toFixed(2)})`);
+  assert.ok(track.recover > 0.1, `il recupero non riposiziona il boss (${track.recover.toFixed(2)})`);
+});
+
+test('l\'inseguimento tiene la distanza di ingaggio invece di incollarsi', () => {
+  const { g, boss, arena } = makeGame({ kind: 'guard', distance: 8 });
+  // Un secondo e mezzo di avvicinamento: deve avvicinarsi senza arrivare addosso.
+  for (let i = 0; i < 90; i++) boss.update(1 / 60, g);
+  const d = Math.hypot(boss.pos.x - g.player.p.x, boss.pos.z - g.player.p.z);
+  assert.ok(d < 7, `non si avvicina (${d.toFixed(2)})`);
+  assert.ok(d > 1.2, `si incolla al giocatore (${d.toFixed(2)})`);
+  assert.ok(Math.hypot(boss.pos.x - arena.x, boss.pos.z - arena.z) > 0.5, 'è rimasto fermo al centro');
+  // Da vicino arretra invece di spingere: la distanza risale verso i tre passi.
+  const near = makeGame({ kind: 'guard', distance: 0.8 });
+  for (let i = 0; i < 60; i++) near.boss.update(1 / 60, near.g);
+  const gap = Math.hypot(near.boss.pos.x - near.g.player.p.x, near.boss.pos.z - near.g.player.p.z);
+  assert.ok(gap > 1.2, `da sotto il passo non arretra (${gap.toFixed(2)})`);
 });
 
 console.log(`\n${passed} test sugli attacchi dei boss superati.`);

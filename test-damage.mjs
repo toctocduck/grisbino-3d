@@ -141,4 +141,26 @@ test('HTML e CSS definiscono quattro gradienti leggeri senza intercettare input'
   assert.ok(css.includes('rgba(255, 92, 92, 0)'));
 });
 
+test('un colpo può pesare più di un punto, mai meno', () => {
+  const fresh = () => new Player(makeWorld(), {});
+  const player = fresh();
+  assert.equal(player.healthMax, 3);
+  assert.equal(player.hurt(5, 0, 2), true);
+  assert.equal(player.health, 1, 'un colpo da due punti deve togliere due punti');
+  // Un chiamante distratto non rende il colpo innocuo: il minimo resta uno.
+  const odd = fresh();
+  assert.equal(odd.hurt(5, 0, 'x'), true);
+  assert.equal(odd.health, 2);
+  const zero = fresh();
+  assert.equal(zero.hurt(5, 0, 0), true);
+  assert.equal(zero.health, 2);
+  const over = fresh();
+  assert.equal(over.hurt(5, 0, 9), true);
+  assert.equal(over.hp, 6, 'esaurita la barra si perde una vita, non più di una');
+  assert.equal(over.health, over.healthMax, 'la barra riparte piena, non in negativo');
+  // Un colpo che svuota la barra non porta via più di una vita, anche se pesa
+  // più della barra intera.
+  assert.equal(over.hpMax - over.hp, 1);
+});
+
 console.log(`\n${passed} test indicatore di danno superati.`);
