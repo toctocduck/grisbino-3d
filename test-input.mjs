@@ -187,9 +187,11 @@ test('il sito web non espone più il pad touch, ma il CSS resta per la build apk
     assert.equal(html.includes(label), false, `pulsante touch ancora in pagina: ${label}`);
   }
   assert.ok(html.includes('id="controller-status"'), 'manca lo stato del controller');
-  assert.ok(html.includes('Controller standard'));
-  assert.ok(html.includes('Colpo di basso'));
-  assert.ok(html.includes('TURBO degli stivali'));
+  // L'elenco dei comandi sta in src/commands.js, letto dalla finestra #commands.
+  const commands = readFileSync(new URL('./src/commands.js', import.meta.url), 'utf8');
+  assert.ok(commands.includes('Stick destro'), 'manca lo stick destro');
+  assert.ok(commands.includes('Colpo di basso'));
+  assert.ok(commands.includes('TURBO degli stivali'));
   // Il layout touch vive ancora nel CSS: lo usa la build apk, non il sito web.
   assert.ok(css.includes('.gameboy-charge'));
   assert.ok(css.includes('.gameboy-fetta'));

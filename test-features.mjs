@@ -78,9 +78,12 @@ test('la puzzetta genera un cono visibile dietro Grisbino, entro la gittata, e s
 test('TURBO collega scatto, audio, nuvoletta e danno posteriore', () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
   const main = read('./src/main.js'), audio = read('./src/audio.js'), html = read('./index.html');
+  const commands = read('./src/commands.js');
   assert.ok(main.includes("if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }"));
   assert.ok(audio.includes("case 'fart':"));
-  assert.ok(html.includes('la puzzetta ferisce i nemici nel cono posteriore'));
+  // Il testo dei comandi è uscito dal menu e vive in src/commands.js.
+  assert.ok(commands.includes('TURBO degli stivali con puzzetta posteriore'));
+  assert.equal(html.includes('la puzzetta ferisce i nemici nel cono posteriore'), false, 'i comandi non stanno più nel menu');
   assert.equal(html.includes('>TURBO</button>'), false, 'il pulsante TURBO touch è uscito dal sito web');
   assert.ok(!html.includes('>SCATTA</button>'));
   assert.ok(!html.includes('>CARICA</button>'));
@@ -160,11 +163,12 @@ test('la retropuzzetta ha attacco breve, discesa rapida e timbri retro', () => {
   assert.ok(attack.stopped - attack.started <= 0.21);
 });
 
-test('l’illustrazione del menu è locale, integra e non pixelata', () => {
+test('l’illustrazione del tomo è locale, integra e non pixelata', () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
   const css = read('./src/style.css');
   const svg = read('./src/assets/grisbino-sfondo-menu.svg');
-  const menuCss = css.match(/#menu\.overlay\s*\{([^}]*)\}/)?.[1] || '';
+  // L’illustrazione non è più il fondo del menu: è la pagina del tomo.
+  const menuCss = css.match(/#library\.overlay\s*\{([^}]*)\}/)?.[1] || '';
   const encoded = svg.match(/data:image\/jpeg;base64,([A-Za-z0-9+/=]+)/)?.[1] || '';
   const jpeg = Buffer.from(encoded, 'base64');
   assert.ok(jpeg.length > 100000);
@@ -173,7 +177,7 @@ test('l’illustrazione del menu è locale, integra e non pixelata', () => {
   assert.ok(menuCss.includes("url('./assets/grisbino-sfondo-menu.svg')"));
   assert.ok(menuCss.includes('image-rendering: auto'));
   assert.ok(!menuCss.includes('http'));
-  assert.ok(css.includes('#menu .panel { background: rgba(255, 248, 220, .90); }'));
+  assert.ok(css.includes('#library .panel { background: rgba(255, 248, 220, .90); }'));
 });
 
 test('il menu rimanda al progetto GitHub con un link sicuro e accessibile', () => {

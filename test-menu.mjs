@@ -117,20 +117,27 @@ test('la tagline del menu non c’è più, con le sue regole CSS', () => {
   assert.equal(css.includes('.touch-device .tag'), false, 'regola .tag touch rimasta nel CSS');
 });
 
-test('i comandi sono richiusi in un details, non un muro di testo', () => {
-  const details = html.match(/<details class="help">([\s\S]*?)<\/details>/);
-  assert.ok(details, 'manca il details dei comandi');
-  assert.ok(details[1].includes('<summary>Comandi e controller</summary>'), 'summary assente');
-  assert.ok(details[1].includes('class="controls"'), 'manca il blocco desktop');
-  assert.ok(details[1].includes('class="controls controller-help"'), 'manca il blocco controller');
-  assert.equal(details[1].includes('touch'), false, 'il blocco dei comandi touch è ancora nel menu');
-  assert.equal(details[1].includes('desktop-only'), false, 'la classe desktop-only è rimasta nel menu');
-  assert.ok(details[1].includes('id="controller-status"'), 'manca lo stato del controller');
-  assert.equal((html.match(/<details/g) || []).length, 1, 'un solo details nel menu');
-  // Il link al progetto del menu resta fuori dal pannello richiudibile (la
-  // pagina per telefono ha i suoi, prima del menu: si guarda solo dentro #menu).
-  const menu = html.slice(html.indexOf('id="menu"'));
-  assert.ok(menu.indexOf('class="project-link"') > menu.indexOf('</details>'), 'link progetto fuori dal details');
+test('i comandi vivono in una finestra a comparsa che scorre', () => {
+  // Fuori dal menu: la parte dettagliata sta in #commands, aperta dal pulsante
+  // «Comandi e controller» e chiusa con Esc come gli altri pannelli.
+  assert.equal(html.includes('<details'), false, 'nel menu non ci sono più details');
+  const overlay = html.slice(html.indexOf('id="commands"'), html.indexOf('id="pause"'));
+  for (const piece of ['id="commands-body"', 'class="commands-scroll"', 'id="controller-status"', 'id="btn-commands-close"']) {
+    assert.ok(overlay.includes(piece), `manca ${piece} nella finestra dei comandi`);
+  }
+  assert.ok(html.includes('id="btn-commands"'), 'manca il pulsante che apre i comandi');
+  // Il contenuto lo scrive ui.renderCommands() da src/commands.js.
+  assert.ok(ui.includes('renderCommands()'), 'ui.js non riempie la finestra dei comandi');
+  assert.ok(ui.includes("this._fillCommands($('commands-body'))"), 'la finestra legge il contenitore giusto');
+  assert.ok(main.includes("openPanel('commands')"), 'main.js non apre il pannello');
+  assert.ok(ui.includes("import { commandGroups } from './commands.js';"), 'i comandi non arrivano da src/commands.js');
+  // La finestra scorre davvero e non sfonda lo schermo.
+  assert.ok(/\.commands-scroll \{[^}]*overflow-y: auto/s.test(css), 'la finestra dei comandi non scorre');
+  assert.ok(/\.commands-scroll \{[^}]*max-height:/s.test(css), 'la finestra dei comandi non ha un tetto di altezza');
+  // Il link al progetto resta nel menu, sotto la mappa.
+  const menu = html.slice(html.indexOf('id="menu"'), html.indexOf('id="commands"'));
+  assert.ok(menu.includes('class="project-link"'), 'link progetto sparito dal menu');
+  assert.ok(menu.includes('id="cards"'), 'manca il pannello della mappa');
 });
 
 test('il pulsante chiama la ripresa, non un indice fisso', () => {
@@ -147,7 +154,7 @@ test('il pulsante chiama la ripresa, non un indice fisso', () => {
 });
 
 test('il foglio di stile copre hero, emblema e pulsante', () => {
-  for (const selector of ['.menu-hero', '.logo-mark', '.logo-kicker', '.btn-play', '.btn-play-label', '.btn-play-next', '.help summary']) {
+  for (const selector of ['.menu-hero', '.logo-mark', '.logo-kicker', '.btn-play', '.btn-play-label', '.btn-play-next', '.commands-scroll']) {
     assert.ok(css.includes(selector), `manca ${selector}`);
   }
   assert.ok(css.includes('.btn-play:focus-visible'), 'manca il focus visibile del pulsante');

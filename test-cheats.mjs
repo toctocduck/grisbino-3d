@@ -370,7 +370,8 @@ test('console e interfaccia esistono nel DOM e nei fogli di stile', () => {
   for (const id of ['cheat-console', 'cheat-log', 'cheat-form', 'cheat-input', 'cheat-close', 'btn-pause-cheats']) {
     assert.ok(html.includes(`id="${id}"`), `manca #${id}`);
   }
-  assert.ok(html.includes('kbd>\\</kbd>'), 'il tasto va spiegato nei comandi');
+  // Il tasto vive nei comandi (src/commands.js), resi da ui.renderCommands().
+  assert.ok(read('./src/commands.js').includes("console dei codici"), 'il tasto va spiegato nei comandi');
   const ui = read('./src/ui.js');
   assert.ok(ui.includes('openConsole()'));
   assert.ok(ui.includes('consoleWrite('));

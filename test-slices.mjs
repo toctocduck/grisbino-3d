@@ -127,7 +127,7 @@ test('raccogliere e lanciare usano lo stesso contatore, senza riserve separate',
   assert.ok(html.includes('class="gems hud-stat"'));
   assert.equal(html.includes('data-code="KeyQ"'), false, 'il pulsante FETTA touch è uscito dal sito web');
   assert.equal(html.includes('>FETTA</button>'), false, 'il pulsante FETTA touch è uscito dal sito web');
-  assert.ok(html.includes('lancia una fetta di sbvrropizza raccolta'), 'il menu dice cosa lancia Q');
+  assert.ok(read('./src/commands.js').includes('lancia una fetta raccolta'), 'i comandi dicono cosa lancia Q');
   assert.ok(!html.includes('shuriken'), 'la parola shuriken esce dall’interfaccia');
   assert.ok(css.includes('.gameboy-fetta'));
   assert.ok(read('./src/input.js').includes("[3, 'KeyQ']"));

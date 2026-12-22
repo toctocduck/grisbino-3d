@@ -205,6 +205,7 @@ test('lo scudo assorbe il colpo senza togliere cuori e senza spinta', () => {
 
 test('main, HUD e comandi collegano cariche, tasti e fine del potere', () => {
   const main = read('./src/main.js'), html = read('./index.html'), css = read('./src/style.css');
+  const commands = read('./src/commands.js');
   const input = read('./src/input.js'), audio = read('./src/audio.js'), ui = read('./src/ui.js');
   assert.ok(main.includes('const power = result.won === true ? awardPower(progress, def.type, def.tier) : null;'));
   assert.ok(main.includes('const result = usePower(progress, id, g.activePowers)'));
@@ -218,7 +219,7 @@ test('main, HUD e comandi collegano cariche, tasti e fine del potere', () => {
   assert.ok(ui.includes('this.onPower?.(power.id)'));
   assert.ok(ui.includes('hudIcon(power.icon'));
   assert.ok(html.includes('class="powerups hidden"'));
-  assert.ok(html.includes('poteri temporanei'));
+  assert.ok(commands.includes('poteri temporanei'));
   assert.ok(css.includes('#hud .powerups'));
   assert.ok(css.includes('grid-template-areas: "stats title" "extras title" "powers powers" "boss boss" "hint hint"'));
   assert.ok(input.includes("[4, 'Digit1']"));

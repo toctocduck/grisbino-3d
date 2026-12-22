@@ -74,7 +74,11 @@ await test('la pagina ha la scheda per telefono e non il pad touch', () => {
   for (const gone of ['id="touch-controls"', 'gameboy-joystick', 'touch-only', 'desktop-only', 'mobile-web-app-capable', 'apple-mobile-web-app-capable']) {
     assert.equal(html.includes(gone), false, `riferimento mobile ancora in pagina: ${gone}`);
   }
-  assert.ok(html.includes('Controller standard'), 'i comandi del controller restano');
+  // I comandi del controller restano, ma in src/commands.js: la scheda per
+  // telefono non è più il posto dove si leggono.
+  const commands = read('./src/commands.js');
+  assert.ok(commands.includes("id: 'controller'"), 'i comandi del controller restano');
+  assert.ok(html.includes('id="commands-body"'), 'la finestra dei comandi c’è');
 });
 
 await test('il sito carica il doorman, non direttamente il gioco', () => {

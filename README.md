@@ -17,9 +17,44 @@ L'interfaccia usa Silkscreen, finestre squadrate, bordi duri e ombre pixel in st
 
 I modelli degli amici mantengono il gruppo principale in verticale. Becchi, occhiali, ruote e flauto vengono ruotati come singoli dettagli, senza inclinare tutto il personaggio; i test verificano tutti i nomi usati nei livelli.
 
-## Illustrazione del menu
+## Home a due porte
 
-Il menu principale usa `src/assets/grisbino-sfondo-menu.svg`, che incorpora la JPEG originale generata per il progetto. L'illustrazione ha un aspetto da gouache e matita colorata, colori pastello e nessun testo o logo; non è pixel art e non riproduce personaggi o copertine di terze parti. Il CSS la ritaglia in modo responsive e mantiene il pannello leggermente traslucido per leggibilità. Pausa, minigiochi e scena 3D conservano i loro sfondi precedenti.
+Il sito non apre più sul menu: apre su `#home`, due sezioni verticali larghe metà schermo. A sinistra «Il gioco», a destra «Il tomo». Ogni sezione è un solo pulsante (`#door-game`, `#door-tome`) che contiene kicker, titolo e una riga di spiegazione, quindi il titolo grande è l'area cliccabile e non un'etichetta accanto a un pulsante. Il titolo usa `clamp(32px, 9.2vmin, 132px)`: la misura è proporzionata all'altezza della finestra, non alla larghezza, quindi su un portatile resta dentro la colonna invece di sbordare. Sotto i 900 pixel le due porte si impilano e il titolo passa a `clamp(34px, 11.4vmin, 84px)`.
+
+La porta del gioco non ha un'immagine propria: dietro ha il palco vero (vedi la sezione dopo), ritagliato sulla metà sinistra da `body[data-screen="home"] #stage { right: 50% }`. La porta del tomo ha l'illustrazione del progetto, che scorre lenta: `tome-drift` sposta l'immagine di 2,6 per cento a destra e di 1,4 in alto in 52 secondi, in `alternate`, così il movimento va e torna e non c'è nessuna cucitura da nascondere. Con `prefers-reduced-motion` l'animazione si spegne e resta un fermo immagine. Sopra l'immagine c'è un velo scuro che si alleggerisce al passaggio del mouse, per tenere il testo leggibile senza spegnere il disegno.
+
+Le due schermate condividono lo stato `menu` di `g.state`: `showHome()` e `toMenu()` in `src/main.js` chiudono gli stessi pannelli e cambiano solo l'overlay acceso e `ui.screen`, che finisce su `body[data-screen]` e serve al CSS. Non esiste una seconda macchina a stati.
+
+## Palco dei menu: shader e scena 3D
+
+`src/menu-stage.js` gestisce il fondo delle schermate ferme, e lo fa in due modi veri, non due sfumature dello stesso disegno.
+
+- `scene`: un livello generato da `World` come in partita, con le sue luci e la sua nebbia, guardato da una camera che gira piano. `buildDiorama()` costruisce la scena, `orbitPose()` la porta attorno all'origine con raggio `0,62 × ampiezza` e un respiro in altezza, `spreadOf()` misura l'ampiezza sul percorso del mondo. Sono le stesse isole che si giocano dieci secondi dopo.
+- `shader`: un quad a schermo intero con un frammento GLSL che disegna cielo a dodici bande, due creste, dither ordinato sui bordi, stelle, scanline una riga su due e vignettatura. La coordinata è arrotondata alla griglia 320×180 prima di scegliere il colore, quindi la pixel art nasce dal calcolo e non da un'immagine rimpicciolita.
+
+| Pannello | Modo | Cosa si vede |
+| --- | --- | --- |
+| home, hub | scene | `carpaneto-1`, la zona Gossolombolo |
+| codex | shader | palette seme 11, cielo del borgo |
+| collection | scene | `silicio-1` |
+| saves | shader | palette seme 23, tramonto |
+| waves | scene | l'arena a cunicoli (`WAVE_LEVEL`) |
+| commands | shader | palette seme 37, notte verde |
+| tome | none | resta l'illustrazione |
+
+Il piano sta in `STAGE_PLAN` e i test verificano che due pannelli di fila non abbiano mai lo stesso modo. La scelta del modo arriva al CSS da un solo posto: il loop di `main.js` chiede `stagePanelFor(g.state)` e scrive `body[data-stage]` con il modo restituito da `MenuStage`, oppure `none` se WebGL non c'è. Due tele da 320×180 stanno in `#stage`, una per motore, e il CSS ne accende una sola: `body[data-stage="scene"] #stage-3d`, `body[data-stage="shader"] #stage-shader`. Entrambe sono `image-rendering: pixelated` e `object-fit: cover`. Quando il palco è acceso il fondale Canvas 2D di `src/backdrop.js` sta zitto, perché due fondi sullo stesso pannello sono solo rumore.
+
+Il costo è dichiarato: sul desktop possono esistere fino a quattro contesti WebGL (gioco, palco shader, palco 3D, visore delle schede). Se un contesto manca o un programma non compila, `MenuStage` non solleva: `ok` resta falso, `error` dice perché e ogni pannello torna al suo fondo CSS. Nessuno shader e nessun diorama di questo turno è stato visto renderizzare: qui non c'è browser né GPU, quindi la verifica è strutturale (piano, camera, costruzione della scena, aggancio al CSS) e la resa va guardata a schermo.
+
+## Hub alla PSX e comandi in finestra
+
+Il menu del gioco (`#menu`) è un elenco verticale alla Spyro o Crash: intestazione con emblema, kicker, titolo e un pulsante «Home» a destra, poi due colonne. A sinistra `.hub-nav` con il pulsante principale e le sei voci (raccolta amici, collezionabili, salvataggi, ondate, comandi, libro), a destra il riquadro `#cards` con la mappa e i link al progetto. Le voci sono passate a 18 pixel in maiuscolo, con rientro al passaggio del mouse; la mappa resta quella di prima, con le sue regioni e sotto-mappe.
+
+La parte dettagliata dei comandi non sta più in fondo al menu: il vecchio `<details class="help">` è sparito e al suo posto c'è `#commands`, una finestra a comparsa con `.commands-scroll` che scorre (tetto a `min(62vh, 620px)`). Il contenuto lo scrive `ui.renderCommands()` leggendo `src/commands.js`, la stessa sorgente del riepilogo della pausa: `_fillCommands()` serve entrambi, quindi menu e pausa non possono divergere. `#commands` è un pannello come gli altri: si apre dal menu, si chiude con Esc o con il pulsante e sullo sfondo ha lo shader del palco.
+
+## Illustrazione del tomo
+
+La pagina del libro, che ora si apre dalla porta «Il tomo» della home, usa `src/assets/grisbino-sfondo-menu.svg`, che incorpora la JPEG originale generata per il progetto. L'illustrazione ha un aspetto da gouache e matita colorata, colori pastello e nessun testo o logo; non è pixel art e non riproduce personaggi o copertine di terze parti. Lo stile sta su `#library.overlay`: l'immagine copre lo schermo, il pannello resta di carta traslucida per leggibilità. Pausa, minigiochi e scena 3D conservano i loro sfondi precedenti. Il tomo è la pagina di prima con il libro a due facciate, l'indice dei capitoli e il link alle due introduzioni; chi arriva dalla home ci torna chiudendo il pannello, perché `openPanel('library', 'home')` ricorda da dove è partito.
 
 ## Musica della home
 
@@ -35,7 +70,7 @@ Il menu principale ha un emblema disegnato a mano in SVG inline dentro `index.ht
 
 Sotto il marchio il pulsante principale `#btn-play`, senza tagline: la riga che riassumeva i contenuti (quattro lezioni, 50 tappe, porte bonus, Archivio) è stata tolta nella 0.28.1, insieme alle tre regole `.tag` del CSS. Il pulsante non è un doppione delle card della mappa: chiama `resumeLevelIndex(progress)` di `progression.js`, cioè la prima tappa non completata con il lucchetto aperto, Archivio compreso; a partita nuova è la prima lezione, a partita avviata diventa «Continua» con il nome della tappa. I salvataggi vecchi, con le zone avanti e la zona 0 vuota, saltano le lezioni perché `introComplete` li considera già oltre il tutorial. Se tutto è completato e restano solo tappe chiuse da un requisito, il pulsante riapre l'ultima accessibile invece di finire su un lucchetto.
 
-I due blocchi dei comandi (tastiera e mouse, controller) stanno dentro un `<details class="help">`: il testo resta nel DOM e nei test, ma non occupa più il menu. Il link al progetto è fuori dal pannello richiudibile.
+Il pulsante principale è la prima voce dell'elenco verticale, non un blocco centrato a sé: da quando il menu è diventato un hub alla PSX, «Gioca» è la riga gialla che apre la lista, e `#play-label` e `#play-next` restano dentro il pulsante. I comandi non sono più un `<details>` in fondo alla pagina: stanno nella finestra `#commands`, descritta sopra.
 
 ## Ritratto di Grisbino
 
@@ -303,7 +338,7 @@ La durata non è fissa: 6-16 secondi per un pannello (13 caratteri al secondo, c
 
 Ogni pannello che si apre sopra la partita ha un fondo suo, scelto in base a cosa c'è sotto. Pausa e salvataggi guardano la scena vera, che non si ferma: la camera continua a girare piano attorno a Grisbino (`driftPanelCamera` in `src/main.js`, 0,16 rad al secondo) e i materiali che scorrono nel tempo, gabbie e portale, restano accesi perché `tickShimmer` gira sempre. La finestra resta traslucida (`rgba(24, 16, 24, .74)` per la pausa, `rgba(12, 9, 18, .34)` per i salvataggi) e i pannelli sono di carta piena, quindi il testo resta leggibile. Riprendendo, `updateCamera` rimette l'inquadratura di gioco senza scatti.
 
-Raccolta amici, titoli di coda e console dei codici non hanno una scena 3D da mostrare, quindi hanno un fondale disegnato pixel per pixel: `src/backdrop.js` riempie un `ImageData` di 320×180 con un cielo a dodici bande piatte, due creste di collina quantizzate, pulviscolo, scanline una riga su tre e una vignettatura, poi lo riversa su un canvas ingrandito con `image-rendering: pixelated`. Il disegno è Canvas 2D, non uno shader: la scheda della raccolta ha già un suo contesto WebGL per il modello 3D dell'amico, e un terzo contesto (gioco, modello, fondale) su telefoni e Safari si paga con un contesto perso, mentre un GLSL che non compila non si può verificare senza browser. Il tempo avanza a dodici passi al secondo e solo quando il pannello è aperto: un fondale fermo non costa frame, un ridisegno avviene solo quando cambia il passo. Il tempo si ferma a 0,25 secondi per passo, così una scheda del browser in background non fa saltare l'animazione. Tre modi con tre palette: `shader` per la raccolta (cielo del borgo), `flashback` per i crediti (seppia, grana e lampo del proiettore), `console` per i codici (verde fosforo, righe che salgono e caret che lampeggia). Il colore finale è quantizzato su sedici livelli, quindi anche il fondale sta nella tavolozza degli altri shader.
+Dalla 0.35.0 i pannelli che hanno un fondo vero lo prendono dal palco di `src/menu-stage.js` (shader o scena 3D), e questo fondale Canvas 2D resta il ripiego quando WebGL manca, più il disegno dei titoli di coda e della console dei codici. Nasce per i pannelli che non hanno una scena 3D da mostrare, e li disegna pixel per pixel: `src/backdrop.js` riempie un `ImageData` di 320×180 con un cielo a dodici bande piatte, due creste di collina quantizzate, pulviscolo, scanline una riga su tre e una vignettatura, poi lo riversa su un canvas ingrandito con `image-rendering: pixelated`. Il disegno è Canvas 2D, non uno shader: la scheda della raccolta ha già un suo contesto WebGL per il modello 3D dell'amico, e un terzo contesto (gioco, modello, fondale) su telefoni e Safari si paga con un contesto perso, mentre un GLSL che non compila non si può verificare senza browser. Il tempo avanza a dodici passi al secondo e solo quando il pannello è aperto: un fondale fermo non costa frame, un ridisegno avviene solo quando cambia il passo. Il tempo si ferma a 0,25 secondi per passo, così una scheda del browser in background non fa saltare l'animazione. Tre modi con tre palette: `shader` per i pannelli di servizio quando il palco non c'è (cielo del borgo), `flashback` per i crediti (seppia, grana e lampo del proiettore), `console` per i codici (verde fosforo, righe che salgono e caret che lampeggia). Il colore finale è quantizzato su sedici livelli, quindi anche il fondale sta nella tavolozza degli altri shader.
 
 I collezionabili non usano il canvas: il loro fondo è pixel art animata in CSS, tre strati di rettangoli (scanline, pulviscolo a pixel e cielo a bande) che scorrono a scatti con `steps(8)`. Costa zero contesti WebGL e resta acceso anche su un telefono lento. Le card del racconto tengono la pixel art della regia e ricevono sopra un flashback in CSS: grana del proiettore che si sposta a scatti e un respiro seppia, entrambi spenti da `prefers-reduced-motion`.
 
@@ -589,6 +624,7 @@ src/
   labels.js        cartellini con nome e barra vita sopra i personaggi
   shimmer.js       shader cangiante di gabbie e portale, orologio condiviso
   backdrop.js      fondale pixel art dei pannelli in Canvas 2D, tre modi e un orologio a scatti
+  menu-stage.js    palco dei menu: shader GLSL e scena 3D alternativa, un piano per pannello
   book-data.js     il testo del libro: 146 capitoli, cinque epiloghi, due introduzioni
   book.js          sblocchi per zona, citazioni delle tappe e divisione in pagine
   book-viewer.js   lettore a due facciate: misura del testo, sfoglio e indice
@@ -607,6 +643,7 @@ src/
   audio-bridge.js  caricamento da CDN, gestione del fallback, musica di menu e muffling
   assets/          ritratti SVG; home-theme.mid si genera con npm run midi, non è versionato
   ui.js, input.js, util.js, style.css
+  (home a due porte, hub, comandi e tomo vivono in index.html + style.css)
 public/
   introduzioni.html  le due prefazioni, una sotto l'altra, in stile retro
 test-core.mjs      test Node di dati, progressione, portale e minigiochi
@@ -626,7 +663,8 @@ test-waves.mjs    test delle ondate, dell'arena a cunicoli, dei cancelli, degli 
 test-intro.mjs    test della zona 0: lezioni, stivali, TURBO, portale e consegna
 test-dream.mjs    test dello shader del sogno: GLSL, uniformi, limiti e ripiego
 test-chat.mjs     test dell'aspetto di ChatGippitì: modello, sagoma, ritratto e verso
-test-menu.mjs     test del menu: emblema, pulsante di ripresa, assenza della tagline e comandi richiusi
+test-menu.mjs     test del menu: emblema, pulsante di ripresa, tagline assente e comandi in finestra
+test-home.mjs     test della home a due porte e del palco: piani alternati, camera, diorama, CSS e filo con main
 test-cinema.mjs   test della regia: timeline, durate, inquadrature, aerea e ritorno al gioco
 test-versus.mjs   test delle 153 battute, dei tempi e delle posizioni di camera
 test-credits.mjs  test dei titoli di coda: sezioni, licenze, font e ultima tappa
