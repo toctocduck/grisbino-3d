@@ -30,7 +30,7 @@ export const COMMANDS = {
   ],
   controller: [
     { keys: ['Stick sinistro', 'D-pad'], text: 'muoviti' },
-    { keys: ['Stick destro'], text: 'camera' },
+    { keys: ['Stick destro'], text: 'camera libera, come il mouse' },
     { keys: ['A/Cross'], text: 'salto, doppio salto, planata' },
     { keys: ['B/Cerchio'], text: "Colpo di basso, o l'arma dell'amico" },
     { keys: ['X/Quadrato'], text: 'TURBO con puzzetta' },

@@ -68,7 +68,7 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 | Azione | Tastiera e mouse | Controller standard |
 |---|---|---|
 | Muoversi | `W A S D` | stick sinistro o D-pad |
-| Inclinare la camera | mouse, dopo il click che lo cattura, o frecce | stick destro |
+| Inclinare la camera | mouse, dopo il click che lo cattura, o frecce | stick destro, libero a 360° come il mouse |
 | Salto / doppio salto / planata | `Spazio`, di nuovo `Spazio`, poi tieni premuto | pulsante inferiore, A/Cross |
 | **TURBO degli stivali**: scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore e rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
 | **Colpo di basso**: onda sonora ravvicinata; con un amico in campo diventa la sua arma personale | `E`, `F` o click | pulsante destro, B/Cerchio |
@@ -228,6 +228,8 @@ La classe `tablet-device` e il suo layout (controlli e HUD più grandi, dialoghi
 ## Controller e compatibilità
 
 Il polling usa `navigator.getGamepads()` a ogni frame, deadzone radiale 0,18 e edge detection dei pulsanti. Il menu mostra se l'API è assente, disponibile o se un controller è connesso. Se l'API manca, resta la tastiera.
+
+Lo stick destro non è un ripiego del mouse: entra nello stesso canale della camera, con gli stessi segni e lo stesso look libero. `stickLook()` in `src/input.js` converte la deflessione degli assi 2 e 3 in rad/s, con risposta quadratica: metà leva vale un quarto della velocità, quindi al centro si punta con precisione e a fondo corsa si fa un giro completo in circa un secondo e un quarto (`GAMEPAD_LOOK_YAW` 5 rad/s di imbardata, `GAMEPAD_LOOK_PITCH` 2,2 rad/s di inclinazione). Il risultato finisce in `input.yaw` e `input.pitch`, le stesse variabili che riempie il mouse e che `endFrame()` azzera a fine frame, quindi `updateCamera()` non sa nemmeno quale periferica ha girato la visuale. Usare la levetta accende `freeMouseLook` come il mouse: la camera tiene l'angolo scelto e non torna da sola dietro al personaggio quando corri, mentre prima il riallineamento assistito se la riprendeva dopo 2,2 secondi e sembrava che la levetta non funzionasse. La deadzone è applicata per asse, quindi uno stick usurato che resta a riposo appena fuori centro non muove la camera. Prima l'imbardata era 2,2 rad/s e l'inclinazione 1,5 rad/s, senza curva.
 
 - [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API) dichiara la Gamepad API ampiamente disponibile, con possibili differenze nelle singole funzionalità, e raccomanda il polling a ogni frame.
 - [WebKit](https://webkit.org/blog/7477/new-web-features-in-safari-10-1/) documenta il supporto da Safari 10.1 su macOS e iOS 10.3, con controller MFi su iOS. Questo non certifica ogni combinazione di iPadOS, browser e controller.
@@ -544,7 +546,7 @@ src/
   boot.js          doorman: su Android e iOS non importa il gioco e mostra la pagina informativa
   mobile-gate.js   riconoscimento di telefoni e tablet, puro e testabile
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
-  camera.js        rig in terza persona, mouse libero a 360° e assistente touch/gamepad
+  camera.js        rig in terza persona, mouse e stick destro liberi a 360°, assistente touch
   slices.js        fette raccolte come munizioni: raccolta, spesa del tiro ed etichetta HUD
   powerups.js      poteri temporanei: sblocco, cariche, cronometri ed effetti
   damage.js        direzione della sorgente del danno rispetto alla camera

@@ -63,7 +63,8 @@ export class ThirdPersonCamera {
       this.manualPitch = damp(this.manualPitch, 0, options.returnSpeed, dt);
     }
 
-    // Su PC il mouse mantiene l'angolo scelto; touch e stick conservano il riallineamento assistito.
+    // Mouse e stick destro tengono l'angolo scelto; il touch conserva il
+    // riallineamento assistito, perché non ha un canale di look separato.
     if (!freeLook && (movingLongitudinally || charging) && !hasSwipe) {
       this.baseYaw += shortestAngle(this.baseYaw, heading) * (1 - Math.exp(-options.alignSpeed * dt));
     }

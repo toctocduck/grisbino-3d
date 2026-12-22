@@ -13,7 +13,9 @@ Object.defineProperty(globalThis, 'navigator', {
 globalThis.matchMedia = () => ({ matches: true });
 
 const { detectTouchDevice, detectTabletDevice, detectSafari, touchDevice, tabletDevice } = await import('./src/device.js');
-const { Input, GAMEPAD_DEADZONE } = await import('./src/input.js');
+const { Input, GAMEPAD_DEADZONE, stickLook, GAMEPAD_LOOK_YAW, GAMEPAD_LOOK_PITCH } = await import('./src/input.js');
+const THREE = await import('three');
+const { ThirdPersonCamera } = await import('./src/camera.js');
 const { MinigameUI, MINIGAME_DIRECTION_THRESHOLD, MINIGAME_JUMP_THRESHOLD } = await import('./src/minigames.js');
 const { createMinigame } = await import('./src/minigame-core.js');
 
@@ -554,7 +556,7 @@ test('disconnessione del gamepad azzera movement e stati premuti', () => {
   assert.deepEqual(input.movement(), { x: 0, y: 0 });
 });
 
-test('mouse attiva il look libero persistente; touch e stick destro lo disattivano', () => {
+test('stick destro e mouse usano lo stesso look libero persistente', () => {
   input.freeMouseLook = false;
   input.locked = true;
   for (const callback of globalListeners.get('mousemove') || []) {
@@ -574,12 +576,67 @@ test('mouse attiva il look libero persistente; touch e stick destro lo disattiva
   const pad = makePad();
   pad.axes[2] = 1;
   gamepads = [pad];
-  input.freeMouseLook = true;
+  input.freeMouseLook = false;
   input.pollGamepads(0.1);
-  assert.equal(input.freeMouseLook, false);
+  assert.equal(input.freeMouseLook, true, 'lo stick destro deve accendere il look libero come il mouse');
   gamepads = [];
   input.pollGamepads(0.1);
   input.endFrame();
+});
+
+test('stickLook ha i segni del mouse e risposta quadratica', () => {
+  assert.deepEqual(stickLook(0, 0), { yaw: 0, pitch: 0 });
+  const right = stickLook(1, 0);
+  assert.equal(right.yaw, -GAMEPAD_LOOK_YAW, 'levetta a destra: la camera gira come il mouse a destra');
+  assert.equal(right.pitch, 0);
+  const up = stickLook(0, -1);
+  assert.equal(up.pitch, -GAMEPAD_LOOK_PITCH, 'levetta in alto: la camera scende e si guarda in su');
+  assert.equal(up.yaw, 0);
+  const down = stickLook(0, 1);
+  assert.equal(down.pitch, GAMEPAD_LOOK_PITCH);
+  // Metà deflessione vale un quarto della velocità: fine al centro, rapida a fondo corsa.
+  assert.equal(stickLook(0.5, 0).yaw, -GAMEPAD_LOOK_YAW * 0.25);
+  assert.equal(stickLook(-0.5, 0).yaw, GAMEPAD_LOOK_YAW * 0.25);
+  assert.ok(Math.abs(stickLook(1, 1).yaw) <= GAMEPAD_LOOK_YAW, 'la diagonale non supera la velocità massima');
+  assert.ok(Math.abs(stickLook(1, 1).pitch) <= GAMEPAD_LOOK_PITCH);
+});
+
+test('levetta destra sotto la deadzone non muove la camera', () => {
+  const pad = makePad();
+  pad.axes[2] = GAMEPAD_DEADZONE * 0.5;
+  pad.axes[3] = -GAMEPAD_DEADZONE * 0.4;
+  gamepads = [pad];
+  input.freeMouseLook = false;
+  input.pollGamepads(0.5);
+  assert.equal(input.yaw, 0);
+  assert.equal(input.pitch, 0);
+  assert.equal(input.freeMouseLook, false, 'uno stick a riposo non deve spegnere il riallineamento');
+});
+
+test('la camera con lo stick resta dove la metti, come col mouse', () => {
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
+  const rig = new ThirdPersonCamera(camera);
+  const position = new THREE.Vector3(0, 0, 0);
+  const forward = { x: 0, y: 1 };
+  rig.reset(position, 0);
+  const pad = makePad();
+  gamepads = [pad];
+  const frame = (seconds = 1 / 60) => {
+    input.pollGamepads(seconds);
+    const view = rig.update(position, 0, forward, seconds, { yaw: input.yaw, pitch: input.pitch }, false, input.freeMouseLook);
+    input.endFrame();
+    return view;
+  };
+  for (let i = 0; i < 10; i++) frame();
+  assert.equal(rig.manualYaw, 0, 'stick a riposo: la camera resta dietro al personaggio');
+  // Mezzo secondo di levetta a destra a fondo corsa: mezzo giro al secondo.
+  pad.axes[2] = 1;
+  for (let i = 0; i < 30; i++) frame();
+  assert.ok(Math.abs(rig.manualYaw + GAMEPAD_LOOK_YAW * 0.5) < 0.06, `manualYaw ${rig.manualYaw}`);
+  pad.axes[2] = 0;
+  // Poi si corre in avanti per due secondi: l'angolo scelto non deve tornare indietro.
+  for (let i = 0; i < 120; i++) frame();
+  assert.ok(Math.abs(rig.manualYaw + GAMEPAD_LOOK_YAW * 0.5) < 0.06, 'il riallineamento assistito non deve mangiarsi la visuale scelta');
 });
 
 console.log(`\n${tests} test input superati.`);

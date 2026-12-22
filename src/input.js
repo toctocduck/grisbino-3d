@@ -1,6 +1,10 @@
 import { touchUi } from './device.js';
 
 export const GAMEPAD_DEADZONE = 0.18;
+// Levetta destra come il mouse: rad/s di imbardata e di inclinazione a fondo
+// corsa. Il giro completo dura circa un secondo e un quinto.
+export const GAMEPAD_LOOK_YAW = 5;
+export const GAMEPAD_LOOK_PITCH = 2.2;
 
 const GAMEPAD_BUTTONS = new Map([
   [0, 'Space'],
@@ -17,6 +21,21 @@ const GAMEPAD_BUTTONS = new Map([
   [14, 'KeyA'],
   [15, 'KeyD'],
 ]);
+
+/**
+ * Levetta destra della camera: stessa visuale del mouse, ma a velocità invece
+ * che a spostamento. La risposta è quadratica, quindi al centro si mira piano e
+ * a fondo corsa si gira in fretta, e i valori restituiti hanno già i segni dei
+ * delta del mouse: `yaw` negativo quando la levetta va a destra, `pitch`
+ * positivo quando va in basso.
+ */
+export function stickLook(axisX, axisY) {
+  const length = Math.hypot(axisX, axisY);
+  if (!(length > 0)) return { yaw: 0, pitch: 0 };
+  const clamped = Math.min(1, length);
+  const factor = (clamped * clamped) / length;
+  return { yaw: (-axisX * factor * GAMEPAD_LOOK_YAW) || 0, pitch: (axisY * factor * GAMEPAD_LOOK_PITCH) || 0 };
+}
 
 function gamepadAxis(pad, index) {
   const value = Number(pad?.axes?.[index]) || 0;
@@ -276,10 +295,14 @@ export class Input {
     }
     this.gamepadMove.x = x;
     this.gamepadMove.y = y;
-    const cameraX = gamepadAxis(pad, 2), cameraY = gamepadAxis(pad, 3);
-    if (cameraX !== 0 || cameraY !== 0) this.freeMouseLook = false;
-    this.yaw -= cameraX * dt * 2.2;
-    this.pitch += cameraY * dt * 1.5;
+    // Stick destro: entra nello stesso canale del mouse e tiene la camera dove
+    // la metti, senza riallineamento automatico dietro al personaggio.
+    const look = stickLook(gamepadAxis(pad, 2), gamepadAxis(pad, 3));
+    if (look.yaw !== 0 || look.pitch !== 0) {
+      this.freeMouseLook = true;
+      this.yaw += look.yaw * dt;
+      this.pitch += look.pitch * dt;
+    }
   }
 
   movement() {
