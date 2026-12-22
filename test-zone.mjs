@@ -155,7 +155,7 @@ await test('gli amici in gabbia non contano, nemmeno dopo un ko', () => {
 
 await test('main.js tiene i caduti nella zona e riparte dai sette cuori del gatto', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { GRISBINO_LIVES, FRIEND_LIVES, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex } from './avatar.js';"));
+  assert.ok(main.includes("deathOutcome") && main.includes("from './avatar.js';"), 'main deve leggere le regole degli avatar');
   assert.ok(main.includes('fallenAvatars: [], zoneKey: '), 'manca lo stato di zona');
   assert.ok(main.includes('const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });'));
   assert.ok(main.includes('g.zoneKey = zone.key; g.fallenAvatars = zone.fallen;'));

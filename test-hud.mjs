@@ -273,4 +273,31 @@ test('HTML, CSS e main collegano titolo, regola e layout touch senza icone ester
   assert.ok(!/[♥♡🍕👥⏱]/u.test(source));
 });
 
+test('un robot non ha cuori: la pastiglia diventa barra di carica', () => {
+  ui.setHud({ ...baseState, robot: true, hp: 1, hpMax: 1, health: 4, healthMax: 4 });
+  const hp = hud.querySelector('.hp');
+  assert.equal(hp.classList.contains('robot'), true);
+  assert.equal(hp.querySelector('.hearts').children.length, 0, 'nessun cuore disegnato');
+  assert.equal(hp.getAttribute('aria-label'), 'Robot: nessun cuore, conta la carica');
+  const charge = hp.querySelector('.charge');
+  assert.ok(charge, 'manca la barra di carica');
+  assert.equal(charge.getAttribute('aria-label'), 'Carica: 4 su 4');
+  assert.equal(charge.dataset.tone, 'good');
+  assert.equal(charge.querySelector('.charge-fill').style.width, '100%');
+  assert.equal(charge.querySelector('.charge-value').textContent, '4/4');
+  ui.setHud({ ...baseState, robot: true, hp: 1, hpMax: 1, health: 1, healthMax: 4 });
+  assert.equal(charge.querySelector('.charge-fill').style.width, '25%');
+  assert.equal(charge.dataset.tone, 'bad');
+  // Spento a ricaricare: la barra dice quanti secondi mancano.
+  ui.setHud({ ...baseState, robot: true, hp: 1, hpMax: 1, health: 0, healthMax: 4, stall: 3.2, stallMax: 5 });
+  assert.equal(charge.dataset.tone, 'stalled');
+  assert.equal(charge.querySelector('.charge-value').textContent, '4s');
+  assert.equal(charge.getAttribute('aria-label'), 'Carica esaurita: ricarica in 4 secondi');
+  // Tornando a un gatto la barra sparisce e i cuori tornano.
+  ui.setHud({ ...baseState, hp: 7, hpMax: 7, health: 3, healthMax: 3 });
+  assert.equal(hp.classList.contains('robot'), false);
+  assert.equal(hp.getAttribute('aria-label'), 'Vite rimaste: 7 su 7');
+  assert.equal(hp.querySelector('.hearts').children.length, 7);
+});
+
 console.log(`\n${passed} test HUD a icone superati.`);

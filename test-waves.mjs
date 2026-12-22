@@ -274,6 +274,35 @@ test('in arena un compagno CPU abbatte un nemico e cade quando i cuori finiscono
   assert.equal(ally.hp, 0);
 });
 
+test('in arena i gatti hanno sette cuori, gli altri tre, il robot la carica', () => {
+  const scene = new THREE.Scene();
+  const world = new World(scene, WAVE_LEVEL, {});
+  const g = { scene, world, kills: 0, gems: [], enemies: [], audio: { sfx() {} }, fx: { burst() {}, sweep() {} } };
+  const cat = new Ally(g, findFriend('Brisé'));
+  assert.equal(cat.robot, false);
+  assert.equal(cat.hpMax, 7, 'Brisé è un gatto: sette vite anche da CPU');
+  const friend = new Ally(g, findFriend('Elena'));
+  assert.equal(friend.hpMax, 3);
+  const robot = new Ally(g, findFriend('ChatGippitì'));
+  assert.equal(robot.robot, true);
+  assert.equal(robot.hp, 1, 'una sola vita, che i colpi non spendono');
+  assert.equal(robot.charge, 4);
+  for (let i = 0; i < 3; i++) { robot.hurtCooldown = 0; robot.hurt(g, 1); }
+  assert.equal(robot.alive, true, 'il robot è immune ai colpi');
+  assert.equal(robot.hp, 1);
+  assert.equal(robot.charge, 1);
+  robot.hurtCooldown = 0; robot.hurt(g, 1);
+  assert.equal(robot.charge, 0);
+  assert.equal(robot.stall, 5, 'batteria a zero: cinque secondi da fermo');
+  assert.equal(robot.alive, true, 'scarico non vuol dire morto');
+  // I secondi passano, la carica torna e il compagno riparte.
+  for (let i = 0; i < 52; i++) robot.update(0.1, g);
+  assert.equal(robot.stall, 0);
+  assert.equal(robot.charge, 4);
+  assert.equal(robot.alive, true);
+  assert.equal(robot.mesh.visible, true);
+});
+
 test('main.js collega la modalità: comando, cambio avatar, fine e ritorno', () => {
   const main = read('./src/main.js');
   assert.ok(main.includes("from './waves.js'"));

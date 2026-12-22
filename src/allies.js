@@ -15,8 +15,10 @@ import * as THREE from 'three';
 import { buildFriendAvatar } from './models.js';
 import { weaponFor, withinWeapon } from './weapons.js';
 import { affinityMultiplier } from './affinity.js';
+import { isRobot, livesFor, ROBOT_CHARGE, ROBOT_STALL } from './avatar.js';
 
-export const ALLY_HEARTS = 3;
+/** Cuori di un compagno che non è né gatto né robot: la specie decide il resto. */
+export const ALLY_HEARTS = livesFor('Luca');
 export const ALLY_SPEED = 5.4;
 const ALLY_REACH_SLACK = 0.35;
 
@@ -68,8 +70,14 @@ export class Ally {
     this.mesh.traverse((object) => { if (object.isMesh) object.castShadow = true; });
     this.pos = new THREE.Vector3();
     this.facing = 0;
-    this.hpMax = ALLY_HEARTS;
-    this.hp = ALLY_HEARTS;
+    // La specie decide i contatori: sette cuori per i gatti, tre per gli altri,
+    // una carica per i robot, che non muoiono di colpi.
+    this.robot = isRobot(this.name);
+    this.hpMax = this.robot ? 1 : livesFor(this.name);
+    this.hp = this.hpMax;
+    this.chargeMax = this.robot ? ROBOT_CHARGE : 0;
+    this.charge = this.chargeMax;
+    this.stall = 0;
     this.alive = true;
     this.cooldown = 0;
     this.hurtCooldown = 0;
@@ -87,9 +95,19 @@ export class Ally {
     this.mesh.position.copy(this.pos);
   }
 
-  /** Un compagno colpito: perde un cuore, non spinge nessuno. */
+  /** Un compagno colpito: perde un cuore, non spinge nessuno. I robot no. */
   hurt(g, amount = 1) {
     if (!this.alive || this.hurtCooldown > 0) return false;
+    if (this.robot) {
+      // Immune ai colpi: si scarica la batteria, non si perde la vita. A zero il
+      // robot si ferma cinque secondi e ricarica.
+      this.charge = Math.max(0, this.charge - 1);
+      this.hurtCooldown = 1.2;
+      this.flash = 0.25;
+      g?.audio?.sfx?.('clang');
+      if (this.charge <= 0) { this.stall = ROBOT_STALL; this.flash = 0.4; }
+      return true;
+    }
     this.hp -= Math.max(1, Math.floor(Number(amount) || 1));
     this.hurtCooldown = 1.2;
     this.flash = 0.25;
@@ -112,6 +130,14 @@ export class Ally {
     this.cooldown -= dt;
     this.hurtCooldown -= dt;
     this.flash -= dt;
+    // Batteria scarica: cinque secondi da fermo, poi si riparte pieni.
+    if (this.stall > 0) {
+      this.stall = Math.max(0, this.stall - dt);
+      if (this.stall === 0) this.charge = this.chargeMax;
+      this.mesh.position.copy(this.pos);
+      this.mesh.visible = true;
+      return;
+    }
     const target = nearestFoe(g?.enemies || [], this.pos);
     if (target) {
       const blocked = g?.world?.blockedAt ? (x, z) => g.world.blockedAt(x, z, this.pos.y) : null;

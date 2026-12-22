@@ -68,7 +68,7 @@ await test('la UI sa disegnare la schermata e collegare i due pulsanti', () => {
 
 await test('main.js chiude la partita solo quando finisce la fila della zona', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { GRISBINO_LIVES, FRIEND_LIVES, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex } from './avatar.js';"));
+  assert.ok(main.includes("deathOutcome") && main.includes("from './avatar.js';"), 'main deve leggere le regole degli avatar');
   assert.ok(!main.includes('function noTeamLeft()'), 'il vecchio controllo non deve restare');
   assert.ok(main.includes('function gameOver()'), 'manca la funzione del game over');
   assert.ok(main.includes("g.state = 'gameover';"), 'lo stato di gioco non cambia');

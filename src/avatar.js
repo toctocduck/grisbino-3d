@@ -1,20 +1,50 @@
-// Regola degli avatar: Grisbino è un gatto, quindi ha sette vite per zona. Le
-// vite non si ricaricano a ogni tappa: si consumano fino all'ultima. Quando
-// finiscono, entra un amico già liberato in questa zona con tre cuori pieni e
-// il gatto non torna più: la fila scende soltanto. Quando cade anche l'ultimo
-// amico la partita è chiusa e la zona riparte dalla sua prima tappa.
-// La caduta nel vuoto non cambia avatar: lì si torna al checkpoint, al costo di
-// una vita. Chi è rinchiuso in gabbia nella tappa corrente non è una riserva
-// valida: liberarlo con sé stesso sarebbe un cortocircuito.
+// Regola degli avatar, per specie. I gatti (Grisbino, Brisé, Paolone) hanno
+// sette vite; gli altri amici ne hanno tre; i robot (ChatGippitì) non hanno
+// cuori, hanno una carica: sono immuni ai colpi, la batteria si scarica a ogni
+// attacco subito e a zero restano fermi cinque secondi a ricaricare. Per tutti
+// le vite non si ricaricano a ogni tappa: si consumano fino all'ultima. Quando
+// finiscono, entra un amico già liberato in questa zona, con le vite della sua
+// specie, e chi è caduto non torna più: la fila scende soltanto. Quando cade
+// anche l'ultimo amico la partita è chiusa e la zona riparte dalla sua prima
+// tappa. Chi è rinchiuso in gabbia nella tappa corrente non è una riserva
+// valida: liberarlo con sé stesso sarebbe un cortocircuito. La caduta nel vuoto
+// costa una vita a gatti e amici, mentre un robot si spegne per sempre.
 
 import { findFriend } from './levels.js';
 
-/** Le sette vite del gatto, una volta per zona. */
-export const GRISBINO_LIVES = 7;
-/** Cuori dell'amico che prende il comando. */
+/** Le sette vite dei gatti, una volta per zona. */
+export const CAT_LIVES = 7;
+/** Le sette vite di Grisbino, che è il gatto di partenza. */
+export const GRISBINO_LIVES = CAT_LIVES;
+/** Cuori degli amici che non sono né gatti né robot. */
 export const FRIEND_LIVES = 3;
 /** Nome storico dei cuori di un amico, tenuto per i moduli che lo importano. */
 export const AVATAR_HEARTS = FRIEND_LIVES;
+/** I gatti del cast: Grisbino e i due gatti amici. */
+export const CATS = Object.freeze(['Grisbino', 'Brisé', 'Paolone']);
+/** I robot del cast: immuni ai colpi, con la carica al posto dei cuori. */
+export const ROBOTS = Object.freeze(['ChatGippitì']);
+/** Tacche di carica di un robot: le spende subendo colpi, non curando. */
+export const ROBOT_CHARGE = 4;
+/** Secondi di ricarica da fermo quando la carica arriva a zero. */
+export const ROBOT_STALL = 5;
+
+/** true se il nome è un gatto del cast. Senza nome vale Grisbino. */
+export function isCat(name) { return CATS.includes(name || 'Grisbino'); }
+/** true se il nome è un robot del cast. Senza nome vale Grisbino. */
+export function isRobot(name) { return ROBOTS.includes(name || 'Grisbino'); }
+
+/**
+ * Vite di un avatar secondo la specie: sette per i gatti, tre per gli altri
+ * amici, una per i robot, che però non la spendono coi colpi.
+ * @param {string|null} name nome dell'avatar, vuoto per Grisbino
+ * @returns {number} vite massime della specie
+ */
+export function livesFor(name) {
+  const who = name || 'Grisbino';
+  if (isRobot(who)) return 1;
+  return isCat(who) ? CAT_LIVES : FRIEND_LIVES;
+}
 
 /**
  * Ultimo amico liberato non ancora sceso in campo, esclusi i prigionieri della
@@ -124,7 +154,9 @@ export function reserveCount(freedNames, usedNames = [], cagedNames = []) {
  */
 export function deathOutcome(freedNames, usedNames, cagedNames = []) {
   const reserve = pickReserve(freedNames, usedNames, cagedNames);
-  return { reserve, hearts: reserve ? FRIEND_LIVES : 0 };
+  // Le vite dipendono dalla specie del rimpiazzo: un gatto entra con sette
+  // cuori, un amico con tre, un robot con la sua carica.
+  return { reserve, hearts: reserve ? livesFor(reserve.name) : 0, robot: reserve ? isRobot(reserve.name) : false };
 }
 
 /**

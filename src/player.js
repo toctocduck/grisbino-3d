@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildCat, buildHangGlider, setCatBoots, setCatBass } from './models.js';
 import { angleLerp, clamp } from './util.js';
+import { isRobot, livesFor, ROBOT_CHARGE, ROBOT_STALL } from './avatar.js';
 
 const HW = 0.4, H = 1.1, STEP = 0.4, E = 0.001;
 const SPEED = 8, JUMP = 11, GRAV = 28, GLIDE_FALL = -2.4;
@@ -50,6 +51,11 @@ export class Player {
     this.healthMax = clamp(Math.floor(options.healthMax) || LIFE_HEALTH, 1, 99);
     this.health = this.healthMax;
     this.lifeLost = false;
+    // Robot in campo: niente cuori da spendere, una carica che si scarica coi
+    // colpi subiti. A zero si resta fermi cinque secondi a ricaricare.
+    this.robot = false;
+    this.chargeStall = 0;
+    this.stallMax = ROBOT_STALL;
     // Poteri temporanei: moltiplicatori di movimento e scudo, decisi da main a ogni frame.
     this.boost = { speed: 1, jump: 1 };
     this.shielded = false;
@@ -60,12 +66,35 @@ export class Player {
     this.onShield = typeof options.onShield === 'function' ? options.onShield : null;
     this.facing = 0; this.reset(world.start);
     this.t = 0;
+    this.applySpecies(options.avatar || 'Grisbino', options.hpMax);
+  }
+
+  /**
+   * Regole della specie in campo: le vite dei gatti e degli amici, la carica dei
+   * robot. `hearts` è la vita con cui l'avatar entra in scena, portata dalla
+   * tappa precedente; viene limita al massimo della specie e non scende sotto 1.
+   * Il modello non cambia: quello lo decide `setAvatar`.
+   * @returns {{lives:number, charge:number, robot:boolean}}
+   */
+  applySpecies(name, hearts = null) {
+    const who = name || 'Grisbino';
+    this.robot = isRobot(who);
+    const max = livesFor(who);
+    const carried = Math.floor(Number(hearts) || max);
+    // Un robot non consuma la sua vita singola coi colpi: viaggia sempre a 1.
+    this.hpMax = this.robot ? 1 : clamp(carried, 1, max);
+    this.hp = this.hpMax;
+    this.healthMax = this.robot ? ROBOT_CHARGE : LIFE_HEALTH;
+    this.health = this.healthMax;
+    this.chargeStall = 0;
+    this.lifeLost = false;
+    return { lives: this.hpMax, charge: this.healthMax, robot: this.robot };
   }
   reset(pos) {
     this.p.copy(pos); this.v.set(0, 0, 0); this.spawn.copy(pos);
     this.grounded = false; this.coyote = 0; this.airJump = true; this.gliding = false; this.wasGrounded = false;
     this.charging = 0; this.chargeCd = 0; this.slapCd = 0; this.invuln = 0; this.hp = this.hpMax; this.strikeAnim = 0;
-    this.health = this.healthMax; this.lifeLost = false;
+    this.health = this.healthMax; this.lifeLost = false; this.chargeStall = 0;
     if (this.glider) this.glider.visible = false;
   }
   respawn() {
@@ -115,6 +144,15 @@ export class Player {
     // Lo scudo di mozzarella assorbe il colpo senza togliere salute e senza spinta.
     if (this.shielded) { if (this.onShield) this.onShield(fromX, fromZ); return false; }
     if (this.invuln > 0) return false;
+    if (this.robot) {
+      // I robot sono immuni ai colpi: non perdono vite e non vengono spinti, la
+      // carica però scende. A zero si spengono per cinque secondi.
+      this.health = Math.max(0, this.health - 1);
+      this.invuln = 1.2;
+      if (this.health <= 0) this.stall();
+      if (this.onHurt) this.onHurt(fromX, fromZ);
+      return true;
+    }
     this.health = Math.max(0, this.health - 1);
     this.invuln = 1.6;
     const dx = this.p.x - fromX, dz = this.p.z - fromZ, l = Math.hypot(dx, dz) || 1;
@@ -124,11 +162,29 @@ export class Player {
     return true;
   }
   /**
+   * Carica a zero: cinque secondi da fermo, senza comandi, poi la batteria torna
+   * piena. Non è una morte: un robot non muore per i colpi.
+   */
+  stall() {
+    if (!this.robot) return false;
+    this.chargeStall = ROBOT_STALL;
+    this.v.set(0, 0, 0);
+    this.charging = 0; this.gliding = false; this.slapAnim = 0; this.strikeAnim = 0;
+    if (this.onStall) this.onStall();
+    return true;
+  }
+
+  /**
    * Perde un cuore, cioè una vita intera: la barra riparte piena sulla vita
-   * nuova, e resta vuota sull'ultima, dove la morte la gestisce main.
+   * nuova, e resta vuota sull'ultima, dove la morte la gestisce main. Un robot
+   * non ha cuori da spendere: chi lo butta nel vuoto lo spegne per sempre.
    */
   loseLife() {
     if (this.godMode) return this.hp;
+    if (this.robot) {
+      this.hp = 0; this.health = 0; this.chargeStall = 0; this.lifeLost = true;
+      return 0;
+    }
     this.hp = Math.max(0, this.hp - 1);
     this.health = this.hp > 0 ? this.healthMax : 0;
     this.lifeLost = true;
@@ -143,6 +199,8 @@ export class Player {
   /** Barra della salute piena, senza toccare le vite (checkpoint, trucchi). */
   heal() {
     this.health = this.hp > 0 ? this.healthMax : 0;
+    // Un checkpoint riavvia anche la batteria: un robot non resta bloccato.
+    if (this.robot) this.chargeStall = 0;
     return this.health;
   }
   _overlap(b) {
@@ -180,6 +238,13 @@ export class Player {
     this.t += dt;
     this.chargeCd -= dt; this.slapCd -= dt; this.invuln -= dt; this.coyote -= dt;
     if (this.charging > 0) this.charging -= dt;
+
+    // Batteria scarica: niente comandi per cinque secondi, ma la gravità resta.
+    if (this.robot && this.chargeStall > 0) {
+      this.chargeStall = Math.max(0, this.chargeStall - dt);
+      if (this.chargeStall === 0) this.health = this.healthMax;
+      return this._stallStep(dt, ev);
+    }
 
     const move = input.movement();
     const ix = move.x, iz = move.y;
@@ -251,6 +316,23 @@ export class Player {
     if (this.charging > 0) this.facing = this.chargeDir;
     else if (moving) this.facing = angleLerp(this.facing, Math.atan2(mx, mz), clamp(dt * 14, 0, 1));
     this._animate(dt, moving);
+    return ev;
+  }
+
+  /** Fotogramma da robot spento: nessun input, gravità e collisioni sì. */
+  _stallStep(dt, ev) {
+    const gravity = GRAV * (this.rules.gravityScale ?? 1);
+    const brake = Math.max(0, 1 - dt * 8);
+    this.v.x *= brake; this.v.z *= brake;
+    this.v.y = Math.max(this.v.y - gravity * dt, -26);
+    this.wasGrounded = this.grounded; this.grounded = false;
+    this.p.x += this.v.x * dt; this._resolve('x');
+    this.p.z += this.v.z * dt; this._resolve('z');
+    this.p.y += this.v.y * dt; this._resolve('y');
+    if (this.grounded && !this.wasGrounded) ev.landed = true;
+    if (this.p.y < this.world.killY) ev.fell = true;
+    this.gliding = false;
+    this._animate(dt, false);
     return ev;
   }
 

@@ -23,10 +23,14 @@ test('i cuori sono le vite e la barra è la salute della vita in corso', () => {
   assert.equal(player.healthMax, LIFE_HEALTH, 'la barra vale tre punti, non le sette vite');
   assert.equal(player.health, player.healthMax);
   assert.notEqual(player.hpMax, player.healthMax, 'vite e barra non sono lo stesso numero');
-  const short = fresh({ healthMax: 2 });
-  assert.equal(short.hp, 7);
-  assert.equal(short.healthMax, 2);
-  assert.equal(short.health, 2);
+  // La barra è una regola, non un parametro: tre punti e basta.
+  assert.equal(player.applySpecies('Grisbino').charge, LIFE_HEALTH);
+  // La specie decide i cuori: i gatti sette, gli altri amici tre, i robot una carica.
+  const cat = fresh();
+  assert.equal(cat.applySpecies('Brisé').lives, 7);
+  assert.equal(cat.applySpecies('Paolone').lives, 7);
+  assert.equal(cat.applySpecies('Luca').lives, 3);
+  assert.equal(cat.applySpecies('ChatGippitì').robot, true);
 });
 
 test('tre colpi nella stessa vita: la barra scende, i cuori restano', () => {
@@ -134,7 +138,7 @@ test('main legge la barra, non i cuori, per il cartellino e per il HUD', () => {
   assert.match(main, /announceLifeLost\(player\);\s*if \(player\.hp <= 0\) wavesHeroDown\(\)/);
   assert.match(main, /player\.loseLife\(\); audio\.sfx\('hurt'\)/, 'la caduta costa una vita');
   assert.match(main, /if \(player\.hp <= 0\) handleDeath\(\); else player\.respawn\(\)/);
-  assert.match(main, /player\.hpMax = hearts; player\.hp = hearts; player\.heal\(\)/, 'il compagno entra con barra piena');
+  assert.match(main, /player\.applySpecies\(reserve\.name, hearts\)/, 'il compagno entra con le vite della sua specie e barra piena');
 });
 
 test('checkpoint e pranzo del Gattone curano la barra', () => {
@@ -146,13 +150,94 @@ test('checkpoint e pranzo del Gattone curano la barra', () => {
 
 test('il HUD mostra le due cose separate: cuori sopra, barra sotto', () => {
   const ui = read('./src/ui.js');
-  assert.match(ui, /this\._setHearts\(state\.hp, state\.hpMax\)/);
+  assert.match(ui, /this\._setHearts\(state\.hp, state\.hpMax, robot\)/);
   assert.match(ui, /this\._setHealth\(state\.health, state\.healthMax\)/);
   assert.match(ui, /Salute della vita in corso/);
   assert.match(ui, /Vite rimaste/);
   const css = read('./src/style.css');
   assert.match(css, /#hud \.health \.pip/);
   assert.match(css, /#hud \.health\[data-tone="empty"\]/, 'barra vuota con stile proprio');
+});
+
+test('i robot non perdono cuori: si scarica la carica', () => {
+  const player = fresh();
+  const info = player.applySpecies('ChatGippitì');
+  assert.deepEqual(info, { lives: 1, charge: 4, robot: true });
+  assert.equal(player.hp, 1, 'una sola vita, che i colpi non spendono');
+  assert.equal(player.health, 4);
+  hit(player);
+  assert.equal(player.health, 3);
+  assert.equal(player.hp, 1, 'immune: la vita del robot non scende');
+  assert.equal(player.chargeStall, 0, 'con carica residua resta operativo');
+  hit(player); hit(player);
+  assert.equal(player.health, 1);
+  hit(player);
+  assert.equal(player.health, 0, 'la quarta botta svuota la batteria');
+  assert.equal(player.hp, 1, 'e non lo uccide');
+  assert.equal(player.chargeStall, 5, 'si spegne per cinque secondi');
+});
+
+test('carica a zero: cinque secondi da fermo, poi si riparte pieni', () => {
+  const player = fresh();
+  player.applySpecies('ChatGippitì');
+  const run = { movement: () => ({ x: 1, y: 0 }), hit: () => false, down: () => false };
+  for (let i = 0; i < 4; i++) hit(player);
+  assert.equal(player.chargeStall, 5);
+  const x0 = player.p.x;
+  // Un secondo di levetta a destra: il robot è spento e non si sposta.
+  for (let i = 0; i < 10; i++) player.update(0.1, run, 0);
+  assert.ok(Math.abs(player.p.x - x0) < 0.001, 'da spento non deve muoversi');
+  assert.ok(player.chargeStall > 3.9 && player.chargeStall < 4.1);
+  assert.equal(player.health, 0, 'la batteria si riempie solo alla fine');
+  // Altri quattro secondi e passa lo stallo: carica piena e comandi di nuovo attivi.
+  for (let i = 0; i < 41; i++) player.update(0.1, run, 0);
+  assert.equal(player.chargeStall, 0);
+  assert.equal(player.health, player.healthMax, 'ricarica completa');
+  player.update(0.1, run, 0);
+  assert.ok(Math.abs(player.p.x - x0) > 0.01, 'finito lo stallo il robot riparte');
+});
+
+test('un robot che cade si spegne e non respawna', () => {
+  const player = fresh();
+  player.applySpecies('ChatGippitì');
+  assert.equal(player.loseLife(), 0, 'la caduta costa la vita singola del robot');
+  assert.equal(player.hp, 0);
+  assert.equal(player.health, 0);
+  assert.equal(player.heal(), 0, 'senza vita la cura non riempie niente');
+  assert.equal(player.lifeLost, true);
+  // Un gatto nella stessa situazione riparte con la barra piena.
+  const cat = fresh();
+  cat.hurt(1, 0); cat.hurt(1, 0); cat.hurt(1, 0);
+  assert.equal(cat.loseLife(), 6);
+  assert.equal(cat.health, cat.healthMax);
+});
+
+test('le specie arrivano fino a main: gatti, amici e robot', () => {
+  const main = read('./src/main.js');
+  assert.match(main, /g\.player\.applySpecies\('Grisbino', carried\)/);
+  assert.match(main, /g\.player\.applySpecies\(character\.name, carried\)/);
+  assert.match(main, /g\.player\.applySpecies\(result\.next, livesFor\(result\.next\)\)/, 'anche il comando nell’arena segue la specie');
+  assert.match(main, /deathOutcome\(availableFriends\(\), g\.usedAvatars, cagedFriends\(\)\)/);
+  assert.match(main, /if \(fallenNow && isRobot\(fallenNow\)\)/, 'il robot caduto va annunciato');
+  const hud = main.match(/robot: player\.robot, stall: player\.chargeStall, stallMax: player\.stallMax/g) || [];
+  assert.equal(hud.length, 2, 'HUD con la carica sia in zona sia nelle ondate');
+});
+
+test('il robot nel HUD sostituisce i cuori con la barra di carica', () => {
+  const ui = read('./src/ui.js');
+  assert.match(ui, /if \(robot\) this\._setCharge\(state\.health, state\.healthMax, state\.stall, state\.stallMax\)/);
+  assert.match(ui, /Carica: \$\{current\} su \$\{max\}/);
+  assert.match(ui, /Carica esaurita: ricarica in/);
+  const css = read('./src/style.css');
+  assert.match(css, /#hud \.hp\.robot \.hearts/, 'i cuori spariscono');
+  assert.match(css, /#hud \.charge-fill/);
+});
+
+test('i compagni CPU seguono la specie: gatti sette, altri tre, robot a carica', () => {
+  const allies = read('./src/allies.js');
+  assert.match(allies, /this\.hpMax = this\.robot \? 1 : livesFor\(this\.name\)/);
+  assert.match(allies, /this\.charge = Math\.max\(0, this\.charge - 1\)/);
+  assert.match(allies, /this\.stall = ROBOT_STALL/);
 });
 
 console.log(`\n${passed} test superati`);

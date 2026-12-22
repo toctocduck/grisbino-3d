@@ -212,7 +212,7 @@ test('l’animazione gira su un avatar senza zampe e senza coda reale', () => {
 
 test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { GRISBINO_LIVES, FRIEND_LIVES, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex } from './avatar.js';"));
+  assert.ok(main.includes("deathOutcome") && main.includes("from './avatar.js';"), 'main deve leggere le regole degli avatar');
   assert.ok(main.includes("import { buildFriendAvatar, buildCat } from './models.js';"));
   assert.ok(main.includes('if (player.hp <= 0) handleDeath();'));
   // La caduta costa una vita ma non cambia avatar: se le vite sono finite si
@@ -228,7 +228,7 @@ test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   assert.ok(main.includes('const outcome = deathOutcome(availableFriends(), g.usedAvatars, cagedFriends());'));
   assert.ok(!main.includes('backToGrisbino'), 'il gatto non torna in campo');
   assert.ok(main.includes('swapToReserve(outcome.reserve, outcome.hearts, fallenNow || \'Grisbino\');'));
-  assert.ok(main.includes('player.hpMax = hearts; player.hp = hearts; player.heal();'), 'la vita nuova riparte con la barra piena');
+  assert.ok(main.includes('player.applySpecies(reserve.name, hearts);'), 'la vita nuova riparte con le vite della specie e la barra piena');
   assert.ok(main.includes('player.respawn(); player.invuln = 2.2;'));
   assert.ok(main.includes('g.zoneHp = hearts;'), 'le vite dell’amico devono avanzare alla tappa dopo');
   assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'));
