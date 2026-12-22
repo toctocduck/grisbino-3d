@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC. Build 0.34.1: ogni tappa riparte con i cuori pieni, sette per Grisbino e tre per gli amici, senza che le vite perse si trascinino dalla tappa prima; una barra della salute intera vale un cuore." />
+  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC. Build 0.35.0: la home ha due porte, il gioco e il tomo. Il gioco è un menu verticale alla PSX su una scena 3D della zona Gossolombolo, i comandi stanno in una finestra che scorre, e il tomo è il libro con le due introduzioni." />
   <meta name="theme-color" content="#111111" />
   <title>T-BOY's GRISBINO - ADVENTURES IN FURRYLAND</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,6 +15,13 @@
   <canvas id="c" aria-label="Area di gioco 3D"></canvas>
   <!-- Fondale animato dei pannelli che non hanno una scena 3D da mostrare. -->
   <canvas id="backdrop" aria-hidden="true"></canvas>
+  <!-- Il palco dei menu: due tele a 320x180, una per lo shader e una per la
+       scena 3D, mai accese insieme. Il CSS sceglie quale si vede leggendo
+       body[data-stage]; il codice che le pilota è src/menu-stage.js. -->
+  <div id="stage" aria-hidden="true">
+    <canvas id="stage-3d" width="320" height="180"></canvas>
+    <canvas id="stage-shader" width="320" height="180"></canvas>
+  </div>
   <div id="damage-indicator" aria-hidden="true">
     <span class="damage-edge damage-top" data-side="top"></span>
     <span class="damage-edge damage-right" data-side="right"></span>
@@ -89,9 +96,36 @@
     </div>
   </div>
 
-  <div id="menu" class="overlay">
-    <div class="panel">
-      <div class="menu-hero">
+  <!-- Home: due porte. A sinistra il gioco con la scena 3D della zona
+       Gossolombolo dietro il titolo, a destra il tomo con l'illustrazione.
+       I titoli sono i pulsanti: grandi, centrati, proporzionati alla colonna. -->
+  <section id="home" class="overlay home hidden" aria-label="Home del sito">
+    <div class="home-doors">
+      <button id="door-game" class="door door-game" type="button">
+        <span class="door-veil" aria-hidden="true"></span>
+        <span class="door-body">
+          <span class="door-kicker">T-Boy's presenta</span>
+          <span class="door-title">Il gioco</span>
+          <span class="door-note">Cinque zone, cinquanta tappe, minigiochi e arena. Comandi, raccolte, salvataggi.</span>
+        </span>
+      </button>
+      <button id="door-tome" class="door door-tome" type="button">
+        <span class="door-art" aria-hidden="true">
+          <img src="/src/assets/grisbino-sfondo-menu.svg" alt="" />
+        </span>
+        <span class="door-veil" aria-hidden="true"></span>
+        <span class="door-body">
+          <span class="door-kicker">Ciclo di Grisbino</span>
+          <span class="door-title">Il tomo</span>
+          <span class="door-note">Il libro capitolo per capitolo, con le due introduzioni che aprono la storia.</span>
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <div id="menu" class="overlay hub hidden">
+    <div class="panel hub-panel">
+      <header class="menu-hero hub-hero">
         <svg class="logo-mark" viewBox="0 0 96 96" role="img" aria-label="Grisbino: gatto grigio con cilindro viola e piuma gialla">
           <rect x="3" y="3" width="90" height="90" rx="20" fill="#141821" stroke="#ffd23a" stroke-width="5" />
           <path d="M25 44 L27 20 L45 33 Z" fill="#9aa0a8" stroke="#181018" stroke-width="2.5" stroke-linejoin="round" />
@@ -115,38 +149,44 @@
           <span class="logo-kicker">T-Boy's</span>
           <h1 class="logo"><span class="l1">Grisbino</span><span class="l2">Adventures in Furryland</span></h1>
         </div>
-      </div>
-      <div class="menu-actions">
-        <button id="btn-play" class="btn-play" type="button" aria-label="Gioca: si comincia dalla prima lezione">
-          <span class="btn-play-label" id="play-label">Gioca</span>
-          <span class="btn-play-next" id="play-next">Si comincia dalla prima lezione</span>
-        </button>
-      </div>
-      <div class="menu-tabs" role="group" aria-label="Raccolte e salvataggi">
-        <button id="btn-codex" type="button">Raccolta amici</button>
-        <button id="btn-collection" type="button">Collezionabili</button>
-        <button id="btn-saves" type="button">Salvataggi</button>
-        <button id="btn-library" type="button">Il libro</button>
-        <button id="btn-waves" type="button" disabled>Ondate</button>
-      </div>
-      <div id="cards"></div>
-      <details class="help">
-        <summary>Comandi e controller</summary>
-        <div class="controls">
-        <b>Comandi</b><br />
-        <kbd>WASD</kbd> muoviti · <kbd>Mouse</kbd> visuale libera a 360° · <kbd>frecce</kbd> inclina la camera · <kbd>Spazio</kbd> salta; premi di nuovo per il doppio salto, tieni premuto per planare<br />
-        <kbd>Shift</kbd> TURBO degli stivali: scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore · <kbd>E</kbd> o click Colpo di basso, onda sonora ravvicinata; con un amico in campo diventa la sua arma personale · <kbd>Q</kbd> lancia una fetta di sbvrropizza raccolta; ogni tiro ne consuma una · <kbd>P</kbd> pausa · <kbd>M</kbd> audio<br />
-        <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> poteri temporanei: si sbloccano vincendo i minigiochi, durano pochi secondi e consumano una carica<br />
-        <kbd>\</kbd> console dei codici: mette in pausa e ascolta un comando; <kbd>Invio</kbd> esegue, <kbd>Esc</kbd> o <kbd>\</kbd> chiudono<br />
-        Nella mappa scegli una regione per aprire la sotto-mappa; <kbd>Esc</kbd> torna alla mappa globale.
+        <button id="btn-home" class="hub-home" type="button">Home</button>
+      </header>
+      <div class="hub-body">
+        <nav class="hub-nav" aria-label="Sezioni del gioco">
+          <button id="btn-play" class="btn-play hub-item hub-item-main" type="button" aria-label="Gioca: si comincia dalla prima lezione">
+            <span class="btn-play-label" id="play-label">Gioca</span>
+            <span class="btn-play-next" id="play-next">Si comincia dalla prima lezione</span>
+          </button>
+          <button id="btn-codex" class="hub-item" type="button">Raccolta amici</button>
+          <button id="btn-collection" class="hub-item" type="button">Collezionabili</button>
+          <button id="btn-saves" class="hub-item" type="button">Salvataggi</button>
+          <button id="btn-waves" class="hub-item" type="button" disabled>Ondate</button>
+          <button id="btn-commands" class="hub-item" type="button">Comandi e controller</button>
+          <button id="btn-library" class="hub-item" type="button">Il libro</button>
+        </nav>
+        <div class="hub-main">
+          <div id="cards"></div>
+          <p class="project-link"><a href="introduzioni.html" target="_blank" rel="noopener noreferrer">Le due introduzioni del libro</a></p>
+          <p class="project-link"><a href="https://github.com/toctocduck/grisbino-3d" target="_blank" rel="noopener noreferrer">Progetto e codice su GitHub</a></p>
         </div>
-        <div class="controls controller-help">
-        Controller standard: stick sinistro o D-pad per muoverti, stick destro per la camera, libero a 360° come il mouse, A/Cross per saltare, B/Cerchio per il colpo, X/Quadrato per il TURBO con colpo posteriore della puzzetta, Y/Triangolo per lanciare una fetta di sbvrropizza raccolta, LB/RB/LT per i tre poteri temporanei, Start pausa e Select audio. Nei menu usa D-pad e A.<br />
-        <span id="controller-status"></span>
-        </div>
-      </details>
-      <p class="project-link"><a href="introduzioni.html" target="_blank" rel="noopener noreferrer">Le due introduzioni del libro</a></p>
-      <p class="project-link"><a href="https://github.com/toctocduck/grisbino-3d" target="_blank" rel="noopener noreferrer">Progetto e codice su GitHub</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comandi: tutta la parte dettagliata vive qui, in una finestra che scorre,
+       invece che in fondo al menu. Il contenuto lo scrive ui.renderCommands()
+       leggendo src/commands.js, così menu e pausa non divergono. -->
+  <div id="commands" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="commands-title">
+    <div class="panel commands-panel">
+      <div class="collection-head">
+        <h2 id="commands-title">Comandi e controller</h2>
+        <button id="btn-commands-close" class="close-x" type="button" aria-label="Chiudi i comandi">Chiudi</button>
+      </div>
+      <p class="commands-help">Tastiera e mouse oppure controller. Gli stessi comandi restano leggibili dalla pausa, con <kbd>P</kbd>.</p>
+      <div class="commands-scroll">
+        <div id="commands-body" class="commands-body"></div>
+        <p id="controller-status" class="controller-status" aria-live="polite"></p>
+      </div>
     </div>
   </div>
 
@@ -282,11 +322,12 @@
   <div id="library" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="library-title">
     <div class="panel library-panel">
       <div class="collection-head">
-        <h2 id="library-title">Il libro</h2>
+        <h2 id="library-title">Il tomo</h2>
         <span id="library-count" class="collection-count"></span>
         <a class="library-intro-link" href="introduzioni.html" target="_blank" rel="noopener noreferrer">Le due introduzioni</a>
         <button id="btn-library-close" class="close-x" type="button" aria-label="Chiudi il libro">Chiudi</button>
       </div>
+      <p class="library-kicker">Ciclo di Grisbino · il libro</p>
       <p class="library-help">I capitoli si aprono in ordine di lettura completando una zona al 100%: tutte e cinque le tappe. Frecce per sfogliare, Esc per chiudere.</p>
       <div class="library-body">
         <div id="library-toc" class="book-toc" role="group" aria-label="Capitoli ed epiloghi del libro"></div>

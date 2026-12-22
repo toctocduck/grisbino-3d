@@ -39,6 +39,7 @@ import { damageDirection } from './damage.js';
 import { Nameplates } from './labels.js';
 import { tickShimmer } from './shimmer.js';
 import { Backdrop, backdropScreenFor } from './backdrop.js';
+import { MenuStage } from './menu-stage.js';
 import { allFriendNames, applyCheatMods, cheatTimeScale, createCheatState, runCheat } from './cheats.js';
 
 const canvas = document.getElementById('c');
@@ -65,6 +66,24 @@ const backdrop = new Backdrop({ canvas: document.getElementById('backdrop') });
 let backdropOff = !backdrop.ok;
 // Senza canvas 2D il fondale non esiste: i pannelli tornano al fondo statico in CSS.
 if (backdropOff) document.body.classList.add('no-backdrop');
+// Palco dei menu: due tele (shader GLSL e scena 3D vera) che si alternano per
+// pannello. Vive fuori dal loop del gioco perché serve solo quando si è fermi
+// in un menu, e non solleva mai: se WebGL manca, il dataset resta "none" e i
+// pannelli si arrangiano col fondo CSS.
+const stage = new MenuStage({
+  shaderCanvas: document.getElementById('stage-shader'),
+  sceneCanvas: document.getElementById('stage-3d'),
+});
+document.body.dataset.stage = 'none';
+/** Pannello del palco per uno stato: home e hub condividono "menu". */
+const STAGE_STATES = {
+  codex: 'codex', collection: 'collection', saves: 'saves',
+  waves: 'waves', library: 'tome', commands: 'commands',
+};
+function stagePanelFor(state) {
+  if (state === 'menu') return ui.screen === 'home' ? 'home' : 'hub';
+  return STAGE_STATES[state] || 'none';
+}
 
 // Audio a due motori: il banco retro Tone.js (audio-bridge) fa musica e alcuni
 // effetti, il sintetizzatore WebAudio di audio.js resta come riserva immediata.
@@ -606,19 +625,47 @@ function openCredits(credits, stats = {}) {
   return credits;
 }
 
-function toMenu() {
+/**
+ * Chiude tutto quello che sta sopra il gioco e riporta allo stato "menu", che
+ * è lo stato di qualunque schermata ferma: home a due porte, hub, pannelli.
+ * La differenza tra le schermate la fanno gli overlay accesi e ui.screen, non
+ * una macchina a stati parallela.
+ */
+function clearScreens() {
   clearTimeout(hintTimer);
   if (minigames.active) minigames.stop();
   g.state = 'menu'; input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
   ui.show(ui.hud, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
   ui.show(ui.gameover, false); ui.show(ui.wavesover, false); ui.show(ui.waves, false);
-  ui.closeCinema(); ui.show(ui.credits, false); ui.show(ui.library, false);
-  ui.setBoss(null); ui.show(ui.menu, true);
+  ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false);
+  ui.show(ui.commands, false);
+  ui.closeCinema(); ui.show(ui.credits, false); ui.closeLibrary();
+  ui.setBoss(null);
+}
+
+/** Home del sito: le due porte. Nessuna scena da preparare, solo il palco. */
+function showHome() {
+  clearScreens();
+  ui.show(ui.menu, false); ui.show(ui.home, true);
+  ui.setScreen('home');
+  audioBridge.menuMusic(true);
+}
+
+/** Hub del gioco: l'elenco verticale con mappa, raccolte e salvataggi. */
+function toMenu() {
+  clearScreens();
+  ui.show(ui.home, false); ui.show(ui.menu, true);
+  ui.setScreen('hub');
   ui.renderMenu(progress, startLevel, launchMinigame);
   // Musica procedurale della home: parte al primo gesto utente, che sblocca
   // il contesto audio. Fino a quel momento resta il menu silenzioso.
   audioBridge.menuMusic(true);
+}
+
+/** La pagina del tomo: il libro, con le due introduzioni in evidenza. */
+function showTome() {
+  openPanel('library', 'home');
 }
 
 function setPause(on) {
@@ -739,7 +786,8 @@ function closeConsole() {
   if (cheatReturn === 'menu') {
     g.state = 'menu';
     ui.renderMenu(progress, startLevel, launchMinigame);
-    ui.show(ui.menu, true);
+    ui.show(ui.menu, ui.screen !== 'home');
+    ui.show(ui.home, ui.screen === 'home');
     return;
   }
   g.state = 'play';
@@ -825,15 +873,20 @@ document.getElementById('btn-quit').onclick = toMenu;
 /* ---------- pannelli: raccolta amici, collezionabili, salvataggi ---------- */
 let panelReturn = null; // 'menu' oppure 'pause'
 
-function openPanel(name) {
+function openPanel(name, back = null) {
   const fromPause = g.state === 'paused';
-  panelReturn = g.state === 'minigame-paused' ? 'minigame' : fromPause ? 'pause' : 'menu';
+  // Da dove si torna: la pausa se si arriva dal livello, la home se il pannello
+  // è stato aperto dalla porta del tomo, altrimenti l'hub del gioco.
+  panelReturn = back || (g.state === 'minigame-paused' ? 'minigame'
+    : fromPause ? 'pause'
+      : (g.state === 'menu' && ui.screen === 'home') ? 'home' : 'menu');
   if (fromPause) ui.show(ui.pause, false);
-  ui.show(ui.menu, false); ui.show(ui.done, false); ui.closeCinema();
+  ui.show(ui.menu, false); ui.show(ui.home, false); ui.show(ui.done, false); ui.closeCinema();
   if (name === 'codex') { g.state = 'codex'; ui.openCodex({ ...progress, friends: progress.friends }); }
   else if (name === 'collection') { g.state = 'collection'; ui.openCollection(progress); }
   else if (name === 'saves') { g.state = 'saves'; ui.openSaves(progress); }
   else if (name === 'library') { g.state = 'library'; ui.openLibrary(progress); }
+  else if (name === 'commands') { g.state = 'commands'; ui.renderCommands(); ui.show(ui.commands, true); }
   else if (name === 'waves') {
     // Solo a storia finita: il pannello lo dice anche quando il pulsante è
     // spento, così il lucchetto non resta un mistero.
@@ -847,6 +900,7 @@ function openPanel(name) {
 
 function closePanel() {
   ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.waves, false);
+  ui.show(ui.commands, false);
   ui.closeLibrary();
   ui.viewer?.stop();
   const back = panelReturn; panelReturn = null;
@@ -855,9 +909,16 @@ function closePanel() {
     return;
   }
   if (back === 'minigame') { g.state = 'minigame-paused'; ui.show(ui.pause, true); return; }
+  if (back === 'home') { showHome(); return; }
   toMenu();
 }
 
+// Home: due porte grandi. La porta del gioco apre l'hub, quella del tomo il libro.
+document.getElementById('door-game')?.addEventListener('click', () => { if (g.state === 'menu') toMenu(); });
+document.getElementById('door-tome')?.addEventListener('click', () => { if (g.state === 'menu') showTome(); });
+document.getElementById('btn-home')?.addEventListener('click', showHome);
+document.getElementById('btn-commands')?.addEventListener('click', () => openPanel('commands'));
+document.getElementById('btn-commands-close')?.addEventListener('click', closePanel);
 document.getElementById('btn-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-collection')?.addEventListener('click', () => openPanel('collection'));
 document.getElementById('btn-saves')?.addEventListener('click', () => openPanel('saves'));
@@ -986,7 +1047,8 @@ function handleSystemInput() {
   }
 
   let overlay = null;
-  if (g.state === 'menu') overlay = ui.menu;
+  if (g.state === 'menu') overlay = ui.screen === 'home' ? ui.home : ui.menu;
+  else if (g.state === 'commands') overlay = ui.commands;
   else if (g.state === 'paused' || g.state === 'minigame-paused') overlay = ui.pause;
   else if (g.state === 'complete' || g.state === 'failed') overlay = ui.done;
   else if (g.state === 'gameover') overlay = ui.gameover;
@@ -1646,7 +1708,7 @@ addEventListener('keydown', (event) => {
     event.preventDefault(); ui.showWorldMap(progress, startLevel, launchMinigame); return;
   }
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
-  if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library'].includes(g.state)) { closePanel(); return; }
+  if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library', 'commands'].includes(g.state)) { closePanel(); return; }
   if (g.state === 'cinema' && !event.repeat && ['Space', 'Enter', 'Escape'].includes(event.code)) {
     event.preventDefault();
     if (event.code === 'Escape') finishCinema(); else advanceCinema();
@@ -1715,8 +1777,22 @@ function loop(now) {
   // Sfondi dei pannelli: disegno dove la scena 3D non c'è (raccolta, crediti,
   // console), scena viva dove c'è (pausa, salvataggi). Il fondale disegna solo
   // quando il passo di tempo cambia, quindi da fermo non costa niente.
+  // Palco dei menu: scena 3D o shader a seconda del pannello. Il dataset lo
+  // scrive qui, una volta per cambio, e il CSS sceglie la tela da mostrare.
+  // Quando WebGL non c'è il valore è "none": i pannelli usano il fondo CSS.
+  const stagePanel = stagePanelFor(g.state);
+  if (stagePanel !== stage.panel) {
+    const mode = stage.show(stagePanel);
+    document.body.dataset.stage = stage.ok ? mode : 'none';
+  }
+  if (stagePanel !== 'none') stage.update(dt);
+  // Un contesto perso a metà partita deve riportare i pannelli al fondo CSS
+  // senza aspettare il cambio di schermata.
+  if (!stage.ok && document.body.dataset.stage !== 'none') document.body.dataset.stage = 'none';
   if (!backdropOff) {
-    const backdropScreen = backdropScreenFor(g.state, { hasWorld: Boolean(g.world) });
+    // Con il palco acceso il fondale Canvas 2D sta zitto: due fondi sullo
+    // stesso pannello sarebbero solo rumore.
+    const backdropScreen = stage.ok ? null : backdropScreenFor(g.state, { hasWorld: Boolean(g.world) });
     try {
       if (backdropScreen) backdrop.show(backdropScreen); else backdrop.hide();
       backdrop.update(dt);
@@ -1732,5 +1808,5 @@ function loop(now) {
   if (g.state === 'paused' || g.state === 'saves') driftPanelCamera(dt); else panelYaw = null;
   input.endFrame();
 }
-toMenu(); requestAnimationFrame(loop);
+showHome(); requestAnimationFrame(loop);
 window.__grisbino = g;

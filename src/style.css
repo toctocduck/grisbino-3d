@@ -57,17 +57,11 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .logo { margin: 0; text-align: left; font-family: "Silkscreen", "Courier New", monospace; font-weight: 900; text-transform: uppercase; line-height: 1.05; letter-spacing: 1px; color: var(--r); text-decoration: none; }
 .logo .l1 { display: block; font-size: clamp(30px, 6.4vw, 54px); color: var(--y); text-shadow: 3px 3px 0 var(--ink), 6px 6px 0 #d23a3a; background: none; -webkit-text-stroke: 0; filter: none; text-decoration: none; }
 .logo .l2 { display: block; margin-top: 8px; font-size: clamp(9px, 1.9vw, 13px); letter-spacing: 2.6px; color: #2a6ad2; text-shadow: none; animation: none; text-decoration: none; }
-.menu-actions { display: flex; justify-content: center; margin: 14px 0 6px; }
 .btn-play { display: flex; flex-direction: column; align-items: center; gap: 2px; width: min(380px, 100%); padding: 10px 24px 12px; border-width: 4px; border-radius: 18px; background: var(--y); box-shadow: 0 6px 0 var(--ink); text-align: center; }
 .btn-play-label { font-family: "Silkscreen", "Courier New", monospace; font-size: clamp(20px, 4vw, 28px); text-transform: uppercase; letter-spacing: 2px; color: #2a1a10; }
 .btn-play-next { font-size: 12px; line-height: 1.3; opacity: .78; }
 .btn-play:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
 .btn-play:focus-visible { outline: 4px solid #2a6ad2; outline-offset: 3px; }
-.help { margin-top: 16px; border-top: 3px dashed rgba(24, 16, 24, .3); padding-top: 8px; }
-.help summary { cursor: pointer; padding: 6px 2px; font-size: 14px; font-weight: 800; }
-.help summary:focus-visible { outline: 3px solid #44ddff; outline-offset: 2px; }
-.help[open] summary { color: var(--r); }
-.help .controls:first-of-type { margin-top: 6px; }
 
 /* Controlli touch. Il contenitore vuoto lascia passare il tocco alla camera. */
 #touch-controls { position: fixed; inset: 0; z-index: 40; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -434,8 +428,8 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
   #touch-system-buttons { top: max(12px, calc(env(safe-area-inset-top) + 8px)); }
 }
 
-/* Illustrazione originale del menu: tratto disegnato, non pixel art. */
-#menu.overlay {
+/* Illustrazione originale: ora è lo sfondo della pagina del tomo. */
+#library.overlay {
   background-color: #b9d8c8;
   background-image: linear-gradient(rgba(255, 248, 220, .08), rgba(24, 16, 24, .16)), url('./assets/grisbino-sfondo-menu.svg');
   background-position: center, center 62%;
@@ -443,10 +437,10 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
   background-repeat: no-repeat;
   image-rendering: auto;
 }
-#menu .panel { background: rgba(255, 248, 220, .90); }
+#library .panel { background: rgba(255, 248, 220, .90); }
 @media (max-width: 700px) {
-  #menu.overlay { background-position: center, 68% 62%; }
-  #menu .panel { background: rgba(255, 248, 220, .95); }
+  #library.overlay { background-position: center, 68% 62%; }
+  #library .panel { background: rgba(255, 248, 220, .95); }
 }
 
 /* HUD a icone: statistiche a sinistra e nome del livello grande a destra. */
@@ -1040,3 +1034,167 @@ html.mobile-gate #dialog { display: none !important; }
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-5px); }
 }
+
+/* ---------- palco dei menu: due tele, un solo fondo acceso ----------
+   #stage sta sopra il canvas di gioco (z-index 1) e sotto ogni overlay (10).
+   Il CSS non decide da solo cosa mostrare: legge body[data-stage], che main.js
+   scrive dal modo restituito da MenuStage. Se WebGL manca il valore è "none" e
+   ogni pannello torna al suo fondo CSS, quindi niente buchi neri. */
+#stage {
+  position: fixed; inset: 0; z-index: 1; display: none;
+  background: #0b0710; pointer-events: none;
+}
+#stage canvas {
+  display: none; width: 100%; height: 100%;
+  object-fit: cover; object-position: center;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+body[data-stage="scene"] #stage,
+body[data-stage="shader"] #stage { display: block; }
+body[data-stage="scene"] #stage-3d,
+body[data-stage="shader"] #stage-shader { display: block; }
+/* Sulla home il palco occupa solo la colonna del gioco. */
+body[data-screen="home"] #stage { right: 50%; }
+html.mobile-gate #stage { display: none !important; }
+
+/* ---------- home: due porte verticali ---------- */
+#home.overlay {
+  z-index: 10; padding: 0; align-items: stretch; justify-content: stretch;
+  background: #0b0710 none;
+}
+#home .home-doors {
+  display: grid; grid-template-columns: 1fr 1fr;
+  width: 100%; min-height: 100%; gap: 0;
+}
+.door {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 100vh; min-height: 100dvh;
+  padding: 0; border: 0; border-radius: 0; box-shadow: none;
+  background: #101a2c; overflow: hidden; isolation: isolate; cursor: pointer;
+}
+.door + .door { border-left: 4px solid var(--ink); }
+.door-game { background: #0d1626; }
+.door-veil {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(to top, rgba(6, 8, 14, .88), rgba(6, 8, 14, .10) 64%, rgba(6, 8, 14, .38));
+  transition: opacity .25s ease-out; opacity: 1;
+}
+.door:hover .door-veil, .door:focus-visible .door-veil { opacity: .72; }
+.door-body {
+  position: relative; z-index: 2; display: flex; flex-direction: column;
+  align-items: center; gap: 2.4vmin; padding: 6vmin 4vmin; text-align: center; color: var(--paper);
+}
+.door-kicker {
+  font-family: "Silkscreen", "Courier New", monospace;
+  font-size: clamp(10px, 1.15vw, 16px); letter-spacing: 4px; text-transform: uppercase;
+  color: var(--y); text-shadow: 2px 2px 0 var(--ink);
+}
+/* Il titolo è proporzionato alla colonna, non allo schermo intero: vmin su
+   viewport diviso due colonne resta leggibile anche su portatile. */
+.door-title {
+  font-family: "Silkscreen", "Courier New", monospace;
+  font-size: clamp(32px, 9.2vmin, 132px); line-height: .92;
+  text-transform: uppercase; letter-spacing: 2px;
+  color: var(--y); text-shadow: 5px 5px 0 var(--ink), 9px 9px 0 rgba(24, 16, 24, .45);
+}
+.door:hover .door-title, .door:focus-visible .door-title { color: #fff; }
+.door:focus-visible { outline: 5px solid #44ddff; outline-offset: -6px; }
+.door-note {
+  max-width: 32ch; font-size: clamp(11px, 1.2vw, 16px); line-height: 1.55;
+  color: var(--paper); opacity: .88; text-shadow: 2px 2px 0 rgba(6, 8, 14, .8);
+}
+.door-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.door-art img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center 58%;
+  transform: scale(1.08);
+  animation: tome-drift 52s ease-in-out infinite alternate;
+}
+/* Scorrimento lento dell'illustrazione: va e torna, così non c'è cucitura. */
+@keyframes tome-drift {
+  from { transform: scale(1.08) translate3d(-2.6%, 0, 0); }
+  to { transform: scale(1.08) translate3d(2.6%, -1.4%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door-art img { animation: none; }
+}
+@media (max-width: 900px) {
+  #home .home-doors { grid-template-columns: 1fr; grid-auto-rows: 1fr; }
+  .door { min-height: 50vh; min-height: 50dvh; }
+  .door + .door { border-left: 0; border-top: 4px solid var(--ink); }
+  body[data-screen="home"] #stage { right: 0; bottom: 50%; }
+  .door-title { font-size: clamp(34px, 11.4vmin, 84px); }
+}
+
+/* ---------- hub del gioco: elenco verticale alla PSX ---------- */
+#menu.overlay { background: rgba(8, 6, 14, .42) none; }
+#menu .hub-panel {
+  width: min(1180px, calc(100vw - 32px)); padding: 18px 20px 20px;
+  background: rgba(255, 248, 220, .93);
+}
+.hub-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: flex-start; }
+.hub-home {
+  margin-left: auto; align-self: flex-start; padding: 8px 14px;
+  font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px;
+  background: var(--ink); color: var(--paper); border-color: var(--ink);
+}
+.hub-home:focus-visible { outline: 4px solid #44ddff; outline-offset: 3px; }
+.hub-body {
+  display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 16px; margin-top: 14px; align-items: start;
+}
+.hub-nav { display: flex; flex-direction: column; gap: 8px; }
+.hub-item {
+  width: 100%; padding: 12px 14px; text-align: left;
+  font-size: 18px; font-weight: 800; line-height: 1.2;
+  text-transform: uppercase; letter-spacing: .5px;
+  background: #fffdf0; border-color: var(--ink);
+}
+.hub-item:hover { transform: translateX(3px); background: var(--y); }
+.hub-item:focus-visible { outline: 4px solid #44ddff; outline-offset: 2px; }
+.hub-item[disabled] { opacity: .45; cursor: not-allowed; }
+.hub-item[disabled]:hover { transform: none; background: #fffdf0; }
+.hub-item-main {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 14px 16px; background: var(--y); box-shadow: 5px 5px 0 var(--ink);
+}
+.hub-item-main .btn-play-label { font-size: clamp(22px, 2.6vw, 30px); }
+.hub-main { min-width: 0; }
+@media (max-width: 900px) {
+  .hub-body { grid-template-columns: minmax(0, 1fr); }
+  .hub-item { font-size: 16px; }
+}
+
+/* ---------- comandi: finestra che scorre ---------- */
+#commands .commands-panel { width: min(720px, 96vw); }
+.commands-help { margin: 4px 0 10px; font-size: 14px; line-height: 1.5; }
+.commands-scroll {
+  max-height: min(62vh, 620px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 10px 8px 4px 2px; border-top: 3px dashed rgba(24, 16, 24, .3);
+  -webkit-overflow-scrolling: touch;
+}
+.commands-scroll:focus-visible { outline: 3px solid #44ddff; outline-offset: 2px; }
+.commands-body .cmd-group { margin-bottom: 14px; }
+.commands-body .cmd-group h3 { font-size: 15px; letter-spacing: 1px; }
+.commands-body .cmd-row { font-size: 13px; line-height: 1.5; }
+.commands-body .cmd-keys kbd { font-size: 12px; padding: 2px 6px; }
+.controller-status {
+  margin: 6px 0 2px; padding-top: 8px; border-top: 3px dashed rgba(24, 16, 24, .3);
+  font-size: 12px; line-height: 1.5; opacity: .82;
+}
+.library-kicker {
+  margin: 0 0 4px; font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--r); font-weight: 800;
+}
+
+/* Collezionabili: con la scena 3D dietro, la pixel art CSS si ritira. */
+body[data-stage="scene"] #collection.overlay {
+  background: rgba(16, 26, 44, .42) none;
+  animation: none;
+}
+/* Fondali coerenti col palco: i pannelli lasciano vedere il mondo. */
+body[data-stage="scene"] #codex.overlay,
+body[data-stage="shader"] #codex.overlay,
+body[data-stage="shader"] #saves.overlay,
+body[data-stage="scene"] #saves.overlay,
+body[data-stage="shader"] #commands.overlay,
+body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) none; }

@@ -94,7 +94,8 @@ export class UI {
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');
     this.gameover = $('gameover');
     this.codex = $('codex'); this.collection = $('collection'); this.saves = $('saves');
-    this.library = $('library');
+    this.library = $('library'); this.commands = $('commands');
+    this.home = $('home'); this.screen = 'home';
     this.waves = $('waves'); this.wavesover = $('wavesover');
     this.cinema = $('cinema'); this.credits = $('credits');
     this.console = $('cheat-console'); this.consoleLog = $('cheat-log'); this.consoleInput = $('cheat-input');
@@ -786,9 +787,13 @@ export class UI {
   }
 
 
-  /* ---------- pausa: riepilogo di tutti i comandi ---------- */
-  renderPauseCommands() {
-    const host = $('pause-commands');
+  /* ---------- comandi: riepilogo unico per pausa e finestra del menu ---------- */
+  /**
+   * Scrive i gruppi di src/commands.js dentro un contenitore. Menu e pausa
+   * passano di qui, così i due elenchi non possono divergere: il testo dei
+   * tasti vive in un posto solo.
+   */
+  _fillCommands(host) {
     if (!host) return [];
     host.replaceChildren();
     const groups = commandGroups();
@@ -808,6 +813,29 @@ export class UI {
       host.appendChild(block);
     }
     return groups;
+  }
+
+  /** Riepilogo della pausa: muto, si legge restando nel livello. */
+  renderPauseCommands() {
+    return this._fillCommands($('pause-commands'));
+  }
+
+  /** Comandi dal menu: la parte dettagliata, in una finestra che scorre. */
+  renderCommands() {
+    return this._fillCommands($('commands-body'));
+  }
+
+  /* ---------- schermata corrente: la legge il CSS, non il codice ---------- */
+  /**
+   * Scrive su <body> quale schermata è aperta (home, hub, tomo, pannelli).
+   * Serve al CSS per il palco a mezza pagina sulla home e per i veli dei
+   * pannelli; nessun'altra logica legge questo valore.
+   */
+  setScreen(name) {
+    const screen = String(name || 'none');
+    this.screen = screen;
+    document.body.dataset.screen = screen;
+    return screen;
   }
 
   /* ---------- raccolta amici (codex) ---------- */
