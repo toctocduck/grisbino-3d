@@ -16,10 +16,10 @@ export const POWERUPS = {
     line: 'Assorbe i colpi dei nemici per 12 secondi. Le cadute nel vuoto fanno male comunque.',
   },
   fette: {
-    id: 'fette', name: 'Fette illimitate', short: 'Fette', minigame: 'bomb', door: 'Rally Sbvrro-bombe',
+    id: 'fette', name: 'Colpi illimitati', short: 'Colpi', minigame: 'bomb', door: 'Rally Sbvrro-bombe',
     key: 'Digit2', keyLabel: '2', pad: 5, icon: 'infinity', color: 0xffd23a, duration: 15,
-    effect: 'lancia fette senza consumare le fette raccolte',
-    line: 'Per 15 secondi i tiri non consumano le fette in mano.',
+    effect: 'lancia il colpo del personaggio senza consumare munizioni',
+    line: 'Per 15 secondi i tiri non consumano munizioni.',
   },
   vento: {
     id: 'vento', name: 'Vento in coda', short: 'Vento', minigame: 'air', door: 'Volo radente',

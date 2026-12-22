@@ -6,9 +6,10 @@ import { Sound } from './audio.js';
 import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CHARACTERS, findFriend } from './levels.js';
-import { Enemy, Fx, Gem, populate, fartAttack, ThrownSlice, BootPickup } from './entities.js';
+import { Enemy, Fx, Gem, populate, fartAttack, Shot, BootPickup } from './entities.js';
 import { AMP_MUSIC_RATE, tempoMusic, musicRateLabel, clampMusicRate } from './music-tempo.js';
-import { addSlices, spendSlice, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
+import { addSlices, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
+import { AMMO_MAX, shotFor, spendAmmo, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
 import { voiceFor } from './voices.js';
 import { POWERUPS, POWERUP_IDS, emptyActive, tickPowerups, effectState, activatePower as usePower, awardPower, powerupHud } from './powerups.js';
 import { buildFriendAvatar, buildCat } from './models.js';
@@ -128,7 +129,8 @@ if (touchDevice) {
 const SAVE = 'grisbino3d:v1';
 const loadSave = () => {
   // Nessun salvataggio vuol dire partita nuova: Grisbino scalzo, senza basso e
-  // senza fondina, come nella prima lezione di Marie Antoine.
+  // senza fondina, come nella prima lezione di Marie Antoine. La fondina non
+  // contiene più fette: sblocca il colpo a distanza del personaggio.
   try {
     const stored = localStorage.getItem(SAVE);
     if (!stored) return newGameProgress();
@@ -144,7 +146,10 @@ const g = {
   gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], thrown: [], relics: [],
   portal: null, boot: null, boss: null, bosses: [], shots: [],
   goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
-  usedAvatars: [], fallenAvatars: [], zoneKey: '', zoneFreed: [], slices: 0, noSliceT: 0, throwCd: 0,
+  usedAvatars: [], fallenAvatars: [], zoneKey: '', zoneFreed: [], slices: 0, throwCd: 0,
+  // Colpi per personaggio: un nome assente vale il tetto pieno, quindi si parte
+  // con tutte le munizioni e si scrivono solo i personaggi che hanno sparato.
+  ammo: {}, noShotT: 0,
   // Serie di fette in corso: il pannello laterale conta questo, non il totale.
   streak: createSliceStreak(),
   // Avatar con cui si è chiusa l'ultima tappa della zona. I cuori non si
@@ -153,8 +158,23 @@ const g = {
   // Modalità a ondate: stato della partita, alleati CPU e contatori di comparsa.
   mode: 'campaign', allies: [], waveRun: null, waveSpawnT: 0, waveTimer: 0,
   activePowers: emptyActive(), shieldNoise: 0, powerHint: null,
+  /** Colpi rimasti al personaggio in campo: nome assente vuol dire tetto pieno. */
+  ammoOf(name) {
+    const value = g.ammo[name];
+    return Number.isFinite(value) ? Math.max(0, Math.min(AMMO_MAX, value)) : AMMO_MAX;
+  },
+  setAmmoOf(name, value) { g.ammo[name] = Math.max(0, Math.min(AMMO_MAX, Math.floor(Number(value) || 0))); },
+  /** Un nemico abbattuto ricarica di un colpo chi lo ha abbattuto. */
+  gainAmmo(amount = 1) {
+    const name = g.player?.avatar || 'Grisbino';
+    if (effectState(g.activePowers).infiniteAmmo || cheats.infiniteAmmo) return;
+    g.setAmmoOf(name, addAmmo(g.ammoOf(name), amount));
+  },
+  /** Checkpoint e boss: si torna con le munizioni piene, per tutti. */
+  refillAmmo() { g.ammo = {}; },
   collectGem(gem) {
-    // La fetta raccolta è la munizione: entra nello stesso contatore che si spende.
+    // Le fette sono punteggio: si raccolgono e non si spendono. Le munizioni
+    // sono un'altra cosa, vivono per personaggio in g.ammo.
     g.slices = addSlices(g.slices, gem.value); g.goalCount += gem.value;
     sliceStreakCollect(g.streak, gem.value);
     hintThrowOnce();
@@ -226,6 +246,8 @@ const g = {
     const left = g.bosses.filter((boss) => !boss.dead).length;
     if (left > 0) { audio.sfx('free'); ui.toast(`Boss sconfitto. ${left === 1 ? 'Ne resta' : 'Ne restano'} ${left}.`, 3000); return; }
     g.bossDone = true;
+    // Il boss abbattuto è un premio: munizioni piene per chi è in campo.
+    g.refillAmmo();
     const status = g.tryOpenPortal();
     if (!status.ready) { audio.sfx('free'); ui.toast(formatPortalStatus(status), 4200); }
   },
@@ -248,7 +270,8 @@ const g = {
       done: true,
     };
     // Ultima lezione: Marie Antoine consegna basso e fondina, quindi Colpo di
-    // basso e lancio della fetta si accendono per tutte le zone successive.
+    // basso e colpo a distanza del personaggio si accendono per tutte le zone
+    // successive.
     const gift = def.tutorial === true && Number(def.levelInBlock) === INTRO_LEVEL_COUNT && progress.kit.bass !== true;
     if (gift) {
       progress.kit = { bass: true, slices: true };
@@ -328,7 +351,8 @@ let throwHintShown = false;
 function hintThrowOnce() {
   if (throwHintShown) return;
   throwHintShown = true;
-  ui.toast(touchUi ? 'FETTA lancia una fetta che hai raccolto: ogni tiro ne consuma una.' : 'Q lancia una fetta di sbvrropizza raccolta: ogni tiro ne consuma una.', 2800);
+  const shot = shotFor(g.player?.avatar || 'Grisbino');
+  ui.toast(touchUi ? `FETTA lancia ${shot.name}: le fette restano punti, i colpi si ricaricano ai checkpoint.` : `Q lancia ${shot.name}: le fette restano punti, i colpi si ricaricano ai checkpoint.`, 2800);
 }
 
 const cameraRig = new ThirdPersonCamera(camera);
@@ -408,7 +432,7 @@ function startLevel(index, options = {}) {
   ui.selectedRegionId = def.tutorial ? 'intro' : def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
   g.relics = []; g.relicTotal = 0;
-  g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0; sliceStreakReset(g.streak); resetMusicRate();
+  g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak); resetMusicRate();
   // Gli amici sono della zona, non della tappa: chi è caduto resta fuori per
   // tutte e cinque le tappe e torna solo entrando in una zona nuova.
   const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });
@@ -783,6 +807,8 @@ const cheatActions = {
     if (!g.player) return false;
     g.player.heal();
     g.slices = addSlices(g.slices, 30);
+    // Trenta fette sono punteggio; le munizioni si ricaricano a parte.
+    g.refillAmmo();
     audio.sfx('powerup');
     return true;
   },
@@ -867,7 +893,14 @@ function launchMinigame(def, returnTo = 'play') {
       const reward = recordMinigameResult(progress, def, result);
       const messages = [];
       if (reward.pizza > 0) {
-        if (returnState === 'play') { g.slices = addSlices(g.slices, reward.pizza); g.tryOpenPortal(false); messages.push(`+${reward.pizza} fette bonus`); }
+        if (returnState === 'play') {
+          g.slices = addSlices(g.slices, reward.pizza);
+          // La vincita del minigioco ricarica anche i colpi: le fette sono
+          // punteggio, le munizioni arrivano dallo stesso premio.
+          g.refillAmmo();
+          g.tryOpenPortal(false);
+          messages.push(`+${reward.pizza} fette bonus, colpi ricaricati`);
+        }
         else { progress.bonus.pizzaBank = (Number(progress.bonus.pizzaBank) || 0) + reward.pizza; messages.push(`+${reward.pizza} fette nel prossimo livello`); }
       }
       // Le cariche si guadagnano solo vincendo: una sconfitta non sblocca nulla.
@@ -1134,28 +1167,39 @@ function announceWeapon(weapon, owner = null) {
   button?.setAttribute('title', label);
 }
 
-function throwSlice() {
+/**
+ * Il colpo a distanza del personaggio in campo: palla di pelo, nota, badile,
+ * chiazza d'olio. Non consuma fette: le fette sono punteggio. Consuma i colpi
+ * del personaggio, che si ricaricano ai checkpoint, abbattendo nemici e dopo un
+ * boss. Senza fondina il tiro non parte: la consegna di Marie Antoine chiude la
+ * zona 0.
+ */
+function throwShot() {
   if (!g.player || g.throwCd > 0) return;
-  // Senza fondina la fetta si raccoglie ma non si lancia: la consegna di Marie
-  // Antoine chiude la zona 0.
   if (progress.kit.slices !== true) {
-    if (g.noSliceT <= 0) { audio.sfx('clang'); ui.toast('La fondina arriva alla fine della zona 0: per ora le fette non si lanciano.', 2400); g.noSliceT = 2.5; }
+    if (g.noShotT <= 0) { audio.sfx('clang'); ui.toast('La fondina arriva alla fine della zona 0: per ora il colpo a distanza non parte.', 2400); g.noShotT = 2.5; }
     return;
   }
-  // Il tiro parte solo con una fetta in mano: quella fetta esce dal contatore.
-  // Con «Fette illimitate», o col codice «fette», il contatore non scende.
+  const name = g.player.avatar || 'Grisbino';
+  const shot = shotFor(name);
+  // Con «Colpi illimitati», o col codice «fette», le munizioni non scendono: il
+  // potere resta lo stesso, è la risorsa che rende infinita a essere cambiata.
   if (!effectState(g.activePowers).infiniteAmmo && !cheats.infiniteAmmo) {
-    const spent = spendSlice(g.slices);
+    const spent = spendAmmo(g.ammoOf(name));
     if (!spent.fired) {
-      if (g.noSliceT <= 0) { audio.sfx('clang'); ui.toast('Nessuna fetta in mano: raccoglile in giro.', 1800); g.noSliceT = 2.5; }
+      if (g.noShotT <= 0) {
+        audio.sfx('clang');
+        ui.toast(`Colpi finiti: ${shot.name} si ricarica ai checkpoint e abbattendo nemici.`, 2200);
+        g.noShotT = 2.5;
+      }
       return;
     }
-    g.slices = spent.slices;
+    g.setAmmoOf(name, spent.ammo);
   }
   g.throwCd = THROW_COOLDOWN;
-  g.thrown.push(new ThrownSlice(g, g.player));
+  g.thrown.push(new Shot(g, g.player, shot));
   audio.sfx('throw');
-  fx.ring(g.player.p.clone().setY(g.player.p.y + 1), 0xffd23a, 1.1, 0.22);
+  fx.ring(g.player.p.clone().setY(g.player.p.y + 1), shot.color, 1.1, 0.22);
 }
 function chargeCollisions() {
   const player = g.player; if (player.charging <= 0) return;
@@ -1393,7 +1437,7 @@ function startWaves(squadNames = []) {
   const def = WAVE_LEVEL;
   g.mode = 'waves'; g.state = 'play'; g.levelIndex = -1;
   g.slices = 0; g.goalCount = 0; g.gemTotal = 0; g.gemGoal = 0; g.kills = 0; g.time = 0; g.freedNow = 0;
-  g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0; sliceStreakReset(g.streak); resetMusicRate();
+  g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak); resetMusicRate();
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   g.enemies = []; g.gems = []; g.doors = []; g.friends = []; g.bosses = []; g.relics = []; g.shots = [];
   g.waveRun = newWaveRun({ squad, hearts: WAVES_ALLY_HEARTS });
@@ -1584,7 +1628,7 @@ function stepWaves(dt) {
   if (events.slapBlocked) { audio.sfx('clang'); ui.toast('Serve il basso: nell’arena arriva con i quattro stivali.', 2400); }
   if (events.slap) weaponStrike();
   if (g.throwCd > 0) g.throwCd -= dt;
-  if (input.hit('KeyQ')) throwSlice();
+  if (input.hit('KeyQ')) throwShot();
   chargeCollisions();
   if (events.fell) player.respawn();
   // Compagni CPU: attaccano, e i nemici che li toccano tolgono loro un cuore.
@@ -1662,10 +1706,10 @@ function step(dt) {
     ui.toast('Grisbino non ha ancora il basso: Marie Antoine lo consegna dopo l’ultimo stivale.', 2600);
   }
   if (events.slap) weaponStrike();
-  if (g.noSliceT > 0) g.noSliceT -= dt;
+  if (g.noShotT > 0) g.noShotT -= dt;
   sliceStreakTick(g.streak, dt);
   if (g.throwCd > 0) g.throwCd -= dt;
-  if (input.hit('KeyQ')) throwSlice();
+  if (input.hit('KeyQ')) throwShot();
   chargeCollisions();
   if (events.fell) {
     // Caduta nel vuoto: si torna al checkpoint con lo stesso personaggio.
@@ -1705,6 +1749,10 @@ function step(dt) {
     hp: player.hp, hpMax: player.hpMax, health: player.health, healthMax: player.healthMax,
     robot: player.robot, stall: player.chargeStall, stallMax: player.stallMax,
     slices: g.slices, slicesInfinite: powers.infiniteAmmo || cheats.infiniteAmmo,
+    ammo: g.ammoOf(player.avatar || 'Grisbino'), ammoMax: AMMO_MAX,
+    ammoInfinite: powers.infiniteAmmo || cheats.infiniteAmmo,
+    ammoLabel: ammoLabel(shotFor(player.avatar || 'Grisbino'), g.ammoOf(player.avatar || 'Grisbino')),
+    ammoShot: shotFor(player.avatar || 'Grisbino').name,
     powerups: powerupHud(progress, g.activePowers), friends: g.freedNow, friendsTotal: def.friends.length,
     level: def.name, gemGoal: g.gemGoal, goalCount: g.goalCount, timeLeft: rules.timeLimit ? Math.max(0, rules.timeLimit - g.time) : undefined,
     wind: events.wind, windEnabled: Boolean(rules.wind),

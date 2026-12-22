@@ -1,21 +1,17 @@
 import * as THREE from 'three';
-import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildBoot, buildProp, buildThrownSlice, buildWeaponProp } from './models.js';
+import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildBoot, buildProp, buildWeaponProp } from './models.js';
 import { bossKit } from './boss-attacks.js';
 import { cageShimmer, portalShimmer, disposeShimmer } from './shimmer.js';
 import { MINIGAMES } from './minigame-core.js';
 import { collectiblesForLevel } from './collectibles.js';
 import { buildRelicModel } from './relic-models.js';
+import { shotFor, normalizeShot } from './projectiles.js';
 
 const hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const FART_RANGE = 3.2;
 const FART_HALF_ANGLE = Math.PI * 7 / 18;
 const FART_REAR_DOT = -Math.cos(FART_HALF_ANGLE);
 const FART_HEIGHT = 2.2;
-const SLICE_SPEED = 20;
-const SLICE_GRAVITY = 12;
-const SLICE_LIFE = 1.4;
-const SLICE_RADIUS = 0.95;
-const SLICE_HEIGHT = 1.3;
 
 /* ---------- effetti ---------- */
 export class Fx {
@@ -221,7 +217,7 @@ export class Crate {
     this.dead = true; g.world.boxes.splice(g.world.boxes.indexOf(this.box), 1);
     g.fx.burst(this.pos.clone().setY(this.pos.y + 0.6), 0xe8c27a, 12, 5); g.audio.sfx('break');
     const n = 3 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < n; i++) g.gems.push(new Gem(g, this.pos.clone().setY(this.pos.y + 0.8), Math.random() < 0.2 ? 5 : 1, true));
+    for (let i = 0; i < n; i++) g.gems.push(new Gem(g, this.pos.clone().setY(this.pos.y + 0.8), 1, true));
   }
   dispose(g) { g.scene.remove(this.mesh); }
 }
@@ -237,8 +233,11 @@ export class Checkpoint {
       // L'amplificatore non salva solo il punto: manda la traccia del livello a
       // 1,5x. Il gioco risponde con l'etichetta della nuova velocità, così il
       // messaggio e la costante restano un'unica verità.
+      // Il checkpoint ricarica i colpi: è il posto dove si riparte, quindi è
+      // anche il posto dove si torna con le munizioni piene.
+      g.refillAmmo?.();
       const speed = g.boostMusic?.() || '';
-      g.ui.toast(`Amplificatore acceso. Checkpoint salvato.${speed ? ` Musica a ${speed}.` : ''}`);
+      g.ui.toast(`Amplificatore acceso. Checkpoint salvato. Colpi ricaricati.${speed ? ` Musica a ${speed}.` : ''}`);
       g.audio.sfx('free'); g.fx.ring(this.pos, 0x44ff88, 3, 0.5);
     }
   }
@@ -304,8 +303,13 @@ export class Enemy {
   }
   die(g) {
     this.dead = true; g.fx.burst(this.pos.clone().setY(this.pos.y + 0.7), this.def.color, 14, 6); g.kills++;
+    // Le fette sono punteggio, non munizioni: valgono poco e valgono uguale.
+    // Prima un boss lasciava 180 fette contro obiettivi da 35-55, cioè tre
+    // obiettivi in un colpo solo, e il contatore perdeva ogni significato.
     const n = this.boss ? 12 : 2 + Math.floor(Math.random() * 2);
-    for (let i = 0; i < n; i++) g.gems.push(new Gem(g, this.pos.clone().setY(this.pos.y + 0.8), this.boss ? (i % 3 === 0 ? 25 : 10) : (Math.random() < 0.25 ? 5 : 1), true));
+    for (let i = 0; i < n; i++) g.gems.push(new Gem(g, this.pos.clone().setY(this.pos.y + 0.8), this.boss ? 5 : 1, true));
+    // Un nemico abbattuto ricarica di un colpo chi lo ha abbattuto.
+    g.gainAmmo?.(1);
     if (this.boss) g.onBossDefeated();
   }
   ground(g) { return g.world.groundAt(this.pos.x, this.pos.z, this.pos.y + 0.7); }
@@ -381,19 +385,27 @@ export function fartAttack(g, player) {
   return hits;
 }
 
-/* ---------- fette lanciate ---------- */
+/* ---------- colpi a distanza ---------- */
 /**
- * La terza arma: una fetta di sbvrropizza presa dallo zaino e lanciata in avanti.
- * Ignora le debolezze dei nemici, quindi colpisce chiunque, e sparisce al primo
- * bersaglio o dopo un volo corto.
+ * Il colpo personale di chi è in campo (src/projectiles.js). Le fette non si
+ * lanciano più: il colpo non consuma punteggio, consuma munizioni. Come la
+ * vecchia fetta resta universale, quindi colpisce qualunque nemico, e i
+ * comportamenti cambiano la traiettoria: dritto, a parabola, a campanile,
+ * perforante, e la chiazza che colpisce dove atterra.
  */
-export class ThrownSlice {
-  constructor(g, player) {
+export class Shot {
+  constructor(g, player, spec = null) {
+    const shot = normalizeShot(spec || shotFor(player.avatar));
     const dir = Number(player.facing) || 0;
-    this.dir = dir; this.life = SLICE_LIFE; this.dead = false; this.t = 0;
+    this.spec = shot; this.dir = dir;
+    this.life = shot.life; this.dead = false; this.t = 0; this.spin = 0;
+    // Ogni nemico preso una volta sola: serve al colpo perforante.
+    this.hits = new Set();
     this.pos = player.p.clone().add(new THREE.Vector3(Math.sin(dir) * 0.7, 0.95, Math.cos(dir) * 0.7));
-    this.vel = new THREE.Vector3(Math.sin(dir) * SLICE_SPEED, 2.4, Math.cos(dir) * SLICE_SPEED);
-    this.mesh = buildThrownSlice(); this.mesh.position.copy(this.pos);
+    this.vel = new THREE.Vector3(Math.sin(dir) * shot.speed, shot.lift, Math.cos(dir) * shot.speed);
+    this.mesh = buildWeaponProp(shot.prop, shot.color);
+    this.mesh.scale.setScalar(shot.scale);
+    this.mesh.position.copy(this.pos);
     this.mesh.rotation.y = dir;
     this.scene = g.scene; this.scene.add(this.mesh);
   }
@@ -401,20 +413,50 @@ export class ThrownSlice {
     const p = this.pos;
     return world.boxes.some((b) => b.solid && p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && p.y > b.y0 && p.y < b.y1);
   }
+  /** Il colpo tocca un nemico; il perforante ne prende più di uno. */
+  _hit(g, enemy) {
+    this.hits.add(enemy);
+    enemy.hit(g, 'slice', this.spec.damage);
+    g.fx.burst(this.pos.clone(), this.spec.color, 6, 4);
+    if (this.spec.behavior !== 'pierce') { this.dead = true; return true; }
+    return false;
+  }
+  /**
+   * A terra. Il colpo normale si spegne, la chiazza no: colpisce chi sta intorno
+   * al punto d'arrivo, così la padella e l'olio del camioncino servono a
+   * chiudere un gruppo invece di colpire il primo che passa.
+   */
+  _land(g) {
+    this.dead = true;
+    if (this.spec.behavior !== 'splash') return;
+    const ground = this.pos.y;
+    g.fx.ring(this.pos.clone().setY(ground + 0.1), this.spec.color, this.spec.radius * 2.4, 0.34);
+    g.fx.burst(this.pos.clone().setY(ground + 0.15), this.spec.color, 8, 5);
+    for (const enemy of g.enemies) {
+      if (enemy.dead || this.hits.has(enemy)) continue;
+      if (hd(this.pos, enemy.pos) > this.spec.radius * 2.4) continue;
+      if (Math.abs(enemy.pos.y - ground) > 1.8) continue;
+      this._hit(g, enemy);
+    }
+  }
   update(dt, g) {
     this.t += dt; this.life -= dt;
-    this.vel.y -= SLICE_GRAVITY * dt;
+    if (this.spec.gravity > 0) this.vel.y -= this.spec.gravity * dt;
     this.pos.addScaledVector(this.vel, dt);
-    if (this.mesh.userData.disc) this.mesh.userData.disc.rotation.y += dt * 26;
+    this.spin += dt * 14;
+    this.mesh.rotation.z = this.spin;
     this.mesh.position.copy(this.pos);
+    const ground = g.world.groundAt?.(this.pos.x, this.pos.z, this.pos.y + 0.3) ?? -Infinity;
+    if (this.pos.y <= ground + 0.2) { this._land(g); return; }
     if (this.life <= 0 || this.pos.y < g.world.killY || this._insideSolid(g.world)) { this.dead = true; return; }
+    // La chiazza non colpisce in volo: il suo senso è l'area dove arriva, non
+    // un proiettile grosso che prende il primo che trova per strada.
+    if (this.spec.behavior === 'splash') return;
     for (const enemy of g.enemies) {
-      if (enemy.dead) continue;
-      const reach = SLICE_RADIUS * (enemy.boss ? 1.8 : 1);
-      if (hd(this.pos, enemy.pos) >= reach || Math.abs(enemy.pos.y + 0.8 - this.pos.y) >= SLICE_HEIGHT) continue;
-      enemy.hit(g, 'slice');
-      g.fx.burst(this.pos.clone(), 0xffd23a, 6, 4);
-      this.dead = true; return;
+      if (enemy.dead || this.hits.has(enemy)) continue;
+      const reach = this.spec.radius * (enemy.boss ? 1.8 : 1);
+      if (hd(this.pos, enemy.pos) >= reach || Math.abs(enemy.pos.y + 0.8 - this.pos.y) >= this.spec.height) continue;
+      if (this._hit(g, enemy)) return;
     }
   }
   dispose(g) { (g?.scene || this.scene).remove(this.mesh); }

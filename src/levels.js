@@ -383,8 +383,8 @@ export const LEVEL_BLOCKS = BLOCK_DEFS.map((block, blockIndex) => ({
 // Zona 0: quattro lezioni, non cinque tappe. Grisbino è scalzo, Marie Antoine
 // lo guida e a ogni lezione recupera uno dei quattro stivali: il primo è solo
 // un accessorio, il secondo accende il TURBO, il terzo e il quarto completano
-// il modello. Alla fine Marie Antoine consegna basso e fondina per le fette, quindi il
-// Colpo di basso e il lancio arrivano soltanto nella zona 1.
+// il modello. Alla fine Marie Antoine consegna basso e fondina per il colpo a
+// distanza, quindi Colpo di basso e tiro arrivano soltanto nella zona 1.
 // Zona 0 come campione di stili: quattro lezioni, quattro ambientazioni, un
 // solo shader del sogno (src/dream.js) che cambia carattere per lezione. Il
 // cortile pastello dell'alba, il giardino di mezzanotte, la serra di zucchero,

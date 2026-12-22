@@ -75,6 +75,12 @@ const hudIcon = (name, modifier = '') => {
     for (const d of ['M3 11 H20 C24 11 24 5 20 5', 'M3 17 H24 C29 17 29 24 24 24', 'M6 23 H15']) {
       svg.appendChild(svgElement('path', { class: 'wind-line', d, fill: 'none', stroke: '#2a6ad2', 'stroke-width': 2.6, 'stroke-linecap': 'round' }));
     }
+  } else if (name === 'ammo') {
+    // Il colpo del personaggio: una pallottola tonda con le righe di velocità.
+    svg.appendChild(svgElement('circle', { class: 'ammo-ball', cx: 21, cy: 16, r: 7, fill: '#c8ccd6', ...outline }));
+    for (const y of [10, 16, 22]) {
+      svg.appendChild(svgElement('path', { class: 'ammo-trail', d: `M3 ${y} H10`, fill: 'none', stroke: '#8a8a96', 'stroke-width': 2.4, 'stroke-linecap': 'round' }));
+    }
   } else if (name === 'friends') {
     svg.appendChild(svgElement('circle', { cx: 23, cy: 9, r: 3.5, fill: '#ffd23a', ...outline }));
     svg.appendChild(svgElement('path', { d: 'M18 27 V21 C18 16 29 16 29 21 V27 Z', fill: '#e88a3a', ...outline }));
@@ -266,6 +272,9 @@ export class UI {
 
   _setIconStat(selector, icon, value, label) {
     const node = this.hud.querySelector(selector);
+    // Un HUD ridotto (test, pannelli) può non avere quella statistica: non è un
+    // errore, si aggiorna quello che c'è.
+    if (!node) return;
     let number = node.querySelector('.hud-number');
     if (!number) {
       number = element('span', 'hud-number');
@@ -317,6 +326,12 @@ export class UI {
     const friendsTotal = Math.max(0, Math.floor(Number(state.friendsTotal) || 0));
     const friends = Math.min(friendsTotal, Math.max(0, Math.floor(Number(state.friends) || 0)));
     this._setIconStat('.friends', 'friends', `${friends}/${friendsTotal}`, `Amici liberati: ${friends} su ${friendsTotal}`);
+    // I colpi del personaggio: seconda risorsa, separata dalle fette.
+    const ammoMax = Math.max(1, Math.floor(Number(state.ammoMax) || 30));
+    const ammo = Math.min(ammoMax, Math.max(0, Math.floor(Number(state.ammo) || 0)));
+    const ammoInfinite = state.ammoInfinite === true;
+    this._setIconStat('.ammo', 'ammo', ammoInfinite ? '∞' : `${ammo}/${ammoMax}`,
+      ammoInfinite ? 'Colpi illimitati' : (state.ammoLabel || `Colpi: ${ammo} su ${ammoMax}`));
     this.setPowerups(state.powerups);
     const level = String(state.level || '');
     const levelNode = this.hud.querySelector('.lvl');

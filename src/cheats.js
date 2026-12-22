@@ -185,12 +185,12 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'sbvrropizza', aliases: ['fette', 'munizioni', 'infinite', 'ammo'], usage: 'sbvrropizza', family: 'conti',
-    summary: 'sbvrropizza infinita: le fette sono munizioni e non si consumano (interruttore)',
+    summary: 'munizioni infinite: i colpi dei personaggi non si consumano (interruttore)',
     run: (ctx) => {
       ctx.state.infiniteAmmo = !ctx.state.infiniteAmmo;
       return ok(toggleText(ctx.state.infiniteAmmo,
-        'Sbvrropizza infinita: il contatore delle fette non scende più. Il tiro resta uno alla volta.',
-        'Sbvrropizza di nuovo contata: ogni lancio consuma una fetta raccolta.'));
+        'Munizioni infinite: i colpi non scendono più. Il tiro resta uno alla volta, col suo recupero.',
+        'Munizioni di nuovo contate: ogni tiro consuma un colpo del personaggio.'));
     },
   },
   {
@@ -214,21 +214,21 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'forno', aliases: ['pizza', 'slices', 'fettepizza'], usage: 'forno [numero]', family: 'conti',
-    summary: 'il forno di Paolone: sforna fette in mano, che sono le munizioni (default 30)',
+    summary: 'il forno di Paolone: sforna fette di punteggio, non munizioni (default 30)',
     run: (ctx, args) => {
       if (!ctx.actions?.addPizza) return fail('Serve un livello in corso: le fette finiscono nello zaino, non nel menu.');
       const amount = Math.max(1, Math.min(999, Math.floor(Number(args[0])) || 30));
       const added = ctx.actions.addPizza(amount);
-      return ok(`Il forno sforna ${added} fette: sono le munizioni, si lanciano con Q.`);
+      return ok(`Il forno sforna ${added} fette: sono punteggio, i colpi si ricaricano ai checkpoint.`);
     },
   },
   {
     id: 'frateivan', aliases: ['miracolo', 'heal', 'cura'], usage: 'frateivan', family: 'conti',
-    summary: 'pax et sbvrropizza: barra della salute piena e trenta fette in mano, subito',
+    summary: 'pax et sbvrropizza: barra piena, trenta fette e colpi ricaricati, subito',
     run: (ctx) => {
       if (!ctx.actions?.refill) return fail('Serve un livello in corso: Frate Ivan non benedice il menu.');
       ctx.actions.refill();
-      return ok(`Pax et sbvrropizza: Frate Ivan benedice la barra della salute (${ctx.player ? `${ctx.player.health}/${ctx.player.healthMax}` : 'piena'}) e trenta fette in mano; le vite restano quelle.`);
+      return ok(`Pax et sbvrropizza: Frate Ivan benedice la barra della salute (${ctx.player ? `${ctx.player.health}/${ctx.player.healthMax}` : 'piena'}), trenta fette di punteggio e i colpi pieni; le vite restano quelle.`);
     },
   },
   {
