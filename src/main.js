@@ -106,8 +106,9 @@ const g = {
   portal: null, boot: null, boss: null, bosses: [],
   goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
   usedAvatars: [], fallenAvatars: [], zoneKey: '', zoneFreed: [], slices: 0, noSliceT: 0, throwCd: 0,
-  // Vite della zona: Grisbino ne ha sette e non si ricaricano fra le tappe.
-  zoneAvatar: null, zoneHp: GRISBINO_LIVES,
+  // Avatar con cui si è chiusa l'ultima tappa della zona. I cuori non si
+  // trasportano: ogni tappa riparte con la dotazione piena della specie.
+  zoneAvatar: null,
   // Modalità a ondate: stato della partita, alleati CPU e contatori di comparsa.
   mode: 'campaign', allies: [], waveRun: null, waveSpawnT: 0, waveTimer: 0,
   activePowers: emptyActive(), shieldNoise: 0, powerHint: null,
@@ -209,9 +210,9 @@ const g = {
       progress.kit = { bass: true, slices: true };
       g.player?.setBass(true);
     }
-    // Le vite avanzano alla tappa successiva: chi chiude in piedi con due cuori
-    // ricomincia da due, e chi chiude con un amico in campo resta quell'amico.
-    g.zoneHp = Math.max(1, Math.floor(Number(g.player?.hp) || 1));
+    // L'avatar in campo resta quello con cui si è chiusa la tappa. I cuori no:
+    // ripartono pieni a ogni tappa, altrimenti chi chiude con due cuori ne
+    // ricomincia con due e sembra che il gatto abbia due vite.
     g.zoneAvatar = g.player?.avatar || null;
     persist();
     const seconds = Math.floor(g.time), time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -372,7 +373,7 @@ function startLevel(index, options = {}) {
   // Ogni zona ricomincia senza squadra e con le sette vite del gatto: al primo
   // livello non c'è nessuno in panchina, e i liberati entrano man mano che si
   // aprono le gabbie.
-  if (zone.reset) { g.zoneFreed = []; g.zoneAvatar = null; g.zoneHp = GRISBINO_LIVES; }
+  if (zone.reset) { g.zoneFreed = []; g.zoneAvatar = null; }
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
@@ -392,20 +393,20 @@ function startLevel(index, options = {}) {
     boots: bootsShownFor(def, progress), bass: progress.kit.bass,
   });
   g.player.weapon = BASS_WEAPON;
-  // Le vite avanzano da una tappa all'altra e l'avatar in campo resta quello
-  // con cui si è chiusa la tappa precedente: se Grisbino è già caduto, si
-  // riparte con l'amico che ha il comando.
-  const carried = Math.max(1, Math.floor(Number(g.zoneHp) || GRISBINO_LIVES));
-  g.player.applySpecies('Grisbino', carried);
+  // Ogni tappa ricomincia con i cuori pieni della specie: sette per Grisbino,
+  // tre per un amico, la carica per un robot. Le vite non si trascinano da una
+  // tappa all'altra (corretto nella 0.34.1: prima chi chiudeva con due cuori
+  // ricominciava con due). Si perdono dentro la tappa, e chi resta a secco passa
+  // al compagno per il resto della zona.
+  g.player.applySpecies('Grisbino', GRISBINO_LIVES);
   if (g.zoneAvatar) {
     const character = findFriend(g.zoneAvatar);
     if (character) {
       const weapon = weaponFor(character.name);
       g.player.setAvatar(buildFriendAvatar(character.name, character.color, weapon), character.name);
       g.player.weapon = weapon;
-      // Le vite con cui si entra sono quelle della specie dell'avatar: sette per
-      // un gatto, tre per gli altri amici, la carica per un robot.
-      g.player.applySpecies(character.name, carried);
+      // L'avatar in campo resta quello della tappa precedente, ma entra pieno.
+      g.player.applySpecies(character.name, livesFor(character.name));
       g.player.mesh.position.copy(g.player.p);
     } else { g.zoneAvatar = null; }
   }
@@ -1131,7 +1132,7 @@ function swapToReserve(reserve, hearts, fallen = null) {
   // Il rimpiazzo entra con le vite della sua specie, non con un numero fisso.
   player.applySpecies(reserve.name, hearts);
   player.respawn(); player.invuln = 2.2;
-  g.zoneAvatar = reserve.name; g.zoneHp = hearts;
+  g.zoneAvatar = reserve.name;
   audio.sfx('free');
   fx.burst(player.p.clone().setY(player.p.y + 1.1), reserve.color || 0xffe14a, 20, 6);
   // Il rimpiazzo annuncia la sua specie: i gatti hanno sette vite, gli altri tre, il robot la carica.
@@ -1196,7 +1197,7 @@ function gameOver() {
 function restartZone() {
   const current = LEVELS[g.levelIndex];
   const index = zoneFirstLevelIndex(LEVELS, current);
-  g.zoneAvatar = null; g.zoneHp = GRISBINO_LIVES;
+  g.zoneAvatar = null;
   g.zoneFreed = []; g.fallenAvatars = []; g.usedAvatars = []; g.zoneKey = '';
   startLevel(index >= 0 ? index : g.levelIndex, { force: true });
 }
