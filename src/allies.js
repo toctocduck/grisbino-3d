@@ -16,6 +16,7 @@ import { buildFriendAvatar } from './models.js';
 import { weaponFor, withinWeapon } from './weapons.js';
 import { affinityMultiplier } from './affinity.js';
 import { isRobot, livesFor, ROBOT_CHARGE, ROBOT_STALL } from './avatar.js';
+import { LIFE_HEALTH } from './player.js';
 
 /** Cuori di un compagno che non è né gatto né robot: la specie decide il resto. */
 export const ALLY_HEARTS = livesFor('Luca');
@@ -71,12 +72,15 @@ export class Ally {
     this.pos = new THREE.Vector3();
     this.facing = 0;
     // La specie decide i contatori: sette cuori per i gatti, tre per gli altri,
-    // una carica per i robot, che non muoiono di colpi.
+    // una vita per i robot, che i colpi non spendono.
     this.robot = isRobot(this.name);
     this.hpMax = this.robot ? 1 : livesFor(this.name);
     this.hp = this.hpMax;
-    this.chargeMax = this.robot ? ROBOT_CHARGE : 0;
-    this.charge = this.chargeMax;
+    // Barra della vita in corso, la stessa del giocatore: `health` scende a ogni
+    // colpo, il cuore scende solo quando la barra si svuota. Per il robot la
+    // barra è la carica: svuotarla non costa la vita, lo spegne cinque secondi.
+    this.healthMax = this.robot ? ROBOT_CHARGE : LIFE_HEALTH;
+    this.health = this.healthMax;
     this.stall = 0;
     this.alive = true;
     this.cooldown = 0;
@@ -89,36 +93,60 @@ export class Ally {
 
   get isAlly() { return true; }
 
+  /** Carica del robot: è la stessa barra della salute, con un altro nome. */
+  get charge() { return this.health; }
+
+  /** Tacche piene della carica, pari alla barra della salute del robot. */
+  get chargeMax() { return this.healthMax; }
+
   place(pos) {
     if (!pos) return;
     this.pos.copy(pos);
     this.mesh.position.copy(this.pos);
   }
 
-  /** Un compagno colpito: perde un cuore, non spinge nessuno. I robot no. */
+  /**
+   * Un compagno colpito: il colpo toglie salute, non un cuore, e non spinge
+   * nessuno. Il cuore cade solo quando la barra si svuota, come per il
+   * giocatore. I robot non perdono la vita: si scaricano.
+   */
   hurt(g, amount = 1) {
     if (!this.alive || this.hurtCooldown > 0) return false;
+    const damage = Math.max(1, Math.floor(Number(amount) || 1));
     if (this.robot) {
       // Immune ai colpi: si scarica la batteria, non si perde la vita. A zero il
       // robot si ferma cinque secondi e ricarica.
-      this.charge = Math.max(0, this.charge - 1);
+      this.health = Math.max(0, this.health - damage);
       this.hurtCooldown = 1.2;
       this.flash = 0.25;
       g?.audio?.sfx?.('clang');
-      if (this.charge <= 0) { this.stall = ROBOT_STALL; this.flash = 0.4; }
+      if (this.health <= 0) { this.stall = ROBOT_STALL; this.flash = 0.4; }
       return true;
     }
-    this.hp -= Math.max(1, Math.floor(Number(amount) || 1));
+    this.health = Math.max(0, this.health - damage);
     this.hurtCooldown = 1.2;
     this.flash = 0.25;
     g?.audio?.sfx?.('hurt');
-    if (this.hp <= 0) this.down(g);
+    if (this.health <= 0) this.loseHeart(g);
+    return true;
+  }
+
+  /**
+   * Barra vuota: scende un cuore e la barra riparte piena. Sull'ultimo cuore il
+   * compagno resta a terra e non torna in questa partita.
+   * @returns {boolean} true se è ancora in piedi
+   */
+  loseHeart(g) {
+    this.hp = Math.max(0, this.hp - 1);
+    if (this.hp <= 0) { this.down(g); return false; }
+    this.health = this.healthMax;
     return true;
   }
 
   down(g) {
     this.alive = false;
     this.hp = 0;
+    this.health = 0;
     this.mesh.visible = false;
     g?.fx?.burst?.(this.pos.clone().setY(this.pos.y + 1), this.def?.color ?? 0xffffff, 12, 5);
     g?.audio?.sfx?.('die');
@@ -133,7 +161,7 @@ export class Ally {
     // Batteria scarica: cinque secondi da fermo, poi si riparte pieni.
     if (this.stall > 0) {
       this.stall = Math.max(0, this.stall - dt);
-      if (this.stall === 0) this.charge = this.chargeMax;
+      if (this.stall === 0) this.health = this.healthMax;
       this.mesh.position.copy(this.pos);
       this.mesh.visible = true;
       return;

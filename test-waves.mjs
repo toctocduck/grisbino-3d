@@ -267,8 +267,16 @@ test('in arena un compagno CPU abbatte un nemico e cade quando i cuori finiscono
   assert.equal(enemy.dead, true, 'il compagno deve poter abbattere un nemico da solo');
   assert.equal(g.kills, 1);
   assert.equal(ally.hp, WAVES_ALLY_HEARTS);
-  // Tre colpi e il compagno è a terra: la mesh sparisce, non torna in gioco.
-  ally.hurt(g, 3);
+  // Un contatto toglie salute, non un cuore: la barra si svuota in tre punti.
+  ally.hurtCooldown = 0; ally.hurt(g, 1);
+  assert.equal(ally.hp, WAVES_ALLY_HEARTS, 'un colpo non costa un cuore');
+  assert.equal(ally.health, 2);
+  ally.hurtCooldown = 0; ally.hurt(g, 1);
+  ally.hurtCooldown = 0; ally.hurt(g, 1);
+  assert.equal(ally.hp, WAVES_ALLY_HEARTS - 1, 'barra vuota: scende un cuore');
+  assert.equal(ally.health, ally.healthMax, 'e la barra riparte piena');
+  // Una barra per cuore: servono sei punti ancora per buttarlo giù.
+  for (let i = 0; i < 6; i++) { ally.hurtCooldown = 0; ally.hurt(g, 1); }
   assert.equal(ally.alive, false);
   assert.equal(ally.mesh.visible, false);
   assert.equal(ally.hp, 0);
@@ -286,8 +294,8 @@ test('in arena i gatti hanno sette cuori, gli altri tre, il robot la carica', ()
   const robot = new Ally(g, findFriend('ChatGippitì'));
   assert.equal(robot.robot, true);
   assert.equal(robot.hp, 1, 'una sola vita, che i colpi non spendono');
-  assert.equal(robot.charge, 4);
-  for (let i = 0; i < 3; i++) { robot.hurtCooldown = 0; robot.hurt(g, 1); }
+  assert.equal(robot.charge, 3, 'la carica è lunga quanto una barra della salute');
+  for (let i = 0; i < 2; i++) { robot.hurtCooldown = 0; robot.hurt(g, 1); }
   assert.equal(robot.alive, true, 'il robot è immune ai colpi');
   assert.equal(robot.hp, 1);
   assert.equal(robot.charge, 1);
@@ -298,7 +306,7 @@ test('in arena i gatti hanno sette cuori, gli altri tre, il robot la carica', ()
   // I secondi passano, la carica torna e il compagno riparte.
   for (let i = 0; i < 52; i++) robot.update(0.1, g);
   assert.equal(robot.stall, 0);
-  assert.equal(robot.charge, 4);
+  assert.equal(robot.charge, robot.chargeMax);
   assert.equal(robot.alive, true);
   assert.equal(robot.mesh.visible, true);
 });

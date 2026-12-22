@@ -24,8 +24,13 @@ export const AVATAR_HEARTS = FRIEND_LIVES;
 export const CATS = Object.freeze(['Grisbino', 'Brisé', 'Paolone']);
 /** I robot del cast: immuni ai colpi, con la carica al posto dei cuori. */
 export const ROBOTS = Object.freeze(['ChatGippitì']);
-/** Tacche di carica di un robot: le spende subendo colpi, non curando. */
-export const ROBOT_CHARGE = 4;
+/**
+ * Tacche di carica di un robot: tante quanti i punti di una barra della salute
+ * (`LIFE_HEALTH` in player.js), perché anche per lui una barra intera vale un
+ * cuore, cioè la sua unica vita. La differenza è che la barra vuota non gliela
+ * toglie: lo spegne per `ROBOT_STALL` secondi e poi si riempie da sola.
+ */
+export const ROBOT_CHARGE = 3;
 /** Secondi di ricarica da fermo quando la carica arriva a zero. */
 export const ROBOT_STALL = 5;
 

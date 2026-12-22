@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { Player, LIFE_HEALTH } from './src/player.js';
+import { ROBOT_CHARGE } from './src/avatar.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -162,17 +163,15 @@ test('il HUD mostra le due cose separate: cuori sopra, barra sotto', () => {
 test('i robot non perdono cuori: si scarica la carica', () => {
   const player = fresh();
   const info = player.applySpecies('ChatGippitì');
-  assert.deepEqual(info, { lives: 1, charge: 4, robot: true });
+  assert.deepEqual(info, { lives: 1, charge: LIFE_HEALTH, robot: true });
   assert.equal(player.hp, 1, 'una sola vita, che i colpi non spendono');
-  assert.equal(player.health, 4);
+  assert.equal(player.health, LIFE_HEALTH, 'la barra del robot ha i punti di una barra, non quattro');
   hit(player);
-  assert.equal(player.health, 3);
+  assert.equal(player.health, LIFE_HEALTH - 1);
   assert.equal(player.hp, 1, 'immune: la vita del robot non scende');
   assert.equal(player.chargeStall, 0, 'con carica residua resta operativo');
   hit(player); hit(player);
-  assert.equal(player.health, 1);
-  hit(player);
-  assert.equal(player.health, 0, 'la quarta botta svuota la batteria');
+  assert.equal(player.health, 0, 'la terza botta svuota la batteria');
   assert.equal(player.hp, 1, 'e non lo uccide');
   assert.equal(player.chargeStall, 5, 'si spegne per cinque secondi');
 });
@@ -181,7 +180,7 @@ test('carica a zero: cinque secondi da fermo, poi si riparte pieni', () => {
   const player = fresh();
   player.applySpecies('ChatGippitì');
   const run = { movement: () => ({ x: 1, y: 0 }), hit: () => false, down: () => false };
-  for (let i = 0; i < 4; i++) hit(player);
+  for (let i = 0; i < LIFE_HEALTH; i++) hit(player);
   assert.equal(player.chargeStall, 5);
   const x0 = player.p.x;
   // Un secondo di levetta a destra: il robot è spento e non si sposta.
@@ -236,8 +235,18 @@ test('il robot nel HUD sostituisce i cuori con la barra di carica', () => {
 test('i compagni CPU seguono la specie: gatti sette, altri tre, robot a carica', () => {
   const allies = read('./src/allies.js');
   assert.match(allies, /this\.hpMax = this\.robot \? 1 : livesFor\(this\.name\)/);
-  assert.match(allies, /this\.charge = Math\.max\(0, this\.charge - 1\)/);
+  assert.match(allies, /this\.healthMax = this\.robot \? ROBOT_CHARGE : LIFE_HEALTH/);
   assert.match(allies, /this\.stall = ROBOT_STALL/);
+});
+
+test('una barra della salute intera vale un cuore, per il robot come per i gatti', () => {
+  // La carica del robot è lunga quanto una barra: un cuore, cioè la sua vita.
+  assert.equal(ROBOT_CHARGE, LIFE_HEALTH, 'la carica non è un numero a caso');
+  const ally = read('./src/allies.js');
+  assert.match(ally, /this\.hp = Math\.max\(0, this\.hp - 1\)/, 'il compagno perde un cuore solo a barra vuota');
+  assert.match(ally, /if \(this\.health <= 0\) this\.loseHeart\(g\)/, 'il colpo consuma la barra, non il cuore');
+  const main = read('./src/main.js');
+  assert.match(main, /ally\.hurt\(g, 1\)/, 'un contatto vale un punto di barra');
 });
 
 console.log(`\n${passed} test superati`);
