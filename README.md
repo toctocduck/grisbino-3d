@@ -354,3 +354,448 @@ Le armi in mano sono modelli veri (`buildWeaponProp()` in `src/models.js`: manga
 
 Un nemico comune che ti tocca toglie un punto di salute. Un attacco di boss ne toglie due: `player.hurt(fromX, fromZ, amount = 1)` in `src/player.js` accetta ora il peso del colpo, lo riduce a intero con `Math.max(1, Math.floor(Number(amount) || 1))` e scala la barra di quel tanto. La barra vale tre punti (`LIFE_HEALTH`), quindi un attacco di boss porta via due terzi invece di un terzo: due colpi pieni e la vita è persa, non tre. Il peso è una costante sola, `BOSS_HIT_POWER = 2` in `src/entities.js`, usata da manganello, carica, onda circolare, proiettili e pericoli a terra. Resta a un punto il solo contatto corpo del boss, quello che succede quando gli passi addosso senza che abbia annunciato niente: pagare due punti per un errore di passaggio non annunciato sarebbe una punizione senza avviso. Un colpo che svuota la barra non porta via più di una vita, anche se pesa più della barra intera.
 
+Il boss si muove anche quando non attacca. Fino alla 0.41.1 inseguiva sempre dritto verso il giocatore: da lontano andava bene, da vicino si incollava e sembrava piantato. Ora l'inseguimento ha una distanza di ingaggio, `BOSS_PREFERRED_RANGE = 3`: oltre quattro unità avanza, sotto due arretra, in mezzo gira intorno al giocatore con `BOSS_STRAFE = 0.55` e inverte il verso ogni 1,5-2,8 secondi, così non finisce nell'angolo a spingere contro il muro. La posa (`windup`) non è più un fermo immagine: avanza a 0,8 del passo per manganello, carica e salto (i colpi che si danno di persona) e a 0,4 per gli altri, restando puntata sul giocatore fino all'ultimo istante. Il recupero (`recover`) è anche il momento del riposizionamento: esce di lato e arretra, invece di restare davanti come un bersaglio fermo. Il manganello, durante il colpo, porta il peso in avanti a 2,4 unità al secondo: chi resta sul bordo dell'arco non è più al sicuro solo perché il boss non si sposta. Il respiro fra due attacchi è sceso da 1,6 a 1,4 secondi (`BOSS_REST`). Le costanti sono tutte nello stesso blocco in cima a `Boss`, e i test le usano per congelare i movimenti quando vogliono isolare il colpo.
+
+Quello che i test provano senza GPU è la meccanica, non la sensazione: `test-boss-attacks.mjs` fa girare ogni boss con un giocatore finto e verifica che ogni tipo di attacco arrivi davvero, che il manganello si alzi e cali, che i pericoli a terra si spengano, che l'invulnerabilità duri solo la posa e che ogni boss del gioco abbia il repertorio del suo tipo invece di quello di riserva. Sul peso, il giocatore finto registra quanto gli viene passato: un attacco deve passare 2, il contatto corpo 1, anche per la carica del coccodrillo. Sulla mobilità, il boss viene fatto girare dieci secondi e si misura quanto si sposta in ciascuno stato: in inseguimento, in posa e in recupero deve muoversi, e da otto unità deve avvicinarsi senza incollarsi. `test-damage.mjs` controlla il peso del colpo su un giocatore vero, compresi i casi storti: un valore non numerico o zero vale un punto, un colpo più grosso della barra toglie una vita sola. La difficoltà a schermo, i tempi veri e la leggibilità a 272 pixel restano da guardare giocando.
+
+## Natura degli amici e affinità con i nemici
+
+Ogni amico ha una natura, e ogni natura è forte contro due o tre tipi di nemico: Alex, ChatGippitì e Marie Antoine sono tecnologia e valgono doppio contro droni e cultisti del 5G; Stefano ed Elena sono indagine e raddoppiano contro detective e sindache; Bepi ed Eustachio sono acqua, quindi coccodrilli e ragni; Luca, Didino, Jacopo, Alexa e Sbvrzia sono bosco, contro alberi e rapajoe. La tabella completa sta in `src/affinity.js` (`NATURES`, `FRIEND_NATURES`), con le etichette leggibili dei sedici tipi di nemico. Il moltiplicatore è intero perché i cuori dei nemici sono interi: 2 significa due punti per colpo, quindi un boss da sette cuori cade in quattro colpi invece di sette. `Enemy.hit()` in `src/entities.js` accetta un terzo argomento `power`, e `weaponStrike()` in `src/main.js` lo calcola con `affinityMultiplier(player.avatar, enemy.def?.kind)`: Grisbino, che non è un amico, colpisce sempre con uno. La stessa regola vale per i compagni CPU in `src/allies.js`, che scelgono anche l'approccio giusto (basso o TURBO) in base alla debolezza del bersaglio. La natura si legge nella scheda della raccolta (`renderCodex()`) e nel messaggio del cambio avatar, e il pannello delle ondate la mostra accanto a ogni amico per aiutare la scelta della squadra.
+
+## Modalità a ondate: «GRISBINO CI HAI ROTTO IL C4220!»
+
+A partita finita, cioè con tutte le tappe della storia completate, il menu accende il pulsante «Ondate». Il nome completo della modalità è il suo sottotitolo: Grisbino ha rotto il C4220 e le ondate non finiscono più. L'arena è un piano unico di 68 unità diviso in quattro quadranti a cunicoli, collegati a anello da tre cancelli: ogni labirinto 5×5 è scavato in profondità con un seme fisso, quindi i corridoi sono sempre gli stessi e si possono imparare. Ogni tre ondate si apre una zona in più, fino a quattro: `updateWaveGates()` in `src/world.js` rende solido o attraversabile il cancello, e il muro della zona chiusa resta un muro vero, non una decorazione. I nemici delle ondate girano al largo dai muri grazie a `blockedAt()`, che il resto del gioco non usa.
+
+Le regole sono in `src/waves.js`, tutte pure e testabili: l'ondata 1 ha quattro nemici, poi tre in più a ogni giro (7, 10, 13...), con un massimo di sette in scena alla volta e una difficoltà che sale ogni quattro ondate. La squadra si sceglie nel pannello, fino a quattro amici fra quelli liberati nella partita, e si può entrare anche da soli: i compagni sono un vantaggio, non un pedaggio. I compagni non controllati li gestisce `Ally` in `src/allies.js`: cercano il nemico più vicino, avanzano evitando i muri, colpiscono con la loro arma e l'affinità, e perdono salute a contatto con un mostro: un punto di barra per contatto, un cuore ogni barra svuotata, quindi nove contatti per un amico da tre cuori e ventuno per un gatto da sette, mentre un compagno robot perde carica e si blocca cinque secondi. Quando chi è al comando esaurisce i cuori, `heroDown()` passa il comando al compagno successivo, che lascia la CPU e diventa il giocatore con le vite della sua specie; la fila parte da Grisbino e finisce con l'ultimo amico. Quando cade anche l'ultimo, la partita si chiude: il pannello `#wavesover` mostra ondata raggiunta, nemici abbattuti e record, e il record finisce in `progress.waves.best`, che sopravvive al salvataggio `.grisb` senza sbloccare nulla da solo. L'arena resta un livello sintetico (`WAVE_LEVEL`) fuori da `LEVELS`: niente portale, niente cimeli, niente boss, solo sopravvivenza.
+
+## Regia dell'apertura: racconto, personaggi e VS
+
+Ogni tappa apre con un filmato fatto in casa: prima il racconto in due pannelli (tre per le quinte tappe e per l'Archivio), poi le tre battute di Grisbino, dell'amico in gabbia e del boss, poi il cartello VS. Non sono due schermate: sono una timeline sola (`cinemaScript` in `src/cinema.js`), quindi non possono sovrapporsi. Lo stato è `cinema` e `#cinema` è l'unico strato a schermo: bande nere da letterbox, card del testo in basso, nomi ai lati e sigla VS solo nell'ultimo segmento.
+
+Il cartello VS è un cartello, non una didascalia: i nomi dell'amico e del boss stanno su due riquadri inclinati che possono occupare 40vw per lato, con il carattere che parte da 20px, cresce di 4,6vw e arriva a 46px; la sigla al centro sale da 34px a 76px e resta sempre più grande dei nomi. Sotto i 520px di larghezza i riquadri si stringono a 41vw con un carattere minimo di 15px, così due nomi lunghi vanno a capo invece di rimpicciolirsi fino a sparire. Le misure stanno tutte in `src/style.css` e `test-cinema.mjs` le controlla: un clamp troppo basso fa fallire la suite.
+
+La camera non sta su un fondale: parte dall'alto sulla mappa vera (`aerial`), scende sul primo amico in gabbia (`sweep`), si mette davanti a chi parla (`friend`, `boss`, `hero`) e chiude sul campo largo del VS. Le posizioni le calcola `shotCamera` in `src/versus.js`, e nessuna inquadratura è ferma: ogni shot gira piano attorno al soggetto (`drift`) e spinge in avanti con una curva che si assesta (`push`), quindi il primo piano del boss respira invece di essere una fotografia. La ripresa aerea si alza di più sulle mappe larghe: `mapCenter` in `main.js` misura l'ampiezza del livello e la passa come `spread`, e `createCinemaRunner` scala distanza e altezza fino a 2,4 volte. Durante l'aereo la nebbia del livello (fino a 12 unità di near) si allarga a 45/220 e poi torna com'era, altrimenti dall'alto si vedrebbe solo grigio.
+
+Sotto la regia i personaggi sono quelli già in scena e si muovono: `Player.idle(dt)` fa respirare Grisbino, `Enemy.patrol(dt, g)` fa vagare i nemici attorno alla loro zona senza inseguire e senza fare danni, `Friend.update` continua a far oscillare gabbia e freccia. Nessun modello duplicato e nessuna immagine prerenderizzata: quello che si vede è quello che si combatte dieci secondi dopo.
+
+I testi vengono da `cutsceneFor` (`src/cutscenes.js`, riscritture originali della lore nel registro di un racconto per bambini che però non nasconde il lato grottesco e greve del ciclo) e da `versusScript`: l'amico chiede aiuto, il boss lo insulta, Grisbino risponde. Le 153 righe delle battute sono scritte a mano, una per tappa, con i nomi veri dei personaggi; restano due reti di sicurezza per un livello aggiunto in fretta (le battute per tipo di boss e le formule generiche dell'amico scelte dal hash dell'id). I pannelli narrati hanno anche un'illustrazione, a sinistra della card: `src/cutscene-art.js` la compone in pixel art, senza curve. Il disegno è un solo simbolo per pannello (lo stivale, il lucchetto, il basso, la fetta di pizza, il distintivo, il fiocco di neve) su una griglia 72×60, con il simbolo disegnato a mano su 16×16 e ingrandito di tre volte: le righe colorate diventano rettangoli, il contorno prende l'inchiostro della regione, il cielo resta a bande piatte e il CSS lo mostra con `image-rendering: pixelated`. La scelta del simbolo sta nella tabella `PANEL_ART` (una riga per livello, un simbolo per pannello), non nel caso: lo stesso pannello mostra sempre lo stesso oggetto, e un livello aggiunto senza voce ricade prima sulle parole chiave del testo e poi sulla scena. La vecchia arte procedurale, che per ogni pannello ridisegnava lo stesso profilo di case, è stata sostituita: `sceneMarkup` ora è `panelArt`. Il simbolo compare solo durante il racconto; su battute e cartello VS la card resta di solo testo, perché lì la scena da guardare è la partita vera.
+
+La durata non è fissa: 6-16 secondi per un pannello (13 caratteri al secondo, con un tetto per chi legge piano) e 2-3,2 secondi per battuta (30 caratteri al secondo), quindi una riga da cento caratteri non scorre più veloce di una da cinquanta. `Spazio`, `Invio` o `Avanti` passano al segmento dopo, `Esc`, `Start` o `Salta tutto` chiudono e portano al gioco; chi non tocca nulla arriva comunque in fondo, perché ogni segmento ha il suo tetto. Racconto e versus si ricordano separatamente (`seenCutscenes`, `seenVersus`), così una tappa ripetuta dopo un ko non ricomincia dal principio. Alla fine la camera torna dietro Grisbino con `cameraRig.reset`, HUD e suggerimento tornano visibili, e il primo tasto premuto non fa saltare il gatto.
+
+`camera` e `ui` sono parametri del runner, quindi i test girano la regia con due oggetti finti: `test-cinema.mjs` controlla timeline, durate, inquadrature, il salto in avanti, l'assenza dei due vecchi strati e il ritorno della camera; `test-versus.mjs` resta sulle 153 battute e sulle posizioni di camera; `test-cutscenes.mjs` resta sulla copertura dei testi e sulla pixel art (solo rettangoli, coordinate intere, venticinque simboli, tabella completa); `test-cinema.mjs` controlla anche che ogni pannello porti livello, palette e chiave del simbolo e che la card si svuoti fuori dal racconto; `test-panels.mjs` guarda l'illustrazione dentro la card vera.
+
+## Sfondi dei pannelli: Canvas 2D, CSS e scena viva
+
+Ogni pannello che si apre sopra la partita ha un fondo suo, scelto in base a cosa c'è sotto. Pausa e salvataggi guardano la scena vera, che non si ferma: la camera continua a girare piano attorno a Grisbino (`driftPanelCamera` in `src/main.js`, 0,16 rad al secondo) e i materiali che scorrono nel tempo, gabbie e portale, restano accesi perché `tickShimmer` gira sempre. La finestra resta traslucida (`rgba(24, 16, 24, .74)` per la pausa, `rgba(12, 9, 18, .34)` per i salvataggi) e i pannelli sono di carta piena, quindi il testo resta leggibile. Riprendendo, `updateCamera` rimette l'inquadratura di gioco senza scatti.
+
+Dalla 0.35.0 i pannelli che hanno un fondo vero lo prendono dal palco di `src/menu-stage.js` (shader o scena 3D), e questo fondale Canvas 2D resta il ripiego quando WebGL manca, più il disegno dei titoli di coda e della console dei codici. Nasce per i pannelli che non hanno una scena 3D da mostrare, e li disegna pixel per pixel: `src/backdrop.js` riempie un `ImageData` di 320×180 con un cielo a dodici bande piatte, due creste di collina quantizzate, pulviscolo, scanline una riga su tre e una vignettatura, poi lo riversa su un canvas ingrandito con `image-rendering: pixelated`. Il disegno è Canvas 2D, non uno shader: la scheda della raccolta ha già un suo contesto WebGL per il modello 3D dell'amico, e un terzo contesto (gioco, modello, fondale) su telefoni e Safari si paga con un contesto perso, mentre un GLSL che non compila non si può verificare senza browser. Il tempo avanza a dodici passi al secondo e solo quando il pannello è aperto: un fondale fermo non costa frame, un ridisegno avviene solo quando cambia il passo. Il tempo si ferma a 0,25 secondi per passo, così una scheda del browser in background non fa saltare l'animazione. Tre modi con tre palette: `shader` per i pannelli di servizio quando il palco non c'è (cielo del borgo), `flashback` per i crediti (seppia, grana e lampo del proiettore), `console` per i codici (verde fosforo, righe che salgono e caret che lampeggia). Il colore finale è quantizzato su sedici livelli, quindi anche il fondale sta nella tavolozza degli altri shader.
+
+I collezionabili non usano il canvas: il loro fondo è pixel art animata in CSS, tre strati di rettangoli (scanline, pulviscolo a pixel e cielo a bande) che scorrono a scatti con `steps(8)`. Costa zero contesti WebGL e resta acceso anche su un telefono lento. Le card del racconto tengono la pixel art della regia e ricevono sopra un flashback in CSS: grana del proiettore che si sposta a scatti e un respiro seppia, entrambi spenti da `prefers-reduced-motion`.
+
+Se il canvas 2D non c'è, `Backdrop.attach` fallisce senza rumore, `main.js` mette `no-backdrop` sul body e i pannelli tornano al fondo a bande in CSS: niente schermo nero, solo niente animazione. Nel loop `ui.updatePanelModel(dt)` viene prima del fondale e le sue chiamate stanno in un `try/catch` che al primo errore spegne il fondale (`backdropOff`, `dispose`, `no-backdrop`): un fondale rotto non può più congelare il modello 3D della raccolta. Il visore della raccolta, per la stessa ragione, ascolta `webglcontextlost` e `webglcontextrestored` e si ricostruisce al pannello successivo invece di restare nero per sempre. `test-backdrop.mjs` copre la macchina a stati (mostra, nascondi, cambio pannello, dodici disegni al secondo, dt enorme, assenza di canvas), il disegno stesso (sedici livelli per canale, cielo a bande, colline verdi, scanline, vignettatura, pulviscolo sotto il due per cento) chiamando `paintBackdrop` su un buffer, la mappa stato → sfondo e l'ordine delle istruzioni nel loop. La resa a schermo resta da vedere in un browser: il buffer si può ispezionare, il colore finale sullo schermo no.
+
+## Titoli di coda
+
+L'ultima tappa delle dieci zone (`finale-5`, il boss `L’AntiRazzoPupazzo`) non chiude con il solito riepilogo: apre i titoli di coda. La regola sta in `src/credits.js` (`isFinaleLevel`, `creditsFor`), non in `main.js`, e vale solo per l'ultimo livello nuovo: Archivio e lezioni della zona 0 restano sul pannello normale.
+
+Il pannello è `#credits` in `index.html`, disegnato da `ui.renderCredits()`: titolo, sottotitolo con il tempo dell'ultima tappa e le tappe completate, sezioni scorrevoli, nota finale e un solo pulsante, `Torna al menu`. `g.state` diventa `credits`, la musica si ferma, il pianeta non si muove e il controller può arrivare al pulsante come negli altri pannelli.
+
+Le sezioni sono otto e dichiarano solo quello che il progetto usa davvero: il libro (*Il Ciclo di Grisbino* di T-Boy & ChatGippitì 2.0, Petites Maisons Books, con il link a cagibi.petitesmaisons.it/cdg/), il gioco (ideazione, codice, livelli, testi), motore e strumenti (three.js 0.170 MIT, Vite 5 MIT, Tone.js 15 e @tonejs/midi 2 MIT da jsDelivr, Node.js per i test), caratteri (Silkscreen di Jason Kottke, 2001, SIL Open Font License 1.1, da Google Fonts), musica e suoni (tutto sintetizzato, nessun campione di terzi, tema della home esportabile in MIDI), immagini (illustrazione del menu e ritratto di Grisbino generati con un generatore di immagini e adattati a codice), pubblicazione (GitHub Pages, GitHub Actions, APK di debug per la WebView) e grazie. `test-credits.mjs` confronta le righe con `package.json`, con il CDN in `audio-bridge.js` e con il font in `index.html`: se una versione cambia e i crediti no, il test lo dice.
+
+## Zona 0: la scuola di Marie Antoine
+
+Prima delle dieci zone c'è una zona 0 di quattro lezioni, una per volta. Non è una regione della mappa globale: il suo pannello sta sopra la mappa, nell'intestazione del menu, e si apre in qualunque momento perché il tutorial resta ripetibile. Le lezioni sono `intro-1`…`intro-4` in `src/levels.js`, con `blockIndex: -1`, `tutorial: true` e `rules.boot` da 1 a 4. `LEVELS` mette queste quattro davanti a tutto, quindi `NEW_START` vale 4 e i cinquanta livelli nuovi conservano id, seed, `blockIndex` e chiavi di salvataggio: nessuno si sposta.
+
+La difficoltà cresce da sola: tre, cinque, sei e sette isole, nessuna trappola nelle prime due, poi chiazza di latte e trappola per topi, guardie in addestramento da 0,4 a 0,55 di densità, tutte deboli al TURBO. La prima lezione non ha né guardie né boss (`rules.noEnemies` e `rules.skipBoss`): c'è solo il cortile, il primo stivale e il portale. La seconda non ha guardie ma ha il guardiano davanti al portale, e si può battere solo dopo aver raccolto il secondo stivale, perché senza due stivali il TURBO non esiste.
+
+Grisbino comincia scalzo e ogni lezione ha il suo stivale sull'ultima piattaforma del sentiero, cioè quella subito prima dell'arena del portale: `rules.bootAt: 'last'` lo dice, `bootSlotFor()` in `src/intro.js` lo traduce in un indice di `world.path`, e un numero fra 0 e 1 resta accettato per chi vorrà un punto diverso. Lo stivale fluttua con un alone giallo ed è un `BootPickup` in `src/entities.js`, che si raccoglie a contatto.
+
+Il modello ha quattro zampe, quindi quattro stivali. `buildBoot()` in `src/models.js` costruisce uno stivale di cinque pezzi (gambale, risvolto, tomaia, suola scura e fibbia dorata): con due pezzi, a due metri di camera, lo stivale si leggeva come un blocco marrone, mentre la suola scura e il risvolto chiaro tengono la sagoma anche in controluce. Lo stesso gruppo è usato addosso a Grisbino e come oggetto da raccogliere, solo più grande. `buildCat({ bootCount })` monta per ogni piede sia lo stivale sia la zampa nuda con le dita, e `setCatBoots()` accende i primi *n*.
+
+Quanti stivali si vedono dipende dalla lezione, non dal salvataggio: `bootsShownFor()` restituisce N-1 all'inizio della lezione N e `bootsAfterPickup()` restituisce N dopo la raccolta, quindi la prima lezione è scalza anche per chi arriva con un profilo vecchio (o con `grimaldello`, che assegna quattro stivali). Il primo stivale è solo estetica e lo dice Marie Antoine; dal secondo si accende il TURBO (`player.turbo`, evento `chargeBlocked` quando manca); dal terzo e dal quarto il modello è completo.
+
+Il portale non lascia passare senza stivale, e non solo per l'aspetto: `portalStatus()` restituisce `bootLeft` e tiene il portale inerte, poi `complete()` ricontrolla lo stato prima di consumare il livello, così nemmeno un codice o un futuro cambio di flusso possono saltare la lezione. Il messaggio è «Portale chiuso: ancora lo stivale della lezione!».
+
+Alla fine della quarta lezione Marie Antoine consegna basso e fondina: `progress.kit` diventa `{ bass: true, slices: true }`, il Colpo di basso smette di rispondere con `slapBlocked` e il colpo a distanza del personaggio smette di essere bloccato. La fondina non contiene più fette: è il permesso di tirare, e la chiave `slices` resta la stessa per non rompere i salvataggi esistenti. Fino a quel momento `Q` ed `E` non fanno nulla e il gioco lo spiega con un avviso, una volta sola. La zona 1 si apre solo con `introComplete(progress)`, cioè con `intro-4` completata o con qualsiasi tappa non tutorial già fatta: un salvataggio vecchio non si ritrova l'avventura chiusa, e per lo stesso motivo non vede mai la zona 0 se non per scelta.
+
+Lo stato viaggia nel salvataggio: `boots` (0-4) e `kit` sono in `progress`, scritti da `canonicalProgress` e controllati da `validateProgress`, che rifiuta stivali fuori scala, un `kit` senza quattro stivali e una sequenza di lezioni con buchi. `normalizeProgress` ricava `boots` dalle lezioni completate e, se il campo manca del tutto, assume 4 con `kit` completo. Il codice `grimaldello` assegna direttamente quattro stivali, basso e fondina.
+
+## Progressione e livelli
+
+L'avventura contiene **50 tappe**, disposte in **10 regioni da 5** sulla mappa di Furryland, più le **quattro lezioni** della zona 0 che vengono prima e non hanno una regione sulla mappa. La mappa globale mostra isole, sentieri e regioni; selezionando una regione si apre la sua sotto-mappa con cinque nodi lungo un percorso illustrato. Le regioni bloccate restano consultabili, ma i livelli disabilitati rispettano `levelLock()`. Una zona nuova non apre più quattro tappe su cinque: apre solo la prima, e ogni tappa sblocca quella dopo. La regione successiva richiede la quinta tappa precedente. `levelLock()` in `src/progression.js` e `validateProgress()` in `src/savefile.js` controllano la stessa regola, quindi un salvataggio con la tappa 3 fatta e la 2 no viene rifiutato. I salvataggi vecchi, fatti quando le tappe si aprivano in blocco, restano leggibili grazie a una deroga: se la tappa stessa o una successiva risulta già completata, quella tappa si apre lo stesso.
+
+La navigazione ha due livelli distinti: `Torna alla mappa globale` riporta alla vista delle regioni, mentre `Esc` fa la stessa operazione da tastiera. Su phone e tablet entrambe le mappe scorrono orizzontalmente; su desktop occupa tutta la larghezza disponibile senza una seconda colonna. Avviare una tappa ricorda la sua zona al ritorno al menu. I nodi sono pulsanti HTML accessibili, con focus da controller e stati di blocco, completamento e tappa corrente; i path e le decorazioni SVG sono solo decorativi. L'Archivio è una deviazione separata con cinque tappe. Le mappe usano forme vettoriali originali, non gli asset dei giochi citati come riferimento visivo.
+
+1. **La band di Borgotrebbia**: le debolezze cambiano a ogni nemico; alterna Colpo di basso e TURBO. È l'unica zona con questo mestiere.
+2. **La magione dei Lodigiani**: il portale richiede tutti gli amici del livello.
+3. **Il Natale di Marie Antoine**: piattaforme mobili e salti più alti.
+4. **Il bosco dei sogni**: oscurità, lanterna intorno a Grisbino e salti lunghi.
+5. **Pittolo e il Dream Saloon**: devi finire il livello entro il tempo.
+6. **Il Torneo delle Quattro Ganasce**: due boss, tre nella finale.
+7. **Le indagini di Stefano**: raccogli tutte le fette-indizio; i primi quattro livelli non hanno boss.
+8. **Silicio, coccodrilli e onde 5G**: il vento laterale spinge di lato.
+9. **Gossolombolo e Carpaneto**: le isole crollano dopo un po' e poi tornano.
+10. **Marte, il Benaco e l'ultima corsa**: ghiaccio e salti alti.
+
+L'alternanza degli attacchi vale solo per la zona della band, quella dichiarata con `rules.alternateWeak`. Ovunque altro i nemici incassano sia il Colpo di basso sia il TURBO, quindi `weak` vale `'both'` per le altre nove zone e per l'Archivio: combattere non è un quiz sull'attacco giusto in ogni tappa. Le quattro lezioni della zona 0 restano sul TURBO perché sono il tutorial degli stivali.
+
+I cinque livelli originali sono separati nell'**Archivio** e conservano ids e progressi precedenti: Gossolombolo, Carpaneto Shinken, Pittolo, Rapa Nui e Marte. Marte richiede ancora almeno 5 amici liberati in totale.
+
+I livelli sono generati da un `seed`. Le oscillazioni delle piattaforme mobili sono limitate; le piattaforme che crollano non ospitano nemici, casse o checkpoint e tornano solide dopo pochi secondi.
+
+### Difficoltà leggera: lift e trappole
+
+Ogni livello normale ha una o due piattaforme che si alzano e si abbassano: sono lift verticali con corsa di 0,9-1,45 unità, mai sulle isole con amici o checkpoint, mai insieme a un movimento laterale. Portano con sé chi ci sta sopra, gemme, casse, nemici e decorazioni comprese, e non scendono mai tanto da rendere impossibile il salto successivo.
+
+Una o due isole per livello ospitano una trappola evitabile, sempre spostata di lato e mai sotto amici o checkpoint. La chiazza di sbvrrolatte rallenta chi ci cammina dentro al 55% della velocità, senza togliere cuori. La trappola per topi scatta al passaggio, toglie un punto della barra della salute, fa scattare il filo e si riarma dopo 2,6 secondi. Le trappole si rimpiccioliscono sulle isole strette, così il corridoio centrale resta largo almeno 1,8 unità.
+
+### Allineamento tra titoli e contenuto
+
+Ogni tappa dichiara in `landmarks` gli oggetti citati da titolo, sottotitolo e introduzione: per esempio hamburger e ristorante in `band-3`, magione e bottino in `lodigiani-2`, babà in `natale-2`, razzo e colonia in `finale-1`. I modelli procedurali sono garantiti anche in modalità low-power. Il primo si trova nel semipiano davanti al giocatore e i landmark sono orientati verso il centro della piattaforma iniziale. `indagini-4`, `carpaneto-5` e `finale-4` hanno anche un piano d'acqua, perché citano rispettivamente canali, oceano e Benaco.
+
+Due titoli di Natale portano il nome giusto, non quello che sembrava: la tappa `natale-4` è **«Una poltrona per due pennuti»** e non «La poltrona», perché l'articolo indeterminativo è il riferimento al film, e la tappa `natale-3` è **«Il fantasma del Natale glassato»**, con il genitivo che richiama il racconto di Natale invece di un fantasma glassato qualsiasi. Il boss ha lo stesso nome per esteso, `Il Fantasma del Natale glassato`, in HUD, cutscene, codice `glassato` e testi; id, seed, chiavi di salvataggio e nomi dei file non cambiano.
+
+Alcuni titoli richiedevano un avversario specifico: il preside in `band-4`, la mantide in `sogni-2`, il Fantasma del Natale glassato in `natale-3`, Sindacopo in `sogni-4` e i coccodrilli del club in `torneo-4` hanno ora dati e modelli propri. In `natale-4` sono presenti sia Joe sia Susina; in `carpaneto-4` sia Alex sia Frate Ivan, come dichiarano i testi. Id, seed, regole di sblocco e chiavi dei salvataggi non cambiano.
+
+I test costruiscono e popolano ogni landmark di tutte le 59 tappe in modalità low-power, controllano posizione e orientamento e verificano i piani d'acqua. Questo controllo automatico non sostituisce la verifica visiva su browser, GPU e dispositivi reali.
+
+### Le mappe dei boss
+
+Le tappe con boss non sono catene di isole: `bossMap: true` costruisce una mappa unica. Fino alla 0.37 la forma era sempre la stessa (due o tre gradoni fuori asse, la piazza, due o tre terrazze per gli amici) e il seme cambiava solo jitter, quote e lati: le cinque tappe del Torneo erano la stessa piazza ridipinta. Ora la struttura viene da `src/arena-layout.js`, scelto per (zona, tappa) con una tabella fissa, e le strutture sono otto:
+
+- `scalinata`: la forma storica, due o tre gradoni fuori asse e le terrazze con il gradino intermedio, la più leggibile;
+- `zigzag`: cinque gradoni stretti che si alternano a destra e a sinistra, due torrette ai lati della piazza;
+- `ponte`: due ponti gemelli che si riuniscono su una piattaforma d'incontro, poi la salita alla piazza; il ramo di sinistra è una scorciatoia con le gemme;
+- `pietre`: quattro sassi isolati in diagonale, sempre più alti, e la piazza in fondo;
+- `fortezza`: corridoio a gomito e piazza cinta da quattro bastioni d'angolo, fuori dall'ingombro dell'arena, dove stanno i prigionieri;
+- `anfiteatro`: piazza bassa e tribune su due ordini (3,0 e 4,2 di quota) ai lati;
+- `fossato`: piazza su un basamento e quattro piattaforme ribassate intorno, le gemme del fossato si prendono scendendo;
+- `terrazze`: quattro terrazze larghe in fila da 0,6 l'una, due terrazze laterali basse con le casse, la piazza in cima.
+
+Il piano è puro e testabile: `buildArenaPlan()` restituisce `{ platforms, spine, arenaIndex, friendIndexes }` e `planProblems()` dice cosa non va, senza costruire la scena. Le regole che ogni forma deve rispettare sono le stesse per tutte, perché il gatto senza stivali salta 1,7 in alto e poco più di 4 in lungo: ogni passo del percorso ha dislivello entro 1,7 e buco entro 4,2, la piazza sta almeno 1,5 sopra la partenza, è larga 24 o più (il boss si muove dentro l'ingombro dell'arena) e le cornici dei prigionieri stanno almeno 0,9 sopra la piazza. Nessuna mappa supera le 17 piattaforme, 18 con il terreno. `buildBossMap()` in `src/world.js` si limita a consumare il piano: crea le lastre, il terreno, `path`, `friendSpots` e `checkpointSpot`, e passa `layoutId` ad `arenaDressing()`, che cambia numero di aste, misura delle bandiere e piloni d'ingresso secondo la struttura (l'anfiteatro ha dodici bandiere, la fortezza quattro aste e i due piloni).
+
+L'amplificatore di queste mappe non nasce più sulla partenza. Fino alla 0.39.0 `checkpointSpot` stava a due unità dal punto in cui il giocatore appare: si accendeva subito e non serviva a niente, perché chi cadeva davanti al boss ricominciava comunque dall'ingresso. Ora sta sull'ultimo tratto prima della piazza, al centro della piastra con uno scarto laterale di 0,8-1,4 quando la piastra è larga almeno nove, quindi a venti-trentanove unità dallo spawn e a un salto dall'ingresso dell'arena: chi cade contro il boss riparte da lì. La posizione resta al centro e non sul bordo perché `Checkpoint` in `src/entities.js` sposta il risveglio di 1,5 in avanti in z, e sul bordo si ricomincerebbe cadendo nel vuoto; `test-arena-layout.mjs` controlla che quel punto resti dentro la piastra. Sistemato anche `actorHosts()` in `src/world.js`: cercava la piastra ospite senza confrontare la quota, quindi trovava sempre il terreno pieno e lasciava il tratto del checkpoint (o dei prigionieri) libero per trappole e crolli.
+
+Sono arene 18 tappe su 55 delle dieci zone, mentre le quattro lezioni della zona 0 restano a isole: le cinque finali di regione, le tappe con un boss dedicato (il preside in `band-4`, la mantide in `sogni-2`, il Fantasma del Natale glassato in `natale-3`, Sindacopo in `sogni-4`) e tutte e cinque le tappe del Torneo, che è un ring. Nelle arene non ci sono regole di crollo o di oscillazione: l'ingresso resta stabile.
+
+La tabella dei blocchi è sfalsata apposta: dentro una zona non si ripete mai la stessa forma, la tappa 5 di una zona non ha la forma con cui si apre la zona dopo, e sulle diciotto mappe con boss compaiono tutte e otto le strutture. I livelli sciolti fuori campagna (`gossolombolo`, `carpaneto`, `pittolo`, `rapanui`, `marte`) prendono una forma dall'hash del loro id, quindi restano stabili fra una partita e l'altra. Senza acqua il suolo è un terreno continuo di 108x108 sotto le lastre, con un gradino di 0,3 che resta sotto la soglia di passo: si combatte su una mappa sola e non si precipita nel vuoto. Con l'acqua (`carpaneto-5`) l'arena resta sul pelo dell'oceano e i ponti diventano la parte che conta. Da questa versione i prop solidi del terreno non vengono più piantati sotto una piattaforma sospesa: prima capitava che un edificio del suolo e uno del gradone si compenetrassero in altezza.
+
+`test-arena.mjs` controlla che le cinque mappe del Torneo siano distinte e che il percorso resti saltabile; `test-arena-layout.mjs` controlla le otto strutture su dodici semi ciascuna (vincoli, raggiungibilità con una ricerca a salti dal via, tetto di piattaforme), che le diciotto mappe con boss abbiano tutte una firma geometrica diversa, che il mondo costruisca esattamente il piano e che la bassa potenza non cambi la mappa.
+
+### Rami laterali delle zone alte
+
+Dalla zona 9 il percorso non è più una fila unica di isole. `buildSideRoutes()` in `src/world.js` stacca un ramo parallelo al tratto principale, spostato di lato di 7,5-11 unità e rialzato di poco, che rientra nella catena qualche isola più avanti: i due capi restano a un salto dalla linea principale, quindi il ramo è una scorciatoia con un prigioniero, non un vicolo cieco. La zona 9 ne ha uno, la zona 10 due. Lato, lunghezza del tratto e dosso di quota vengono dal seme; se lo spazio è occupato il ramo si stringe con quattro tentativi e, se nemmeno così passa, viene ritirato con `removePlatform()`, così non restano isole orfane. Le tappe 5 dei blocchi 9 e 10 sono arene boss e non hanno rami. I cinque livelli dell'Archivio restano a isole, perché sono le mappe storiche della zona e non soltanto la stanza del boss.
+
+### Atmosfere per zona
+
+Ogni livello dichiara `atmosphere`: colore della luce emisferica, distanza della nebbia e un clima di particelle tra `petali`, `foglie`, `neve`, `sabbia`, `braci`, `spore`, `scintille`, `pioggia` e `polvere`. Le particelle sono `THREE.Points` deterministici dal seed, si muovono in `world.update` e si dimezzano in modalità low-power. La nebbia si stringe di 2-4 unità a ogni tappa della regione, così la stessa zona cambia aria man mano che si avanza. Il colore della luce torna quello della zona anche dopo il codice del disco.
+
+## Come si gioca
+
+- Nella zona 0 Grisbino è scalzo: trova lo stivale della lezione, il TURBO arriva col secondo, basso e fondina alla consegna finale.
+- Raccogli le **fette di sbvrropizza** (gialle 1, rosse 5, verdi 10, viola 25).
+- Rompi le casse, accendi gli **amplificatori** (checkpoint) e salta sui trampolini.
+- Libera gli **amici** nelle gabbie sulle isole laterali: servono doppio salto e planata.
+- Sconfiggi tutti i boss richiesti e soddisfa gli eventuali obiettivi di amici o fette: si apre il portale e il livello è concluso. Se provi a entrare prima, il messaggio dice cosa manca: `Portale chiuso: ancora 1 amico da salvare!`.
+- Grisbino ha sette vite per tappa: cuori e barra tornano pieni a ogni nuova tappa e la barra anche a ogni checkpoint, mentre dentro la tappa le vite si consumano e non tornano. Quando finiscono, l'ultimo amico liberato nella zona prende il comando con le vite della sua specie (sette se è un gatto, tre se è un amico, la carica se è il robot), e il gatto non torna.
+- Raccogli fette per il punteggio: non sono munizioni. I colpi si ricaricano ai checkpoint, abbattendo nemici, dopo un boss e vincendo un minigioco.
+- Vinci i minigiochi per sbloccare i tre poteri temporanei e accumulare cariche da spendere nei livelli.
+- Nei livelli a tempo, allo scadere del cronometro puoi riprovare o tornare al menu.
+
+## Riepilogo comandi in pausa
+
+La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, menu e mappa), anche su un dispositivo touch: il sito da telefono non offre più il gioco, quindi il gruppo touch non compare. L'elenco vive in `src/commands.js`, in un posto solo, e `ui.renderPauseCommands()` lo costruisce a ogni apertura: aggiungere un tasto significa modificare un array. Il pannello pausa contiene anche le scorciatoie a raccolta amici e salvataggi.
+
+## Console dei codici
+
+Il gioco ha una pseudo console come quella di certi RPG enormi: si preme `\` e il gioco va in pausa, con una riga di comando pronta. Scrivi il codice, `Invio` esegue, `Esc`, `\` o `nanna` riportano al punto di prima. Le frecce su e giù richiamano i codici già scritti; il registro resta a schermo finché non ricarichi la pagina. Su telefono e tablet la console si apre dal pannello pausa con il pulsante `Codici`, perché il tasto `\` non esiste.
+
+I nomi vengono dalla saga, non dal manuale di istruzioni: il grimaldello del ladro gentiluomo apre le tappe, la gattabuia si svuota di amici, la sbvrropizza è la valuta del punteggio, non più le munizioni, Sindacopo il barbalbero fa crescere, il lumachino Ciriaco rimpicciolisce, l'AntiRazzoPupazzo dà la gravità di Marte, il babà del re dei sogni rallenta tutto, il Fantasma del Natale glassato ferma i nemici nella glassa, il night club accende le luci. Ogni nome resta agganciato all'effetto: nessun codice è una parola a caso, e nessuno richiede di ricordare cosa fa.
+
+Il codice `bignamino` stampa l'elenco completo nel registro della console: un blocco per famiglia, una riga per codice con uso, effetto e alias. È il modo per non dover consultare questa tabella mentre si gioca.
+
+La console non è una sequenza di tasti alla PlayStation: è una riga di testo, quindi i codici si leggono e si correggono. `src/cheats.js` contiene il registro dei comandi; `main.js` fornisce le azioni sul mondo (salto di tappa, avatar, grandine di fette), `player.js` legge i moltiplicatori di fisica e `ui.js` disegna il pannello.
+
+| Codice | Effetto | Scrive nel salvataggio |
+|---|---|---|
+| `bignamino` | elenca tutti i codici divisi per famiglia, con gli alias | no |
+| `grimaldello` | apre tutte le 59 tappe e le dieci zone, liberando gli amici che le ultime tappe richiedono, e assegna i quattro stivali con basso e fondina | sì |
+| `gattabuia` | svuota la gattabuia per la sessione: mostra e arruola tutti e 30 gli amici, senza toccare il salvataggio | no |
+| `sbvrropizza` | sbvrropizza infinita: i tiri non consumano le fette raccolte (interruttore) | no |
+| `guanti` | i guanti di Brisé: invulnerabilità, le cadute nel vuoto non tolgono vite (interruttore) | no |
+| `gattone` | il pranzo di Paolone: barra della salute piena, senza toccare le sette vite | no |
+| `forno [numero]` | il forno di Paolone: fette di punteggio, non munizioni (default 30) | no |
+| `frateivan` | pax et sbvrropizza: barra della salute piena e trenta fette in mano, subito | no |
+| `sindacopo` | Sindacopo il barbalbero: Grisbino alto ×2,4, con salto più lungo (interruttore) | no |
+| `lumachino` | il lumachino Ciriaco: Grisbino ×0,34, più rapido ma con salto più corto (interruttore) | no |
+| `antirazzo` | l'AntiRazzoPupazzo: salto ×2,2 e gravità ×0,45 (interruttore) | no |
+| `rapa` | testa da rapa di Rapa Nui: testa ×2,1, il resto del corpo invariato (interruttore) | no |
+| `stivali` | gli stivali di Grisbino: velocità ×2,5 (interruttore) | no |
+| `glassato` | il Fantasma del Natale glassato: ferma i nemici dove sono (interruttore) | no |
+| `baba` | il babà del re dei sogni: tempo al 35 per cento (interruttore) | no |
+| `nightclub` | il night club di Rapa Nui: luci da festa sulla scena (interruttore) | no |
+| `grandine [numero]` | grandine di sbvrropizza: fette che cadono dall'alto (default 24) | no |
+| `doppelganger <nome>` | Navi il doppelganger: giochi con un amico, con la sua arma | no |
+| `saloon <numero o nome>` | il Dream Saloon di Pittolo: salta a una tappa, anche bloccata | no |
+| `esorcismo` | spegne tutti i codici attivi, sblocchi esclusi | no |
+| `nanna` | chiude la console e riprende il gioco | no |
+
+Ogni codice ha anche gli alias vecchi e inglesi, perché i nomi banali di prima restano accettati come scorciatoia: `sblocca`, `amici`, `fette`, `dio`, `cuori`, `pizza`, `vai`, `gigante`, `piccolo`, `luna`, `testa`, `turbo`, `congelati`, `lento`, `disco`, `pioggia`, `avatar`, `miracolo`, `reset`, `chiudi`, `comandi` e `help`. `findCommand` risolve entrambi i nomi verso lo stesso comando, e il bignamino stampa gli alias accanto a ogni codice.
+
+Due famiglie, come nei platform 3D a 64 bit. I codici dei conti sistemano i numeri: `grimaldello` segna completate tutte e 59 le tappe, quindi anche le quattro lezioni, libera gli amici che la tappa finale pretende e mette `progress.boots` a 4 con `kit` completo, quindi le dieci zone si aprono a cascata perché ogni blocco guarda l'ultima tappa del precedente; `gattabuia` svela tutti e trenta per la sessione, senza scriverli nella raccolta; `sbvrropizza` toglie il consumo delle munizioni; `gattone` riempie la barra della salute della vita in corso senza toccare i cuori. I codici di fisica cambiano misure e tempo: `sindacopo` e `lumachino` si escludono a vicenda, `antirazzo` alza il salto e abbassa la gravità, `rapa` ingrandisce solo la testa, `stivali` moltiplica la velocità, `baba` rallenta il tempo del gioco e non l'interfaccia, `glassato` ferma solo i nemici lasciando attive fette, casse e portali, `nightclub` colora le luci esistenti senza aggiungere geometria.
+
+Le regole di persistenza sono esplicite: i codici di fisica vivono nella sessione e spariscono al ricaricamento, mentre `grimaldello` scrive nel salvataggio perché il suo mestiere è cambiare l'avanzamento. `runCheat` restituisce `save: true` solo per quello, e `main.js` chiama `persist()` solo in quel caso. `gattabuia` sta nel mezzo: accende `state.revealFriends`, quindi il codice mostra e arruola tutti e trenta nella sessione, ma `progress.friends` non viene toccato, e alla partita dopo la raccolta torna ai soli amici davvero liberati. Anche la schermata della raccolta legge una copia con gli amici svelati, non il salvataggio. Il codice `saloon` forza l'ingresso anche in una tappa bloccata, senza sbloccare il resto; `doppelganger` riusa `buildFriendAvatar` e l'arma personale dell'amico, quindi non inventa modelli.
+
+Non c'è nessuna difesa contro chi modifica il salvataggio: il gioco gira nel browser e questa console è dichiarata, non nascosta. L'unica accortezza è che i codici non possono rompere il salvataggio, perché `normalizeProgress` continua a filtrare amici inesistenti e cimeli inventati al caricamento. `test-cheats.mjs` copre stato, moltiplicatori, fisica del salto, sblocchi, alias, il bignamino, comandi rotti, collegamento del tasto e presenza del pannello nel DOM.
+
+## Raccolta amici
+
+Il menu apre `Raccolta amici`: 30 schede, una per amico, con modello 3D che gira nella scheda. Le descrizioni stanno in `src/codex.js` e rielaborano la lore del libro: chi è il personaggio, il suo ruolo nella band, il mondo in cui compare e una battuta.
+
+Un amico non ancora liberato non mostra nulla di sé: nome, titolo, mondo, strumento, arma, lore e battuta diventano `???` in ogni punto della scheda, compresa l'etichetta per i lettori di schermo, e la striscia colorata diventa nera. Anche il modello è una sagoma nera, dipinta con un solo materiale `MeshBasicMaterial` non illuminato su ogni pezzo, su un fondo chiaro che la rende leggibile: si vede il profilo, non i colori, i vestiti o gli attrezzi. La vista ricava i testi da `hiddenCodexEntry()` in `src/codex.js`, che restituisce una copia mascherata senza toccare la scheda vera, mentre il visore riceve `silhouette: !entry.freed`. Il conteggio `Amici liberati: X/30` resta visibile perché non rivela nessuno.
+
+La scheda nomina anche l'arma personale dell'amico, la stessa che usa quando scende in campo al posto di Grisbino.
+
+Il visore è un secondo contesto WebGL creato su richiesta (`src/panel-viewer.js`), con `alpha: true` per la trasparenza. La rotazione la aggiorna il loop principale con `ui.updatePanelModel(dt)`, chiamato a ogni frame e non solo durante il gioco: prima restava dentro `step()`, quindi con la raccolta aperta il modello non veniva mai disegnato e il riquadro mostrava solo il gradiente. `openCodex` dimensiona il canvas e disegna subito il primo frame; gli amici non liberati mostrano la sagoma nera del modello, non un riquadro vuoto, e il visore usa lo stesso prop dell'arma che compare in campo. Se WebGL manca o fallisce, il visore si spegne e la scheda resta utilizzabile: il testo non dipende dal 3D.
+
+## Il libro nel gioco
+
+Il menu apre `Il libro`: un lettore a due facciate dentro il gioco, non una pagina web a parte. Il testo viene dal `Ciclo di Grisbino`, ricostruito riga per riga: 146 capitoli numerati in romano più cinque epiloghi, senza indice, frontespizio e introduzioni, che restano fuori dal libro. Il testo sta in `src/book-data.js` (298 KB di stringhe), la regia degli sblocchi in `src/book.js`, la resa in `src/book-viewer.js`.
+
+I capitoli non si aprono tutti: ognuno appartiene a un blocco di quindici o quattordici capitoli, un blocco per zona nell'ordine in cui si gioca (zona 1 capitoli I-XV, zona 2 XVI-XXIX e così via, epiloghi con l'ultima zona). Un blocco si apre solo quando tutte e cinque le tappe della zona sono finite in `progress.best[id].done`, la stessa regola del 100% che usano le porte e il finale. Le citazioni `chapter:` delle tappe restano un'informazione sulla scheda e non decidono l'ordine: sono tematiche e sparse, la zona dei sogni cita capitoli che stanno in mezzo al libro.
+
+L'impaginazione non indovina i caratteri per riga: `book-viewer.js` scrive i paragrafi in un metro invisibile (`#book-measure`) con la stessa larghezza, lo stesso font e gli stessi margini della facciata, legge `scrollHeight` e chiude la pagina quando il testo supera l'altezza. `packIntoPages` in `book.js` fa il resto, spezzando i paragrafi lunghi sulle parole. Se la misura non è disponibile, il lettore ripiega su un tetto di caratteri invece di mostrare una pagina vuota. Le misure sono in px e non in percentuale proprio per questo: su schermi stretti il CSS passa a una facciata sola (`--book-columns: 1`), che il lettore legge con `getComputedStyle` prima di impaginare.
+
+Lo sfoglio si fa con i pulsanti, con le frecce o con il tocco sulle due metà della pagina; il foglio si solleva con una rotazione di 24 gradi e ricade, 320 ms, spenta da `prefers-reduced-motion`. Il libro non entra nel bundle iniziale: `openLibrary` carica `book.js` e `book-viewer.js` con un `import()` dinamico al primo clic, e se il pannello si chiude mentre i moduli arrivano non si apre niente. Il punto di lettura resta in memoria per la sessione: chiudendo e riaprendo si torna allo stesso capitolo e alla stessa facciata, non si torna all'inizio. Il libro non scrive niente nel salvataggio: gli sblocchi vengono dalle zone, il segnalibro è comodità.
+
+Le due introduzioni (la `Prefazione` del critico letterario e la `Prefazione (quella vera, stavolta)` del co-autore) stanno in una pagina a parte, `public/introduzioni.html`, raggiungibile dal menu e dall'intestazione del lettore: due sezioni distinte, una sotto l'altra, stesse palette e stesso font del gioco.
+
+## Collezionabili
+
+Ogni livello nasconde tre cimeli (quattro nell'Archivio), per un totale di 60, elencati in `src/collectibles.js`: quattro per regione più quattro per ciascun livello dell'Archivio. La rotazione degli indici garantisce che le cinque tappe di una regione coprano tutti e quattro i cimeli. Sono entità `Relic` in `src/entities.js`, con modello su piedistallo, anello a terra e raccolta a contatto; la classe è distinta dalle fette, che restano gialle e piatte.
+
+Raccoglierli scrive `progress.collectibles[id]`, mostrato in `Collezionabili` con nome e descrizione per i trovati e con la regione per i mancanti. `normalizeProgress` elimina id sconosciuti, quindi un salvataggio non può inventarsi cimeli.
+
+## Modelli dei cimeli
+
+I sessanta cimeli non condividono più la stessa gemma. Ognuno ha la sua sagoma in `src/relic-models.js`: una tabella di primitive per slug (plettro, flauto, scontrino, badile, campana, moai, manoscritto, rosario), costruita con scatole, cilindri, coni, sfere, anelli e dodecaedri, facce piatte e niente lisce, nello stile del resto del gioco. Quindici cimeli ricorrono in due regioni con lo stesso oggetto: `RELIC_TWEAKS` aggiunge a ciascuno il pezzo che distingue la seconda versione (l'antenna sul flauto, il nastro sul badile, il timbro sul bob, l'adesivo sulla brochure), così i sessanta id danno sessanta modelli diversi e non cinquantacinque.
+
+La tabella resta disegnata a occhio, quindi il bottone viene 0,20 e il flauto 0,92: `relicExtent` misura i pezzi (compresi gli angoli di Eulero, perché un flauto coricato è largo e non alto) e `buildRelicModel` riscala il gruppo su un ingombro comune di 0,56, appoggiando il punto più basso a `-0,16` e centrando il modello sull'asse di rotazione. Senza questa misura due cimeli sullo stesso piedistallo sembrano di due giochi diversi. I pezzi si spostano, la scala del gruppo resta quella dichiarata, e i test leggono `relicScale` e `relicSize` invece di fidarsi dell'occhio.
+
+Nel pannello `Collezionabili` l'elenco è fatto di bottoni: scegliendone uno, il cimelio compare nel riquadro 3D con la sua scheda (nome, descrizione, stato). I cimeli non ancora trovati mostrano la sagoma nera, come gli amici non liberati: si vede la forma, non i colori. Il canvas del visore è uno solo e viaggia fra la scheda amico e la scheda cimelio, quindi la pagina tiene due contesti WebGL in tutto, quello del gioco e questo.
+
+## Minigiochi e porte bonus
+
+Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione comprende tre giochi ispirati alla struttura dei sub-game da cabinato, con implementazioni e temi originali:
+
+- **Duello lampo** (Quick Draw): aspetta «ORA!» e premi `Spazio`, `E` o `Invio`; una partenza anticipata assegna il round alla CPU. Vince chi ottiene due round.
+- **Rally Sbvrro-bombe** (Bomb Rally): muoviti con `A/D` o le frecce e premi `Spazio` o `E` vicino alla bomba per respingerla. Primo a cinque punti contro la CPU.
+- **Volo radente** (Air Grind): `Spazio`, `W` o `Su` per saltare, `S` o `Giù` per abbassarti. Schiva rocce e sbarre, raccogli fette e raggiungi il traguardo con tre vite.
+
+Nella build apk, su touch, i minigiochi usano levetta, `SALTO/PLANA` e `ATTACCA`; Start sospende il gioco. La levetta controlla le direzioni e, in Volo radente, salto e abbassamento.
+
+Le porte hanno difficoltà crescente, dai tier 1 ai 7. Anello e disco sono gialli, con base color bronzo; dopo la vittoria le tonalità gialle sono più chiare. Il portale d'uscita principale conserva invece l'anello magenta. Prima della scoperta la mappa mostra soltanto una porta nascosta, senza rivelare il minigioco. Dopo la prima visita puoi rigiocare dalla regione corrispondente. La prima vittoria dà `25 × tier` fette. Non dà più cuori: il massimo di Grisbino è fisso a sette, quindi `grantDoorReward()` restituisce `heartGained: false` e il pannello non promette più un cuore. Ogni vittoria aggiunge anche le cariche del potere legato a quel tipo di minigioco: la prima sblocca il potere, le successive si sommano fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano le fette del primo premio, ma continuano a dare cariche. Le fette bonus non contano negli obiettivi «indizi».
+
+## Salvataggi su file `.grisb`
+
+Il salvataggio rapido resta nel `localStorage`, chiave `grisbino3d:v1`, migrata alla versione 3: a `best`, `friends`, minigiochi, bonus e poteri si aggiungono `collectibles`, `boots` (0-4) e `kit` (basso e fondina), più `waves.best`. Il campo `maxHearts` resta accettato fra 3 e 7 ma viene normalizzato a 7: le vite del gatto sono una regola, non un premio. Un profilo senza questi campi viene normalizzato senza errori: `boots` mancante vale 4 e `kit` completo, perché i salvataggi precedenti alla zona 0 vengono da un Grisbino già vestito.
+
+Dal menu, e dalla pausa, `Salvataggi` apre il pannello dei file. `Scarica salvataggio` produce un file `.grisb` di tre righe:
+
+```
+GRISBINO SAVE 1
+{"savedAt":"...","game":"grisbino-3d","payload":{...}}
+#fnv1a64:0123456789abcdef
+```
+
+L'hash FNV-1a a 64 bit copre intestazione, JSON e un sale fisso. Il caricamento ricalcola l'hash, rifiuta il file se non coincide, e poi rivalida la struttura: livelli e cimeli noti, amici esistenti, cuori 3-7, valori entro i limiti, e coerenza dell'avanzamento (una tappa completata richiede la regione precedente chiusa, e dentro la zona la tappa precedente). `canonicalProgress()` produce un payload ordinato, quindi due salvataggi identici danno lo stesso file.
+
+Il limite va detto chiaro: il gioco gira nel browser e il codice è pubblico, quindi un attaccante che ricalcola l'hash può fabbricare un file valido. L'hash ferma modifiche manuali e corruzioni, non una manomissione determinata. Non esiste un segreto da custodire lato client: l'unica alternativa sarebbe una firma con chiave segreta su un server, che romperebbe anche il requisito di caricare i salvataggi altrui. I controlli di coerenza riducono il danno, non lo eliminano. Il caricamento di un file fatto da un'altra persona funziona, perché nulla nel formato è legato alla macchina.
+
+## Audio
+
+Due motori, nessun file audio. Il primo è `audio.js`: sintetizzatore WebAudio a forme d'onda, sempre disponibile, usato per gli effetti di gioco e come riserva immediata. Il secondo è il banco retro Tone.js in `audio-engine.js`: campioni di tamburi, pad e impatti generati a runtime con DSP deterministico (`audio-samples.js`), sintesi per basso, tastiera e melodia, riverbero e delay sul bus.
+
+La home suona `playMenuMusic()`: trentadue battute di boom bap a 88 BPM costruite da `homeTheme()` in `audio-arranger.js`. Fino alla 0.26.0 era drum and bass a 174 BPM e l'utente l'ha trovato cacofonico: stesso giro armonico, stesso motivo melodico, batteria rifatta. I tamburi stanno in `boom-bap.js`, quattro groove scritti a mano su griglia di sedicesimi (`dust`, `ghost`, `drift`, `space`), quattro battute ciascuno, con maiuscole per gli accenti e fantasmi di rullante in levare. Il tema li alterna in sezioni riconoscibili: due battute di intro con un ride ogni due, due di salita con pedaliera e cassa, otto di `dust`, quattro di `ghost`, due di `space` quasi senza batteria, due di build con rullante in crescendo, dodici di `drift` che chiude il giro. Il basso è hip hop, non rolling: fondamentale lunga, quinta di risposta, ottava in chiusura, con figure più rade nel break. Pad con nona e motivo di due battute restano quelli di prima, ri-temporalizzati.
+
+Il carattere non viene dal campione ma dal tempo: `boomBapHits()` applica uno swing di 0,18 passi sui colpi morbidi fuori dal battito (hi-hat in levare, fantasmi, ride, clap, pedaliera) e lascia cassa e rullante dritti, altrimenti il groove perde il riferimento e suona solo in ritardo. Sopra lo swing c'è un'umanizzazione deterministica, un hash del numero di battuta e del passo: sposta ogni colpo di meno di 0,03 passi e la velocity di più o meno il 4%, quindi il loop non è una griglia ma due esecuzioni danno gli stessi eventi, e i test restano stabili. Due battute contengono passi frazionari scritti a mano (6,6 in `ghost`, 11,4 in `drift`), il tipo di cassa appena dopo il battito che si sente nei break campionati. Al banco campioni servono ancora clap e ride (`renderClap`, `renderRide`), perché un break con soli cassa, rullante e charleston resta povero.
+
+Il rullante è stato rifatto da zero (v0.19.1). Prima era una sinusoide a 185 Hz con coda di 0,71 s e rumore: nel tema di allora, a 174 BPM, con 70 rullanti e 93 fantasmi in quarantaquattro secondi, quella sinusoide restava una nota fissa, un fa diesis, sopra accordi in la minore con nona; il fantasma a 210 Hz era un sol diesis, cioè un semitono sopra il sol dell'accordo. Da qui la cacofonia. `renderSnare` ora fa un crack di rumore passa-banda (150 Hz - 6,2 kHz) e un corpo di pelle di 25 ms con due parziali ravvicinate, coda di rumore a 0,75 volte la decay e campione di 0,41 s: il rapporto tra tono e rms nella finestra d'attacco è sceso da 0,9 a 0,25, quindi il tamburo non suona più una nota. Il livello di picco è normalizzato a 0,84 e la coda arriva in fondo al campione, senza tagli.
+
+In `audio-engine.js` la batteria usa sei voci per tamburo invece di un `Player` solo. Con una voce, ogni nuovo colpo riavviava lo stesso `Player` e tagliava la coda del colpo precedente: nel giro della home succedeva 153 volte in quarantaquattro secondi, 42 con ampiezza sopra 0,05 e 14 sopra 0,1, cioè un "tac" secco sopra il groove nei sedicesimi del build e nei fantasmi dell'amen. Le voci girano a rotazione e hanno `fadeOut` di 12 ms quando vengono riusate. `test-audio.mjs` controlla il rapporto tono/rms, la lunghezza del campione, il picco, la coda e le sei voci per tamburo.
+
+Le musiche dei livelli arrivano dagli stessi dati `{root, bpm, pat}` di sempre, riletti dal banco campionato invece che dalle forme d'onda.
+
+Ogni zona ha il suo kit di suoni, e la traccia resta quella. `audio-kits.js` tiene dieci kit parametrici: cassa, rullante, fantasma, charleston chiuso e aperto, clap, ride, pad, basso e melodia. Il kit non è un pacchetto di campioni da scaricare: sono numeri per il DSP deterministico di `audio-samples.js` (tono e coda della cassa, quota di rumore del rullante, taglio degli hat, brillantezza del pad) e per i synth Tone (forma d'onda, filtro e coda del basso, forma d'onda della melodia). Cambiare zona costa la rigenerazione di otto campioni e tre pad, una volta per kit, non per livello: `buildSampleBank` mette in cache per id, `applyKit` libera i vecchi `Player` e il `Sampler` e ricarica il banco. I cinque livelli di un blocco condividono lo stesso kit, quindi dentro la zona il carattere resta coerente e cambiano solo tonalità e BPM.
+
+### L'amplificatore accelera la traccia
+
+L'amplificatore delle mappe con i boss non è solo un checkpoint: quando lo accendi, la musica di sottofondo del livello passa a **1,5x** e ci resta per tutta la tappa. Il conto sta in `src/music-tempo.js` (`AMP_MUSIC_RATE`, `clampMusicRate()`, `tempoMusic()`, `musicRateLabel()`), puro e testabile: la traccia non è un file da mandare in `playbackRate`, è una griglia di eventi con i tempi già scritti, quindi per accelerarla va ricostruita con il bpm moltiplicato. `startMusic()` in `main.js` passa sempre da `tempoMusic()`, e `setMusicRate()` fa ripartire il livello in corso quando la velocità cambia, altrimenti resterebbe in coda la griglia vecchia. La velocità vive fuori da `g` perché serve anche a pausa e ripresa, che devono ritrovare 1,5x e non 1x; cambio livello e avvio delle ondate la riportano a 1. Il prezzo è che il giro riparte da capo al momento dell'accensione: non c'è un modo di allungare gli eventi già in coda senza riprogrammarli. Il messaggio è «Amplificatore acceso. Checkpoint salvato. Musica a 1,5x.», e la velocità arriva dall'etichetta, così costante e testo non si possono smentire. Sopra 3x e sotto 0,5x il conto si ferma ai limiti, e una velocità storta vale 1.
+
+| Zone | Kit | Nome | Carattere |
+| --- | --- | --- | --- |
+| band, gossolombolo | paese | Paese e palco | caldo, di casa: la band che prova nel bar |
+| lodigiani | salotto | Salotto della magione | elegante e brillante, da biblioteca con lampadario |
+| natale | campanelle | Campanelle e neve | cristallino, con charleston da campanello |
+| sogni | onirico | Bosco dei sogni | ovattato e profondo, senza bordi netti |
+| west, pittolo | saloon | Deserto e Dream Saloon | spaghetti western: legno secco, frusta, fischio e chitarra tremolante |
+| torneo | ring | Torneo e night club | grosso e aggressivo, cassa da impatto |
+| indagini | noir | Indagini e cabaret | jazz da ufficio in penombra: spazzole e contrabbasso |
+| silicio, rapanui | digitale | Silicio e 5G | freddo e metallico, tutto attacco e niente coda |
+| carpaneto | agreste | Campagna e monastero | rurale, cassa di legno e organo di paese |
+| finale, marte | epico | Marte e il Benaco | ampio e profondo, coda lunga da ultima corsa |
+
+### Il deserto suona western
+
+La zona di Pittolo (`west`, più la tappa legacy `pittolo`) non usa più un pianoforte da saloon: il kit `saloon` è rifatto da spaghetti western, e il carattere viene dalla povertà del banco, non da campioni nuovi. Cassa con tonfo sordo e click quasi spento (0,1 invece di 0,4), rullante di legno con tono alto 268 Hz e molta più pelle che fruscio (`noiseMix` 0,38 contro 0,86), fantasma ridotto a una bacchetta sul legno di 45 ms, spazzole al posto del charleston (20 ms con taglio a 4800 Hz, il più scuro dei dieci kit), clap corto come uno schiocco, ride scuro a 372 Hz, pad buio e lungo 2,6 secondi per l'aria del deserto, contrabbasso tondo (basso `sine` con filtro a 210 Hz) e melodia di fischio (`lead` `sine` al posto della tromba `sawtooth`). I livelli della zona restano su `{root: 58, bpm: 124, pat: 2}`: cambia il banco, non la traccia.
+
+Nel farlo è stato sistemato un parametro che non arrivava a destinazione: `ride.base` era dichiarato in tutti i kit (520, 470, 720, 860, 600) ma `renderRide()` usava una costante interna a 520, quindi tutti i ride suonavano identici. Ora la fondamentale del metallo arriva dal kit, con 520 come valore di serie: gli altri nove banchi restano uguali campione per campione, il deserto prende il suo metallo basso. `test-kits.mjs` controlla il carattere del kit del deserto, che il valore di serie non sia cambiato e che una base impossibile torni al riferimento.
+
+Il kit viaggia dentro `music.kit`, quindi non serve toccare il bridge: `levels.js` lo risolve dal blocco (`kitFor(block.id)`) e per i cinque livelli legacy dal loro id. Un id sconosciuto non inventa niente e torna al paese. La home usa il kit `paese`. `playMidiLevel(url)` è pronto per i file `.mid`: `@tonejs/midi` legge le note, il canale 10 e i nomi delle tracce decidono la batteria, ogni nota viene instradata al synth giusto e il trasporto va in loop continuo. Al cambio traccia `Tone.Transport.cancel()` azzera gli eventi vecchi.
+
+Ogni personaggio ha un verso quando raccoglie una fetta: una riga in `voices.js` decide specie e genere, e `audio.js` sintetizza il resto. Gatti `mau` (Grisbino, Brisé, Paolone), papera `qua` per Joe, corvo `cra` per Luca, picchio `tic` per Padre Picchio, canarina `squit` per Susina, coniglio `fii` per Gian, lumaca `slurp` per Ciriaco, rapa `blub` per Didino, albero `grr` per Jacopo, arbusto `shh` per Alexa, androide con tre bip quadri in discesa per ChatGippitì, clacson `bip bip` per Matteo. Gli umani dicono `aaam`: sorgente glottidale filtrata su due formanti, registro grave per gli uomini e acuto per le donne, con una variazione del cinque per cento legata al nome, così Alex e Stefano non hanno la stessa voce. Il verso segue chi è in campo, quindi anche l'amico che ha preso il posto di Grisbino usa il proprio. Un throttle di 55 millisecondi evita che venti fette in fila diventino una marmellata di versi.
+
+Controlli: `initAudio()` sblocca il contesto dentro un gesto utente, `setUnderwaterMode(true)` porta il filtro master a 400 Hz in acqua, in pausa e nei minigiochi, `playSfx('jump'|'collect'|'damage')` suona salto, raccolta e danno, `setMuted` segue il tasto `M`.
+
+Tone e `@tonejs/midi` non sono in `package.json` né in `package-lock.json`, e `npm ci` in CI installa solo quel lockfile: `audio-bridge.js` li carica a runtime da CDN con `import(/* @vite-ignore */ ...)`. Se la CDN non risponde il bridge resta muto, `status` diventa `failed` e il gioco continua col vecchio motore, senza errori. Per avere tutto nel bundle servono `npm install tone @tonejs/midi` e il lockfile aggiornato: senza quel passaggio i due pacchetti non possono essere importati staticamente.
+
+Il limite da dichiarare: qui non c'è browser né uscita audio, quindi la resa timbrica, la differenza percepita tra i kit e il mix non sono stati ascoltati. I test verificano struttura, routing, conteggi di eventi, cancellazione del trasporto, catena dei nodi con un Tone finto e che i campioni di due kit siano davvero diversi, non il suono. Resta anche il limite del motore di riserva: `audio.js` sintetizza gli effetti e i versi ma non conosce i kit, quindi se la CDN di Tone non risponde le musiche di livello tornano senza carattere di zona.
+
+## Struttura
+
+```
+src/
+  assets/grisbino-sfondo-menu.svg  illustrazione pastello del menu, JPEG incorporata
+  assets/grisbino-ritratto.svg     ritratto con basso e sbvrropizza, PNG su fondo trasparente
+  boot.js          doorman: su Android e iOS non importa il gioco e mostra la pagina informativa
+  mobile-gate.js   riconoscimento di telefoni e tablet, puro e testabile
+  main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
+  camera.js        rig in terza persona, mouse e stick destro liberi a 360°, assistente touch
+  slices.js        fette come punteggio e serie «di fila»: raccolta, finestra, coda e azzeramento
+  projectiles.js   colpi a distanza dei personaggi: tabella per nome, comportamenti, limiti e munizioni
+  powerups.js      poteri temporanei: sblocco, cariche, cronometri ed effetti
+  damage.js        direzione della sorgente del danno rispetto alla camera
+  player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo, vite (`hp`), barra (`health`), carica e stallo del robot
+  world.js         generatore procedurale: isole, mappe-arena, lift, trappole e atmosfere
+  arena-layout.js  le otto forme delle mappe-arena: piani puri, vincoli di salto e addobbo della piazza
+  entities.js      gemme, casse, nemici, boss, proiettili dei boss, amici, checkpoint, portali, porte
+  boss-attacks.js  repertorio dei boss per tipo: mosse, tempi, armi in mano e limiti
+  levels.js        4 lezioni della zona 0, 50 livelli nuovi, 10 regioni e 5 livelli legacy
+  map.js           cartografia globale, coordinate delle sotto-map, path e stato delle regioni
+  avatar.js        specie (gatti 7, amici 3, robot 1 con carica), amico di riserva, squadra e caduti della zona
+  affinity.js      natura di ogni amico, tipi di nemico e moltiplicatore del colpo
+  waves.js         regole delle ondate: conteggi, zone, squadra, cambio comando e record
+  allies.js        compagni CPU dell'arena: inseguimento, attacco, vite per specie, carica e caduta
+  progression.js   migrazione, sblocchi, requisiti del portale e ricompense
+  cheats.js        console dei codici: registro con nomi dalla saga, bignamino, moltiplicatori e sblocchi
+  commands.js      elenco unico dei comandi, usato dal riepilogo in pausa
+  codex.js         schede dei 30 amici, derivate dalla lore del libro
+  intro.js         regole della zona 0: stivali per lezione, posto dello stivale, sogno
+  dream.js         shader del sogno: fuoco morbido, bilanciamento caldo, ombre aperte e sole fuori fuoco
+  panel-viewer.js  visore WebGL condiviso fra la scheda amico e la scheda cimelio
+  collectibles.js  cimeli per regione, assegnazione ai livelli, riepilogo
+  relic-models.js  modelli 3D dei sessanta cimeli e misura comune degli ingombri
+  cutscenes.js     59 cutscene, scene SVG procedurali e palette delle regioni
+  cinema.js        timeline unica dell'apertura: racconto, battute, VS, durate e regia
+  versus.js        battute tappa per tappa e posizioni di camera delle inquadrature
+  credits.js       titoli di coda: sezioni, licenze e regola dell'ultima tappa
+  savefile.js      formato .grisb, hash FNV-1a, validazione e nomi file
+  minigame-core.js logica pura dei tre minigiochi
+  minigames.js     rendering canvas 2D e input dei minigiochi
+  device.js        rilevamento touch, tablet e Safari (serve alla build apk)
+  labels.js        cartellini con nome e barra vita sopra i personaggi
+  shimmer.js       shader cangiante di gabbie e portale, orologio condiviso
+  backdrop.js      fondale pixel art dei pannelli in Canvas 2D, tre modi e un orologio a scatti
+  menu-stage.js    palco dei menu: shader GLSL e scena 3D alternativa, un piano per pannello
+  book-data.js     il testo del libro: 146 capitoli, cinque epiloghi, due introduzioni
+  book.js          sblocchi per zona, citazioni delle tappe e divisione in pagine
+  book-viewer.js   lettore a due facciate: misura del testo, sfoglio e indice
+  props.js         ingombri dei prop, zone riservate, piazzamento e audit dei collider
+  weapons.js       armi personali dei 30 amici: nome, suono, gittata, cono, recupero
+  models.js        modelli procedurali Lambert: 30 amici, nemici, tetti con gronda
+  retro.js         vertex snapping, render target PSX, dithering e psichedelia
+  audio.js         effetti, versi dei personaggi e musica sintetizzati con WebAudio
+  voices.js        versi: specie, genere, onomatopea, altezza e formanti
+  audio-kits.js     dieci kit di zona: parametri di tamburi, pad, basso e melodia
+  audio-samples.js campioni procedurali di tamburi, pad, note e impatti, senza file
+  boom-bap.js      quattro groove boom bap scritti a mano su griglia di sedicesimi
+  audio-arranger.js griglie e MIDI convertiti in eventi: routing, tema della home, livelli
+  midi-export.js   scrittura del tema della home in Standard MIDI File tipo 1
+  audio-engine.js  banco Tone.js: batteria campionata, sub, tastiera FM, lead, filtro master
+  audio-bridge.js  caricamento da CDN, gestione del fallback, musica di menu e muffling
+  music-tempo.js   velocità della musica: 1,5x dell'amplificatore, limiti ed etichetta
+  assets/          ritratti SVG; home-theme.mid si genera con npm run midi, non è versionato
+  ui.js, input.js, util.js, style.css
+  (home a due porte, hub, comandi e tomo vivono in index.html + style.css)
+public/
+  introduzioni.html  le due prefazioni, una sotto l'altra, in stile retro
+test-core.mjs      test Node di dati, progressione, portale e minigiochi
+test-input.mjs     test di levetta, tablet, gamepad mock e assenza del pad touch dal sito
+test-camera.mjs    test del rig e dei limiti della camera
+test-map.mjs       test di regioni, sotto-map, path, navigazione, sblocchi e porte
+test-movement.mjs  test di movimento relativo alla camera
+test-damage.mjs    test di direzione del danno, callback, timeout e overlay
+test-retro.mjs     test di risoluzione, shader e sequenza di rendering
+test-features.mjs  test di Grisbino, TURBO, menu, portali, amici, landmark e acque
+test-hud.mjs      test di cuori, icone, contatori, titolo e layout touch dell'HUD (apk)
+test-avatar.mjs   test della riserva, del cambio avatar e della catena di morte senza ritorno del gatto
+test-gameover.mjs test della fine della fila, della schermata GAME OVER e del riavvio della zona
+test-zone.mjs     test della persistenza degli amici per zona, della squadra di zona e del codice «amici»
+test-affinity.mjs test delle nature, dei moltiplicatori, delle sintesi e dei consigli di squadra
+test-waves.mjs    test delle ondate, dell'arena a cunicoli, dei cancelli, degli alleati e del record
+test-intro.mjs    test della zona 0: lezioni, stivali, TURBO, portale e consegna
+test-dream.mjs    test dello shader del sogno: GLSL, uniformi, limiti, niente velo e ripiego
+test-boss-attacks.mjs test dei repertori: mosse per tipo, avvisi, armi, proiettili e invulnerabilità
+test-chat.mjs     test dell'aspetto di ChatGippitì: modello, sagoma, ritratto e verso
+test-menu.mjs     test del menu: emblema, pulsante di ripresa, tagline assente e comandi in finestra
+test-home.mjs     test della home a due porte e del palco: piani alternati, camera, diorama, CSS e filo con main
+test-cinema.mjs   test della regia: timeline, durate, inquadrature, aerea e ritorno al gioco
+test-versus.mjs   test delle 153 battute, dei tempi e delle posizioni di camera
+test-credits.mjs  test dei titoli di coda: sezioni, licenze, font e ultima tappa
+test-slices.mjs   test delle fette come punteggio: contatore, drop, nessuna spesa e HUD
+test-projectiles.mjs test dei colpi per personaggio: tabella, comportamenti, traiettorie e munizioni
+test-slice-streak.mjs test della serie di fette: somma, finestra, coda, azzeramento e pannello laterale
+test-powerups.mjs test di sblocco, cariche, cronometri, effetti, HUD e scudo
+test-savefile.mjs test di hash, round-trip, rifiuto delle manomissioni, limiti e nomi file
+test-collectibles.mjs test di cimeli, copertura delle regioni, registrazione e riepilogo
+test-relic-models.mjs test dei sessanta modelli, varianti, misura comune e visore della scheda
+test-codex.mjs    test di completezza e forma delle 30 schede amico
+test-cutscenes.mjs test di copertura delle 59 cutscene, testi, scene e markup SVG
+test-panels.mjs   test di riepilogo comandi, raccolta, collezionabili, regia e salvataggi
+test-roofs.mjs    test di falde, piramidi, gronda, appoggio sui muri e rotazioni degli edifici
+test-labels.mjs   test di vita, colori, nomi, visibilità e gestione dei cartellini
+test-shimmer.mjs  test di shader cangiante, orologio condiviso, aura e anello del portale
+test-backdrop.mjs test del fondale dei pannelli: disegno pixel per pixel, modi, palette e scatti
+test-weapons.mjs  test delle 30 armi personali, dei coni di colpo, del recupero e dei prop
+test-cheats.mjs   test della console dei codici, dei moltiplicatori e dei comandi
+test-friends.mjs  test dei 30 modelli amico: specie, orecchie, ingombri e avatar
+test-arena.mjs    test di mappe-arena, lift, trappole, scivolamento e atmosfere
+test-arena-layout.mjs  test delle otto forme delle mappe-arena: vincoli, raggiungibilità e addobbo
+test-audio.mjs    test del banco campioni, del routing MIDI, del tema DnB e del fallback audio
+test-music-tempo.mjs test della velocità della musica: 1,5x, limiti, etichetta e aggancio dell'amplificatore
+test-kits.mjs     test dei kit di zona: parametri, mappatura, livelli e campioni diversi
+test-midi.mjs     test del file MIDI esportato: header, tracce, note e coerenza col tema
+test-voices.mjs   test dei versi: specie, generi, registri e sintesi su un contesto finto
+test-book.mjs     test del libro: capitoli, sblocchi, impaginazione e lettore su un DOM finto
+test-props.mjs    test dei collider dei prop, delle zone riservate e del piazzamento su tutti i livelli
+test-mobile.mjs   test del blocco da telefono: riconoscimento dei sistemi, pagina informativa e doorman
+test-life.mjs     test di vite e barra: tre colpi per cuore, barra vuota con le vite in piedi, cadute e cure
+```
+
+Il tema della home si esporta anche in MIDI: `npm run midi` (cioè `node scripts/export-midi.mjs`) scrive `src/assets/home-theme.mid` dai dati di `homeTheme()`, quindi il file non può divergere dalla traccia che suona il gioco. Il binario non è versionato: si rigenera dal codice, che resta l'unica fonte. `test-midi.mjs` rilegge i byte prodotti e ne verifica header, numero di tracce, note on e off appaiati, fine del giro e determinismo. Il file è tipo 1, cinque tracce, 480 tick per battito: batteria sul canale 10, basso, tastiera e melodia con i program change di base, leggibile in qualsiasi DAW.
+
+Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).
+
+## Roadmap
+
+- Collisione della camera con le isole
+- Illustrazioni delle cutscene disegnate a mano al posto degli SVG procedurali
+- Firma dei salvataggi con chiave condivisa, se in futuro arriverà un backend
+- Modelli e texture fatti a mano al posto di quelli procedurali
+- Più boss-fight e mosse (il basso come arma a distanza)
+- Test su controller reali, sulla WebView Android e sulla giocabilità del pad touch (main.js, input.js e il CSS non si provano nei test Node)
+- Bilanciamento dei tier più alti
+
+## Licenza
+
+MIT (vedi `LICENSE`). Il testo e la lore del *Ciclo di Grisbino* restano dei rispettivi autori.
