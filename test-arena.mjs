@@ -82,9 +82,12 @@ test('le mappe senza acqua hanno terreno solido, quelle con acqua restano sul pe
   }
 });
 
-test('la scalinata delle arene resta saltabile, gradone per gradone', () => {
+test('il percorso delle arene resta saltabile, gradone per gradone', () => {
+  // Ogni forma ha la sua scalinata: la regola vale per tutte, non solo per la
+  // scalinata classica (vedi test-arena-layout.mjs per le altre strutture).
   for (const def of bossLevels) {
     const world = build(def);
+    assert.ok(world.layoutId, `${def.id}: forma dell'arena non registrata`);
     const chain = world.path.filter((p) => p.role === 'start' || p.role === 'path' || p.role === 'arena');
     for (let i = 1; i < chain.length; i++) {
       const a = chain[i - 1], b = chain[i];

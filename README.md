@@ -421,9 +421,24 @@ I test costruiscono e popolano ogni landmark di tutte le 59 tappe in modalità l
 
 ### Le mappe dei boss
 
-Le tappe con boss non sono più catene di isole: `bossMap: true` costruisce una mappa unica, e da questa versione la costruisce in modo procedurale e in altezza. `buildBossMap()` in `src/world.js` stende due o tre gradoni fuori asse con scarti di 2,2-3,8 unità e salite di 0,9-1,5, poi una piazza di 24-29 unità che sta 0,9 più su del gradone (solo a volte), poi due o tre terrazze per gli amici, ognuna con il suo gradino intermedio: la terrazza sta 1,15-2,25 sopra la piazza, il gradino 0,55, e ogni gradino è un salto vero e non una scala. Ordine dei lati, larghezze, dislivelli e quota dei prigionieri vengono dal seme della tappa, quindi le cinque arene del Torneo non sono più la stessa mappa ripetuta: cambiano i lati occupati, la quota finale e il posto delle gabbie. I prigionieri finiscono sulle terrazze più alte, e cambiano terrazza da una tappa all'altra. Senza acqua il suolo è un terreno continuo di 108x108 sotto le lastre, con un gradino di 0,3 che resta sotto la soglia di passo, quindi si combatte su una mappa sola e non si precipita nel vuoto. Con l'acqua (in `carpaneto-5`) l'arena resta sul pelo dell'oceano. `test-arena.mjs` controlla che le cinque mappe del Torneo siano distinte, che l'arena stia fra 3 e 4,5 di quota e che le terrazze non superino 6,6, con salti da gradone a gradone non oltre 4,2 in lunghezza e 1,7 in altezza.
+Le tappe con boss non sono catene di isole: `bossMap: true` costruisce una mappa unica. Fino alla 0.37 la forma era sempre la stessa (due o tre gradoni fuori asse, la piazza, due o tre terrazze per gli amici) e il seme cambiava solo jitter, quote e lati: le cinque tappe del Torneo erano la stessa piazza ridipinta. Ora la struttura viene da `src/arena-layout.js`, scelto per (zona, tappa) con una tabella fissa, e le strutture sono otto:
+
+- `scalinata`: la forma storica, due o tre gradoni fuori asse e le terrazze con il gradino intermedio, la più leggibile;
+- `zigzag`: cinque gradoni stretti che si alternano a destra e a sinistra, due torrette ai lati della piazza;
+- `ponte`: due ponti gemelli che si riuniscono su una piattaforma d'incontro, poi la salita alla piazza; il ramo di sinistra è una scorciatoia con le gemme;
+- `pietre`: quattro sassi isolati in diagonale, sempre più alti, e la piazza in fondo;
+- `fortezza`: corridoio a gomito e piazza cinta da quattro bastioni d'angolo, fuori dall'ingombro dell'arena, dove stanno i prigionieri;
+- `anfiteatro`: piazza bassa e tribune su due ordini (3,0 e 4,2 di quota) ai lati;
+- `fossato`: piazza su un basamento e quattro piattaforme ribassate intorno, le gemme del fossato si prendono scendendo;
+- `terrazze`: quattro terrazze larghe in fila da 0,6 l'una, due terrazze laterali basse con le casse, la piazza in cima.
+
+Il piano è puro e testabile: `buildArenaPlan()` restituisce `{ platforms, spine, arenaIndex, friendIndexes }` e `planProblems()` dice cosa non va, senza costruire la scena. Le regole che ogni forma deve rispettare sono le stesse per tutte, perché il gatto senza stivali salta 1,7 in alto e poco più di 4 in lungo: ogni passo del percorso ha dislivello entro 1,7 e buco entro 4,2, la piazza sta almeno 1,5 sopra la partenza, è larga 24 o più (il boss si muove dentro l'ingombro dell'arena) e le cornici dei prigionieri stanno almeno 0,9 sopra la piazza. Nessuna mappa supera le 17 piattaforme, 18 con il terreno. `buildBossMap()` in `src/world.js` si limita a consumare il piano: crea le lastre, il terreno, `path`, `friendSpots` e `checkpointSpot`, e passa `layoutId` ad `arenaDressing()`, che cambia numero di aste, misura delle bandiere e piloni d'ingresso secondo la struttura (l'anfiteatro ha dodici bandiere, la fortezza quattro aste e i due piloni).
 
 Sono arene 18 tappe su 55 delle dieci zone, mentre le quattro lezioni della zona 0 restano a isole: le cinque finali di regione, le tappe con un boss dedicato (il preside in `band-4`, la mantide in `sogni-2`, il Fantasma glassato in `natale-3`, Sindacopo in `sogni-4`) e tutte e cinque le tappe del Torneo, che è un ring. Nelle arene non ci sono regole di crollo o di oscillazione: l'ingresso resta stabile.
+
+La tabella dei blocchi è sfalsata apposta: dentro una zona non si ripete mai la stessa forma, la tappa 5 di una zona non ha la forma con cui si apre la zona dopo, e sulle diciotto mappe con boss compaiono tutte e otto le strutture. I livelli sciolti fuori campagna (`gossolombolo`, `carpaneto`, `pittolo`, `rapanui`, `marte`) prendono una forma dall'hash del loro id, quindi restano stabili fra una partita e l'altra. Senza acqua il suolo è un terreno continuo di 108x108 sotto le lastre, con un gradino di 0,3 che resta sotto la soglia di passo: si combatte su una mappa sola e non si precipita nel vuoto. Con l'acqua (`carpaneto-5`) l'arena resta sul pelo dell'oceano e i ponti diventano la parte che conta. Da questa versione i prop solidi del terreno non vengono più piantati sotto una piattaforma sospesa: prima capitava che un edificio del suolo e uno del gradone si compenetrassero in altezza.
+
+`test-arena.mjs` controlla che le cinque mappe del Torneo siano distinte e che il percorso resti saltabile; `test-arena-layout.mjs` controlla le otto strutture su dodici semi ciascuna (vincoli, raggiungibilità con una ricerca a salti dal via, tetto di piattaforme), che le diciotto mappe con boss abbiano tutte una firma geometrica diversa, che il mondo costruisca esattamente il piano e che la bassa potenza non cambi la mappa.
 
 ### Rami laterali delle zone alte
 
@@ -609,6 +624,7 @@ src/
   damage.js        direzione della sorgente del danno rispetto alla camera
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo, vite (`hp`), barra (`health`), carica e stallo del robot
   world.js         generatore procedurale: isole, mappe-arena, lift, trappole e atmosfere
+  arena-layout.js  le otto forme delle mappe-arena: piani puri, vincoli di salto e addobbo della piazza
   entities.js      gemme, casse, nemici, boss, proiettili dei boss, amici, checkpoint, portali, porte
   boss-attacks.js  repertorio dei boss per tipo: mosse, tempi, armi in mano e limiti
   levels.js        4 lezioni della zona 0, 50 livelli nuovi, 10 regioni e 5 livelli legacy
@@ -698,6 +714,7 @@ test-weapons.mjs  test delle 30 armi personali, dei coni di colpo, del recupero 
 test-cheats.mjs   test della console dei codici, dei moltiplicatori e dei comandi
 test-friends.mjs  test dei 30 modelli amico: specie, orecchie, ingombri e avatar
 test-arena.mjs    test di mappe-arena, lift, trappole, scivolamento e atmosfere
+test-arena-layout.mjs  test delle otto forme delle mappe-arena: vincoli, raggiungibilità e addobbo
 test-audio.mjs    test del banco campioni, del routing MIDI, del tema DnB e del fallback audio
 test-kits.mjs     test dei kit di zona: parametri, mappatura, livelli e campioni diversi
 test-midi.mjs     test del file MIDI esportato: header, tracce, note e coerenza col tema
