@@ -400,11 +400,16 @@ function startLevel(index, options = {}) {
   const mood = def.atmosphere || {};
   scene.fog = new THREE.Fog(def.fog, darkness ? 10 : (mood.fogNear ?? 36), darkness ? 52 : (mood.fogFar ?? 130));
   // Zona 0: la lezione accende il suo sogno (src/dream.js). Tutte le altre
-  // tappe lo spengono, quindi lo shader resta un ramo mai preso.
+  // tappe lo spengono, quindi lo shader resta un ramo mai preso. Con il sogno
+  // acceso la luce si ammorbidisce davvero, non solo sullo schermo: più ambiente
+  // e meno sole direzionale, quindi ombre larghe e nessun controluce duro. Le
+  // altre tappe restano con la loro luce di sempre.
   applyDreamMood(def);
+  const dreamMood = Boolean(def.tutorial === true && def.dream);
   g.levelHemi = mood.hemi ?? 0xffffff;
   hemi.color.setHex(g.levelHemi);
-  hemi.intensity = darkness ? 0.28 : 0.75; sun.intensity = darkness ? 0.35 : 1.15;
+  hemi.intensity = darkness ? 0.28 : dreamMood ? 1.0 : 0.75;
+  sun.intensity = darkness ? 0.35 : dreamMood ? 0.82 : 1.15;
   playerLight.intensity = darkness ? 1.6 : 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
   g.player = new Player(g.world, {

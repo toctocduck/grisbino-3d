@@ -2,19 +2,32 @@
 //
 // Le quattro lezioni sono un campione di stili: cortile pastello, giardino di
 // mezzanotte, serra di zucchero, cielo di sogno. Il carattere comune non è
-// allucinogeno, è "memoria dell'infanzia": un ricordo non ondeggia e non
-// sfrigola, è solo più chiaro, più slavato e più luminoso del presente, con la
-// luce che arriva da sopra e i contorni che sbavano appena, come in una foto
-// stampata male e ricordata meglio di com'era.
+// allucinogeno, è "memoria morbida": un ricordo non ondeggia e non sfrigola, ha
+// la luce larga, i contorni appena sfocati e una tavolozza calda da illustrazione
+// per bambini.
 //
-// Per questo qui non c'è nessuna distorsione geometrica: niente onde nei
-// vertici, niente lente, niente pulviscolo. Tutto avviene nel framebuffer del
-// post, dove l'immagine è già un rettangolo: alone morbido, neri alzati,
-// contrasto basso, velo di crema, sole fuori fuoco, grana impercettibile. Il
-// vertex shader dei materiali resta quello della PS1, senza agganci extra.
+// La versione fino alla 0.38.0 stendeva un velo: alzava i neri fino a 0,16,
+// comprimeva tutto con `color * 0.82 + 0.16` e mescolava un terzo di crema sopra
+// l'immagine. Il risultato era piatto, cioè opaco: la scena sembrava guardata
+// attraverso un vetro smerigliato e i colori delle quattro lezioni sparivano
+// sotto lo stesso grigio. Qui il velo non c'è più. Il ricordo si costruisce in
+// cinque passaggi, tutti nel framebuffer del post e tutti spenti a intensità
+// zero:
+//   - fuoco morbido: quattro campioni in croce, mescolati al pixel netto per un
+//     quinto, così i contorni perdono un pelo senza diventare una sfocatura;
+//   - bilanciamento caldo: moltiplicazione verso l'ambra, con la tinta della
+//     lezione dentro per un terzo e la notte che riequilibra verso il neutro;
+//   - ombre alzate solo dove sono ombre (`1 - smoothstep(0, 0.62, luma)`), quindi
+//     i neri si aprono e le zone chiare restano chiare;
+//   - luce che sbava: il campione morbido si somma alle zone luminose, cioè le
+//     finestre controluce e il cielo, non a tutto lo schermo;
+//   - contrasto dolce e sole fuori fuoco in un angolo, con la grana all'uno e
+//     mezzo per cento e una vignetta quasi assente.
 //
-// L'effetto resta spento a intensità zero, cioè in tutte le tappe fuori dalla
-// zona 0: un solo `if` in testa a `dreamLook`, nessun ramo di codice nel gioco.
+// Nessuna distorsione geometrica: il vertex shader dei materiali resta quello
+// della PS1, con il solo snap alla griglia di rasterizzazione. L'effetto resta
+// spento a intensità zero, cioè in tutte le tappe fuori dalla zona 0: un solo
+// `if` in testa a `dreamLook`, nessun ramo di codice nel gioco.
 //
 // Il modulo non tocca il DOM e non crea renderer: costruisce uniform e stringhe
 // GLSL, quindi i test possono leggerli senza una GPU.
@@ -88,9 +101,10 @@ export function setDreamTime(seconds = 0) {
 /**
  * Funzioni GLSL del sogno, inserite nel framebuffer del post.
  *
- * Regole che tengono il codice modesto: niente cicli, niente texture extra,
- * quattro campioni fissi per l'alone, e tutto spento con un `if` in testa, così
- * fuori dalla zona 0 il costo è una comparazione.
+ * Regole che tengono il codice modesto: niente cicli, nessuna texture in più,
+ * quattro campioni fissi per il fuoco morbido (più il pixel netto), il sole
+ * calcolato a mano e tutto spento con un `if` in testa, così fuori dalla zona 0
+ * il costo è una comparazione.
  */
 export const DREAM_FRAGMENT = `
 uniform float uDreamAmount;
@@ -110,42 +124,70 @@ float dreamGrain(vec2 uv) {
   return fract(sin(dot(cell + floor(uDreamTime * 1.7), vec2(12.9898, 78.233))) * 43758.5453);
 }
 
+// Fuoco morbido: quattro campioni in croce, presi come media. Non è una
+// gaussiana, è la sfocatura che basta a togliere il filo ai contorni.
+vec3 dreamSoft(vec2 uv, float spread) {
+  return (dreamTexel(uv + vec2(spread, 0.0))
+    + dreamTexel(uv - vec2(spread, 0.0))
+    + dreamTexel(uv + vec2(0.0, spread * 1.2))
+    + dreamTexel(uv - vec2(0.0, spread * 1.2))) * 0.25;
+}
+
 vec3 dreamLook(vec2 uv) {
   if (uDreamAmount <= 0.001) {
     return texture2D(tDiffuse, uv).rgb;
   }
   float amount = uDreamAmount;
-  // Nessuno spostamento, nessuna lente: si legge il pixel esatto.
-  vec3 color = dreamTexel(uv);
-  // Alone: quattro campioni presi al massimo col centro, non sommati. La luce
-  // sbava fra i pixel invece di accendere puntini.
-  vec3 halo = (dreamTexel(uv + vec2(0.010, 0.0))
-    + dreamTexel(uv - vec2(0.010, 0.0))
-    + dreamTexel(uv + vec2(0.0, 0.012))
-    + dreamTexel(uv - vec2(0.0, 0.012))) * 0.25;
-  color = mix(color, max(color, halo * 1.15), 0.40 * amount * uDreamGlow);
-  // Ricordo: neri alzati, contrasto basso, colore che si slava verso il grigio.
-  color = mix(color, color * 0.82 + 0.16, amount);
+  float glow = uDreamGlow;
+  // Il modo della lezione: 0 cortile, 1 giardino, 2 serra, 3 cielo.
+  float night = step(0.5, uDreamMode) * (1.0 - step(1.5, uDreamMode));
+  float sugar = step(1.5, uDreamMode) * (1.0 - step(2.5, uDreamMode));
+  float sky = step(2.5, uDreamMode);
+
+  // Fuoco morbido: la serra di zucchero è la più sfocata, il cielo il più nitido.
+  vec3 sharp = dreamTexel(uv);
+  vec3 soft = dreamSoft(uv, 0.006 + 0.004 * sugar);
+  vec3 color = mix(sharp, soft, 0.20 * amount + 0.10 * sugar * amount);
+
+  // Bilanciamento caldo: ambra da fine giornata, con la tinta della lezione
+  // dentro per un terzo. La notte riequilibra verso il neutro, il cielo verso
+  // il violetto che si porta dietro la sua tinta.
+  vec3 warm = mix(vec3(1.06, 1.00, 0.92), uDreamTint, 0.30);
+  warm = mix(warm, vec3(1.00, 1.00, 1.00), 0.42 * night);
+  warm = mix(warm, vec3(1.02, 1.00, 1.10), 0.35 * sky);
+  color *= mix(vec3(1.0), warm, amount);
+
+  // Ombre alzate solo dove sono ombre: i neri si aprono, le zone chiare restano
+  // chiare. È questo che sostituisce il vecchio nero schiacciato a 0,16.
   float luma = dot(color, vec3(0.299, 0.587, 0.114));
-  color = mix(vec3(luma), color, 1.0 - 0.22 * amount);
-  // Velo di crema: la tinta della lezione entra solo per un terzo.
-  vec3 veil = mix(vec3(1.0, 0.96, 0.88), uDreamTint, 0.35);
-  color = mix(color, veil, 0.14 * amount + 0.05 * amount * uDreamGlow);
-  // Sole fuori fuoco in alto: a destra nelle prime due lezioni, a sinistra nelle
-  // altre. Respira piano, ma non si muove.
+  float shade = 1.0 - smoothstep(0.0, 0.62, luma);
+  vec3 shadeLift = mix(vec3(0.10, 0.09, 0.07), vec3(0.05, 0.06, 0.11), night);
+  color += shadeLift * shade * amount * (0.70 + 0.30 * glow);
+
+  // Luce diffusa: solo i pixel già luminosi sommano il campione morbido, quindi
+  // il cielo e le finestre controluce sbavano e il resto resta com'è.
+  float bright = smoothstep(0.58, 1.0, luma);
+  color += soft * vec3(1.02, 0.98, 0.90) * bright * 0.16 * amount * glow;
+
+  // Contrasto dolce, applicato dopo la luce: sotto l'uno la curva alza i medi.
+  color = mix(color, pow(max(color, vec3(0.0)), vec3(0.94)), amount);
+
+  // Sole fuori fuoco in un angolo: a destra nelle prime due lezioni, a sinistra
+  // nella serra e nel cielo, dove è più largo. Respira piano, non si muove.
   vec2 sunPos = vec2(mix(0.86, 0.16, step(1.5, uDreamMode)), 0.88);
-  float sunPulse = 0.85 + 0.15 * sin(uDreamTime * 0.35);
-  float sun = exp(-distance(uv, sunPos) * 5.5) * sunPulse;
-  color += vec3(1.0, 0.95, 0.82) * sun * 0.16 * amount * uDreamGlow;
-  // Luce dall'alto: il cielo schiarisce senza diventare un riflesso.
-  color += vec3(0.09, 0.08, 0.06) * amount * smoothstep(0.55, 1.0, uv.y);
-  // Esposizione: si alza, non si abbassa.
-  color = pow(max(color, vec3(0.0)), vec3(0.90));
-  // Grana finissima, due per cento al massimo.
-  color += (dreamGrain(uv) - 0.5) * 0.02 * amount;
+  float sunPulse = 0.90 + 0.10 * sin(uDreamTime * 0.32);
+  float sun = exp(-distance(uv, sunPos) * 6.0) * sunPulse;
+  color += mix(vec3(1.00, 0.94, 0.80), uDreamTint, 0.35) * sun * (0.10 + 0.05 * sky) * amount * glow;
+
+  // Grana di pellicola, all'uno e mezzo per cento: si sente solo in movimento.
+  color += (dreamGrain(uv) - 0.5) * 0.015 * amount;
+
   // Vignetta quasi assente: il ricordo non ha bordi neri.
   vec2 centered = uv - 0.5;
-  color *= 1.0 - 0.10 * dot(centered, centered) * amount;
+  color *= 1.0 - 0.07 * dot(centered, centered) * amount;
+  // Spalla morbida sui chiari: sopra 0,86 la curva si piega invece di bruciare,
+  // così il cielo delle quattro lezioni non diventa una macchia bianca.
+  color -= max(color - vec3(0.86), vec3(0.0)) * 0.55;
   return clamp(color, vec3(0.0), vec3(1.0));
 }
 `;
