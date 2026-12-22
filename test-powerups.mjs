@@ -187,13 +187,15 @@ test('lo scudo assorbe il colpo senza togliere cuori e senza spinta', () => {
   const player = new Player(makeWorld(), { onShield: (x, z) => blocks.push([x, z]) });
   player.shielded = true;
   assert.equal(player.hurt(2, 3), false);
+  assert.equal(player.health, player.healthMax);
   assert.equal(player.hp, player.hpMax);
   assert.deepEqual(player.v, new THREE.Vector3(0, 0, 0));
   assert.deepEqual(blocks, [[2, 3]]);
   player.shielded = false;
   player.invuln = 0;
   assert.equal(player.hurt(2, 3), true);
-  assert.equal(player.hp, player.hpMax - 1);
+  assert.equal(player.health, player.healthMax - 1, 'il colpo toglie salute, non una vita');
+  assert.equal(player.hp, player.hpMax);
   assert.equal(blocks.length, 1);
   player.invuln = 1;
   player.shielded = true;

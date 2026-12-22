@@ -221,14 +221,14 @@ test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   const fallEnd = main.indexOf('\n', main.indexOf('if (player.hp <= 0) handleDeath();', fallStart));
   const fallBlock = main.slice(fallStart, fallEnd);
   assert.ok(fallBlock.length > 40, 'blocco della caduta non trovato');
-  assert.ok(fallBlock.includes('player.hp--; audio.sfx(\'hurt\');'), 'la caduta deve costare una vita');
+  assert.ok(fallBlock.includes('player.loseLife(); audio.sfx(\'hurt\');'), 'la caduta deve costare una vita, non un punto salute');
   assert.ok(fallBlock.includes('if (player.hp <= 0) handleDeath(); else player.respawn();'), 'la caduta non cambia avatar finché restano vite');
   assert.ok(!fallBlock.includes('swapToReserve') && !fallBlock.includes('deathOutcome'), 'la caduta non deve cambiare avatar da sola');
   assert.ok(main.includes('function cagedFriends()'));
   assert.ok(main.includes('const outcome = deathOutcome(availableFriends(), g.usedAvatars, cagedFriends());'));
   assert.ok(!main.includes('backToGrisbino'), 'il gatto non torna in campo');
   assert.ok(main.includes('swapToReserve(outcome.reserve, outcome.hearts, fallenNow || \'Grisbino\');'));
-  assert.ok(main.includes('player.hpMax = hearts; player.hp = hearts;'));
+  assert.ok(main.includes('player.hpMax = hearts; player.hp = hearts; player.heal();'), 'la vita nuova riparte con la barra piena');
   assert.ok(main.includes('player.respawn(); player.invuln = 2.2;'));
   assert.ok(main.includes('g.zoneHp = hearts;'), 'le vite dell’amico devono avanzare alla tappa dopo');
   assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'));

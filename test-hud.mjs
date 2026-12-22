@@ -90,7 +90,7 @@ const level = new MockElement('div'); level.className = 'lvl'; hud.appendChild(l
 const { UI } = await import('./src/ui.js');
 const ui = new UI();
 const baseState = {
-  hp: 3, hpMax: 3, slices: 0, friends: 0, friendsTotal: 2,
+  hp: 3, hpMax: 3, health: 3, healthMax: 3, slices: 0, friends: 0, friendsTotal: 2,
   level: 'Il colpo a palazzo Lodigiani', gemGoal: 0, goalCount: 0,
   timeLeft: undefined, wind: 0, windEnabled: false,
 };
@@ -110,13 +110,37 @@ test('i cuori mostrano le vite piene e vuote senza ricostruirli a ogni frame', (
   assert.deepEqual(hearts.children.map((icon) => icon.classList.contains('heart-full')), [true, true, false, false]);
   assert.deepEqual(hearts.children.map((icon) => icon.classList.contains('heart-empty')), [false, false, true, true]);
   assert.ok(hearts.children.every((icon) => icon.tagName === 'SVG'));
-  assert.equal(hp.getAttribute('aria-label'), 'Cuori rimanenti: 2 su 4');
+  assert.equal(hp.getAttribute('aria-label'), 'Vite rimaste: 2 su 4');
   ui.setHud({ ...baseState, hp: 2, hpMax: 4, slices: 9 });
   assert.equal(hp.querySelector('.hearts'), hearts);
   ui.setHud({ ...baseState, hp: 1, hpMax: 4 });
+  // Il contenitore resta lo stesso: si ricostruiscono solo i cuori.
   const updatedHearts = hp.querySelector('.hearts');
-  assert.notEqual(updatedHearts, hearts);
+  assert.equal(updatedHearts, hearts);
   assert.deepEqual(updatedHearts.children.map((icon) => icon.classList.contains('heart-full')), [true, false, false, false]);
+});
+
+test('la barra sotto i cuori è la salute di una vita, non il conto delle vite', () => {
+  ui.setHud({ ...baseState, hp: 4, hpMax: 7, health: 2, healthMax: 3 });
+  const hp = hud.querySelector('.hp');
+  const bar = hp.querySelector('.health');
+  assert.ok(bar, 'manca la barra della salute');
+  assert.equal(bar.children.length, 3, 'una tacca per punto vita');
+  assert.deepEqual(bar.children.map((pip) => pip.classList.contains('full')), [true, true, false]);
+  assert.equal(bar.dataset.tone, 'warn');
+  assert.equal(bar.getAttribute('aria-label'), 'Salute della vita in corso: 2 su 3');
+  // Quattro cuori pieni con la barra a un terzo: le due cose non si confondono.
+  assert.equal(hp.querySelector('.hearts').children.filter((icon) => icon.classList.contains('heart-full')).length, 4);
+  ui.setHud({ ...baseState, hp: 4, hpMax: 7, health: 1, healthMax: 3 });
+  assert.equal(bar.dataset.tone, 'bad');
+  assert.deepEqual(bar.children.map((pip) => pip.classList.contains('full')), [true, false, false]);
+  // Barra vuota e vite ancora in piedi: è il caso che prima non esisteva.
+  ui.setHud({ ...baseState, hp: 3, hpMax: 7, health: 0, healthMax: 3 });
+  assert.equal(bar.dataset.tone, 'empty');
+  assert.deepEqual(bar.children.map((pip) => pip.classList.contains('full')), [false, false, false]);
+  assert.equal(hp.querySelector('.hearts').children.filter((icon) => icon.classList.contains('heart-full')).length, 3);
+  ui.setHud({ ...baseState, hp: 3, hpMax: 7, health: 3, healthMax: 3 });
+  assert.equal(bar.dataset.tone, 'good');
 });
 
 test('fette e amici usano icone SVG, numeri visibili ed etichette accessibili', () => {

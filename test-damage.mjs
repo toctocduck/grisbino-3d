@@ -58,12 +58,13 @@ test('input non finiti e sorgenti coincidenti non producono direzioni casuali', 
 test('Player notifica la sorgente solo quando il danno viene applicato', () => {
   const calls = [];
   const player = new Player(makeWorld(), { onHurt: (x, z) => calls.push([x, z]) });
-  const initialHp = player.hp;
+  const initialHp = player.hp, initialHealth = player.health;
   assert.equal(player.hurt(2, -3), true);
-  assert.equal(player.hp, initialHp - 1);
+  assert.equal(player.health, initialHealth - 1, 'il colpo toglie salute');
+  assert.equal(player.hp, initialHp, 'il colpo non toglie una vita');
   assert.deepEqual(calls, [[2, -3]]);
-  assert.equal(player.hurt(4, 5), false);
-  assert.equal(player.hp, initialHp - 1);
+  assert.equal(player.hurt(4, 5), false, 'invulnerabilità');
+  assert.equal(player.health, initialHealth - 1);
   assert.equal(calls.length, 1);
 });
 

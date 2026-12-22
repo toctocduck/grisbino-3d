@@ -66,14 +66,17 @@ test('applyCheatMods copia i valori sul giocatore, dio compreso', () => {
   assert.equal(applyCheatMods(null, createCheatState()), null);
 });
 
-test('in modalità dio il colpo arriva ma il cuore resta', () => {
+test('in modalità dio il colpo arriva ma la salute resta', () => {
   const player = new Player(makeWorld());
   player.hp = 3;
   assert.equal(player.hurt(0, 0), true);
-  assert.equal(player.hp, 2);
+  assert.equal(player.health, player.healthMax - 1, 'il colpo toglie salute');
+  assert.equal(player.hp, 3, 'il colpo non toglie una vita');
   player.godMode = true;
+  player.invuln = 0;
   assert.equal(player.hurt(0, 0), false);
-  assert.equal(player.hp, 2);
+  assert.equal(player.health, player.healthMax - 1);
+  assert.equal(player.hp, 3);
 });
 
 test('salto lunare e turbo si sentono nella fisica del giocatore', () => {
@@ -226,6 +229,7 @@ test('sblocca libera anche gli amici che le ultime tappe pretendono', () => {
 test('fette, dio, cuori e reset cambiano lo stato giusto', () => {
   const player = new Player(makeWorld());
   player.hp = 1;
+  player.health = 1;
   const ctx = context({ player });
   assert.equal(runCheat('fette', ctx).ok, true);
   assert.equal(ctx.state.infiniteAmmo, true);
@@ -237,7 +241,8 @@ test('fette, dio, cuori e reset cambiano lo stato giusto', () => {
   assert.equal(hearts.save, false, 'le vite non si salvano: sono una regola della zona');
   assert.equal(ctx.progress.maxHearts, 7, 'il massimo resta sette');
   assert.equal(player.hpMax, 7, 'il pranzo non alza il massimo');
-  assert.equal(player.hp, 7, 'il pranzo riempie la barra');
+  assert.equal(player.hp, 1, 'il pranzo non tocca le vite');
+  assert.equal(player.health, player.healthMax, 'il pranzo riempie la barra della vita in corso');
   ctx.state.giant = true; ctx.state.moon = true; ctx.state.disco = true;
   assert.equal(runCheat('reset', ctx).ok, true);
   assert.ok(CHEAT_FLAGS.every((flag) => ctx.state[flag] === false));
