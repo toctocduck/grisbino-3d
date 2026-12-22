@@ -606,6 +606,10 @@ Le musiche dei livelli arrivano dagli stessi dati `{root, bpm, pat}` di sempre, 
 
 Ogni zona ha il suo kit di suoni, e la traccia resta quella. `audio-kits.js` tiene dieci kit parametrici: cassa, rullante, fantasma, charleston chiuso e aperto, clap, ride, pad, basso e melodia. Il kit non è un pacchetto di campioni da scaricare: sono numeri per il DSP deterministico di `audio-samples.js` (tono e coda della cassa, quota di rumore del rullante, taglio degli hat, brillantezza del pad) e per i synth Tone (forma d'onda, filtro e coda del basso, forma d'onda della melodia). Cambiare zona costa la rigenerazione di otto campioni e tre pad, una volta per kit, non per livello: `buildSampleBank` mette in cache per id, `applyKit` libera i vecchi `Player` e il `Sampler` e ricarica il banco. I cinque livelli di un blocco condividono lo stesso kit, quindi dentro la zona il carattere resta coerente e cambiano solo tonalità e BPM.
 
+### L'amplificatore accelera la traccia
+
+L'amplificatore delle mappe con i boss non è solo un checkpoint: quando lo accendi, la musica di sottofondo del livello passa a **1,5x** e ci resta per tutta la tappa. Il conto sta in `src/music-tempo.js` (`AMP_MUSIC_RATE`, `clampMusicRate()`, `tempoMusic()`, `musicRateLabel()`), puro e testabile: la traccia non è un file da mandare in `playbackRate`, è una griglia di eventi con i tempi già scritti, quindi per accelerarla va ricostruita con il bpm moltiplicato. `startMusic()` in `main.js` passa sempre da `tempoMusic()`, e `setMusicRate()` fa ripartire il livello in corso quando la velocità cambia, altrimenti resterebbe in coda la griglia vecchia. La velocità vive fuori da `g` perché serve anche a pausa e ripresa, che devono ritrovare 1,5x e non 1x; cambio livello e avvio delle ondate la riportano a 1. Il prezzo è che il giro riparte da capo al momento dell'accensione: non c'è un modo di allungare gli eventi già in coda senza riprogrammarli. Il messaggio è «Amplificatore acceso. Checkpoint salvato. Musica a 1,5x.», e la velocità arriva dall'etichetta, così costante e testo non si possono smentire. Sopra 3x e sotto 0,5x il conto si ferma ai limiti, e una velocità storta vale 1.
+
 | Zone | Kit | Nome | Carattere |
 | --- | --- | --- | --- |
 | band, gossolombolo | paese | Paese e palco | caldo, di casa: la band che prova nel bar |
@@ -690,6 +694,7 @@ src/
   midi-export.js   scrittura del tema della home in Standard MIDI File tipo 1
   audio-engine.js  banco Tone.js: batteria campionata, sub, tastiera FM, lead, filtro master
   audio-bridge.js  caricamento da CDN, gestione del fallback, musica di menu e muffling
+  music-tempo.js   velocità della musica: 1,5x dell'amplificatore, limiti ed etichetta
   assets/          ritratti SVG; home-theme.mid si genera con npm run midi, non è versionato
   ui.js, input.js, util.js, style.css
   (home a due porte, hub, comandi e tomo vivono in index.html + style.css)
@@ -737,6 +742,7 @@ test-friends.mjs  test dei 30 modelli amico: specie, orecchie, ingombri e avatar
 test-arena.mjs    test di mappe-arena, lift, trappole, scivolamento e atmosfere
 test-arena-layout.mjs  test delle otto forme delle mappe-arena: vincoli, raggiungibilità e addobbo
 test-audio.mjs    test del banco campioni, del routing MIDI, del tema DnB e del fallback audio
+test-music-tempo.mjs test della velocità della musica: 1,5x, limiti, etichetta e aggancio dell'amplificatore
 test-kits.mjs     test dei kit di zona: parametri, mappatura, livelli e campioni diversi
 test-midi.mjs     test del file MIDI esportato: header, tracce, note e coerenza col tema
 test-voices.mjs   test dei versi: specie, generi, registri e sintesi su un contesto finto
