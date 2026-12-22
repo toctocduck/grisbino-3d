@@ -133,16 +133,18 @@ export function renderClap(sampleRate = 44100, { decay = 0.11, seed = 31 } = {})
 }
 
 /** Ride: parziali inarmonici più rumore alto, coda lunga per il flow del drop. */
-export function renderRide(sampleRate = 44100, { decay = 0.26, seed = 37 } = {}) {
+export function renderRide(sampleRate = 44100, { decay = 0.26, base = 520, seed = 37 } = {}) {
   const length = Math.floor(sampleRate * (decay * 4.4));
   const data = new Float32Array(length);
   const noise = seededRandom(seed);
   const partials = [[1, 1], [1.73, 0.62], [2.41, 0.45], [3.17, 0.3], [4.09, 0.2]];
-  const base = 520;
+  // La fondamentale del metallo arriva dal kit: 520 è il riferimento storico,
+  // un valore più basso dà un ride scuro (il deserto), uno più alto metallico.
+  const root = Number.isFinite(Number(base)) && base >= 80 ? Number(base) : 520;
   for (let i = 0; i < length; i++) {
     const t = i / sampleRate;
     let metal = 0;
-    for (const [ratio, amp] of partials) metal += Math.sin(TAU * base * ratio * t) * amp;
+    for (const [ratio, amp] of partials) metal += Math.sin(TAU * root * ratio * t) * amp;
     const env = Math.exp(-t / decay) + 0.3 * Math.exp(-t / (decay * 0.25));
     data[i] = (metal * 0.16 + (noise() * 2 - 1) * 0.35) * env * fade(i, length, 0.05);
   }

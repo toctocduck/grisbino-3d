@@ -69,14 +69,22 @@ export const KITS = {
     bass: { wave: 'sine', cutoff: 200, decay: 0.7 },
     lead: { wave: 'sine' },
   }),
-  saloon: kit('saloon', 'west', 'Dream Saloon', 'legnoso e polveroso, pianoforte da saloon', {
-    kick: { start: 106, end: 44, decay: 0.3, click: 0.4 },
-    snare: { tone: 202, decay: 0.2, noiseMix: 0.86 },
-    ghost: { tone: 214, decay: 0.09, noiseMix: 0.95 },
-    hat: { decay: 0.032, cutoff: 5900 },
-    pad: { bright: 0.64, duration: 1.8 },
-    bass: { wave: 'triangle', cutoff: 300, decay: 0.5 },
-    lead: { wave: 'sawtooth' },
+  // Deserto e Dream Saloon: spaghetti western, non pianoforte da saloon. Il
+  // carattere viene dalla povertà del banco: tonfo sordo senza click, rullante
+  // di legno (più corpo che fruscio), bacchetta sul legno al posto del fantasma,
+  // spazzole asciutte, ride scuro, pad lungo e buio per l'aria del deserto,
+  // contrabbasso tondo e melodia di fischio.
+  saloon: kit('saloon', 'west', 'Deserto e Dream Saloon', 'spaghetti western: legno secco, frusta, fischio e chitarra tremolante', {
+    kick: { start: 94, end: 40, decay: 0.3, click: 0.1 },
+    snare: { tone: 268, decay: 0.1, noiseMix: 0.38 },
+    ghost: { tone: 302, decay: 0.045, noiseMix: 0.62 },
+    hat: { decay: 0.02, cutoff: 4800 },
+    openHat: { decay: 0.11, cutoff: 5000 },
+    clap: { decay: 0.09 },
+    ride: { decay: 0.3, base: 372 },
+    pad: { bright: 0.3, duration: 2.6 },
+    bass: { wave: 'sine', cutoff: 210, decay: 0.46 },
+    lead: { wave: 'sine' },
   }),
   ring: kit('ring', 'torneo', 'Torneo e night club', 'grosso e aggressivo, cassa da impatto', {
     kick: { start: 142, end: 36, decay: 0.46, click: 0.5 },
