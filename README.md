@@ -218,9 +218,21 @@ L'aura non cambia la fisica: l'oggetto resta la gabbia con la sua collisione. Qu
 
 Le quattro lezioni sono anche un campione di stili: cortile pastello all'alba, giardino di mezzanotte con le lucciole, serra di zucchero, cielo di sogno con il mare di lavanda sotto le isole. Cielo, nebbia, erba, terra, props, clima e luce sono diversi per lezione (`INTRO_STYLES` in `src/levels.js`), e la scheda di ogni lezione nel menu dice il nome dello stile e con quanti stivali si comincia.
 
-Il carattere onirico è una cosa sola, la "memoria dell'infanzia": un ricordo non ondeggia e non sfrigola, è solo più chiaro e più slavato del presente. Vive tutto in `src/dream.js`, nel post-processing, e non tocca la geometria. `dreamLook()` legge il pixel esatto, aggiunge un alone a quattro campioni presi al massimo col centro (la luce sbava fra i pixel invece di accendere puntini), alza i neri con `color * 0.82 + 0.16`, abbassa il contrasto, stende un velo di crema, accende un sole fuori fuoco in alto e chiude con una grana al due per cento e una vignetta quasi assente. Il tutto prima della quantizzazione a 31 livelli, quindi la tavolozza resta quella della PS1. Le versioni fino alla 0.35.0 facevano l'opposto: `DREAM_WAVE_VERTEX` spostava i vertici di ogni materiale con due sinusoidi e il frammento accendeva un pulviscolo bianco a soglia alta, e insieme rendevano la lezione illeggibile. Sono stati tolti entrambi: il vertex shader dei materiali è di nuovo solo quello della PS1, con lo snap alla griglia.
+Il carattere onirico è una cosa sola, la "memoria morbida": un ricordo non ondeggia e non sfrigola, ha la luce larga, i contorni appena sfocati e una tavolozza calda da illustrazione per bambini. Vive tutto in `src/dream.js`, nel post-processing, e non tocca la geometria.
 
-I quattro modi (`uDreamMode` da 0 a 3) spostano il sole: a destra nel cortile e nel giardino, a sinistra nella serra e nel cielo, dove il velo si fa più violetto e l'alone più largo. Tutto è pilotato da quattro uniform condivisi, `setDreamStyle()` li riempie dalla lezione (`amount` per il velo e il sole, `glow` per la luce e l'alone, più modo e tinta) e `setDreamTime()` fa respirare il sole dal loop principale. Fuori dalla zona 0 l'intensità è zero: `dreamLook()` esce alla prima riga, quindi le altre 55 tappe pagano una comparazione.
+Fino alla 0.38.0 la lezione risultava però opaca: `dreamLook()` alzava i neri con `color * 0.82 + 0.16`, comprimeva il contrasto e stendeva un velo di crema al quattordici per cento, quindi la scena sembrava guardata attraverso un vetro smerigliato e i colori delle quattro lezioni finivano sotto lo stesso grigio. Il velo ora non c'è più. Il ricordo si costruisce in cinque passaggi, tutti nel framebuffer del post:
+
+- fuoco morbido: quattro campioni in croce (`dreamSoft()`) mescolati al pixel netto per un quinto, quindi i contorni perdono il filo senza diventare una sfocatura; la serra di zucchero è la più morbida, il cielo di sogno il più nitido;
+- bilanciamento caldo: moltiplicazione verso l'ambra (`vec3(1.06, 1.00, 0.92)`) con la tinta della lezione dentro per un terzo, la notte riequilibrata verso il neutro e il cielo verso il violetto;
+- ombre alzate solo dove sono ombre: il contributo pesa `1 - smoothstep(0, 0.62, luma)`, quindi i neri si aprono e le zone chiare restano chiare, invece di schiacciare tutto verso il grigio;
+- luce che sbava: il campione morbido si somma solo ai pixel già luminosi, cioè cielo e controluce, e non a tutto lo schermo;
+- contrasto dolce: `pow` a 0,94 mescolato per `amount`, spalla morbida sopra 0,86 (le zone chiare si piegano invece di bruciare, così il cielo non diventa una macchia bianca), sole fuori fuoco in un angolo, grana all'uno e mezzo per cento e vignetta quasi assente.
+
+In scena la luce si ammorbidisce davvero, non solo sullo schermo: nelle quattro lezioni `main.js` alza l'emisferica a 1,0 e abbassa il sole direzionale a 0,82, quindi ombre larghe e nessun controluce duro. Le altre 55 tappe restano con la loro luce di sempre (0,75 e 1,15).
+
+Il tutto avviene prima della quantizzazione a 31 livelli, quindi la tavolozza resta quella della PS1. Le versioni fino alla 0.35.0 facevano l'opposto: `DREAM_WAVE_VERTEX` spostava i vertici di ogni materiale con due sinusoidi e il frammento accendeva un pulviscolo bianco a soglia alta, e insieme rendevano la lezione illeggibile. Sono stati tolti entrambi: il vertex shader dei materiali è di nuovo solo quello della PS1, con lo snap alla griglia.
+
+I quattro modi (`uDreamMode` da 0 a 3) cambiano il carattere: il sole sta a destra nel cortile e nel giardino, a sinistra nella serra e nel cielo, dove è più largo e più violetto, e la notte è l'unica che riequilibra il calore. Tutto è pilotato da cinque uniform condivisi, `setDreamStyle()` li riempie dalla lezione (`amount` per il fuoco morbido e il calore, `glow` per la luce diffusa e il sole, più modo e tinta) e `setDreamTime()` fa respirare il sole dal loop principale. Fuori dalla zona 0 l'intensità è zero: `dreamLook()` esce alla prima riga, quindi le altre 55 tappe pagano una comparazione.
 
 Il post senza sogno resta in `POST_FRAGMENT_PLAIN`, e `retro.setDreamShader(false)` lo rimette a caldo: se il sogno desse problemi su una macchina, si torna alla scena di prima senza ricaricare la pagina. Nessuna verifica con una GPU vera è stata fatta: i test controllano struttura, uniformi, limiti e agganci, non la resa a schermo.
 
@@ -638,7 +650,7 @@ src/
   commands.js      elenco unico dei comandi, usato dal riepilogo in pausa
   codex.js         schede dei 30 amici, derivate dalla lore del libro
   intro.js         regole della zona 0: stivali per lezione, posto dello stivale, sogno
-  dream.js         shader del sogno: alone, neri alzati, velo di crema e sole fuori fuoco
+  dream.js         shader del sogno: fuoco morbido, bilanciamento caldo, ombre aperte e sole fuori fuoco
   panel-viewer.js  visore WebGL condiviso fra la scheda amico e la scheda cimelio
   collectibles.js  cimeli per regione, assegnazione ai livelli, riepilogo
   relic-models.js  modelli 3D dei sessanta cimeli e misura comune degli ingombri
@@ -690,7 +702,7 @@ test-zone.mjs     test della persistenza degli amici per zona, della squadra di 
 test-affinity.mjs test delle nature, dei moltiplicatori, delle sintesi e dei consigli di squadra
 test-waves.mjs    test delle ondate, dell'arena a cunicoli, dei cancelli, degli alleati e del record
 test-intro.mjs    test della zona 0: lezioni, stivali, TURBO, portale e consegna
-test-dream.mjs    test dello shader del sogno: GLSL, uniformi, limiti e ripiego
+test-dream.mjs    test dello shader del sogno: GLSL, uniformi, limiti, niente velo e ripiego
 test-boss-attacks.mjs test dei repertori: mosse per tipo, avvisi, armi, proiettili e invulnerabilità
 test-chat.mjs     test dell'aspetto di ChatGippitì: modello, sagoma, ritratto e verso
 test-menu.mjs     test del menu: emblema, pulsante di ripresa, tagline assente e comandi in finestra

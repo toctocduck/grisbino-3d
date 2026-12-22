@@ -1,9 +1,10 @@
 // Shader del sogno della zona 0: si controlla quello che una GPU direbbe solo
 // compilando, cioè che il codice GLSL sia coerente (uniformi dichiarate, graffe
 // chiuse, nessun include nel frammento) e che il resto della pipeline non
-// cambi quando il sogno è spento. Il sogno è "memoria dell'infanzia": qui si
-// verifica anche che le cose che lo rendevano fastidioso, cioè l'onda dei
-// vertici e il pulviscolo di puntini, siano sparite davvero.
+// cambi quando il sogno è spento. Il sogno è "memoria morbida": qui si
+// verifica che l'onda dei vertici e il pulviscolo siano spariti, e che il velo
+// piatto della 0.38 (neri schiacciati a 0,16 e crema sopra l'immagine) non sia
+// tornato al loro posto.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
@@ -65,11 +66,22 @@ test('niente onda nei vertici e niente pulviscolo: il ricordo è fermo', () => {
   assert.equal(code.includes('sparkle'), false, 'il pulviscolo è ancora nel frammento');
   assert.equal(code.includes('smoothstep(0.986'), false, 'la soglia del pulviscolo è ancora nel frammento');
   assert.equal(/warped|centered \* breathe/iu.test(code), false, 'la lente che deforma i bordi è ancora lì');
-  // Quello che invece deve esserci: il pixel letto dritto, la grana tenue, i neri alzati.
-  assert.ok(code.includes('vec3 color = dreamTexel(uv);'), 'il pixel va letto senza spostamenti');
-  assert.ok(code.includes('vec3(0.90)'), 'esposizione alzata: e il carattere del ricordo');
-  assert.ok(code.includes('* 0.02 * amount'), 'la grana deve restare al due per cento');
+  // Quello che invece deve esserci: il pixel letto dritto, il fuoco morbido a
+  // quattro campioni, il bilanciamento caldo, la grana tenue, i limiti in uscita.
+  assert.ok(code.includes('vec3 sharp = dreamTexel(uv);'), 'il pixel va letto senza spostamenti');
+  assert.ok(code.includes('vec3 dreamSoft(vec2 uv, float spread)'), 'manca il fuoco morbido');
+  assert.equal(count(code, 'dreamSoft(uv'), 1, 'il fuoco morbido va campionato una volta e riusato');
+  assert.ok(code.includes('vec3 warm = mix(vec3(1.06, 1.00, 0.92), uDreamTint, 0.30);'), 'manca il bilanciamento caldo');
+  assert.ok(code.includes('float shade = 1.0 - smoothstep(0.0, 0.62, luma);'), 'le ombre vanno alzate solo nei neri');
+  assert.ok(code.includes('* 0.015 * amount'), 'la grana deve restare sotto il due per cento');
+  assert.ok(code.includes('pow(max(color, vec3(0.0)), vec3(0.94))'), 'il contrasto dolce è sparito');
+  assert.ok(code.includes('max(color - vec3(0.86), vec3(0.0)) * 0.55'), 'manca la spalla morbida sui chiari');
   assert.ok(code.includes('clamp(color, vec3(0.0), vec3(1.0))'), 'il colore deve uscire nei limiti');
+  // Il velo piatto della 0.38 non deve tornare: era quello a rendere la lezione
+  // opaca, cioè coperta da un grigio uniforme.
+  assert.equal(/veil/iu.test(code), false, 'il velo di crema è tornato');
+  assert.equal(code.includes('color * 0.82 + 0.16'), false, 'i neri sono di nuovo schiacciati a 0,16');
+  assert.equal(code.includes('mix(vec3(luma), color'), false, 'la desaturazione piatta è tornata');
 });
 
 test('lo shader del post chiama il sogno solo quando la psico è spenta', () => {
@@ -136,6 +148,10 @@ test('main.js accende il sogno della lezione e lo spegne altrove', () => {
   const intro = read('./src/intro.js');
   assert.match(intro, /export function applyDreamMood\(def\)/);
   assert.match(intro, /def\?\.tutorial === true && def\.dream \? def\.dream : null/);
+  // Con il sogno acceso la luce si ammorbidisce davvero: più ambiente, meno sole.
+  assert.match(main, /const dreamMood = Boolean\(def\.tutorial === true && def\.dream\);/);
+  assert.match(main, /hemi\.intensity = darkness \? 0\.28 : dreamMood \? 1\.0 : 0\.75;/);
+  assert.match(main, /sun\.intensity = darkness \? 0\.35 : dreamMood \? 0\.82 : 1\.15;/);
   // Il sogno passa dal renderer retro, non da un secondo passaggio.
   assert.equal(count(main, 'new THREE.WebGLRenderer'), 1);
 });
