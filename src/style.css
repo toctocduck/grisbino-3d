@@ -481,6 +481,22 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 #hud .health[data-tone="warn"] .pip.full { background: #e8c23a; }
 #hud .health[data-tone="bad"] .pip.full { background: #d83a3a; }
 #hud .health[data-tone="empty"] .pip { background: #1a1212; opacity: .55; }
+/* I robot non hanno cuori: una barra di carica continua, con il countdown
+   quando sono spenti a ricaricare. Il resto della pastiglia sparisce. */
+#hud .hp.robot { gap: 3px; }
+#hud .hp.robot .hearts, #hud .hp.robot .health { display: none; }
+#hud .hp:not(.robot) .charge { display: none; }
+#hud .charge { display: inline-flex; align-items: center; gap: 6px; }
+#hud .charge-track {
+  position: relative; display: block; width: 64px; height: 10px;
+  background: #2a1e1e; border: 2px solid #181018; box-shadow: 0 0 0 1px #fff8dc inset;
+}
+#hud .charge-fill { display: block; width: 100%; height: 100%; background: #4ac85a; transition: width .12s linear; }
+#hud .charge[data-tone="warn"] .charge-fill { background: #e8c23a; }
+#hud .charge[data-tone="bad"] .charge-fill { background: #d83a3a; }
+#hud .charge[data-tone="stalled"] .charge-fill { background: #6ad0ff; animation: charge-reload .6s steps(2, end) infinite; }
+#hud .charge-value { font-size: 11px; letter-spacing: 1px; }
+@keyframes charge-reload { from { opacity: .35; } to { opacity: 1; } }
 #hud .lvl {
   position: absolute; top: 14px; right: 14px; max-width: 34vw; padding: 10px 14px;
   justify-content: flex-end; text-align: right; text-transform: uppercase;
