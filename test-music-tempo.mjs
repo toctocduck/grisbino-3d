@@ -85,7 +85,7 @@ test('accendere l’amplificatore salva il punto e accelera la musica', () => {
   assert.equal(checkpoint.active, true);
   assert.equal(g.player.healed, true);
   assert.equal(toasts.length, 1);
-  assert.equal(toasts[0], 'Amplificatore acceso. Checkpoint salvato. Musica a 1,5x.');
+  assert.equal(toasts[0], 'Amplificatore acceso. Checkpoint salvato. Colpi ricaricati. Musica a 1,5x.');
   assert.ok(g.player.spawn.z > 0.5, 'il risveglio è davanti all’amplificatore');
   // Una seconda passata non riaccende niente e non ripete il messaggio.
   checkpoint.update(0.016, g);
@@ -103,7 +103,7 @@ test('senza gioco musicale il checkpoint funziona lo stesso', () => {
   const checkpoint = new Checkpoint(g, new THREE.Vector3(0, 0, 0));
   checkpoint.update(0.016, g);
   assert.equal(checkpoint.active, true);
-  assert.equal(toasts[0], 'Amplificatore acceso. Checkpoint salvato.');
+  assert.equal(toasts[0], 'Amplificatore acceso. Checkpoint salvato. Colpi ricaricati.');
 });
 
 test('il gioco accelera la traccia del livello e la riporta a 1 al cambio livello', () => {

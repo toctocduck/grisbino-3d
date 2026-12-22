@@ -107,8 +107,8 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 | Salto / doppio salto / planata | `Spazio`, di nuovo `Spazio`, poi tieni premuto | pulsante inferiore, A/Cross |
 | **TURBO degli stivali**: scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore e rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
 | **Colpo di basso**: onda sonora ravvicinata; con un amico in campo diventa la sua arma personale | `E`, `F` o click | pulsante destro, B/Cerchio |
-| **Fetta lanciata**: una delle fette raccolte, tirata in avanti; ogni lancio ne consuma una | `Q` | Y/Triangolo |
-| **Poteri temporanei**: scudo, fette illimitate, vento in coda | `1`, `2`, `3` | LB/RB/LT |
+| **Colpo a distanza**: il colpo del personaggio in campo, palla di pelo o nota o badile o chiazza d'olio; consuma un colpo | `Q` | Y/Triangolo |
+| **Poteri temporanei**: scudo, colpi illimitati, vento in coda | `1`, `2`, `3` | LB/RB/LT |
 | Entrare in una porta bonus | `E`, `F` o click | B/Cerchio vicino alla porta |
 | Pausa | `P` o `Esc` | Start |
 | Audio | `M` | Select |
@@ -170,13 +170,21 @@ I gatti sono due e si vedono: **Brisé** con guanti chiari, coda e orecchie, e *
 
 Le misure sono pensate per la gabbia alta 1,9: nessun modello supera 1,95 di altezza e nessuno scende sotto il pavimento. Un nome senza modello dedicato non ricade più su una sagoma con orecchie e muso: l'ospite neutro ha berretto e sciarpa, così un errore di nome non produce un altro gatto. `test-friends.mjs` verifica che le orecchie da gatto esistano solo su Brisé e Paolone, che i 30 modelli siano tutti diversi, che nessuno esca dalla gabbia e che ogni avatar si costruisca senza errori.
 
-## Le tre armi
+## Le tre armi e il colpo a distanza
 
-Grisbino ha tre modi di attaccare. Il **TURBO degli stivali** copre il cono posteriore e rompe casse e gabbie. Il **Colpo di basso** è l'onda ravvicinata frontale. Il **lancio della fetta** è l'unica arma a distanza: parte all'altezza del petto, viaggia per una ventina di unità, ignora le debolezze dei nemici e sparisce al primo bersaglio, su un muro o dopo 1,4 secondi. Non colpisce casse, gabbie o amici. Il proiettile non è un oggetto astratto: è una delle fette di sbvrropizza raccolte, che esce dallo zaino e vola via ruotando.
+Grisbino ha tre modi di attaccare. Il **TURBO degli stivali** copre il cono posteriore e rompe casse e gabbie. Il **Colpo di basso** è l'onda ravvicinata frontale; con un amico in campo diventa la sua arma personale, con nome, suono, gittata e recupero suoi (`src/weapons.js`). Il terzo modo è il **colpo a distanza del personaggio**: non è più la fetta di sbvrropizza lanciata come uno shuriken, è il colpo di chi sta giocando. Grisbino sputa la palla di pelo, Joe soffia la nota, Luca tira il badile, Matteo lascia la chiazza d'olio, Paolone la padella rovente, Elena l'archetto che passa oltre. Il nome, il modello, il colore e il comportamento stanno in `src/projectiles.js`, uno per personaggio, trenta in tutto.
 
-Le munizioni sono le fette raccolte, e il contatore è uno solo: quello delle fette, in alto a sinistra. Non esiste una riserva separata. Raccogliere una fetta alza il numero, lanciarla lo abbassa, con un intervallo di 0,45 secondi tra due lanci e nessun tetto di accumulo. A zero il pulsante non fa nulla e compare un avviso, al massimo uno ogni 2,5 secondi. Le fette del bonus tra un livello e l'altro entrano in mano all'inizio della tappa; il contatore si azzera a ogni livello e resta invariato quando un amico prende il posto di Grisbino.
+Fino alla 0.42.0 il terzo modo era un'unica arma per tutti, e la stessa fetta era insieme il punteggio e la munizione. Due mestieri sullo stesso numero: raccogliere una fetta alzava il punteggio e caricava il tiro, quindi il contatore non poteva dire né quanto si era raccolto né quanto si poteva tirare, e ogni boss ne regalava centottanta. Da questa versione le fette sono solo punteggio e i colpi sono una riserva separata, per personaggio.
 
-Gli obiettivi «raccogli tutte le fette» contano il totale raccolto nel livello, non quello che resta in mano: lanciare non fa tornare indietro la barra degli indizi, e il portale resta raggiungibile. Consumo pratico: un nemico comune lascia 2 o 3 fette, un boss 12, una gabbia 6, quindi si lancia molto e si raccoglie altrettanto.
+## I colpi dei personaggi
+
+I colpi sono cinque comportamenti, non trenta: `straight` (dritto, senza gravità, si spegne sul primo bersaglio), `arc` (a parabola, come la vecchia fetta), `lob` (a campanile, corto e ripido), `pierce` (dritto e passante, colpisce ogni nemico una volta sola) e `splash` (a parabola, ma non colpisce in volo: colpisce l'area dove atterra, con un anello che si vede arrivare). Cambiare personaggio cambia traiettoria, non solo tinta. La tabella è un dato: `shotFor(nome)` in `src/projectiles.js`, con `normalizeShot()` che riporta nei limiti un colpo scritto male e un colpo di riserva per i nomi non previsti, così nessuno resta disarmato.
+
+Il colpo resta universale: `enemy.hit(g, 'slice', ...)` continua a passare per qualunque debolezza, quindi un nemico debole solo al TURBO si può ancora colpire da lontano. È una scelta, non una distrazione: senza quel colpo alcune tappe diventano un blocco, e le munizioni sono già il prezzo.
+
+Le munizioni sono trenta per personaggio (`AMMO_MAX`), uguali per tutti: cambia il colpo, non il tetto. Un tiro costa un colpo, con lo stesso intervallo di 0,45 secondi di prima e nessun accumulo: `g.ammo` è un oggetto per nome, un nome assente vale il tetto pieno, quindi si parte pieni e si scrivono solo i personaggi che hanno sparato. La ricarica arriva dai posti dove si riparte o si vince: l'inizio della tappa, il checkpoint (che ora dice anche «Colpi ricaricati»), il boss abbattuto, la vincita di un minigioco e il codice `frateivan`. In più ogni nemico abbattuto restituisce un colpo a chi lo ha abbattuto. A zero il tiro non parte e l'avviso dice come si ricarica, al massimo uno ogni 2,5 secondi.
+
+Le fette sono punteggio puro (`src/slices.js`): si raccolgono, si contano, non si spendono. I valori sono scesi per rendere il numero leggibile: un nemico comune lascia due o tre fette da uno, le casse da uno, un boss dodici da cinque, cioè sessanta punti invece di centottanta. Gli obiettivi «raccogli tutte le fette» contano il totale raccolto nel livello, non quello che resta in mano, e ora nessun tiro può farli scendere.
 
 ## Poteri temporanei
 
@@ -185,7 +193,7 @@ Tre poteri, uno per tipo di minigioco. Il primo si sblocca vincendo una porta di
 | Potere | Porta che lo sblocca | Effetto | Durata |
 |---|---|---|---|
 | Scudo di mozzarella | Duello lampo | assorbe i colpi dei nemici: niente cuori persi e niente spinta | 12 s |
-| Fette illimitate | Rally Sbvrro-bombe | i lanci non consumano le fette in mano e il contatore mostra `∞` | 15 s |
+| Colpi illimitati | Rally Sbvrro-bombe | i tiri non consumano munizioni e la pastiglia dei colpi mostra `∞` | 15 s |
 | Vento in coda | Volo radente | velocità +45% e salto +12% | 18 s |
 
 Si attivano con `1`, `2` e `3`, oppure con LB/RB/LT sul controller. Ogni attivazione spende una carica; chiedere un potere già attivo viene rifiutato senza costare nulla. Un potere per tipo alla volta, e i cronometri si fermano in pausa e durante i minigiochi.
@@ -194,11 +202,11 @@ Limiti dichiarati: lo scudo non protegge dalla caduta nel vuoto né dal cronomet
 
 ## HUD di gioco
 
-In alto a sinistra ci sono i cuori pieni per le vite disponibili e vuoti per quelle perse: sette per Grisbino in ogni zona, tre per un amico in campo. Sotto i cuori c'è la barra della salute della vita in corso, a tre tacche: si svuota a ogni colpo e solo a zero si perde un cuore, quindi un cuore non è un colpo. Poi il numero di fette in mano con l'icona di una fetta di pizza, che è anche il conteggio delle munizioni, e gli amici liberati sul totale con l'icona di due persone. Sotto compaiono le icone dei poteri sbloccati, con le cariche a riposo e i secondi residui quando sono attivi; la riga sparisce finché non vinci il primo minigioco. In alto a destra il nome della tappa è maiuscolo e ingrandito. Le icone sono SVG generati localmente, senza emoji o asset esterni. La regola della zona resta visibile nell’HUD per tutta la partita, anche dopo la chiusura del dialogo iniziale. Nei cinque livelli Archivio, che non hanno una regola di zona, il messaggio resta nascosto.
+In alto a sinistra ci sono i cuori pieni per le vite disponibili e vuoti per quelle perse: sette per Grisbino in ogni zona, tre per un amico in campo. Sotto i cuori c'è la barra della salute della vita in corso, a tre tacche: si svuota a ogni colpo e solo a zero si perde un cuore, quindi un cuore non è un colpo. Poi le fette raccolte con l'icona di una fetta di pizza, che ora sono solo punteggio, gli amici liberati sul totale con l'icona di due persone e i colpi del personaggio in campo con una pallottola e due righe di velocità, nel formato `12/30`. Sono due riserve diverse e si vedono diverse: la prima non si consuma mai, la seconda scende a ogni tiro e torna piena ai checkpoint. Sotto compaiono le icone dei poteri sbloccati, con le cariche a riposo e i secondi residui quando sono attivi; la riga sparisce finché non vinci il primo minigioco. In alto a destra il nome della tappa è maiuscolo e ingrandito. Le icone sono SVG generati localmente, senza emoji o asset esterni. La regola della zona resta visibile nell’HUD per tutta la partita, anche dopo la chiusura del dialogo iniziale. Nei cinque livelli Archivio, che non hanno una regola di zona, il messaggio resta nascosto.
 
 ### Contatore delle fette di fila
 
-Sul lato destro, ruotato come una scritta sul muro, compare un pannello graffiti con il numero grande in giallo, la tag `di fila` e la parola `fette`. Non è il totale del livello e non è il contatore delle munizioni: conta soltanto le fette raccolte nella serie in corso, come il contatore dei metri su due ruote. La logica sta in `src/slices.js` con `createSliceStreak()`, `sliceStreakCollect()`, `sliceStreakTick()` e i tre numeri che la governano: `STREAK_WINDOW` (3,4 secondi di pausa che chiudono la serie), `STREAK_LINGER` (1,6 secondi in cui il totale resta a schermo spento) e `STREAK_MIN_SHOWN` (3 fette, sotto le quali il pannello non compare, così una fetta isolata non fa lampeggiare niente). Ogni raccolta somma il valore della gemma (una fetta normale vale 1, una gemma amico 5), riporta la finestra al massimo e tiene il record in `best`. Passata la finestra la serie è chiusa: il numero resta per la coda di `STREAK_LINGER` con la classe `cooling`, poi torna a zero e il pannello si nasconde; una fetta raccolta in quella coda chiude il giro vecchio e apre il nuovo con 1, senza sommare i due giri. L'azzeramento è anche nel cambio di livello e nell'avvio delle ondate, dove il pannello resta chiuso perché il contatore delle fette è fisso a zero. Lancio e serie sono indipendenti: spendere una fetta non interrompe la serie, perché il pannello conta le raccolte e non le munizioni. Il numero viene dal ciclo di gioco con `sliceStreakTick(g.streak, dt)` e arriva all'HUD nella stessa chiamata di `setHud`, quindi non c'è un secondo aggiornamento da tenere allineato.
+Sul lato destro, ruotato come una scritta sul muro, compare un pannello graffiti con il numero grande in giallo, la tag `di fila` e la parola `fette`. Non è il totale del livello e non ha niente a che vedere con le munizioni: conta soltanto le fette raccolte nella serie in corso, come il contatore dei metri su due ruote. La logica sta in `src/slices.js` con `createSliceStreak()`, `sliceStreakCollect()`, `sliceStreakTick()` e i tre numeri che la governano: `STREAK_WINDOW` (3,4 secondi di pausa che chiudono la serie), `STREAK_LINGER` (1,6 secondi in cui il totale resta a schermo spento) e `STREAK_MIN_SHOWN` (3 fette, sotto le quali il pannello non compare, così una fetta isolata non fa lampeggiare niente). Ogni raccolta somma il valore della gemma (una fetta normale vale 1, una gemma amico 5), riporta la finestra al massimo e tiene il record in `best`. Passata la finestra la serie è chiusa: il numero resta per la coda di `STREAK_LINGER` con la classe `cooling`, poi torna a zero e il pannello si nasconde; una fetta raccolta in quella coda chiude il giro vecchio e apre il nuovo con 1, senza sommare i due giri. L'azzeramento è anche nel cambio di livello e nell'avvio delle ondate, dove il pannello resta chiuso perché il contatore delle fette è fisso a zero. Tiro e serie sono indipendenti: sparare non tocca la serie, perché il pannello conta le raccolte e i colpi sono un'altra riserva. Il numero viene dal ciclo di gioco con `sliceStreakTick(g.streak, dt)` e arriva all'HUD nella stessa chiamata di `setHud`, quindi non c'è un secondo aggiornamento da tenere allineato.
 
 La build apk ha un layout touch suo, che il sito web non usa più: statistiche e titolo su due colonne, Start e Select nella riga superiore, boss e suggerimento sotto, dialoghi e avvisi nello spazio centrale in landscape, safe-area rispettate e icone ridotte in landscape basso.
 
@@ -400,7 +408,7 @@ Quanti stivali si vedono dipende dalla lezione, non dal salvataggio: `bootsShown
 
 Il portale non lascia passare senza stivale, e non solo per l'aspetto: `portalStatus()` restituisce `bootLeft` e tiene il portale inerte, poi `complete()` ricontrolla lo stato prima di consumare il livello, così nemmeno un codice o un futuro cambio di flusso possono saltare la lezione. Il messaggio è «Portale chiuso: ancora lo stivale della lezione!».
 
-Alla fine della quarta lezione Marie Antoine consegna basso e fondina: `progress.kit` diventa `{ bass: true, slices: true }`, il Colpo di basso smette di rispondere con `slapBlocked` e il lancio della fetta smette di essere bloccato. Fino a quel momento `Q` ed `E` non fanno nulla e il gioco lo spiega con un avviso, una volta sola. La zona 1 si apre solo con `introComplete(progress)`, cioè con `intro-4` completata o con qualsiasi tappa non tutorial già fatta: un salvataggio vecchio non si ritrova l'avventura chiusa, e per lo stesso motivo non vede mai la zona 0 se non per scelta.
+Alla fine della quarta lezione Marie Antoine consegna basso e fondina: `progress.kit` diventa `{ bass: true, slices: true }`, il Colpo di basso smette di rispondere con `slapBlocked` e il colpo a distanza del personaggio smette di essere bloccato. La fondina non contiene più fette: è il permesso di tirare, e la chiave `slices` resta la stessa per non rompere i salvataggi esistenti. Fino a quel momento `Q` ed `E` non fanno nulla e il gioco lo spiega con un avviso, una volta sola. La zona 1 si apre solo con `introComplete(progress)`, cioè con `intro-4` completata o con qualsiasi tappa non tutorial già fatta: un salvataggio vecchio non si ritrova l'avventura chiusa, e per lo stesso motivo non vede mai la zona 0 se non per scelta.
 
 Lo stato viaggia nel salvataggio: `boots` (0-4) e `kit` sono in `progress`, scritti da `canonicalProgress` e controllati da `validateProgress`, che rifiuta stivali fuori scala, un `kit` senza quattro stivali e una sequenza di lezioni con buchi. `normalizeProgress` ricava `boots` dalle lezioni completate e, se il campo manca del tutto, assume 4 con `kit` completo. Il codice `grimaldello` assegna direttamente quattro stivali, basso e fondina.
 
@@ -482,7 +490,7 @@ Ogni livello dichiara `atmosphere`: colore della luce emisferica, distanza della
 - Libera gli **amici** nelle gabbie sulle isole laterali: servono doppio salto e planata.
 - Sconfiggi tutti i boss richiesti e soddisfa gli eventuali obiettivi di amici o fette: si apre il portale e il livello è concluso. Se provi a entrare prima, il messaggio dice cosa manca: `Portale chiuso: ancora 1 amico da salvare!`.
 - Grisbino ha sette vite per tappa: cuori e barra tornano pieni a ogni nuova tappa e la barra anche a ogni checkpoint, mentre dentro la tappa le vite si consumano e non tornano. Quando finiscono, l'ultimo amico liberato nella zona prende il comando con le vite della sua specie (sette se è un gatto, tre se è un amico, la carica se è il robot), e il gatto non torna.
-- Raccogli fette anche per lanciarle: la fetta raccolta è la munizione, e il tiro la consuma.
+- Raccogli fette per il punteggio: non sono munizioni. I colpi si ricaricano ai checkpoint, abbattendo nemici, dopo un boss e vincendo un minigioco.
 - Vinci i minigiochi per sbloccare i tre poteri temporanei e accumulare cariche da spendere nei livelli.
 - Nei livelli a tempo, allo scadere del cronometro puoi riprovare o tornare al menu.
 
@@ -494,7 +502,7 @@ La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, men
 
 Il gioco ha una pseudo console come quella di certi RPG enormi: si preme `\` e il gioco va in pausa, con una riga di comando pronta. Scrivi il codice, `Invio` esegue, `Esc`, `\` o `nanna` riportano al punto di prima. Le frecce su e giù richiamano i codici già scritti; il registro resta a schermo finché non ricarichi la pagina. Su telefono e tablet la console si apre dal pannello pausa con il pulsante `Codici`, perché il tasto `\` non esiste.
 
-I nomi vengono dalla saga, non dal manuale di istruzioni: il grimaldello del ladro gentiluomo apre le tappe, la gattabuia si svuota di amici, la sbvrropizza è la valuta e quindi anche le munizioni, Sindacopo il barbalbero fa crescere, il lumachino Ciriaco rimpicciolisce, l'AntiRazzoPupazzo dà la gravità di Marte, il babà del re dei sogni rallenta tutto, il Fantasma del Natale glassato ferma i nemici nella glassa, il night club accende le luci. Ogni nome resta agganciato all'effetto: nessun codice è una parola a caso, e nessuno richiede di ricordare cosa fa.
+I nomi vengono dalla saga, non dal manuale di istruzioni: il grimaldello del ladro gentiluomo apre le tappe, la gattabuia si svuota di amici, la sbvrropizza è la valuta del punteggio, non più le munizioni, Sindacopo il barbalbero fa crescere, il lumachino Ciriaco rimpicciolisce, l'AntiRazzoPupazzo dà la gravità di Marte, il babà del re dei sogni rallenta tutto, il Fantasma del Natale glassato ferma i nemici nella glassa, il night club accende le luci. Ogni nome resta agganciato all'effetto: nessun codice è una parola a caso, e nessuno richiede di ricordare cosa fa.
 
 Il codice `bignamino` stampa l'elenco completo nel registro della console: un blocco per famiglia, una riga per codice con uso, effetto e alias. È il modo per non dover consultare questa tabella mentre si gioca.
 
@@ -508,7 +516,7 @@ La console non è una sequenza di tasti alla PlayStation: è una riga di testo, 
 | `sbvrropizza` | sbvrropizza infinita: i tiri non consumano le fette raccolte (interruttore) | no |
 | `guanti` | i guanti di Brisé: invulnerabilità, le cadute nel vuoto non tolgono vite (interruttore) | no |
 | `gattone` | il pranzo di Paolone: barra della salute piena, senza toccare le sette vite | no |
-| `forno [numero]` | il forno di Paolone: fette in mano, che sono le munizioni (default 30) | no |
+| `forno [numero]` | il forno di Paolone: fette di punteggio, non munizioni (default 30) | no |
 | `frateivan` | pax et sbvrropizza: barra della salute piena e trenta fette in mano, subito | no |
 | `sindacopo` | Sindacopo il barbalbero: Grisbino alto ×2,4, con salto più lungo (interruttore) | no |
 | `lumachino` | il lumachino Ciriaco: Grisbino ×0,34, più rapido ma con salto più corto (interruttore) | no |
@@ -655,7 +663,8 @@ src/
   mobile-gate.js   riconoscimento di telefoni e tablet, puro e testabile
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
   camera.js        rig in terza persona, mouse e stick destro liberi a 360°, assistente touch
-  slices.js        fette raccolte come munizioni e serie «di fila»: raccolta, spesa del tiro, finestra, coda e azzeramento
+  slices.js        fette come punteggio e serie «di fila»: raccolta, finestra, coda e azzeramento
+  projectiles.js   colpi a distanza dei personaggi: tabella per nome, comportamenti, limiti e munizioni
   powerups.js      poteri temporanei: sblocco, cariche, cronometri ed effetti
   damage.js        direzione della sorgente del danno rispetto alla camera
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo, vite (`hp`), barra (`health`), carica e stallo del robot
@@ -735,7 +744,8 @@ test-home.mjs     test della home a due porte e del palco: piani alternati, came
 test-cinema.mjs   test della regia: timeline, durate, inquadrature, aerea e ritorno al gioco
 test-versus.mjs   test delle 153 battute, dei tempi e delle posizioni di camera
 test-credits.mjs  test dei titoli di coda: sezioni, licenze, font e ultima tappa
-test-slices.mjs   test del contatore unico, del volo della fetta, dei bersagli e dell'HUD
+test-slices.mjs   test delle fette come punteggio: contatore, drop, nessuna spesa e HUD
+test-projectiles.mjs test dei colpi per personaggio: tabella, comportamenti, traiettorie e munizioni
 test-slice-streak.mjs test della serie di fette: somma, finestra, coda, azzeramento e pannello laterale
 test-powerups.mjs test di sblocco, cariche, cronometri, effetti, HUD e scudo
 test-savefile.mjs test di hash, round-trip, rifiuto delle manomissioni, limiti e nomi file
