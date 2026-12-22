@@ -20,7 +20,7 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 
 public final class MainActivity extends Activity {
-    private static final String START_URL = "https://toctocduck.github.io/grisbino-3d/";
+    private static final String START_URL = "https://toctocduck.github.io/grisbino-3d/?app=1";
     private static final String ALLOWED_HOST = "toctocduck.github.io";
     private static final String ALLOWED_PATH = "/grisbino-3d/";
     private static final String WRAPPER_GESTURES_JS = """

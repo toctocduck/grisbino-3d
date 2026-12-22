@@ -1,6 +1,6 @@
 # Wrapper Android per Grisbino 3D
 
-App Android nativa minima con una WebView che apre `https://toctocduck.github.io/grisbino-3d/`. Non contiene una copia del gioco e non funziona offline. Richiede Android 6.0 o successivo e una versione aggiornata di Android System WebView.
+App Android nativa minima con una WebView che apre `https://toctocduck.github.io/grisbino-3d/?app=1`. Il parametro `app=1` accende la modalità app del sito: il gioco parte anche da telefono e mostra il pad touch. Non contiene una copia del gioco e non funziona offline. Richiede Android 6.0 o successivo e una versione aggiornata di Android System WebView.
 
 ## Cosa blocca
 
@@ -62,4 +62,4 @@ L'APK si trova in `app/build/outputs/apk/debug/app-debug.apk`.
 
 Il `localStorage` appartiene al profilo dell'app e non è condiviso con Safari, Chrome o altri browser. Cancellare i dati dell'app cancella anche i progressi. La chiave del gioco resta `grisbino3d:v1`.
 
-Le modifiche al solo sito web non richiedono una nuova compilazione dell'APK: alla riapertura la WebView carica la versione pubblicata su GitHub Pages. Le modifiche al wrapper nativo richiedono invece una nuova build. La versione web con i controlli Game Boy deve essere unita a `main` e distribuita su Pages prima di essere visibile nell'app.
+Le modifiche al solo sito web non richiedono una nuova compilazione dell'APK: alla riapertura la WebView carica la versione pubblicata su GitHub Pages. Le modifiche al wrapper nativo richiedono invece una nuova build. Il sito su `main` serve già la modalità app con il pad touch: nessuna copia del gioco va unita a `main`. Prima di compilare serve solo che il sito pubblicato su Pages sia aggiornato; il resto  di essere visibile nell'app.
