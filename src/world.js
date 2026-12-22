@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from './util.js';
 import { mat } from './models.js';
+import { ARENA_DRESSING, buildArenaPlan, layoutIdFor } from './arena-layout.js';
 import {
   EDGE_PAD_DECOR, EDGE_PAD_SOLID, DECOR_GAP, DECOR_RING_PAD, SOLID_GAP,
   SNAP_ROTATION, colliderFor, insidePlatform, isSolidProp, placementProblem, propBox, quarterOf, reservedCircles,
@@ -229,71 +230,44 @@ export class World {
   }
 
   /**
-   * Mappa dei boss: ingresso, scalinata e piazza centrale con terrazze a quote
-   * diverse. Il seme della tappa decide quanti gradoni, quanto sale la piazza e
-   * dove finiscono le terrazze, così le cinque tappe di una zona non sono la
-   * stessa mappa ridipinta. Le quote restano sotto il metro e mezzo per salto:
-   * è il massimo che il gatto copre senza stivali.
+   * Mappa dei boss: la forma viene da `arena-layout.js`, scelta per (zona,
+   * tappa). Ogni tappa ha una struttura sua (scalinata, zigzag, ponte, pietre,
+   * fortezza, anfiteatro, fossato, terrazze) e il seme decide solo le misure
+   * dentro quella struttura: le cinque tappe del torneo non sono più la stessa
+   * piazza ridipinta. Il piano garantisce già i vincoli di percorrenza (salto
+   * massimo 1,7 in alto e 4,2 di buco), quindi qui non si ricalcola niente.
    */
   buildBossMap(rng) {
     const def = this.def;
-    const start = this.addPlatform(0, 0, 0, 14, 14, 'start');
-    this.start = new THREE.Vector3(0, 0.05, 0);
-    if (!def.water) this.addGround(0, -0.3, 26, 108, 108);
-    this.path = [start];
-    // Salita d'ingresso: due o tre gradoni fuori asse.
-    const steps = 2 + (rng() < 0.5 ? 1 : 0);
-    let prev = start;
-    for (let i = 0; i < steps; i++) {
-      const w = 9 + rng() * 3, d = 8 + rng() * 2;
-      const gap = 2.2 + rng() * 1.6;
-      const x = prev.x + (rng() - 0.5) * 4;
-      const z = prev.z + prev.d / 2 + gap + d / 2;
-      const y = prev.y + 0.9 + rng() * 0.6;
-      const step = this.addPlatform(x, y, z, w, d, 'path');
-      this.path.push(step);
-      prev = step;
-    }
-    // Piazza: più alta della scalinata, di misura variabile.
-    const arenaW = 24 + rng() * 5, arenaD = 24 + rng() * 5;
-    const arenaY = prev.y + (rng() < 0.5 ? 0 : 0.9);
-    const arena = this.addPlatform(0, arenaY, prev.z + prev.d / 2 + 3 + arenaD / 2, arenaW, arenaD, 'arena');
-    this.arena = arena;
-    this.path.push(arena);
-    // Terrazze: due o tre, ai lati e sul retro, ognuna con il suo gradino.
-    // Le distanze sono calcolate sull'ingombro della piazza: niente controlli di
-    // sovrapposizione, che con il terreno pieno sotto rifiuterebbero tutto.
-    const ledges = [];
-    const dirs = [[-1, 0], [1, 0], [-0.62, 1], [0.62, 1]];
-    const order = dirs.map((dir, index) => ({ dir, key: rng() + index * 0.001 })).sort((a, b) => a.key - b.key).map((entry) => entry.dir);
-    const wanted = 2 + (rng() < 0.5 ? 0 : 1);
-    for (const dir of order) {
-      if (ledges.length >= wanted * 2) break;
-      const len = Math.hypot(dir[0], dir[1]) || 1;
-      const ux = dir[0] / len, uz = dir[1] / len;
-      const half = (Math.abs(ux) * arenaW + Math.abs(uz) * arenaD) / 2;
-      const stairDist = half + 4.4;
-      const ledgeDist = stairDist + 8;
-      const w = 6 + rng() * 2, d = 6 + rng() * 2;
-      const stairY = arenaY + 0.55;
-      const stair = this.addPlatform(arena.x + ux * stairDist, stairY, arena.z + uz * stairDist, 5.4, 5.4, 'branch');
-      this.path.push(stair);
-      ledges.push(stair);
-      const tier = arenaY + 1.15 + rng() * 1.1;
-      const ledge = this.addPlatform(arena.x + ux * ledgeDist, tier, arena.z + uz * ledgeDist, w, d, 'branch');
-      this.path.push(ledge);
-      ledges.push(ledge);
-    }
-    // I prigionieri stanno sulle terrazze più alte: cambiano posto, quota e
-    // lato a ogni tappa, non sono più sempre i due balconi fissi di prima.
-    const high = [...ledges].filter((p) => p.role === 'branch').sort((a, b) => b.y - a.y || a.x - b.x);
-    const pool = high.length ? high : this.path;
+    const layoutId = layoutIdFor(def);
+    const plan = buildArenaPlan(layoutId, rng, def);
+    this.layoutId = layoutId;
+    this.layoutPlan = plan;
+    const built = [];
+    // La partenza resta la prima piattaforma: i landmark si appoggiano a quella.
+    plan.platforms.forEach((spec, index) => {
+      const platform = this.addPlatform(spec.x, spec.y, spec.z, spec.w, spec.d, spec.role);
+      built.push(platform);
+      if (spec.role === 'start') this.start = new THREE.Vector3(spec.x, spec.y + 0.05, spec.z);
+      // Il terreno pieno entra subito dopo la partenza: resta il paracadute
+      // delle mappe senz'acqua e non sposta gli indici delle altre.
+      if (index === 0 && !def.water) this.addGround(0, -0.3, 26, 108, 108);
+    });
+    this.arena = built[plan.arenaIndex];
+    this.path = plan.spine.map((index) => built[index]);
+    // I prigionieri stanno sulle cornici più alte: cambiano posto, quota e lato
+    // a ogni tappa, e il piano garantisce che siano almeno 0,9 sopra la piazza.
+    const pool = plan.friendIndexes.map((index) => built[index]);
+    const fallback = this.path[this.path.length - 1];
     this.friendSpots = [];
     for (let i = 0; i < Math.max(1, def.friends.length); i++) {
-      const spot = pool[i % pool.length];
-      this.friendSpots.push(new THREE.Vector3(spot.x, spot.y, spot.z));
+      const host = pool.length ? pool[i % pool.length] : fallback;
+      this.friendSpots.push(new THREE.Vector3(host.x, host.y, host.z));
     }
-    this.checkpointSpot = new THREE.Vector3(start.x + start.w / 2 - 2, start.y, start.z + 1);
+    const startPlatform = built[0];
+    this.checkpointSpot = new THREE.Vector3(
+      startPlatform.x + startPlatform.w / 2 - 2, startPlatform.y, startPlatform.z + 1,
+    );
     this.arenaDressing(rng);
   }
 
@@ -444,23 +418,28 @@ export class World {
   }
 
   // Colonne e stendardi ai bordi della piazza: decorazione, nessuna collisione.
+  // Quante e quanto grandi dipendono dalla struttura dell'arena: un anfiteatro
+  // ha il giro pieno di bandiere, una fortezza quattro aste e i due piloni.
   arenaDressing(rng) {
     const p = this.arena;
-    const ring = 11.2;
+    const dress = ARENA_DRESSING[this.layoutId] || ARENA_DRESSING.scalinata;
+    const ring = Math.max(7.5, Math.min(11.2, Math.min(p.w, p.d) / 2 - 2));
     const banners = [0xc84a5a, 0x2a5ac8, 0xe8c04a, 0x4aa86a];
-    for (let i = 0; i < 10; i++) {
-      const ang = (i / 10) * Math.PI * 2 + 0.2;
+    const step = (Math.PI * 2) / dress.poles;
+    for (let i = 0; i < dress.poles; i++) {
+      const ang = i * step + 0.2;
       const dx = Math.cos(ang) * ring, dz = Math.sin(ang) * ring;
       // il varco d'ingresso resta verso lo start
       if (dz < -ring * 0.72 && Math.abs(dx) < 5) continue;
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 3.4, 6), mat(this.def.earth));
       pole.position.set(p.x + dx, p.y + 1.7, p.z + dz);
       this.group.add(pole);
-      const flag = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 0.1), mat(banners[i % banners.length]));
-      flag.position.set(p.x + dx + 0.85, p.y + 3, p.z + dz);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(dress.flag, dress.flag * 0.6, 0.1), mat(banners[i % banners.length]));
+      flag.position.set(p.x + dx + dress.flag * 0.56, p.y + 3, p.z + dz);
       flag.rotation.y = ang + Math.PI / 2;
       this.group.add(flag);
     }
+    if (!dress.pylons) return;
     for (const side of [-1, 1]) {
       const gate = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 4.6, 6), mat(this.def.accent || this.def.earth));
       gate.position.set(p.x + side * 4.2, p.y + 2.3, p.z - p.d / 2 + 0.6);
@@ -690,6 +669,10 @@ export class World {
 
   decorate(rng) {
     const def = this.def;
+    // Ingombri delle piattaforme sospese: il terreno non ci pianta un edificio
+    // sotto, altrimenti i due si compenetrano in altezza (e le mappe-arena hanno
+    // il terreno pieno con la piazza e i suoi gradoni sopra).
+    const overhead = this.platforms.filter((q) => q.role !== 'ground' && q.role !== 'start' && q.role !== 'branch').map((q) => q.box);
     for (const p of this.platforms) {
       if (!p.props) p.props = [];
       if (p.role === 'start') continue;
@@ -701,7 +684,8 @@ export class World {
         const solid = isSolidProp(kind);
         // Un edificio su una piattaforma che si muove resterebbe indietro: niente.
         if (solid && p.motion) continue;
-        const placed = this.placeProp(p, kind, solid, solids, rng);
+        const blockers = p.role === 'ground' && solid ? overhead.concat(solids) : solids;
+        const placed = this.placeProp(p, kind, solid, blockers, rng);
         if (!placed) continue;
         if (solid) solids.push(propBox(placed.kind, placed.x, placed.y, placed.z, placed.scale, placed.rot));
         p.props.push(placed);
