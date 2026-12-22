@@ -469,6 +469,18 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 #hud .heart-full .heart-shape { fill: #e83b4f; }
 #hud .heart-empty { opacity: .55; }
 #hud .heart-empty .heart-shape { fill: transparent; stroke: #6a5a5a; }
+/* I cuori sono le vite, questa barra è la salute della vita in corso: una tacca
+   per punto, colore dal pieno al rosso quando sta per finire. */
+#hud .hp { flex-direction: column; align-items: flex-start; gap: 4px; }
+#hud .health { display: inline-flex; align-items: center; gap: 3px; }
+#hud .health .pip {
+  display: block; width: 16px; height: 7px; background: #3a2a2a;
+  border: 2px solid #181018; box-shadow: 0 0 0 1px #fff8dc inset;
+}
+#hud .health[data-tone="good"] .pip.full { background: #4ac85a; }
+#hud .health[data-tone="warn"] .pip.full { background: #e8c23a; }
+#hud .health[data-tone="bad"] .pip.full { background: #d83a3a; }
+#hud .health[data-tone="empty"] .pip { background: #1a1212; opacity: .55; }
 #hud .lvl {
   position: absolute; top: 14px; right: 14px; max-width: 34vw; padding: 10px 14px;
   justify-content: flex-end; text-align: right; text-transform: uppercase;

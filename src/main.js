@@ -238,7 +238,7 @@ function trackNameplates() {
     name: 'Grisbino', offset: 2.2, maxDistance: 42, tone: 'hero',
     position: () => (g.player ? g.player.p : null),
     state: () => (g.player
-      ? { name: g.player.avatar || 'Grisbino', hp: g.player.hp, hpMax: g.player.hpMax, dead: g.player.hp <= 0 }
+      ? { name: g.player.avatar || 'Grisbino', hp: g.player.health, hpMax: g.player.healthMax, dead: g.player.hp <= 0 }
       : { dead: true }),
   });
   for (const friend of g.friends) {
@@ -263,6 +263,19 @@ function trackNameplates() {
       state: () => ({ name: boss.name, hp: boss.hp, hpMax: boss.hpMax, dead: boss.dead === true, tone: 'boss' }),
     });
   }
+}
+
+/**
+ * La barra della salute si è svuotata: si è persa una vita. Il messaggio compare
+ * solo se restano vite, perché sull'ultima ci pensa la morte (cambio avatar o
+ * schermata di fine). Il flag si consuma sempre, così non resta appeso.
+ */
+function announceLifeLost(player) {
+  if (!player || !player.consumeLifeLost?.()) return false;
+  if (player.hp > 0) {
+    ui.toast(`Vita persa: barra di nuovo piena, restano ${player.hp} ${player.hp === 1 ? 'vita' : 'vite'}.`, 2600);
+  }
+  return true;
 }
 
 const THROW_COOLDOWN = 0.45;
@@ -385,6 +398,7 @@ function startLevel(index, options = {}) {
   const carried = Math.max(1, Math.floor(Number(g.zoneHp) || GRISBINO_LIVES));
   g.player.hpMax = GRISBINO_LIVES;
   g.player.hp = Math.min(GRISBINO_LIVES, carried);
+  g.player.heal();
   if (g.zoneAvatar) {
     const character = findFriend(g.zoneAvatar);
     if (character) {
@@ -393,6 +407,7 @@ function startLevel(index, options = {}) {
       g.player.weapon = weapon;
       g.player.hpMax = FRIEND_LIVES;
       g.player.hp = Math.min(FRIEND_LIVES, Math.max(1, carried));
+      g.player.heal();
       g.player.mesh.position.copy(g.player.p);
     } else { g.zoneAvatar = null; }
   }
@@ -690,7 +705,7 @@ const cheatActions = {
   },
   refill() {
     if (!g.player) return false;
-    g.player.hp = g.player.hpMax;
+    g.player.heal();
     g.slices = addSlices(g.slices, 30);
     audio.sfx('powerup');
     return true;
@@ -1115,7 +1130,7 @@ function swapToReserve(reserve, hearts, fallen = null) {
   // Se lo stesso amico è libero in questo livello, il suo modello non resta a mezz'aria.
   const freed = g.friends.find((friend) => friend.freed && friend.def.name === reserve.name);
   if (freed) freed.mesh.visible = false;
-  player.hpMax = hearts; player.hp = hearts;
+  player.hpMax = hearts; player.hp = hearts; player.heal();
   player.respawn(); player.invuln = 2.2;
   g.zoneAvatar = reserve.name; g.zoneHp = hearts;
   audio.sfx('free');
@@ -1425,7 +1440,7 @@ function wavesHeroDown() {
   g.player.weapon = weapon;
   g.player.mesh.position.copy(g.player.p);
   scene.add(g.player.mesh);
-  g.player.hpMax = WAVES_ALLY_HEARTS; g.player.hp = WAVES_ALLY_HEARTS;
+  g.player.hpMax = WAVES_ALLY_HEARTS; g.player.hp = WAVES_ALLY_HEARTS; g.player.heal();
   g.player.spawn.copy(g.player.p);
   g.player.respawn(); g.player.invuln = 2.2;
   announceWeapon(weapon, result.next);
@@ -1507,11 +1522,13 @@ function stepWaves(dt) {
   fx.update(dt);
   if (g.state !== 'play') return;
   updateWaves(dt);
+  announceLifeLost(player);
   if (player.hp <= 0) wavesHeroDown();
   if (g.state !== 'play') return;
   const status = waveStatus(g.waveRun);
   ui.setHud({
-    hp: player.hp, hpMax: player.hpMax, slices: 0, slicesInfinite: false,
+    hp: player.hp, hpMax: player.hpMax, health: player.health, healthMax: player.healthMax,
+    slices: 0, slicesInfinite: false,
     powerups: powerupHud(progress, g.activePowers), friends: status.squad,
     friendsTotal: Math.max(1, g.waveRun?.order?.length || 1),
     level: `Ondata ${status.wave || 1}`, gemGoal: 0, goalCount: 0,
@@ -1557,13 +1574,14 @@ function step(dt) {
     if (cheats.god) { ui.toast('Modalità dio: caduta senza danni.', 1500); player.respawn(); }
     else {
       ui.showDamage('bottom');
-      player.hp--; audio.sfx('hurt');
+      player.loseLife(); audio.sfx('hurt');
       // La caduta costa una vita ma non cambia avatar: se le vite sono finite
       // si passa al compagno, come per un colpo subito.
       if (player.hp <= 0) handleDeath(); else player.respawn();
     }
   }
   if (g.state !== 'play') return;
+  announceLifeLost(player);
   if (player.hp <= 0) handleDeath();
   if (g.state !== 'play') return;
   for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'thrown', 'relics']) {
@@ -1586,7 +1604,8 @@ function step(dt) {
   if (visibleBoss) ui.setBoss(visibleBoss.name, visibleBoss.hp / visibleBoss.hpMax); else ui.setBoss(null);
   const powers = effectState(g.activePowers);
   ui.setHud({
-    hp: player.hp, hpMax: player.hpMax, slices: g.slices, slicesInfinite: powers.infiniteAmmo || cheats.infiniteAmmo,
+    hp: player.hp, hpMax: player.hpMax, health: player.health, healthMax: player.healthMax,
+    slices: g.slices, slicesInfinite: powers.infiniteAmmo || cheats.infiniteAmmo,
     powerups: powerupHud(progress, g.activePowers), friends: g.freedNow, friendsTotal: def.friends.length,
     level: def.name, gemGoal: g.gemGoal, goalCount: g.goalCount, timeLeft: rules.timeLimit ? Math.max(0, rules.timeLimit - g.time) : undefined,
     wind: events.wind, windEnabled: Boolean(rules.wind),
