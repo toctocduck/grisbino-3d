@@ -58,12 +58,18 @@ test('personaggi e avversari citati dai titoli sono presenti nei dati del livell
   assert.equal(byId('band-4').boss.name, 'Il preside');
   assert.equal(byId('sogni-2').enemy.kind, 'mantis');
   assert.equal(byId('sogni-2').boss.name, 'La mantide col rossetto');
-  assert.equal(byId('natale-3').boss.name, 'Il Fantasma glassato');
+  assert.equal(byId('natale-3').boss.name, 'Il Fantasma del Natale glassato');
   assert.equal(byId('sogni-4').boss.kind, 'tree');
   assert.equal(byId('torneo-4').enemy.kind, 'croc');
   assert.deepEqual(byId('natale-4').friends.map((friend) => friend.name), ['Joe', 'Susina']);
   assert.deepEqual(byId('carpaneto-4').friends.map((friend) => friend.name), ['Alex', 'Frate Ivan']);
   assert.equal(byId('finale-2').name, 'Il gioco di ChatGippitì');
+  // I due titoli di Natale restano agganciati al film e al racconto: la
+  // poltrona è «una» e il fantasma è quello «del Natale», non un glassato qualsiasi.
+  assert.equal(byId('natale-4').name, 'Una poltrona per due pennuti');
+  assert.equal(byId('natale-3').name, 'Il fantasma del Natale glassato');
+  assert.ok(!/^La poltrona/.test(byId('natale-4').name), 'niente articolo determinativo: è il film');
+  assert.ok(!/^Il fantasma glassato/.test(byId('natale-3').name), 'il titolo cita il racconto di Natale');
   assert.equal(byId('finale-2').friends[0].name, 'ChatGippitì');
 });
 
