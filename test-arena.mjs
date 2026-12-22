@@ -209,7 +209,8 @@ test('nessuna trappola sotto amici o checkpoint', () => {
         assert.equal(onSame, false, `${def.id}: trappola sotto un amico`);
       }
       const cp = world.checkpointSpot;
-      const onCheckpoint = Math.abs(cp.x - trap.platform.x) <= trap.platform.w / 2 && Math.abs(cp.z - trap.platform.z) <= trap.platform.d / 2;
+      const onCheckpoint = Math.abs(cp.y - trap.platform.y) < 0.5
+        && Math.abs(cp.x - trap.platform.x) <= trap.platform.w / 2 && Math.abs(cp.z - trap.platform.z) <= trap.platform.d / 2;
       assert.equal(onCheckpoint, false, `${def.id}: trappola sul checkpoint`);
     }
   }

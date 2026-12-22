@@ -127,9 +127,28 @@ test('il mondo costruisce quello che il piano disegna', () => {
     assert.equal(world.arena.role, 'arena');
     assert.ok(world.arena.w >= 24 && world.arena.d >= 24, `${def.id}: piazza ${world.arena.w}x${world.arena.d}`);
     assert.equal(world.start.y, plan.platforms[0].y + 0.05, `${def.id}: partenza spostata`);
-    // Il checkpoint sta sulla partenza, dove nessun prop viene piantato.
+    // Il checkpoint sta sull'ultimo tratto prima della piazza, non sulla partenza:
+    // sulla partenza l'amplificatore si accendeva subito e non serviva a niente.
     const start = world.path[0];
-    assert.ok(Math.abs(world.checkpointSpot.x - start.x) <= start.w / 2 && Math.abs(world.checkpointSpot.z - start.z) <= start.d / 2, `${def.id}: checkpoint fuori dalla partenza`);
+    const cp = world.checkpointSpot;
+    const onStart = Math.abs(cp.x - start.x) <= start.w / 2 && Math.abs(cp.z - start.z) <= start.d / 2;
+    assert.equal(onStart, false, `${def.id}: checkpoint ancora sulla partenza`);
+    assert.ok(Math.hypot(cp.x - start.x, cp.z - start.z) > 8, `${def.id}: checkpoint a due passi dallo spawn`);
+    const host = world.platforms.find((p) => Math.abs(cp.y - p.y) < 0.01
+      && Math.abs(cp.x - p.x) <= p.w / 2 && Math.abs(cp.z - p.z) <= p.d / 2);
+    assert.ok(host, `${def.id}: checkpoint in aria`);
+    assert.equal(host.role, 'path', `${def.id}: checkpoint su ${host.role}`);
+    // Il checkpoint deve stare sul tratto subito prima dell'arena.
+    const porch = world.path[world.path.length - 2];
+    assert.equal(host, porch, `${def.id}: il checkpoint non è sul tratto prima della piazza`);
+    // Il risveglio è a 1,5 in avanti: se il checkpoint fosse sul bordo si
+    // ricomincerebbe cadendo nel vuoto.
+    assert.ok(Math.abs(cp.z + 1.5 - host.z) <= host.d / 2, `${def.id}: si risveglia fuori dalla piastra`);
+    assert.ok(Math.abs(cp.x - host.x) <= host.w / 2, `${def.id}: si risveglia fuori dalla piastra`);
+    // E niente trappole sul tratto del checkpoint: ci pensa actorHosts().
+    for (const trap of world.traps) {
+      assert.notEqual(trap.platform, host, `${def.id}: trappola sul checkpoint`);
+    }
   }
 });
 
