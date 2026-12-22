@@ -107,7 +107,7 @@ test('il modello è una fetta di pizza piatta con crosta e pomodoro', () => {
 
 test('raccogliere e lanciare usano lo stesso contatore, senza riserve separate', () => {
   const main = read('./src/main.js'), slices = read('./src/slices.js'), html = read('./index.html'), css = read('./src/style.css');
-  assert.match(main, /import \{ addSlices, spendSlice \} from '\.\/slices\.js';/);
+  assert.match(main, /import \{ addSlices, spendSlice,[^}]*\} from '\.\/slices\.js';/);
   assert.ok(main.includes('g.slices = addSlices(g.slices, gem.value);'), 'la raccolta entra nel contatore delle fette');
   assert.ok(main.includes('const spent = spendSlice(g.slices);'), 'il tiro spende lo stesso contatore');
   assert.ok(main.includes('g.slices = spent.slices;'));

@@ -196,6 +196,10 @@ Limiti dichiarati: lo scudo non protegge dalla caduta nel vuoto né dal cronomet
 
 In alto a sinistra ci sono i cuori pieni per le vite disponibili e vuoti per quelle perse: sette per Grisbino in ogni zona, tre per un amico in campo. Sotto i cuori c'è la barra della salute della vita in corso, a tre tacche: si svuota a ogni colpo e solo a zero si perde un cuore, quindi un cuore non è un colpo. Poi il numero di fette in mano con l'icona di una fetta di pizza, che è anche il conteggio delle munizioni, e gli amici liberati sul totale con l'icona di due persone. Sotto compaiono le icone dei poteri sbloccati, con le cariche a riposo e i secondi residui quando sono attivi; la riga sparisce finché non vinci il primo minigioco. In alto a destra il nome della tappa è maiuscolo e ingrandito. Le icone sono SVG generati localmente, senza emoji o asset esterni. La regola della zona resta visibile nell’HUD per tutta la partita, anche dopo la chiusura del dialogo iniziale. Nei cinque livelli Archivio, che non hanno una regola di zona, il messaggio resta nascosto.
 
+### Contatore delle fette di fila
+
+Sul lato destro, ruotato come una scritta sul muro, compare un pannello graffiti con il numero grande in giallo, la tag `di fila` e la parola `fette`. Non è il totale del livello e non è il contatore delle munizioni: conta soltanto le fette raccolte nella serie in corso, come il contatore dei metri su due ruote. La logica sta in `src/slices.js` con `createSliceStreak()`, `sliceStreakCollect()`, `sliceStreakTick()` e i tre numeri che la governano: `STREAK_WINDOW` (3,4 secondi di pausa che chiudono la serie), `STREAK_LINGER` (1,6 secondi in cui il totale resta a schermo spento) e `STREAK_MIN_SHOWN` (3 fette, sotto le quali il pannello non compare, così una fetta isolata non fa lampeggiare niente). Ogni raccolta somma il valore della gemma (una fetta normale vale 1, una gemma amico 5), riporta la finestra al massimo e tiene il record in `best`. Passata la finestra la serie è chiusa: il numero resta per la coda di `STREAK_LINGER` con la classe `cooling`, poi torna a zero e il pannello si nasconde; una fetta raccolta in quella coda chiude il giro vecchio e apre il nuovo con 1, senza sommare i due giri. L'azzeramento è anche nel cambio di livello e nell'avvio delle ondate, dove il pannello resta chiuso perché il contatore delle fette è fisso a zero. Lancio e serie sono indipendenti: spendere una fetta non interrompe la serie, perché il pannello conta le raccolte e non le munizioni. Il numero viene dal ciclo di gioco con `sliceStreakTick(g.streak, dt)` e arriva all'HUD nella stessa chiamata di `setHud`, quindi non c'è un secondo aggiornamento da tenere allineato.
+
 La build apk ha un layout touch suo, che il sito web non usa più: statistiche e titolo su due colonne, Start e Select nella riga superiore, boss e suggerimento sotto, dialoghi e avvisi nello spazio centrale in landscape, safe-area rispettate e icone ridotte in landscape basso.
 
 ## Indicatore di danno
@@ -633,7 +637,7 @@ src/
   mobile-gate.js   riconoscimento di telefoni e tablet, puro e testabile
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
   camera.js        rig in terza persona, mouse e stick destro liberi a 360°, assistente touch
-  slices.js        fette raccolte come munizioni: raccolta, spesa del tiro ed etichetta HUD
+  slices.js        fette raccolte come munizioni e serie «di fila»: raccolta, spesa del tiro, finestra, coda e azzeramento
   powerups.js      poteri temporanei: sblocco, cariche, cronometri ed effetti
   damage.js        direzione della sorgente del danno rispetto alla camera
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo, vite (`hp`), barra (`health`), carica e stallo del robot
@@ -713,6 +717,7 @@ test-cinema.mjs   test della regia: timeline, durate, inquadrature, aerea e rito
 test-versus.mjs   test delle 153 battute, dei tempi e delle posizioni di camera
 test-credits.mjs  test dei titoli di coda: sezioni, licenze, font e ultima tappa
 test-slices.mjs   test del contatore unico, del volo della fetta, dei bersagli e dell'HUD
+test-slice-streak.mjs test della serie di fette: somma, finestra, coda, azzeramento e pannello laterale
 test-powerups.mjs test di sblocco, cariche, cronometri, effetti, HUD e scudo
 test-savefile.mjs test di hash, round-trip, rifiuto delle manomissioni, limiti e nomi file
 test-collectibles.mjs test di cimeli, copertura delle regioni, registrazione e riepilogo
