@@ -213,8 +213,10 @@ test('un robot che cade si spegne e non respawna', () => {
 
 test('le specie arrivano fino a main: gatti, amici e robot', () => {
   const main = read('./src/main.js');
-  assert.match(main, /g\.player\.applySpecies\('Grisbino', carried\)/);
-  assert.match(main, /g\.player\.applySpecies\(character\.name, carried\)/);
+  // Ogni tappa riparte piena: niente cuori trasportati dalla tappa prima.
+  assert.match(main, /g\.player\.applySpecies\('Grisbino', GRISBINO_LIVES\)/);
+  assert.match(main, /g\.player\.applySpecies\(character\.name, livesFor\(character\.name\)\)/);
+  assert.equal(main.includes('zoneHp'), false, 'la tappa non deve ereditare i cuori persi');
   assert.match(main, /g\.player\.applySpecies\(result\.next, livesFor\(result\.next\)\)/, 'anche il comando nell’arena segue la specie');
   assert.match(main, /deathOutcome\(availableFriends\(\), g\.usedAvatars, cagedFriends\(\)\)/);
   assert.match(main, /if \(fallenNow && isRobot\(fallenNow\)\)/, 'il robot caduto va annunciato');

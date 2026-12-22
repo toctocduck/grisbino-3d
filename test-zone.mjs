@@ -160,13 +160,15 @@ await test('main.js tiene i caduti nella zona e riparte dai sette cuori del gatt
   assert.ok(main.includes('const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });'));
   assert.ok(main.includes('g.zoneKey = zone.key; g.fallenAvatars = zone.fallen;'));
   assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'), 'la tappa deve ereditare i caduti della zona');
-  // Le vite del gatto viaggiano fra le tappe e non si ricaricano.
+  // Ogni tappa riparte con i cuori pieni: le vite non si trasportano.
   const start = main.slice(main.indexOf('function startLevel('), main.indexOf('function swapToReserve('));
   assert.ok(!start.includes('g.usedAvatars = [];'), 'il vecchio azzeramento per tappa non deve restare');
   assert.ok(start.includes('hpMax: GRISBINO_LIVES'), 'il gatto entra con sette vite');
-  assert.ok(start.includes('const carried = Math.max(1, Math.floor(Number(g.zoneHp) || GRISBINO_LIVES));'), 'le vite vanno trasportate');
+  assert.ok(start.includes("g.player.applySpecies('Grisbino', GRISBINO_LIVES);"), 'il gatto deve entrare con i sette cuori pieni');
+  assert.ok(start.includes("g.player.applySpecies(character.name, livesFor(character.name));"), 'anche l’amico in campo riparte pieno');
+  assert.equal(main.includes('zoneHp'), false, 'i cuori non si trasportano più fra le tappe');
   assert.ok(!start.includes('hpMax: progress.maxHearts'), 'la tappa non deve leggere i cuori dal salvataggio');
-  assert.ok(start.includes('if (zone.reset) { g.zoneFreed = []; g.zoneAvatar = null; g.zoneHp = GRISBINO_LIVES; }'), 'la zona nuova azzera squadra e vite');
+  assert.ok(start.includes('if (zone.reset) { g.zoneFreed = []; g.zoneAvatar = null; }'), 'la zona nuova azzera la squadra');
 
   // L'amico in campo che esaurisce i cuori finisce tra i caduti della zona.
   const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('function applyPowerEffects()'));
@@ -189,7 +191,7 @@ await test('main.js tiene i caduti nella zona e riparte dai sette cuori del gatt
 
   // Ripartenza: sette vite, nessun amico, prima tappa della zona.
   const again = main.slice(main.indexOf('function restartZone()'), main.indexOf('function handleDeath()'));
-  assert.ok(again.includes('g.zoneAvatar = null; g.zoneHp = GRISBINO_LIVES;'));
+  assert.ok(again.includes('g.zoneAvatar = null;'), 'la zona nuova deve ripartire dal gatto');
   assert.ok(again.includes('g.zoneFreed = []; g.fallenAvatars = []; g.usedAvatars = []; g.zoneKey = \'\';'));
   assert.ok(again.includes("startLevel(index >= 0 ? index : g.levelIndex, { force: true });"));
 

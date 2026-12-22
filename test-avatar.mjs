@@ -230,7 +230,8 @@ test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   assert.ok(main.includes('swapToReserve(outcome.reserve, outcome.hearts, fallenNow || \'Grisbino\');'));
   assert.ok(main.includes('player.applySpecies(reserve.name, hearts);'), 'la vita nuova riparte con le vite della specie e la barra piena');
   assert.ok(main.includes('player.respawn(); player.invuln = 2.2;'));
-  assert.ok(main.includes('g.zoneHp = hearts;'), 'le vite dell’amico devono avanzare alla tappa dopo');
+  assert.ok(main.includes('g.zoneAvatar = reserve.name;'), 'l’amico in campo resta quello della tappa dopo');
+  assert.equal(main.includes('zoneHp'), false, 'le vite non avanzano più alla tappa dopo');
   assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'));
   assert.ok(main.includes('const inField = g.player.avatar;'));
   assert.ok(!main.includes('grisbinoDown'), 'non deve restare stato morto del gatto');
