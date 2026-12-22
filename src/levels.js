@@ -169,14 +169,14 @@ const BLOCK_DEFS = [
     id: 'natale', name: 'Il Natale di Marie Antoine', ruleName: 'Piattaforme mobili e salti più alti', rules: { movingPlatforms: true, gravityScale: 0.88 },
     sky: [0x8ac8ff, 0xf4f0ff], fog: 0xe8f0ff, grass: 0xd8ecd8, earth: 0x6a5a7a, props: ['lantern', 'tree', 'house'], islands: 9,
     enemy: { kind: 'croc', name: 'Coccodrillo in gonnella', color: 0x5a9a5a, weak: 'slap', speed: 2.5, hp: 1, density: 0.5 },
-    boss: { kind: 'cultist', name: 'Il Fantasma glassato', color: 0x9ad8ff, hp: 8 }, music: { root: 60, bpm: 108, pat: 2 },
+    boss: { kind: 'cultist', name: 'Il Fantasma del Natale glassato', color: 0x9ad8ff, hp: 8 }, music: { root: 60, bpm: 108, pat: 2 },
     atmosphere: { weather: 'neve', hemi: 0xeaf4ff, fogNear: 26, fogFar: 96 }, traps: ['latte', 'topo'],
     levels: [
       { name: 'Ghirlande di caramelle', sub: 'Le ghirlande di Marie Antoine', chapter: 'XXX', friend: 'marie', landmarks: ['candyGarland'], intro: 'Marie Antoine ha appeso ghirlande di caramelle sulle isole. Liberalo e attraversa le piattaforme mobili.' },
       { name: 'Il babà del re dei sogni', sub: 'Ciriaco e il babà sulle isole mobili', chapter: 'XXXI', friend: 'ciriaco', landmarks: ['baba'], intro: 'Ciriaco custodisce il babà sulle isole mobili. Liberalo e fai attenzione ai salti.' },
-      { name: 'Il fantasma del Natale glassato', sub: 'Il Fantasma glassato e la torta', chapter: 'XXXII', friend: 'balthazar', landmarks: ['cake'], boss: { kind: 'cultist', name: 'Il Fantasma glassato', color: 0x9ad8ff }, intro: 'Il Fantasma glassato custodisce una torta glassata. Sconfiggilo e libera Balthazar.' },
-      { name: 'La poltrona per due pennuti', sub: 'Joe, Susina e la poltrona', chapter: 'XXXIII', friend: 'joe', friend2: 'susina', landmarks: ['armchair'], intro: 'Joe e Susina sono vicini alla poltrona sulle isole mobili. Libera entrambi e fai attenzione ai salti.' },
-      { name: 'Il lumino di Susina', sub: 'Il lumino e il Fantasma glassato', chapter: 'XXXIV', friend: 'susina', friend2: 'joe', landmarks: ['lantern'], intro: 'Joe e Susina sono prigionieri vicino al lumino. Sconfiggi il Fantasma glassato e liberali.' },
+      { name: 'Il fantasma del Natale glassato', sub: 'Il Fantasma del Natale glassato e la torta', chapter: 'XXXII', friend: 'balthazar', landmarks: ['cake'], boss: { kind: 'cultist', name: 'Il Fantasma del Natale glassato', color: 0x9ad8ff }, intro: 'Il Fantasma del Natale glassato custodisce una torta glassata. Sconfiggilo e libera Balthazar.' },
+      { name: 'Una poltrona per due pennuti', sub: 'Joe, Susina e la poltrona', chapter: 'XXXIII', friend: 'joe', friend2: 'susina', landmarks: ['armchair'], intro: 'Joe e Susina sono vicini alla poltrona sulle isole mobili. Libera entrambi e fai attenzione ai salti.' },
+      { name: 'Il lumino di Susina', sub: 'Il lumino e il Fantasma del Natale glassato', chapter: 'XXXIV', friend: 'susina', friend2: 'joe', landmarks: ['lantern'], intro: 'Joe e Susina sono prigionieri vicino al lumino. Sconfiggi il Fantasma del Natale glassato e liberali.' },
     ],
   },
   {

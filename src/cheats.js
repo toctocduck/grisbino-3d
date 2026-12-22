@@ -285,11 +285,11 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'glassato', aliases: ['congelati', 'freeze', 'gelo'], usage: 'glassato', family: 'fisica',
-    summary: 'il Fantasma glassato: nemici fermati nella glassa (interruttore)',
+    summary: 'il Fantasma del Natale glassato: nemici fermati nella glassa (interruttore)',
     run: (ctx) => {
       ctx.state.freeze = !ctx.state.freeze;
       return ok(toggleText(ctx.state.freeze,
-        'Fantasma glassato: i nemici restano fermi nella glassa e continuano a fare cattiva compagnia.',
+        'Fantasma del Natale glassato: i nemici restano fermi nella glassa e continuano a fare cattiva compagnia.',
         'Glassa sciolta: nemici di nuovo in movimento.'));
     },
   },
