@@ -195,21 +195,21 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'guanti', aliases: ['dio', 'god', 'invincibile'], usage: 'guanti', family: 'conti',
-    summary: 'i guanti di Brisé: invulnerabilità, le cadute non tolgono cuori (interruttore)',
+    summary: 'i guanti di Brisé: invulnerabilità, le cadute non tolgono vite (interruttore)',
     run: (ctx) => {
       ctx.state.god = !ctx.state.god;
       return ok(toggleText(ctx.state.god,
         'Guanti di Brisé: i nemici ti toccano e non succede niente. Le cadute restano cadute, senza danni.',
-        'Guanti tolti: i cuori tornano a contare.'));
+        'Guanti tolti: barra e vite tornano a contare.'));
     },
   },
   {
     id: 'gattone', aliases: ['cuori', 'hearts', 'vite'], usage: 'gattone', family: 'conti', saves: false,
-    summary: 'il pranzo di Paolone il Gattone: barra dei cuori piena, senza toccare le sette vite',
+    summary: 'il pranzo di Paolone il Gattone: barra della salute piena, senza toccare le sette vite',
     run: (ctx) => {
       if (!ctx.player) return fail('Serve una tappa in corso: il pranzo si mangia in campo, non nel menu.');
-      ctx.player.hp = ctx.player.hpMax;
-      return ok(`Pranzo del Gattone: cuori pieni (${ctx.player.hp}/${ctx.player.hpMax}). Le sette vite di Grisbino restano una regola della zona, non un premio.`);
+      ctx.player.heal();
+      return ok(`Pranzo del Gattone: barra della salute piena (${ctx.player.health}/${ctx.player.healthMax}) sulla vita in corso. Le sette vite di Grisbino restano una regola della zona, non un premio: ${ctx.player.hp}/${ctx.player.hpMax}.`);
     },
   },
   {
@@ -224,11 +224,11 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'frateivan', aliases: ['miracolo', 'heal', 'cura'], usage: 'frateivan', family: 'conti',
-    summary: 'pax et sbvrropizza: cuori pieni e trenta fette in mano, subito',
+    summary: 'pax et sbvrropizza: barra della salute piena e trenta fette in mano, subito',
     run: (ctx) => {
       if (!ctx.actions?.refill) return fail('Serve un livello in corso: Frate Ivan non benedice il menu.');
       ctx.actions.refill();
-      return ok('Pax et sbvrropizza: Frate Ivan benedice cuori pieni e trenta fette in mano.');
+      return ok(`Pax et sbvrropizza: Frate Ivan benedice la barra della salute (${ctx.player ? `${ctx.player.health}/${ctx.player.healthMax}` : 'piena'}) e trenta fette in mano; le vite restano quelle.`);
     },
   },
   {

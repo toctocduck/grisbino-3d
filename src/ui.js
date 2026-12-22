@@ -162,22 +162,56 @@ export class UI {
     this.damageEl.setAttribute('data-active-side', '');
     for (const edge of this.damageEl.querySelectorAll?.('.damage-edge') || []) edge.classList.remove('active');
   }
+  /**
+   * Cuori: sono le vite, non la barra. Restano in cima alla pastiglia, con la
+   * barra della salute della vita in corso sotto (`_setHealth`).
+   */
   _setHearts(hp, hpMax) {
     const max = Math.max(0, Math.floor(Number(hpMax) || 0));
     const current = Math.min(max, Math.max(0, Math.floor(Number(hp) || 0)));
     const node = this.hud.querySelector('.hp');
+    if (!node) return;
     const key = `${current}/${max}`;
     if (this._heartsKey !== key) {
-      const hearts = element('span', 'hearts');
+      let hearts = node.querySelector('.hearts');
+      if (!hearts) { hearts = element('span', 'hearts'); node.appendChild(hearts); }
+      const icons = [];
       for (let index = 0; index < max; index++) {
-        hearts.appendChild(hudIcon('heart', index < current ? 'heart-full' : 'heart-empty'));
+        icons.push(hudIcon('heart', index < current ? 'heart-full' : 'heart-empty'));
       }
-      node.replaceChildren(hearts);
+      hearts.replaceChildren(...icons);
       this._heartsKey = key;
     }
     node.classList.toggle('many', max > 5);
     node.setAttribute('role', 'img');
-    node.setAttribute('aria-label', `Cuori rimanenti: ${current} su ${max}`);
+    node.setAttribute('aria-label', `Vite rimaste: ${current} su ${max}`);
+  }
+
+  /**
+   * Barra della salute di una vita: una tacca per punto. A zero si perde un
+   * cuore, non la partita, quindi la barra può essere vuota con le vite ancora
+   * piene.
+   */
+  _setHealth(health, healthMax) {
+    const node = this.hud.querySelector('.hp');
+    if (!node) return;
+    const max = Math.max(0, Math.floor(Number(healthMax) || 0));
+    const current = Math.min(max, Math.max(0, Math.floor(Number(health) || 0)));
+    let bar = node.querySelector('.health');
+    if (!bar) { bar = element('span', 'health'); node.appendChild(bar); }
+    const key = `${current}/${max}`;
+    if (this._healthKey !== key) {
+      const ratio = max > 0 ? current / max : 0;
+      bar.dataset.tone = current <= 0 ? 'empty' : ratio > 0.75 ? 'good' : ratio > 0.4 ? 'warn' : 'bad';
+      const pips = [];
+      for (let index = 0; index < max; index++) {
+        pips.push(element('span', `pip ${index < current ? 'full' : 'empty'}`));
+      }
+      bar.replaceChildren(...pips);
+      this._healthKey = key;
+    }
+    bar.setAttribute('role', 'img');
+    bar.setAttribute('aria-label', `Salute della vita in corso: ${current} su ${max}`);
   }
   _setIconStat(selector, icon, value, label) {
     const node = this.hud.querySelector(selector);
@@ -221,6 +255,7 @@ export class UI {
 
   setHud(state) {
     this._setHearts(state.hp, state.hpMax);
+    this._setHealth(state.health, state.healthMax);
     // Un contatore solo: le fette raccolte sono le munizioni dei lanci.
     const slices = Math.max(0, Math.floor(Number(state.slices) || 0));
     const slicesInfinite = state.slicesInfinite === true;

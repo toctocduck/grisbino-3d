@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { Player, LIFE_HEALTH } from './src/player.js';
+
+let passed = 0;
+function test(name, callback) {
+  callback();
+  passed++;
+  console.log(`ok ${passed} - ${name}`);
+}
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const makeWorld = () => ({ start: new THREE.Vector3(0, 0, 0), boxes: [], killY: -20 });
+const fresh = (options) => new Player(makeWorld(), options);
+// L'invulnerabilità dopo un colpo dura 1.6s: nei test si azzera per colpire a raffica.
+const hit = (player) => { player.invuln = 0; return player.hurt(5, 0); };
+
+test('i cuori sono le vite e la barra è la salute della vita in corso', () => {
+  assert.equal(LIFE_HEALTH, 3);
+  const player = fresh();
+  assert.equal(player.hpMax, 7, 'Grisbino comincia con sette vite');
+  assert.equal(player.hp, 7);
+  assert.equal(player.healthMax, LIFE_HEALTH, 'la barra vale tre punti, non le sette vite');
+  assert.equal(player.health, player.healthMax);
+  assert.notEqual(player.hpMax, player.healthMax, 'vite e barra non sono lo stesso numero');
+  const short = fresh({ healthMax: 2 });
+  assert.equal(short.hp, 7);
+  assert.equal(short.healthMax, 2);
+  assert.equal(short.health, 2);
+});
+
+test('tre colpi nella stessa vita: la barra scende, i cuori restano', () => {
+  const player = fresh();
+  assert.equal(hit(player), true);
+  assert.equal(player.health, 2);
+  assert.equal(player.hp, 7, 'un colpo non costa un cuore');
+  assert.equal(hit(player), true);
+  assert.equal(player.health, 1);
+  assert.equal(player.hp, 7);
+  assert.equal(player.lifeLost, false);
+});
+
+test('barra a zero: si perde un cuore, la barra torna piena e si continua', () => {
+  const player = fresh();
+  hit(player); hit(player); hit(player);
+  assert.equal(player.health, player.healthMax, 'la barra riparte piena sulla vita nuova');
+  assert.equal(player.hp, 6, 'un cuore in meno');
+  assert.equal(player.lifeLost, true);
+  // Con altre vite in piedi la barra vuota non esiste più: si riempie subito.
+  assert.ok(player.hp > 0 && player.health > 0);
+});
+
+test('la vita persa si annuncia una volta sola', () => {
+  const player = fresh();
+  hit(player); hit(player); hit(player);
+  assert.equal(player.consumeLifeLost(), true);
+  assert.equal(player.consumeLifeLost(), false, 'il cartello non deve ripetersi a ogni frame');
+  assert.equal(player.lifeLost, false);
+});
+
+test('sette vite per tre punti: ventuno colpi prima di restare a secco', () => {
+  const player = fresh();
+  let blows = 0;
+  while (player.hp > 0) {
+    hit(player);
+    blows++;
+    if (blows > 40) break;
+  }
+  assert.equal(blows, 7 * LIFE_HEALTH);
+  assert.equal(player.hp, 0);
+  assert.equal(player.health, 0, 'sull\'ultima vita la barra resta vuota: la morte la gestisce main');
+});
+
+test('la caduta costa la vita intera e riporta la barra piena', () => {
+  const player = fresh({ hpMax: 5 });
+  player.health = 1;
+  assert.equal(player.loseLife(), 4);
+  assert.equal(player.hp, 4);
+  assert.equal(player.health, player.healthMax, 'si riparte con la barra piena');
+  assert.equal(player.lifeLost, true);
+});
+
+test('loseLife sull\'ultima vita lascia la barra vuota', () => {
+  const player = fresh({ hpMax: 1 });
+  assert.equal(player.loseLife(), 0);
+  assert.equal(player.health, 0);
+  assert.equal(player.heal(), 0, 'senza vite la cura non ha niente da riempire');
+});
+
+test('heal ricarica la barra e non tocca i cuori', () => {
+  const player = fresh();
+  hit(player); hit(player);
+  const lives = player.hp;
+  assert.equal(player.health, 1);
+  assert.equal(player.heal(), player.healthMax);
+  assert.equal(player.hp, lives, 'le vite non tornano con la cura');
+});
+
+test('invulnerabilità, scudo e modalità dio non consumano salute', () => {
+  const player = fresh();
+  player.invuln = 0;
+  player.hurt(5, 0);
+  assert.equal(player.health, 2);
+  // Il secondo colpo arriva dentro l'invulnerabilità: non toglie niente.
+  assert.equal(player.hurt(5, 0), false);
+  assert.equal(player.health, 2);
+  player.invuln = 0; player.shielded = true;
+  assert.equal(player.hurt(5, 0), false);
+  assert.equal(player.health, 2);
+  player.shielded = false; player.godMode = true;
+  assert.equal(player.hurt(5, 0), false);
+  assert.equal(player.health, 2);
+  player.loseLife();
+  assert.equal(player.hp, 7, 'in modalità dio non si perdono nemmeno le vite');
+});
+
+test('il cambio avatar azzera la barra sulla vita nuova', () => {
+  const calls = [];
+  const player = fresh({ onHurt: () => calls.push('hurt') });
+  hit(player); hit(player); hit(player);
+  assert.deepEqual(calls, ['hurt', 'hurt', 'hurt']);
+  player.hp = 2; player.hpMax = 3;
+  assert.equal(player.heal(), player.healthMax);
+  assert.equal(player.health, 3);
+  assert.equal(player.hp, 2);
+});
+
+test('main legge la barra, non i cuori, per il cartellino e per il HUD', () => {
+  const main = read('./src/main.js');
+  assert.match(main, /hp:\s*g\.player\.health,\s*hpMax:\s*g\.player\.healthMax/, 'cartellino sopra la testa');
+  const hudCalls = main.match(/hp:\s*player\.hp, hpMax: player\.hpMax, health: player\.health, healthMax: player\.healthMax/g) || [];
+  assert.ok(hudCalls.length >= 2, 'HUD aggiornato sia in zona sia nelle ondate');
+  assert.match(main, /announceLifeLost\(player\);\s*if \(player\.hp <= 0\) handleDeath\(\)/);
+  assert.match(main, /announceLifeLost\(player\);\s*if \(player\.hp <= 0\) wavesHeroDown\(\)/);
+  assert.match(main, /player\.loseLife\(\); audio\.sfx\('hurt'\)/, 'la caduta costa una vita');
+  assert.match(main, /if \(player\.hp <= 0\) handleDeath\(\); else player\.respawn\(\)/);
+  assert.match(main, /player\.hpMax = hearts; player\.hp = hearts; player\.heal\(\)/, 'il compagno entra con barra piena');
+});
+
+test('checkpoint e pranzo del Gattone curano la barra', () => {
+  assert.match(read('./src/entities.js'), /g\.player\.spawn\.copy\(this\.pos\).*g\.player\.heal\(\)/);
+  const cheats = read('./src/cheats.js');
+  assert.match(cheats, /ctx\.player\.heal\(\)/);
+  assert.doesNotMatch(cheats, /hp = hpMax/, 'il pranzo non deve restituire le vite');
+});
+
+test('il HUD mostra le due cose separate: cuori sopra, barra sotto', () => {
+  const ui = read('./src/ui.js');
+  assert.match(ui, /this\._setHearts\(state\.hp, state\.hpMax\)/);
+  assert.match(ui, /this\._setHealth\(state\.health, state\.healthMax\)/);
+  assert.match(ui, /Salute della vita in corso/);
+  assert.match(ui, /Vite rimaste/);
+  const css = read('./src/style.css');
+  assert.match(css, /#hud \.health \.pip/);
+  assert.match(css, /#hud \.health\[data-tone="empty"\]/, 'barra vuota con stile proprio');
+});
+
+console.log(`\n${passed} test superati`);

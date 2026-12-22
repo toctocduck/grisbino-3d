@@ -5,6 +5,14 @@ import { angleLerp, clamp } from './util.js';
 const HW = 0.4, H = 1.1, STEP = 0.4, E = 0.001;
 const SPEED = 8, JUMP = 11, GRAV = 28, GLIDE_FALL = -2.4;
 
+/**
+ * Salute di una singola vita. I cuori sono le vite (`hp`), la barra è la salute
+ * di quella che si sta giocando: un colpo toglie salute, e solo quando arriva a
+ * zero si perde il cuore. Un cuore quindi non vale più un colpo solo, e la barra
+ * non è il conteggio delle vite.
+ */
+export const LIFE_HEALTH = 3;
+
 /** Convert screen-relative input to world movement for a camera behind the player. */
 export function cameraRelativeMovement(move, camYaw) {
   const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
@@ -37,6 +45,11 @@ export class Player {
     this.weapon = options.weapon || null;
     this.strikeAnim = 0;
     this.hpMax = clamp(Math.floor(options.hpMax) || 7, 1, 7); this.hp = this.hpMax;
+    // Barra della vita in corso: `health` scende a ogni colpo, `hp` (i cuori)
+    // scende solo quando la barra si svuota.
+    this.healthMax = clamp(Math.floor(options.healthMax) || LIFE_HEALTH, 1, 99);
+    this.health = this.healthMax;
+    this.lifeLost = false;
     // Poteri temporanei: moltiplicatori di movimento e scudo, decisi da main a ogni frame.
     this.boost = { speed: 1, jump: 1 };
     this.shielded = false;
@@ -52,6 +65,7 @@ export class Player {
     this.p.copy(pos); this.v.set(0, 0, 0); this.spawn.copy(pos);
     this.grounded = false; this.coyote = 0; this.airJump = true; this.gliding = false; this.wasGrounded = false;
     this.charging = 0; this.chargeCd = 0; this.slapCd = 0; this.invuln = 0; this.hp = this.hpMax; this.strikeAnim = 0;
+    this.health = this.healthMax; this.lifeLost = false;
     if (this.glider) this.glider.visible = false;
   }
   respawn() {
@@ -90,17 +104,46 @@ export class Player {
     setCatBass(this.mesh, this.hasBass);
     return this.hasBass;
   }
+  /**
+   * Colpo subito: toglie salute, non un cuore. Quando la barra si svuota si
+   * perde la vita in corso e la barra torna piena, così si può essere feriti più
+   * volte nella stessa vita e arrivare a zero con altre vite ancora da parte.
+   */
   hurt(fromX, fromZ) {
-    // Modalità dio: il colpo arriva, il cuore no.
+    // Modalità dio: il colpo arriva, la salute no.
     if (this.godMode) return false;
-    // Lo scudo di mozzarella assorbe il colpo senza togliere cuori e senza spinta.
+    // Lo scudo di mozzarella assorbe il colpo senza togliere salute e senza spinta.
     if (this.shielded) { if (this.onShield) this.onShield(fromX, fromZ); return false; }
     if (this.invuln > 0) return false;
-    this.hp--; this.invuln = 1.6;
+    this.health = Math.max(0, this.health - 1);
+    this.invuln = 1.6;
     const dx = this.p.x - fromX, dz = this.p.z - fromZ, l = Math.hypot(dx, dz) || 1;
     this.v.x = (dx / l) * 9; this.v.z = (dz / l) * 9; this.v.y = 7; this.grounded = false; this.charging = 0;
+    if (this.health <= 0) this.loseLife();
     if (this.onHurt) this.onHurt(fromX, fromZ);
     return true;
+  }
+  /**
+   * Perde un cuore, cioè una vita intera: la barra riparte piena sulla vita
+   * nuova, e resta vuota sull'ultima, dove la morte la gestisce main.
+   */
+  loseLife() {
+    if (this.godMode) return this.hp;
+    this.hp = Math.max(0, this.hp - 1);
+    this.health = this.hp > 0 ? this.healthMax : 0;
+    this.lifeLost = true;
+    return this.hp;
+  }
+  /** true una volta sola: main lo usa per annunciare la vita persa. */
+  consumeLifeLost() {
+    const was = this.lifeLost;
+    this.lifeLost = false;
+    return was;
+  }
+  /** Barra della salute piena, senza toccare le vite (checkpoint, trucchi). */
+  heal() {
+    this.health = this.hp > 0 ? this.healthMax : 0;
+    return this.health;
   }
   _overlap(b) {
     const p = this.p;
