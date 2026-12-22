@@ -46,6 +46,8 @@ import { allFriendNames, applyCheatMods, cheatTimeScale, createCheatState, runCh
 
 const canvas = document.getElementById('c');
 const hint = document.getElementById('hint');
+// In modalità app il mouse non c'è: la riga in fondo dice i comandi del pollice.
+if (hint && touchUi) hint.textContent = 'Levetta: muoviti · Swipe: camera · SALTO tiene la planata · START: pausa';
 document.documentElement?.classList.toggle('touch-device', touchDevice);
 document.documentElement?.classList.toggle('tablet-device', tabletDevice);
 document.documentElement?.classList.toggle('safari', safari);
