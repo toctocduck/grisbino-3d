@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC. Build 0.33.1: una barra della salute intera vale un cuore, sette vite ai gatti e tre agli amici, e il robot ChatGippitì immune ai colpi con la barra di carica che lo spegne cinque secondi." />
+  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC. Build 0.34.0: da telefono la pagina è un manifesto, marchio e due pulsanti invece di un manuale, mentre su PC una barra della salute intera vale un cuore, sette vite ai gatti e tre agli amici." />
   <meta name="theme-color" content="#111111" />
   <title>T-BOY's GRISBINO - ADVENTURES IN FURRYLAND</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -44,21 +44,48 @@
   <div id="toast"></div>
   <div id="dialog"></div>
 
-  <!-- Telefono e tablet: il gioco non parte e resta questa pagina. La classe
-       mobile-gate su <html> spegne menu, raccolte e canvas (vedi style.css). -->
+  <!-- Telefono e tablet: il gioco non parte e resta questa scheda. La classe
+       mobile-gate su <html> spegne menu, raccolte e canvas (vedi style.css).
+       Poche righe e un poster: chi arriva da telefono deve capire in due secondi
+       che serve un PC, non leggere un manuale. -->
   <div id="mobile-gate" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mobile-gate-title">
     <div class="panel mobile-gate-panel">
+      <p class="gate-ribbon">Solo da computer</p>
+      <div class="gate-hero">
+        <svg class="gate-mark" viewBox="0 0 96 96" aria-hidden="true">
+          <rect x="3" y="3" width="90" height="90" rx="20" fill="#141821" stroke="#ffd23a" stroke-width="5" />
+          <path d="M25 44 L27 20 L45 33 Z" fill="#9aa0a8" stroke="#181018" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M71 44 L69 20 L51 33 Z" fill="#9aa0a8" stroke="#181018" stroke-width="2.5" stroke-linejoin="round" />
+          <ellipse cx="48" cy="55" rx="25" ry="21" fill="#9aa0a8" stroke="#181018" stroke-width="3" />
+          <ellipse cx="48" cy="63" rx="14" ry="9.5" fill="#fff8dc" stroke="#181018" stroke-width="2.5" />
+          <ellipse cx="38" cy="50" rx="5" ry="6" fill="#2a9a3a" stroke="#181018" stroke-width="2" />
+          <ellipse cx="58" cy="50" rx="5" ry="6" fill="#2a9a3a" stroke="#181018" stroke-width="2" />
+          <circle cx="38" cy="50" r="1.8" fill="#12160f" />
+          <circle cx="58" cy="50" r="1.8" fill="#12160f" />
+          <path d="M45 59 L51 59 L48 62 Z" fill="#d4627a" />
+          <path d="M48 62 V66 M48 66 Q44 69 41 66 M48 66 Q52 69 55 66" fill="none" stroke="#181018" stroke-width="2" stroke-linecap="round" />
+          <path d="M33 60 L20 57 M33 64 L20 66 M63 60 L76 57 M63 64 L76 66" stroke="#181018" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+          <path d="M29 33 L33 12 L63 12 L67 33 Z" fill="#6b2d8a" stroke="#181018" stroke-width="3" stroke-linejoin="round" />
+          <rect x="31" y="23" width="34" height="6" fill="#ffd23a" opacity="0.85" />
+          <rect x="24" y="31" width="48" height="9" rx="4" fill="#6b2d8a" stroke="#181018" stroke-width="3" />
+          <path d="M62 13 C70 4 80 6 83 12 C76 20 68 22 61 20 Z" fill="#ffd23a" stroke="#181018" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M63 18 C70 14 76 11 80 9" fill="none" stroke="#181018" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <span class="gate-kicker">T-Boy's</span>
+        <span class="gate-logo">Grisbino</span>
+        <span class="gate-sub">Adventures in Furryland</span>
+      </div>
       <h2 id="mobile-gate-title">Da telefono non si gioca</h2>
-      <p class="mobile-gate-lead">Grisbino è un platformer 3D da giocare in browser desktop, con tastiera e mouse oppure con un controller.</p>
-      <p>Da Android e iOS il gioco non è utilizzabile: i comandi touch sono stati ritirati perché la resa e il controllo non erano all'altezza, e questo sito non offre più una versione per telefono. Qui resta l'informazione, il libro e il codice.</p>
-      <ul class="mobile-gate-list">
-        <li>Serve un PC con un browser recente e WebGL 2, più una tastiera e un mouse oppure un controller standard.</li>
-        <li>Il gioco completo, le raccolte, il libro e i salvataggi si aprono solo da lì.</li>
-        <li>Su Android esiste solo l'app: il codice vive sul branch <code>apk</code> del repository, non su questo sito.</li>
+      <p class="mobile-gate-lead">Serve un PC con un browser recente, tastiera e mouse oppure un controller.</p>
+      <ul class="gate-facts">
+        <li><b>PC</b> WebGL 2, tastiera e mouse o controller</li>
+        <li><b>Qui</b> le introduzioni, il libro e il codice</li>
+        <li><b>Android</b> solo l'app, dal branch <code>apk</code></li>
       </ul>
-      <p class="mobile-gate-controls"><b>Da tastiera</b> WASD per muoverti, mouse per la visuale, Spazio per saltare, Shift per il TURBO, E per il Colpo di basso, Q per la fetta, P pausa, M audio. <b>Da controller</b> stick sinistro e D-pad per muoverti, stick destro per la camera (libero come il mouse), A salto, B colpo, X TURBO, Y fetta, Start pausa.</p>
-      <p class="project-link"><a href="introduzioni.html" target="_blank" rel="noopener noreferrer">Le due introduzioni del libro</a></p>
-      <p class="project-link"><a href="https://github.com/toctocduck/grisbino-3d" target="_blank" rel="noopener noreferrer">Progetto e codice su GitHub</a></p>
+      <div class="gate-actions">
+        <a class="gate-btn gate-btn-main" href="introduzioni.html" target="_blank" rel="noopener noreferrer">Le due introduzioni</a>
+        <a class="gate-btn" href="https://github.com/toctocduck/grisbino-3d" target="_blank" rel="noopener noreferrer">Codice su GitHub</a>
+      </div>
     </div>
   </div>
 

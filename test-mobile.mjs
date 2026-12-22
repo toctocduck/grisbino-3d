@@ -62,6 +62,15 @@ await test('la pagina ha la scheda per telefono e non il pad touch', () => {
   assert.ok(html.includes('Da telefono non si gioca'), 'manca il titolo della scheda');
   assert.ok(html.includes('Serve un PC con un browser recente'), 'la scheda deve dire che serve un PC');
   assert.ok(html.includes('branch <code>apk</code>'), 'la scheda deve citare il branch apk');
+  // La scheda è un manifesto, non un manuale: marchio, tre righe, due pulsanti.
+  for (const piece of ['gate-mark', 'gate-ribbon', 'mobile-gate-lead', 'gate-facts', 'gate-actions', 'gate-btn']) {
+    assert.ok(html.includes(piece), `manca il pezzo grafico della scheda: ${piece}`);
+  }
+  assert.equal(html.includes('mobile-gate-controls'), false, 'i comandi per esteso sono usciti dalla scheda');
+  assert.equal(html.includes('mobile-gate-list'), false, 'l’elenco lungo è uscito dalla scheda');
+  assert.equal(html.includes('Da Android e iOS il gioco non è utilizzabile'), false, 'il pistolotto è rimasto');
+  // Tre righe di fatti, non di più: chi arriva da telefono legge un poster.
+  assert.equal((html.match(/<li><b>/g) || []).length <= 3, true, 'troppe righe nella scheda');
   for (const gone of ['id="touch-controls"', 'gameboy-joystick', 'touch-only', 'desktop-only', 'mobile-web-app-capable', 'apple-mobile-web-app-capable']) {
     assert.equal(html.includes(gone), false, `riferimento mobile ancora in pagina: ${gone}`);
   }
@@ -85,6 +94,10 @@ await test('il foglio di stile spegne menu, raccolte e canvas sotto la scheda', 
   assert.ok(css.includes('html.mobile-gate #c'), 'il canvas resterebbe visibile');
   assert.ok(css.includes('html.mobile-gate #hud'), 'l’HUD resterebbe visibile');
   assert.ok(css.includes('#mobile-gate .mobile-gate-panel'), 'manca il pannello della scheda');
+  assert.ok(css.includes('#mobile-gate .gate-btn'), 'mancano i pulsanti della scheda');
+  assert.ok(css.includes('#mobile-gate .gate-ribbon'), 'manca il nastro della scheda');
+  assert.ok(css.includes('@keyframes gate-bob'), 'il marchio non respira');
+  assert.ok(css.includes('prefers-reduced-motion: no-preference'), 'l’animazione deve spegnersi su richiesta');
   assert.equal(css.includes('.touch-only {'), false, 'la classe touch-only è rimasta nel CSS');
 });
 
