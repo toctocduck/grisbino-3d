@@ -138,22 +138,26 @@ export class Player {
    * perde la vita in corso e la barra torna piena, così si può essere feriti più
    * volte nella stessa vita e arrivare a zero con altre vite ancora da parte.
    */
-  hurt(fromX, fromZ) {
+  hurt(fromX, fromZ, amount = 1) {
     // Modalità dio: il colpo arriva, la salute no.
     if (this.godMode) return false;
+    // Quanto pesa il colpo: un nemico normale toglie un punto, un attacco di
+    // boss ne toglie più di uno. Il minimo resta uno, così un chiamante
+    // distratto non rende un colpo innocuo.
+    const loss = Math.max(1, Math.floor(Number(amount) || 1));
     // Lo scudo di mozzarella assorbe il colpo senza togliere salute e senza spinta.
     if (this.shielded) { if (this.onShield) this.onShield(fromX, fromZ); return false; }
     if (this.invuln > 0) return false;
     if (this.robot) {
       // I robot sono immuni ai colpi: non perdono vite e non vengono spinti, la
       // carica però scende. A zero si spengono per cinque secondi.
-      this.health = Math.max(0, this.health - 1);
+      this.health = Math.max(0, this.health - loss);
       this.invuln = 1.2;
       if (this.health <= 0) this.stall();
       if (this.onHurt) this.onHurt(fromX, fromZ);
       return true;
     }
-    this.health = Math.max(0, this.health - 1);
+    this.health = Math.max(0, this.health - loss);
     this.invuln = 1.6;
     const dx = this.p.x - fromX, dz = this.p.z - fromZ, l = Math.hypot(dx, dz) || 1;
     this.v.x = (dx / l) * 9; this.v.z = (dz / l) * 9; this.v.y = 7; this.grounded = false; this.charging = 0;

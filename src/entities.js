@@ -436,8 +436,16 @@ export class ThrownSlice {
 // ogni colpo si può schivare con un salto o con la distanza, e il boss alterna
 // sempre lo stesso giro di mosse, così il giocatore impara il ritmo.
 const BOSS_FIRST_DELAY = 2.2;
-const BOSS_REST = 1.6;
+const BOSS_REST = 1.4;
 const BOSS_HOVER_HEIGHT = 1.3;
+// Un attacco di boss pesa più di un urto di un nemico normale: due punti di
+// salute invece di uno. Il corpo del boss che ti viene addosso resta a uno,
+// così l'errore di passaggio non costa quanto un colpo annunciato.
+export const BOSS_HIT_POWER = 2;
+// Distanza di ingaggio: più lontano avanza, più vicino arretra, alla distanza
+// giusta gira intorno. Serve a non avere un boss che sta fermo a due passi.
+const BOSS_PREFERRED_RANGE = 3;
+const BOSS_STRAFE = 0.55;
 
 /** Vero se il punto sta nell'arco frontale del boss. */
 export function withinArc(origin, facing, range, arc, point, height = 2.2) {
@@ -459,6 +467,9 @@ export class Boss extends Enemy {
     this.kit = bossKit(def.kind);
     this.turn = 0; this.attack = null; this.mode = 'chase'; this.hitDone = false; this.waveR = 0;
     this.state = 'chase'; this.timer = BOSS_FIRST_DELAY; this.vy = 0; this.home = pos.clone();
+    // Verso e tempo del giro intorno al giocatore: si inverte da solo, così il
+    // boss non finisce mai in un angolo a spingere contro il muro.
+    this.strafeDir = 1; this.strafeT = 1.2;
     // Arma in mano: si vede anche da fermo, quindi il tipo si riconosce prima
     // che attacchi. Durante la posa si alza, durante il colpo cala.
     this.weaponProp = null;
@@ -569,14 +580,29 @@ export class Boss extends Enemy {
     if (this.state === 'chase') {
       if (this.stun <= 0) {
         this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z);
-        this.moveTo(g, this.pos.x + Math.sin(this.dir) * this.def.speed * dt, this.pos.z + Math.cos(this.dir) * this.def.speed * dt);
+        // Inseguimento con distanza di ingaggio: avanza, arretra o gira intorno.
+        // Prima andava sempre dritto addosso al giocatore, quindi da vicino
+        // restava incollato e sembrava fermo.
+        let push = 0;
+        if (d > BOSS_PREFERRED_RANGE + 1) push = 1;
+        else if (d < BOSS_PREFERRED_RANGE - 1) push = -0.7;
+        this.strafeT -= dt;
+        if (this.strafeT <= 0) { this.strafeT = 1.5 + (this.t % 1.3); this.strafeDir = -this.strafeDir; }
+        const strafe = BOSS_STRAFE * (push === 0 ? 1 : 0.5) * this.strafeDir;
+        const speed = this.def.speed;
+        const nx = this.pos.x + (Math.sin(this.dir) * push + Math.sin(this.dir + Math.PI / 2) * strafe) * speed * dt;
+        const nz = this.pos.z + (Math.cos(this.dir) * push + Math.cos(this.dir + Math.PI / 2) * strafe) * speed * dt;
+        this.moveTo(g, nx, nz);
         this.contact(g, d);
         if (this.timer <= 0) this.startAttack(g);
       }
     } else if (this.state === 'windup') {
       // Punta il giocatore fino all'ultimo istante: il colpo è previsto, non
-      // garantito, quindi si può ancora uscire dalla traiettoria.
+      // garantito, quindi si può ancora uscire dalla traiettoria. Intanto
+      // avanza: la posa non è un fermo immagine.
       this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z);
+      const step = this.attack && (this.attack.type === 'swing' || this.attack.type === 'dash' || this.attack.type === 'jump') ? 0.8 : 0.4;
+      this.moveTo(g, this.pos.x + Math.sin(this.dir) * this.def.speed * step * dt, this.pos.z + Math.cos(this.dir) * this.def.speed * step * dt);
       if (this.timer <= 0) this.beginAttack(g, pl);
     } else if (this.state === 'air') {
       this.vy -= 30 * dt; this.pos.y += this.vy * dt;
@@ -592,6 +618,13 @@ export class Boss extends Enemy {
     } else if (this.state === 'act') {
       this.runAttack(dt, g, pl, d);
     } else if (this.state === 'recover') {
+      // Il respiro dopo il colpo è anche il momento in cui si riposiziona: esce
+      // di lato e arretra un po', invece di restare piantato davanti al giocatore.
+      this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z);
+      const drift = this.def.speed * 0.55;
+      const nx = this.pos.x + Math.sin(this.dir + Math.PI / 2) * drift * this.strafeDir * dt - Math.sin(this.dir) * drift * 0.4 * dt;
+      const nz = this.pos.z + Math.cos(this.dir + Math.PI / 2) * drift * this.strafeDir * dt - Math.cos(this.dir) * drift * 0.4 * dt;
+      this.moveTo(g, nx, nz);
       if (this.timer <= 0) { this.state = 'chase'; this.timer = BOSS_REST; this.attack = null; this.mode = 'chase'; this.weaponPose = 0; }
     }
     this.place(dt);
@@ -600,20 +633,33 @@ export class Boss extends Enemy {
     const attack = this.attack;
     if (!attack) { this.state = 'recover'; this.timer = 0.4; return; }
     if (this.mode === 'swing') {
+      // Il colpo porta il peso in avanti: chi resta fermo sul bordo dell'arco
+      // non è più al sicuro solo perché il boss non si muove.
+      this.moveTo(g, this.pos.x + Math.sin(this.dir) * 2.4 * dt, this.pos.z + Math.cos(this.dir) * 2.4 * dt);
       if (!this.hitDone && withinArc(this.pos, this.dir, attack.range, attack.arc, pl)) {
         this.hitDone = true;
-        if (g.player.hurt(this.pos.x, this.pos.z)) g.audio?.sfx?.('hurt');
+        if (g.player.hurt(this.pos.x, this.pos.z, BOSS_HIT_POWER)) g.audio?.sfx?.('hurt');
       }
     } else if (this.mode === 'dash') {
       this.moveTo(g, this.pos.x + Math.sin(this.dir) * attack.speed * dt, this.pos.z + Math.cos(this.dir) * attack.speed * dt);
-      this.contact(g, d);
+      // La carica è un attacco annunciato, quindi pesa come tale: il contatto
+      // generico resta a un punto per chi ti sbatte addosso senza avvisare.
+      const reach = 0.95 * this.mesh.scale.x;
+      const aligned = Math.abs(pl.y - this.pos.y) <= 1.2 * this.mesh.scale.x;
+      if (!this.hitDone) {
+        if (pl.charging > 0 || this.stun > 0 || this.dead) this.contact(g, d);
+        else if (d <= reach && aligned) {
+          this.hitDone = true;
+          if (g.player.hurt(this.pos.x, this.pos.z, BOSS_HIT_POWER)) g.audio?.sfx?.('hurt');
+        }
+      }
     } else if (this.mode === 'ring') {
       this.waveR += attack.speed * dt;
       const dist = hd(pl, this.pos);
       // L'onda si schiva saltando: a mezz'aria non prende.
       if (!this.hitDone && Math.abs(dist - this.waveR) < 1.1 && g.player.grounded) {
         this.hitDone = true;
-        if (g.player.hurt(this.pos.x, this.pos.z)) g.audio?.sfx?.('hurt');
+        if (g.player.hurt(this.pos.x, this.pos.z, BOSS_HIT_POWER)) g.audio?.sfx?.('hurt');
       }
     }
     if (this.timer <= 0) { this.state = 'recover'; this.timer = attack.recover; this.hitDone = false; }
@@ -690,7 +736,7 @@ export class BossShot {
       }
       if (this.burst && !this.done) {
         const inside = hd(pl, this.pos) < this.radius && Math.abs(pl.y - this.pos.y) < 2;
-        if (inside) { this.done = true; if (g.player.hurt(this.pos.x, this.pos.z)) g.audio?.sfx?.('hurt'); }
+        if (inside) { this.done = true; if (g.player.hurt(this.pos.x, this.pos.z, BOSS_HIT_POWER)) g.audio?.sfx?.('hurt'); }
       }
       if (this.t >= this.telegraph + 0.35 || this.life <= 0) this.dead = true;
       return;
@@ -708,7 +754,7 @@ export class BossShot {
     if (hd(pl, this.pos) < this.radius + 0.55 && Math.abs(pl.y + 0.8 - this.pos.y) < 1.6) {
       this.dead = true;
       g.fx?.burst?.(this.pos.clone(), this.color, 5, 4);
-      if (g.player.hurt(this.pos.x, this.pos.z)) g.audio?.sfx?.('hurt');
+      if (g.player.hurt(this.pos.x, this.pos.z, BOSS_HIT_POWER)) g.audio?.sfx?.('hurt');
     }
   }
   dispose(g) { (g?.scene || this.scene).remove(this.mesh); }
