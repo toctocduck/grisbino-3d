@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {
-  PLATE_WIDTH, PLATE_HEIGHT, PLATE_SCALE, PLATE_MAX_DISTANCE, PLATE_SUPERSAMPLE,
+  PLATE_WIDTH, PLATE_HEIGHT, PLATE_MAX_WIDTH, PLATE_SCALE, PLATE_MAX_DISTANCE, PLATE_SUPERSAMPLE,
+  PLATE_NAME_MAX, PLATE_FONT, PLATE_MIN_FONT,
   hpRatio, hpColor, plateName, plateKey, plateVisible, drawPlate, Nameplates,
+  plateWidthFor, plateWidthForText, plateScaleFor, plateFontSize,
 } from './src/labels.js';
 
 let passed = 0;
@@ -11,14 +13,16 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-function fakeContext() {
+function fakeContext(withMeasure = false) {
   const calls = [];
   const record = (name) => (...args) => calls.push({ name, args });
-  return {
+  const context = {
     calls,
+    state: { font: '10px sans-serif' },
     clearRect: record('clearRect'), fillRect: record('fillRect'), strokeRect: record('strokeRect'),
     fillText: record('fillText'), strokeText: record('strokeText'),
-    set font(value) { calls.push({ name: 'font', args: [value] }); },
+    set font(value) { context.state.font = value; calls.push({ name: 'font', args: [value] }); },
+    get font() { return context.state.font; },
     set fillStyle(value) { calls.push({ name: 'fillStyle', args: [value] }); },
     set strokeStyle(value) { calls.push({ name: 'strokeStyle', args: [value] }); },
     set lineWidth(value) { calls.push({ name: 'lineWidth', args: [value] }); },
@@ -26,6 +30,14 @@ function fakeContext() {
     set textAlign(value) { calls.push({ name: 'textAlign', args: [value] }); },
     set textBaseline(value) { calls.push({ name: 'textBaseline', args: [value] }); },
   };
+  if (withMeasure) {
+    // Silkscreen è un pixel font quasi monospaziato: 0,62 caratteri per corpo.
+    context.measureText = (text) => {
+      const size = Number(/(\d+(?:\.\d+)?)px/.exec(context.state.font)?.[1]) || 0;
+      return { width: String(text ?? '').length * size * 0.62 };
+    };
+  }
+  return context;
 }
 
 function fakePlate() {
@@ -61,13 +73,58 @@ test('colore barra: verde, giallo, rosso', () => {
   assert.equal(hpColor(0), '#d83a3a');
 });
 
-test('nomi lunghi accorciati, nomi vuoti sostituiti', () => {
+test('i nomi veri restano interi, i puntini solo oltre il limite di sicurezza', () => {
   assert.equal(plateName('Grisbino'), 'Grisbino');
   assert.equal(plateName('  Tom  '), 'Tom');
   assert.equal(plateName(''), '???');
   assert.equal(plateName(null), '???');
-  assert.equal(plateName('Il Capobanda del Gattone').length, 16);
-  assert.ok(plateName('Il Capobanda del Gattone').endsWith('…'));
+  // Il nome più lungo del gioco: trentatré caratteri, prima tagliato a sedici.
+  const longest = 'Il Campione delle Quattro Ganasce';
+  assert.equal(plateName(longest), longest);
+  assert.equal(plateName(longest).includes('…'), false);
+  assert.equal(plateName('Il Capobanda del Gattone'), 'Il Capobanda del Gattone');
+  const absurd = 'x'.repeat(PLATE_NAME_MAX + 10);
+  assert.equal(plateName(absurd).length, PLATE_NAME_MAX);
+  assert.ok(plateName(absurd).endsWith('…'));
+});
+
+test('tessera elastica: si allarga per il nome, mai oltre il tetto', () => {
+  assert.equal(plateWidthFor(0), PLATE_WIDTH);
+  assert.equal(plateWidthFor(-5), PLATE_WIDTH);
+  assert.equal(plateWidthFor(20), PLATE_WIDTH);
+  assert.equal(plateWidthFor('x'), PLATE_WIDTH);
+  const wide = plateWidthFor(300);
+  assert.ok(wide > PLATE_WIDTH && wide <= PLATE_MAX_WIDTH);
+  assert.equal(plateWidthFor(10000), PLATE_MAX_WIDTH);
+  // Lo sprite cresce in larghezza e resta alto uguale: il 4:1 non si deforma.
+  const scale = plateScaleFor(PLATE_WIDTH * 2);
+  assert.equal(scale.x, PLATE_SCALE.x * 2);
+  assert.equal(scale.y, PLATE_SCALE.y);
+  assert.deepEqual(plateScaleFor(0), { x: PLATE_SCALE.x, y: PLATE_SCALE.y });
+  assert.deepEqual(plateScaleFor(PLATE_WIDTH), { x: PLATE_SCALE.x, y: PLATE_SCALE.y });
+});
+
+test('larghezza dallo stato: nome corto sulla base, nome lungo più larga', () => {
+  const measure = (text, size) => String(text ?? '').length * size * 0.62;
+  assert.equal(plateWidthForText(measure, { name: 'Tom' }), PLATE_WIDTH);
+  const wide = plateWidthForText(measure, { name: 'Il Campione delle Quattro Ganasce' });
+  assert.ok(wide > PLATE_WIDTH, 'il nome lungo deve allargare la tessera');
+  assert.ok(wide <= PLATE_MAX_WIDTH);
+  // Anche la nota conta: un amico non deve avere il testo dello stato tagliato.
+  const note = plateWidthForText(measure, { name: 'Tom', note: 'in gabbia' });
+  assert.equal(note, PLATE_WIDTH);
+  assert.equal(plateWidthForText(null, { name: 'Tom' }), PLATE_WIDTH);
+});
+
+test('corpo del nome: scende solo se serve, mai sotto il minimo', () => {
+  const measure = (size) => 33 * size * 0.62;
+  // 33 caratteri a 448 di tessera: 404 px utili, quindi un corpo più piccolo di 22.
+  const size = plateFontSize(measure, 'x'.repeat(33), PLATE_MAX_WIDTH);
+  assert.ok(size < PLATE_FONT && size >= PLATE_MIN_FONT, `corpo inatteso: ${size}`);
+  assert.equal(plateFontSize((s) => 3 * s, 'Tom', PLATE_WIDTH), PLATE_FONT);
+  assert.equal(plateFontSize((s) => 99 * s, 'x'.repeat(200), PLATE_MAX_WIDTH), PLATE_MIN_FONT);
+  assert.equal(plateFontSize(null, 'Tom', PLATE_WIDTH), PLATE_FONT);
+  assert.equal(plateFontSize((s) => 3 * s, '', PLATE_WIDTH), PLATE_FONT);
 });
 
 test('chiave del cartellino cambia solo quando cambia lo stato', () => {
@@ -108,6 +165,23 @@ test('disegno: nome centrato e barra proporzionale alla vita', () => {
   // Le lettere hanno il doppio dei texel: il nome resta leggibile da lontano.
   assert.equal(PLATE_SUPERSAMPLE, 2);
   assert.ok(PLATE_SCALE.x > PLATE_SCALE.y);
+});
+
+test('disegno su tessera larga: nome centrato e barra più lunga', () => {
+  const context = fakeContext(true);
+  drawPlate(context, { name: 'Il Campione delle Quattro Ganasce', hp: 4, hpMax: 8 }, 400);
+  const text = context.calls.find((call) => call.name === 'fillText');
+  assert.equal(text.args[0], 'Il Campione delle Quattro Ganasce');
+  assert.equal(text.args[1], 200, 'il nome resta al centro della tessera larga');
+  const bars = context.calls.filter((call) => call.name === 'fillRect' && call.args[1] === 42);
+  assert.ok(bars.some((call) => Math.round(call.args[2]) === Math.round((400 - 48) * 0.5)), 'barra al 50% su 400');
+  // Oltre il tetto non si va: il canvas resta quello massimo.
+  const clamped = fakeContext(true);
+  drawPlate(clamped, { name: 'Tom' }, 4000);
+  const centered = clamped.calls.find((call) => call.name === 'fillText');
+  assert.equal(centered.args[1], PLATE_MAX_WIDTH / 2);
+  // Il nome più lungo del gioco entra nella tessera massima senza essere accorciato.
+  assert.equal(clamped.calls.some((call) => call.name === 'fillText' && call.args[0].includes('…')), false);
 });
 
 test('cartellini: posizione sopra la testa e stato aggiornato', () => {

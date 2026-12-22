@@ -4,6 +4,25 @@ import * as THREE from 'three';
 export const PLATE_WIDTH = 256;
 export const PLATE_HEIGHT = 64;
 /**
+ * Tetto della larghezza. I nomi dei nemici arrivano a 33 caratteri ("Il
+ * Campione delle Quattro Ganasce") e con una tessera fissa il testo sfondava il
+ * bordo del canvas: le lettere esterne venivano tagliate di netto. La tessera si
+ * allarga quanto serve fino a questo tetto, poi il nome rimpicciolisce, e solo
+ * alla fine viene accorciato.
+ */
+export const PLATE_MAX_WIDTH = 448;
+/** Margine orizzontale fra testo e cornice, per lato. */
+export const PLATE_PAD = 22;
+/** Lunghezza oltre la quale il nome viene comunque accorciato con i puntini. */
+export const PLATE_NAME_MAX = 44;
+export const PLATE_FONT = 22;
+/** Sotto questa misura il nome non scende: meglio accorciarlo che non leggerlo. */
+export const PLATE_MIN_FONT = 16;
+export const PLATE_NOTE_FONT = 15;
+export const PLATE_FONT_FAMILY = '"Silkscreen", "Courier New", monospace';
+/** Margine di sicurezza sulla misura del testo: il font può non essere ancora caricato. */
+export const PLATE_TEXT_MARGIN = 1.06;
+/**
  * La tessera viene disegnata a doppia risoluzione e poi campionata dal filtro
  * della texture: il nome resta leggibile quando il cartellino è lontano,
  * invece di ridursi a colonne di quadretti.
@@ -28,8 +47,12 @@ export function hpColor(ratio) {
   return '#d83a3a';
 }
 
-/** Nome accorciato per il cartellino; i nomi lunghi non sfondano la tessera. */
-export function plateName(name, max = 16) {
+/**
+ * Nome del cartellino. Il limite è largo apposta: i nomi veri del gioco stanno
+ * tutti dentro, e la tessera si adatta a loro invece di tagliarli. Il taglio con
+ * i puntini resta solo per un nome assurdamente lungo o per un dato sporco.
+ */
+export function plateName(name, max = PLATE_NAME_MAX) {
   const text = String(name ?? '').trim();
   if (!text) return '???';
   return text.length > max ? `${text.slice(0, Math.max(1, max - 1))}…` : text;
@@ -46,40 +69,98 @@ export function plateVisible({ dead = false, active = true, distance = 0, maxDis
   return active && !dead && distance <= maxDistance;
 }
 
-export function drawPlate(context, state) {
+/**
+ * Larghezza logica che serve a un testo, senza scendere sotto la tessera base e
+ * senza sfondare il tetto. Zero o dati sporchi valgono la tessera base.
+ */
+export function plateWidthFor(textWidth, options = {}) {
+  const { max = PLATE_MAX_WIDTH, min = PLATE_WIDTH, pad = PLATE_PAD } = options;
+  const width = Number(textWidth);
+  if (!Number.isFinite(width) || width <= 0) return min;
+  return Math.min(max, Math.max(min, Math.ceil(width + pad * 2)));
+}
+
+/** La tessera più larga resta alta uguale: la scala dello sprite segue la larghezza. */
+export function plateScaleFor(width = PLATE_WIDTH) {
+  const value = Number(width);
+  const safe = Number.isFinite(value) && value > 0 ? value : PLATE_WIDTH;
+  return { x: PLATE_SCALE.x * (safe / PLATE_WIDTH), y: PLATE_SCALE.y };
+}
+
+/**
+ * Dimensione del nome che sta dentro la tessera. Se anche alla larghezza massima
+ * il testo non entra, si scende un pixel alla volta fino a `min`; oltre quello
+ * subentra l'accorciamento. `measure(size)` deve restituire la larghezza in pixel
+ * del testo a quella dimensione.
+ */
+export function plateFontSize(measure, text, width = PLATE_WIDTH, options = {}) {
+  const { size = PLATE_FONT, min = PLATE_MIN_FONT, pad = PLATE_PAD } = options;
+  if (typeof measure !== 'function' || !text) return size;
+  const limit = Math.max(32, (Number(width) || PLATE_WIDTH) - pad * 2);
+  let current = size;
+  while (current > min && measure(current) > limit) current -= 1;
+  return current;
+}
+
+/**
+ * Larghezza che serve a nome e nota di uno stato, con il margine di sicurezza.
+ * `measureText(testo, corpo)` è iniettata: nel gioco misura il contesto 2D, nei
+ * test una funzione finta.
+ */
+export function plateWidthForText(measureText, state = {}) {
+  const measure = typeof measureText === 'function' ? measureText : () => 0;
+  const name = Number(measure(plateName(state.name), PLATE_FONT)) || 0;
+  const note = Number(measure(state.note == null ? '' : String(state.note), PLATE_NOTE_FONT)) || 0;
+  return plateWidthFor(Math.max(name, note) * PLATE_TEXT_MARGIN);
+}
+
+export function drawPlate(context, state, width = PLATE_WIDTH) {
   const { name, hp, hpMax, note, tone } = state;
-  context.clearRect(0, 0, PLATE_WIDTH, PLATE_HEIGHT);
+  const plateWidth = Math.min(PLATE_MAX_WIDTH, Math.max(PLATE_WIDTH, Math.round(Number(width) || PLATE_WIDTH)));
+  const center = plateWidth / 2;
+  const family = PLATE_FONT_FAMILY;
+  context.clearRect(0, 0, plateWidth, PLATE_HEIGHT);
   context.fillStyle = tone === 'boss' ? 'rgba(60, 12, 12, 0.78)' : 'rgba(24, 16, 24, 0.66)';
-  context.fillRect(2, 2, PLATE_WIDTH - 4, PLATE_HEIGHT - 4);
+  context.fillRect(2, 2, plateWidth - 4, PLATE_HEIGHT - 4);
   context.strokeStyle = '#181018';
   context.lineWidth = 4;
-  context.strokeRect(2, 2, PLATE_WIDTH - 4, PLATE_HEIGHT - 4);
+  context.strokeRect(2, 2, plateWidth - 4, PLATE_HEIGHT - 4);
   context.strokeStyle = tone === 'boss' ? '#ff6868' : '#9ad4ff';
   context.lineWidth = 2;
-  context.strokeRect(5, 5, PLATE_WIDTH - 10, PLATE_HEIGHT - 10);
+  context.strokeRect(5, 5, plateWidth - 10, PLATE_HEIGHT - 10);
 
-  context.font = '700 22px "Silkscreen", "Courier New", monospace';
+  const label = plateName(name);
+  // La misura serve solo a scegliere il corpo del testo: senza un contesto
+  // capace di measureText (test, rasterizzatori) resta il corpo nominale.
+  const measureAt = typeof context.measureText === 'function'
+    ? (size) => {
+      context.font = `700 ${size}px ${family}`;
+      return context.measureText(label).width;
+    }
+    : null;
+  const size = plateFontSize(measureAt, label, plateWidth);
+  context.font = `700 ${size}px ${family}`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  const label = plateName(name);
   context.lineWidth = 6;
   context.strokeStyle = '#181018';
-  context.strokeText(label, PLATE_WIDTH / 2, hp == null ? PLATE_HEIGHT / 2 + 4 : 24);
+  context.strokeText(label, center, hp == null ? PLATE_HEIGHT / 2 + 4 : 24);
   context.fillStyle = tone === 'boss' ? '#ffb0b0' : '#fff8dc';
-  context.fillText(label, PLATE_WIDTH / 2, hp == null ? PLATE_HEIGHT / 2 + 4 : 24);
+  context.fillText(label, center, hp == null ? PLATE_HEIGHT / 2 + 4 : 24);
 
   if (note) {
-    context.font = '700 15px "Silkscreen", "Courier New", monospace';
+    const text = String(note);
+    context.font = `700 ${PLATE_NOTE_FONT}px ${family}`;
     context.lineWidth = 5;
     context.strokeStyle = '#181018';
-    context.strokeText(note, PLATE_WIDTH / 2, hp == null ? PLATE_HEIGHT - 14 : 44);
+    context.strokeText(text, center, hp == null ? PLATE_HEIGHT - 14 : 44);
     context.fillStyle = '#ffd23a';
-    context.fillText(note, PLATE_WIDTH / 2, hp == null ? PLATE_HEIGHT - 14 : 44);
+    context.fillText(text, center, hp == null ? PLATE_HEIGHT - 14 : 44);
   }
 
   if (hp != null) {
     const ratio = hpRatio(hp, hpMax);
-    const x = 24, y = 42, width = PLATE_WIDTH - 48, height = 12;
+    const x = 24, y = 42, width = plateWidth - 48, height = 12;
     context.fillStyle = '#181018';
     context.fillRect(x - 3, y - 3, width + 6, height + 6);
     context.fillStyle = '#3a2a2a';
@@ -102,32 +183,66 @@ function createCanvas(width, height) {
 /** Tessera 3D: sprite con una texture ridisegnata solo quando lo stato cambia. */
 export class Nameplate {
   constructor(options = {}) {
-    const canvas = options.canvas || createCanvas(PLATE_WIDTH * PLATE_SUPERSAMPLE, PLATE_HEIGHT * PLATE_SUPERSAMPLE);
-    this.canvas = canvas;
-    this.context = canvas?.getContext?.('2d') || null;
-    // Il disegno resta in coordinate logiche 256×64: a ingrandire ci pensa il
-    // contesto, così le lettere hanno il doppio dei texel.
-    this.context?.scale?.(PLATE_SUPERSAMPLE, PLATE_SUPERSAMPLE);
-    this.texture = canvas ? new THREE.CanvasTexture(canvas) : null;
-    if (this.texture) {
-      this.texture.magFilter = THREE.NearestFilter;
-      // Da vicino il pixel resta netto; da lontano il filtro con mipmap evita
-      // che il campionamento salti intere colonne di lettere. I nomi degli
-      // shader di three cambiano, quindi il ripiego tiene il gioco acceso
-      // anche con un renderer che non li espone.
-      this.texture.minFilter = THREE.LinearMipmapLinearFilter ?? THREE.LinearFilter ?? THREE.NearestFilter;
-      this.texture.generateMipmaps = true;
-      this.texture.colorSpace = THREE.SRGBColorSpace;
-    }
+    // Un canvas passato dall'esterno non viene mai ridimensionato: chi lo impone
+    // decide la larghezza, e il testo si adatta a quella.
+    this.externalCanvas = options.canvas || null;
+    this.width = PLATE_WIDTH;
+    this.canvas = null;
+    this.context = null;
+    this.texture = null;
+    this.material = null;
+    this.sprite = null;
+    this.key = null;
+    this.build();
     this.material = new THREE.SpriteMaterial({
       map: this.texture, transparent: true, depthTest: false, depthWrite: false,
       toneMapped: false, sizeAttenuation: true,
     });
     this.sprite = new THREE.Sprite(this.material);
-    this.sprite.scale.set(PLATE_SCALE.x, PLATE_SCALE.y, 1);
     this.sprite.renderOrder = 12;
     this.sprite.frustumCulled = false;
-    this.key = null;
+    this.applyScale();
+  }
+
+  /** Canvas, contesto e texture per la larghezza corrente. */
+  build() {
+    const canvas = this.externalCanvas
+      || createCanvas(this.width * PLATE_SUPERSAMPLE, PLATE_HEIGHT * PLATE_SUPERSAMPLE);
+    const context = canvas?.getContext?.('2d') || null;
+    // Il disegno resta in coordinate logiche: a ingrandire ci pensa il contesto,
+    // così le lettere hanno il doppio dei texel.
+    context?.scale?.(PLATE_SUPERSAMPLE, PLATE_SUPERSAMPLE);
+    this.canvas = canvas;
+    this.context = context;
+    const texture = canvas ? new THREE.CanvasTexture(canvas) : null;
+    if (texture) {
+      texture.magFilter = THREE.NearestFilter;
+      // Da vicino il pixel resta netto; da lontano il filtro con mipmap evita
+      // che il campionamento salti intere colonne di lettere. I nomi degli
+      // shader di three cambiano, quindi il ripiego tiene il gioco acceso
+      // anche con un renderer che non li espone.
+      texture.minFilter = THREE.LinearMipmapLinearFilter ?? THREE.LinearFilter ?? THREE.NearestFilter;
+      texture.generateMipmaps = true;
+      texture.colorSpace = THREE.SRGBColorSpace;
+    }
+    if (this.texture && this.texture !== texture) {
+      this.texture.dispose?.();
+      if (this.material) {
+        this.material.map = texture;
+        this.material.needsUpdate = true;
+      }
+    }
+    this.texture = texture;
+  }
+
+  /** Larghezza che serve al nome (e alla nota) a quella misura di carattere. */
+  desiredWidth(state) {
+    const context = this.context;
+    if (!context || typeof context.measureText !== 'function') return PLATE_WIDTH;
+    return plateWidthForText((text, size) => {
+      context.font = `700 ${size}px ${PLATE_FONT_FAMILY}`;
+      return context.measureText(text).width || 0;
+    }, state);
   }
 
   /** Aggiorna il contenuto; `hp` null significa nessuna barra (amici in gabbia). */
@@ -135,13 +250,27 @@ export class Nameplate {
     const key = plateKey(state);
     if (key === this.key) return false;
     this.key = key;
-    if (this.context) drawPlate(this.context, state);
+    const desired = this.desiredWidth(state);
+    const capped = this.externalCanvas
+      ? Math.min(desired, Math.max(PLATE_WIDTH, Math.round((this.canvas?.width || PLATE_WIDTH * PLATE_SUPERSAMPLE) / PLATE_SUPERSAMPLE)))
+      : desired;
+    if (capped !== this.width) {
+      this.width = capped;
+      if (!this.externalCanvas) this.build();
+      this.applyScale();
+    }
+    if (this.context) drawPlate(this.context, state, this.width);
     if (this.texture) this.texture.needsUpdate = true;
     return true;
   }
 
+  applyScale() {
+    const scale = plateScaleFor(this.width);
+    this.sprite?.scale?.set?.(scale.x, scale.y, 1);
+  }
+
   dispose() {
-    this.sprite.parent?.remove?.(this.sprite);
+    this.sprite?.parent?.remove?.(this.sprite);
     this.texture?.dispose?.();
     this.material?.dispose?.();
   }
