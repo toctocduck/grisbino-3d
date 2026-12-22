@@ -308,6 +308,18 @@ La raccolta non c'entra con i ko: gli amici liberati restano sbloccati e visibil
 
 Chi in quel momento è ancora rinchiuso in gabbia nella tappa non è una riserva valida, anche se risulta liberato in una partita precedente: liberare un prigioniero con sé stesso sarebbe un cortocircuito logico. `handleDeath()` passa a `deathOutcome()` l'elenco dei nomi non ancora liberati nella scena, e la scelta li salta; se il pool resta vuoto la partita si chiude. Appena la gabbia si apre, il nome esce dall'elenco e l'amico torna selezionabile.
 
+## Gli attacchi dei boss, tipo per tipo
+
+Fino alla 0.36.0 tutti i boss erano lo stesso boss travestito: inseguivano, saltavano, sbattevano a terra un'onda d'urto e toccavano. Ora ogni tipo ha il suo repertorio, e il repertorio è un dato, non un ramo di codice: `src/boss-attacks.js` elenca le mosse, `Boss` in `src/entities.js` le esegue.
+
+Le mosse sono otto primitive, scelte guardando i boss di Kirby e Wario Land, dove il colpo si legge dal disegno prima ancora che dal nome: `swing` (arma in mano, arco frontale), `dash` (scatto con danno a contatto), `jump` (salto sul giocatore e onda all'atterraggio), `ring` (onda circolare che si allarga), `volley` (ventaglio di proiettili), `lob` (proiettile ad arco con gravità), `ground` (pericoli a terra lenti, che si vedono arrivare) e `burst` (proiettili in tutte le direzioni, senza mira).
+
+Ogni attacco ha tre tempi: posa (`windup`), colpo (`active`), recupero (`recover`). La posa è sempre di almeno un quarto di secondo e annuncia la mossa: la barra del boss scrive il nome dell'attacco in arrivo, l'arma si alza, e solo dopo il colpo parte. Il ciclo delle mosse è fisso, quindi si impara: la guardia mena il manganello, poi sfolla, poi scrive un verbale; il coccodrillo carica e salta; la sindaca lancia la Megawammer, la borsetta e la delibera; il neo-bigotto amplifica l'anatema; il cultista spara l'onda 5G e l'interferenza; il barbalbero fa uscire radici dal terreno; il preside fa l'appello dove sei; la mantide mena la falce; il Magnate paga in monete e razzi; il Topo-Ragno tira tele; il detective acceca con la lente. Chi non ha un repertorio proprio, cioè i tipi non previsti, ricade su salto e onda, come il vecchio boss generico.
+
+Le armi in mano sono modelli veri (`buildWeaponProp()` in `src/models.js`: manganello, righello, megafono, borsetta, falce, lente, ramo, ragnatela, moneta), quindi un boss si riconosce anche da fermo. Il boss è invulnerabile solo mentre è in aria o durante la posa, mai nel recupero: la finestra buona per attaccare è dopo il colpo, non durante. L'onda circolare si schiva saltando, gli scatti e le traiettorie si schivano di lato, i pericoli a terra si leggono perché crescono e diventano rossi prima di esplodere. I proiettili e i pericoli vivono in `g.shots`, aggiornati e ripuliti insieme a gemme e nemici.
+
+Quello che i test provano senza GPU è la meccanica, non la sensazione: `test-boss-attacks.mjs` fa girare ogni boss con un giocatore finto e verifica che ogni tipo di attacco arrivi davvero, che il manganello si alzi e cali, che i pericoli a terra si spengano, che l'invulnerabilità duri solo la posa e che ogni boss del gioco abbia il repertorio del suo tipo invece di quello di riserva. La difficoltà a schermo, i tempi veri e la leggibilità a 272 pixel restano da guardare giocando.
+
 ## Natura degli amici e affinità con i nemici
 
 Ogni amico ha una natura, e ogni natura è forte contro due o tre tipi di nemico: Alex, ChatGippitì e Marie Antoine sono tecnologia e valgono doppio contro droni e cultisti del 5G; Stefano ed Elena sono indagine e raddoppiano contro detective e sindache; Bepi ed Eustachio sono acqua, quindi coccodrilli e ragni; Luca, Didino, Jacopo, Alexa e Sbvrzia sono bosco, contro alberi e rapajoe. La tabella completa sta in `src/affinity.js` (`NATURES`, `FRIEND_NATURES`), con le etichette leggibili dei sedici tipi di nemico. Il moltiplicatore è intero perché i cuori dei nemici sono interi: 2 significa due punti per colpo, quindi un boss da sette cuori cade in quattro colpi invece di sette. `Enemy.hit()` in `src/entities.js` accetta un terzo argomento `power`, e `weaponStrike()` in `src/main.js` lo calcola con `affinityMultiplier(player.avatar, enemy.def?.kind)`: Grisbino, che non è un amico, colpisce sempre con uno. La stessa regola vale per i compagni CPU in `src/allies.js`, che scelgono anche l'approccio giusto (basso o TURBO) in base alla debolezza del bersaglio. La natura si legge nella scheda della raccolta (`renderCodex()`) e nel messaggio del cambio avatar, e il pannello delle ondate la mostra accanto a ogni amico per aiutare la scelta della squadra.
@@ -597,7 +609,8 @@ src/
   damage.js        direzione della sorgente del danno rispetto alla camera
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo, vite (`hp`), barra (`health`), carica e stallo del robot
   world.js         generatore procedurale: isole, mappe-arena, lift, trappole e atmosfere
-  entities.js      gemme, casse, nemici, boss, amici, checkpoint, portali, porte
+  entities.js      gemme, casse, nemici, boss, proiettili dei boss, amici, checkpoint, portali, porte
+  boss-attacks.js  repertorio dei boss per tipo: mosse, tempi, armi in mano e limiti
   levels.js        4 lezioni della zona 0, 50 livelli nuovi, 10 regioni e 5 livelli legacy
   map.js           cartografia globale, coordinate delle sotto-map, path e stato delle regioni
   avatar.js        specie (gatti 7, amici 3, robot 1 con carica), amico di riserva, squadra e caduti della zona
@@ -662,6 +675,7 @@ test-affinity.mjs test delle nature, dei moltiplicatori, delle sintesi e dei con
 test-waves.mjs    test delle ondate, dell'arena a cunicoli, dei cancelli, degli alleati e del record
 test-intro.mjs    test della zona 0: lezioni, stivali, TURBO, portale e consegna
 test-dream.mjs    test dello shader del sogno: GLSL, uniformi, limiti e ripiego
+test-boss-attacks.mjs test dei repertori: mosse per tipo, avvisi, armi, proiettili e invulnerabilità
 test-chat.mjs     test dell'aspetto di ChatGippitì: modello, sagoma, ritratto e verso
 test-menu.mjs     test del menu: emblema, pulsante di ripresa, tagline assente e comandi in finestra
 test-home.mjs     test della home a due porte e del palco: piani alternati, camera, diorama, CSS e filo con main
