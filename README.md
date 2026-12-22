@@ -616,12 +616,18 @@ L'amplificatore delle mappe con i boss non è solo un checkpoint: quando lo acce
 | lodigiani | salotto | Salotto della magione | elegante e brillante, da biblioteca con lampadario |
 | natale | campanelle | Campanelle e neve | cristallino, con charleston da campanello |
 | sogni | onirico | Bosco dei sogni | ovattato e profondo, senza bordi netti |
-| west, pittolo | saloon | Dream Saloon | legnoso e polveroso, pianoforte da saloon |
+| west, pittolo | saloon | Deserto e Dream Saloon | spaghetti western: legno secco, frusta, fischio e chitarra tremolante |
 | torneo | ring | Torneo e night club | grosso e aggressivo, cassa da impatto |
 | indagini | noir | Indagini e cabaret | jazz da ufficio in penombra: spazzole e contrabbasso |
 | silicio, rapanui | digitale | Silicio e 5G | freddo e metallico, tutto attacco e niente coda |
 | carpaneto | agreste | Campagna e monastero | rurale, cassa di legno e organo di paese |
 | finale, marte | epico | Marte e il Benaco | ampio e profondo, coda lunga da ultima corsa |
+
+### Il deserto suona western
+
+La zona di Pittolo (`west`, più la tappa legacy `pittolo`) non usa più un pianoforte da saloon: il kit `saloon` è rifatto da spaghetti western, e il carattere viene dalla povertà del banco, non da campioni nuovi. Cassa con tonfo sordo e click quasi spento (0,1 invece di 0,4), rullante di legno con tono alto 268 Hz e molta più pelle che fruscio (`noiseMix` 0,38 contro 0,86), fantasma ridotto a una bacchetta sul legno di 45 ms, spazzole al posto del charleston (20 ms con taglio a 4800 Hz, il più scuro dei dieci kit), clap corto come uno schiocco, ride scuro a 372 Hz, pad buio e lungo 2,6 secondi per l'aria del deserto, contrabbasso tondo (basso `sine` con filtro a 210 Hz) e melodia di fischio (`lead` `sine` al posto della tromba `sawtooth`). I livelli della zona restano su `{root: 58, bpm: 124, pat: 2}`: cambia il banco, non la traccia.
+
+Nel farlo è stato sistemato un parametro che non arrivava a destinazione: `ride.base` era dichiarato in tutti i kit (520, 470, 720, 860, 600) ma `renderRide()` usava una costante interna a 520, quindi tutti i ride suonavano identici. Ora la fondamentale del metallo arriva dal kit, con 520 come valore di serie: gli altri nove banchi restano uguali campione per campione, il deserto prende il suo metallo basso. `test-kits.mjs` controlla il carattere del kit del deserto, che il valore di serie non sia cambiato e che una base impossibile torni al riferimento.
 
 Il kit viaggia dentro `music.kit`, quindi non serve toccare il bridge: `levels.js` lo risolve dal blocco (`kitFor(block.id)`) e per i cinque livelli legacy dal loro id. Un id sconosciuto non inventa niente e torna al paese. La home usa il kit `paese`. `playMidiLevel(url)` è pronto per i file `.mid`: `@tonejs/midi` legge le note, il canale 10 e i nomi delle tracce decidono la batteria, ogni nota viene instradata al synth giusto e il trasporto va in loop continuo. Al cambio traccia `Tone.Transport.cancel()` azzera gli eventi vecchi.
 

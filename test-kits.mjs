@@ -155,4 +155,51 @@ await test('il motore e i livelli usano davvero i kit, senza file audio', () => 
   assert.ok(!/\.(mp3|ogg|wav|flac)['"]/i.test(kits), 'i kit devono restare parametrici, non file audio');
 });
 
+await test('il deserto suona western: legno secco, fischio e contrabbasso', async () => {
+  const west = KITS.saloon;
+  assert.match(west.name, /Deserto/, 'il kit del deserto si chiama per quello che è');
+  assert.match(west.mood, /western/i, 'il carattere dichiara il genere');
+  // Il banco è il più asciutto di tutti: code corte, metallo basso, niente click.
+  const others = KIT_LIST.filter((kit) => kit.id !== 'saloon');
+  const min = (pick) => Math.min(...others.map(pick));
+  const max = (pick) => Math.max(...others.map(pick));
+  assert.ok(west.hat.decay <= 0.02, 'hat cortissimo: spazzola, non charleston');
+  assert.equal(west.hat.cutoff, Math.min(...KIT_LIST.map((kit) => kit.hat.cutoff)), 'hat più scuro di tutti: niente frizzio');
+  assert.equal(west.ghost.decay, Math.min(...KIT_LIST.map((kit) => kit.ghost.decay)), 'bacchetta sul legno, non fantasma');
+  assert.ok(west.kick.click <= min((kit) => kit.kick.click), 'la cassa non ha il click elettronico delle altre zone');
+  assert.ok(west.pad.bright <= 0.32 && west.pad.bright < KITS.paese.pad.bright, 'pad buio: aria vuota');
+  assert.ok(west.pad.duration >= 2.5 && west.pad.duration > KITS.paese.pad.duration, 'e lungo: il deserto non ha pareti');
+  assert.ok(west.ride.base <= min((kit) => kit.ride.base), 'ride scuro, da chitarra tremolante');
+  assert.ok(west.snare.noiseMix < KITS.paese.snare.noiseMix, 'rullante di legno: più corpo che fruscio');
+  assert.ok(west.snare.tone > KITS.paese.snare.tone, 'tono alto, da rimshot');
+  assert.ok(west.snare.decay < KITS.paese.snare.decay, 'e coda corta');
+  assert.equal(west.lead.wave, 'sine', 'la melodia è un fischio, non una tromba');
+  assert.equal(west.bass.wave, 'sine', 'basso tondo da contrabbasso');
+  assert.ok(west.bass.cutoff < KITS.paese.bass.cutoff, 'senza brillantezza di synth');
+  // I campioni veri rispettano il carattere: buchi corti e metallo spento.
+  const bank = buildSampleBank(44100, 'west');
+  const country = buildSampleBank(44100, 'band');
+  assert.equal(bank.kit, 'saloon');
+  assert.ok(bank.drums[42].length < country.drums[42].length, 'hat del deserto più secco di quello del paese');
+  assert.ok(bank.drums[40].length < country.drums[40].length, 'fantasma più corto');
+  assert.ok(bank.keys[60].length > country.keys[60].length, 'pad più lungo');
+});
+
+await test('il ride prende la fondamentale dal kit, e il valore di serie non cambia', async () => {
+  const { renderRide } = await import('./src/audio-samples.js');
+  const byDefault = renderRide(44100, { decay: 0.3 });
+  const explicit = renderRide(44100, { decay: 0.3, base: 520 });
+  assert.deepEqual(Array.from(byDefault.slice(0, 256)), Array.from(explicit.slice(0, 256)), '520 è il riferimento storico');
+  const dark = renderRide(44100, { decay: 0.3, base: 372 });
+  let changed = 0;
+  for (let i = 0; i < Math.min(dark.length, explicit.length); i += 1) if (Math.abs(dark[i] - explicit[i]) > 1e-4) changed += 1;
+  assert.ok(changed > 1000, 'una base più bassa deve cambiare davvero il metallo');
+  const samples = read('./src/audio-samples.js');
+  assert.ok(samples.includes('base = 520'), 'la base è un parametro con valore di serie');
+  assert.ok(!/const base = 520;/.test(samples), 'la base non è più fissata dentro renderRide');
+  // Un valore impossibile non fa esplodere il campione: torna al riferimento.
+  const broken = renderRide(44100, { decay: 0.3, base: -4 });
+  assert.deepEqual(Array.from(broken.slice(0, 128)), Array.from(explicit.slice(0, 128)));
+});
+
 console.log(`\n${passed} test kit superati`);
