@@ -10,7 +10,7 @@ import { PanelViewer } from './panel-viewer.js';
 import { levelLock, resumeLevelIndex } from './progression.js';
 import { bootStageLabel, bootsShownFor } from './intro.js';
 import { MINIGAMES } from './minigame-core.js';
-import { sliceLabel } from './slices.js';
+import { sliceLabel, sliceStreakLabel, STREAK_MIN_SHOWN } from './slices.js';
 import { touchUi } from './device.js';
 import {
   MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, ZONE_VIEWBOX,
@@ -90,6 +90,9 @@ const timeText = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.max(0, 
 export class UI {
   constructor() {
     this.hud = $('hud'); this.toastEl = $('toast'); this.dialogEl = $('dialog'); this.bossEl = $('boss');
+    // Pannello laterale della serie di fette: numero grande e due etichette.
+    this.streakEl = $('streak');
+    this.streakNum = this.streakEl?.querySelector?.('.streak-num') || null;
     this.damageEl = $('damage-indicator');
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');
     this.gameover = $('gameover');
@@ -333,6 +336,33 @@ export class UI {
     const wind = this.hud.querySelector('.wind');
     wind.classList.toggle('hidden', !state.windEnabled);
     wind.textContent = Math.abs(state.wind || 0) < 0.08 ? 'Vento: calma' : `Vento ${state.wind > 0 ? '+' : '-'}${Math.abs(state.wind).toFixed(1)}`;
+    this.setStreak(state.streak);
+  }
+
+  /**
+   * Contatore laterale della serie di fette. Non è il totale del livello: il
+   * numero vale solo per le fette raccolte di seguito, e quando la serie si
+   * chiude il pannello mostra il totale per un attimo e poi sparisce.
+   */
+  setStreak(state) {
+    const node = this.streakEl;
+    if (!node) return;
+    const tally = Math.max(0, Math.floor(Number(state?.count) || 0));
+    const live = state?.live === true;
+    const shown = tally >= STREAK_MIN_SHOWN;
+    if (this._streakTally !== tally) {
+      this._streakTally = tally;
+      if (this.streakNum) this.streakNum.textContent = String(tally);
+      // Il numero «sporca» il muro a ogni fetta: l'animazione riparte da capo.
+      if (shown && tally > 1) {
+        node.classList.remove('bump');
+        void node.offsetWidth;
+        node.classList.add('bump');
+      }
+    }
+    node.classList.toggle('hidden', !shown);
+    node.classList.toggle('cooling', shown && !live);
+    if (shown) node.setAttribute('aria-label', sliceStreakLabel({ count: tally }));
   }
   show(el, on) { if (el) el.classList.toggle('hidden', !on); }
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC. Build 0.39.1: l'amplificatore delle mappe con i boss sta sull'ultimo tratto prima della piazza e non più a due passi dallo spawn; le quattro lezioni della zona 0 hanno il sogno «memoria morbida», fuoco largo, bilanciamento caldo e ombre aperte senza il velo piatto di prima; le mappe con i boss hanno otto strutture diverse (scalinata, zigzag, ponte, pietre, fortezza, anfiteatro, fossato, terrazze) assegnate per zona e tappa. Ogni tipo di boss ha i suoi attacchi. La home ha due porte, il gioco e il tomo." />
+  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC. Build 0.40.0: a lato compare un contatore graffiti con le sole fette raccolte di fila, come i metri su due ruote, e si azzera quando la serie si chiude; l'amplificatore delle mappe con i boss sta sull'ultimo tratto prima della piazza e non più a due passi dallo spawn; le quattro lezioni della zona 0 hanno il sogno «memoria morbida», fuoco largo, bilanciamento caldo e ombre aperte; le mappe con i boss hanno otto strutture diverse (scalinata, zigzag, ponte, pietre, fortezza, anfiteatro, fossato, terrazze) assegnate per zona e tappa. Ogni tipo di boss ha i suoi attacchi. La home ha due porte, il gioco e il tomo." />
   <meta name="theme-color" content="#111111" />
   <title>T-BOY's GRISBINO - ADVENTURES IN FURRYLAND</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -46,6 +46,14 @@
     <div id="boss"><div class="n"></div><div class="bar"><div class="f"></div></div></div>
     <div id="hint" class="hidden">
       <span>Mouse: visuale libera a 360° senza riallineamento · P pausa · M audio</span>
+    </div>
+    <!-- Contatore graffiti della serie: conta solo le fette raccolte di
+         seguito, non il totale del livello, e si azzera quando la serie si
+         chiude. Sta dentro l'HUD per sparire con lui in menu e in pausa. -->
+    <div id="streak" class="hidden" aria-live="polite">
+      <span class="streak-tag">di fila</span>
+      <span class="streak-num">0</span>
+      <span class="streak-sub">fette</span>
     </div>
   </div>
   <div id="toast"></div>

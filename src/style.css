@@ -1198,3 +1198,56 @@ body[data-stage="shader"] #saves.overlay,
 body[data-stage="scene"] #saves.overlay,
 body[data-stage="shader"] #commands.overlay,
 body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) none; }
+
+/* Contatore graffiti delle fette di fila: sta sul lato destro, ruotato come una
+   scritta sul muro, e si accende solo mentre la serie è viva. Il numero è la
+   vernice, la macchia dietro è il muro sporcato. */
+#streak {
+  position: fixed; right: max(12px, 2.2vw); top: 46%; z-index: 6;
+  transform: translateY(-50%) rotate(-6deg); transform-origin: 100% 50%;
+  display: grid; justify-items: end; gap: 1px;
+  padding: 6px 14px 10px 18px;
+  pointer-events: none; text-align: right; isolation: isolate;
+  transition: opacity .18s linear, filter .18s linear;
+}
+#streak.hidden { display: none !important; }
+#streak::before {
+  content: ''; position: absolute; inset: -12px -18px -16px -24px; z-index: -1;
+  background:
+    radial-gradient(closest-side at 62% 40%, rgba(255, 210, 58, .34), rgba(255, 210, 58, 0) 72%),
+    radial-gradient(closest-side at 36% 74%, rgba(200, 50, 50, .26), rgba(200, 50, 50, 0) 76%),
+    radial-gradient(closest-side at 82% 84%, rgba(24, 16, 24, .18), rgba(24, 16, 24, 0) 70%);
+}
+#streak .streak-num {
+  display: block; font-size: clamp(42px, 5.4vw, 72px); font-weight: 700; line-height: .86;
+  color: #ffd23a; letter-spacing: 1px;
+  transform: rotate(2deg);
+  -webkit-text-stroke: 3px var(--ink);
+  text-shadow: 4px 4px 0 var(--ink), -2px 2px 0 var(--ink), 6px 7px 0 rgba(24, 16, 24, .38);
+}
+#streak .streak-tag {
+  font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--paper); background: var(--ink); padding: 2px 9px;
+  transform: rotate(3deg); box-shadow: 3px 3px 0 rgba(200, 50, 50, .9);
+}
+#streak .streak-sub {
+  font-size: 12px; letter-spacing: 4px; text-transform: uppercase; color: var(--ink);
+  text-shadow: 1px 1px 0 var(--paper), -1px -1px 0 var(--paper), 0 0 8px rgba(255, 248, 220, .95);
+}
+/* Serie chiusa: il totale resta a schermo un attimo, spento, poi sparisce. */
+#streak.cooling { opacity: .58; filter: saturate(.65); }
+#streak.cooling .streak-num { animation: none; }
+#streak.bump .streak-num { animation: streak-bump .3s steps(3, end); }
+@keyframes streak-bump {
+  0% { transform: rotate(2deg) scale(1); }
+  45% { transform: rotate(-4deg) scale(1.18); }
+  100% { transform: rotate(2deg) scale(1); }
+}
+.touch-device #streak, .tablet-device #streak { top: 40%; right: 6px; }
+.touch-device #streak .streak-num { font-size: clamp(34px, 8vw, 54px); }
+@media (max-width: 700px) {
+  #streak { top: 38%; right: 4px; padding: 4px 8px 8px 10px; }
+  #streak .streak-num { font-size: clamp(34px, 11vw, 52px); -webkit-text-stroke-width: 2px; }
+  #streak .streak-tag { font-size: 11px; letter-spacing: 1px; }
+  #streak .streak-sub { font-size: 10px; letter-spacing: 2px; }
+}

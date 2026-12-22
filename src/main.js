@@ -7,7 +7,7 @@ import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CHARACTERS, findFriend } from './levels.js';
 import { Enemy, Fx, Gem, populate, fartAttack, ThrownSlice, BootPickup } from './entities.js';
-import { addSlices, spendSlice } from './slices.js';
+import { addSlices, spendSlice, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
 import { voiceFor } from './voices.js';
 import { POWERUPS, POWERUP_IDS, emptyActive, tickPowerups, effectState, activatePower as usePower, awardPower, powerupHud } from './powerups.js';
 import { buildFriendAvatar, buildCat } from './models.js';
@@ -125,6 +125,8 @@ const g = {
   portal: null, boot: null, boss: null, bosses: [], shots: [],
   goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
   usedAvatars: [], fallenAvatars: [], zoneKey: '', zoneFreed: [], slices: 0, noSliceT: 0, throwCd: 0,
+  // Serie di fette in corso: il pannello laterale conta questo, non il totale.
+  streak: createSliceStreak(),
   // Avatar con cui si è chiusa l'ultima tappa della zona. I cuori non si
   // trasportano: ogni tappa riparte con la dotazione piena della specie.
   zoneAvatar: null,
@@ -134,6 +136,7 @@ const g = {
   collectGem(gem) {
     // La fetta raccolta è la munizione: entra nello stesso contatore che si spende.
     g.slices = addSlices(g.slices, gem.value); g.goalCount += gem.value;
+    sliceStreakCollect(g.streak, gem.value);
     hintThrowOnce();
     audio.sfx('gem');
     // Verso del personaggio in campo: Grisbino o l'amico che ha preso il suo posto.
@@ -383,7 +386,7 @@ function startLevel(index, options = {}) {
   ui.selectedRegionId = def.tutorial ? 'intro' : def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
   g.relics = []; g.relicTotal = 0;
-  g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0;
+  g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0; sliceStreakReset(g.streak);
   // Gli amici sono della zona, non della tappa: chi è caduto resta fuori per
   // tutte e cinque le tappe e torna solo entrando in una zona nuova.
   const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });
@@ -1368,7 +1371,7 @@ function startWaves(squadNames = []) {
   const def = WAVE_LEVEL;
   g.mode = 'waves'; g.state = 'play'; g.levelIndex = -1;
   g.slices = 0; g.goalCount = 0; g.gemTotal = 0; g.gemGoal = 0; g.kills = 0; g.time = 0; g.freedNow = 0;
-  g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0;
+  g.hints = new Set(); g.noSliceT = 0; g.throwCd = 0; sliceStreakReset(g.streak);
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   g.enemies = []; g.gems = []; g.doors = []; g.friends = []; g.bosses = []; g.relics = []; g.shots = [];
   g.waveRun = newWaveRun({ squad, hearts: WAVES_ALLY_HEARTS });
@@ -1638,6 +1641,7 @@ function step(dt) {
   }
   if (events.slap) weaponStrike();
   if (g.noSliceT > 0) g.noSliceT -= dt;
+  sliceStreakTick(g.streak, dt);
   if (g.throwCd > 0) g.throwCd -= dt;
   if (input.hit('KeyQ')) throwSlice();
   chargeCollisions();
@@ -1682,6 +1686,7 @@ function step(dt) {
     powerups: powerupHud(progress, g.activePowers), friends: g.freedNow, friendsTotal: def.friends.length,
     level: def.name, gemGoal: g.gemGoal, goalCount: g.goalCount, timeLeft: rules.timeLimit ? Math.max(0, rules.timeLimit - g.time) : undefined,
     wind: events.wind, windEnabled: Boolean(rules.wind),
+    streak: { count: g.streak.count, live: sliceStreakLive(g.streak) },
   });
 }
 
