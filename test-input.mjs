@@ -175,16 +175,18 @@ test('rilevamento tablet distingue iPad, Android, desktop touch e phone landscap
   assert.equal(detectTabletDevice({ maxTouchPoints: 5, userAgent: 'Android Mobile' }, true, screen(800, 400)), false);
 });
 
-test('il sito web non espone più il pad touch, ma il CSS resta per la build apk', () => {
+test('il pad touch sta in pagina ma spento: il CSS lo accende in modalità app', () => {
   const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
-  // Niente pad, niente pulsanti touch: da telefono il gioco non parte più.
-  for (const id of ['gameboy-joystick', 'joystick-knob', 'gameboy-a', 'gameboy-b', 'gameboy-charge', 'gameboy-fetta', 'touch-pause', 'touch-mute']) {
-    assert.equal(html.includes(`id="${id}"`), false, `pad touch ancora in pagina: ${id}`);
+  // Il pad vive in pagina per la modalità app (?app=1), quella dell'APK: sul
+  // sito la classe touch-ui non arriva e resta invisibile.
+  for (const id of ['touch-controls', 'gameboy-joystick', 'joystick-knob', 'gameboy-a', 'gameboy-b', 'gameboy-charge', 'gameboy-fetta', 'touch-pause', 'touch-mute']) {
+    assert.ok(html.includes(`id="${id}"`), `manca il pad touch: ${id}`);
   }
-  assert.equal(html.includes('class="joystick-ring"'), false, 'la levetta è ancora in pagina');
-  for (const label of ['>TURBO</button>', '>ATTACCA</button>', '>FETTA</button>', 'data-code=']) {
-    assert.equal(html.includes(label), false, `pulsante touch ancora in pagina: ${label}`);
+  assert.ok(html.includes('class="joystick-ring"'), 'manca la levetta');
+  // Ogni pulsante porta il codice tasto che Input legge da .gameboy-key[data-code].
+  for (const code of ['Space', 'KeyE', 'ShiftLeft', 'KeyQ', 'Escape', 'KeyM']) {
+    assert.ok(html.includes(`data-code="${code}"`), `manca il tasto touch ${code}`);
   }
   assert.ok(html.includes('id="controller-status"'), 'manca lo stato del controller');
   // L'elenco dei comandi sta in src/commands.js, letto dalla finestra #commands.
@@ -192,7 +194,11 @@ test('il sito web non espone più il pad touch, ma il CSS resta per la build apk
   assert.ok(commands.includes('Stick destro'), 'manca lo stick destro');
   assert.ok(commands.includes('Colpo di basso'));
   assert.ok(commands.includes('TURBO degli stivali'));
-  // Il layout touch vive ancora nel CSS: lo usa la build apk, non il sito web.
+  assert.ok(commands.includes('COLPO'), 'manca il comando touch del colpo a distanza');
+  // Il layout touch e le regole di visibilità del pad.
+  assert.ok(css.includes('html.touch-ui #touch-controls { display: block; }'));
+  const rule = css.slice(css.indexOf('#touch-controls {'), css.indexOf('}', css.indexOf('#touch-controls {')));
+  assert.ok(rule.includes('display: none'), 'il pad deve partire spento');
   assert.ok(css.includes('.gameboy-charge'));
   assert.ok(css.includes('.gameboy-fetta'));
   assert.ok(css.includes('.tablet-device #gameboy-joystick'));

@@ -1,5 +1,6 @@
 // Elenco dei comandi, in un posto solo, per il menu pausa e per la guida.
 // Deve restare allineato a src/input.js: i tasti citati sono quelli gestiti.
+import { touchUi } from './device.js';
 
 export const COMMANDS = {
   desktop: [
@@ -15,17 +16,17 @@ export const COMMANDS = {
     { keys: ['M'], text: 'audio on/off' },
     { keys: ['\\'], text: 'console dei codici, in pausa' },
   ],
-  // Solo build apk: il sito web non mostra più comandi touch.
+  // Solo modalità app (?app=1): sul sito il pad touch non compare.
   touch: [
     { keys: ['Levetta'], text: 'muoviti sulle isole' },
     { keys: ['Swipe'], text: 'inclina la camera, poi torna al centro' },
-    { keys: ['SALTO/PLANA'], text: 'salta, doppio salto, planata tenendo premuto' },
+    { keys: ['SALTO'], text: 'salta, doppio salto, planata tenendo premuto' },
     { keys: ['TURBO'], text: 'scatto con puzzetta che ferisce dietro' },
     { keys: ['ATTACCA'], text: "Colpo di basso immediato, o l'arma dell'amico" },
-    { keys: ['FETTA'], text: 'lancia il colpo del personaggio, uno per tiro' },
+    { keys: ['COLPO'], text: 'lancia il colpo del personaggio, uno per tiro' },
     { keys: ['Icone poteri'], text: 'tocca per attivare un potere' },
-    { keys: ['Start'], text: 'pausa' },
-    { keys: ['Select'], text: 'audio on/off' },
+    { keys: ['START'], text: 'pausa' },
+    { keys: ['SELECT'], text: 'audio on/off' },
     { keys: ['Codici'], text: 'console dei codici, dal pannello pausa' },
   ],
   controller: [
@@ -49,14 +50,16 @@ export const COMMANDS = {
 };
 
 /**
- * Gruppi di comandi per il riepilogo in pausa: sempre tastiera e controller.
- * Il gruppo `touch` resta in COMMANDS perché lo usa la build apk, ma il sito
- * web non lo mostra più: da telefono il gioco non viene nemmeno caricato.
+ * Gruppi di comandi per il riepilogo in pausa. In modalità app il pad touch è
+ * l'unico modo di giocare, quindi il suo gruppo va in cima; sul sito la
+ * tastiera resta il primo gruppo e il touch non compare affatto.
  */
 export function commandGroups() {
-  return [
+  const groups = [
     { id: 'desktop', title: 'Tastiera e mouse', items: COMMANDS.desktop },
     { id: 'controller', title: 'Controller', items: COMMANDS.controller },
     { id: 'menu', title: 'Menu e mappa', items: COMMANDS.menu },
   ];
+  if (touchUi) groups.unshift({ id: 'touch', title: 'Touch', items: COMMANDS.touch });
+  return groups;
 }

@@ -84,7 +84,10 @@ test('TURBO collega scatto, audio, nuvoletta e danno posteriore', () => {
   // Il testo dei comandi è uscito dal menu e vive in src/commands.js.
   assert.ok(commands.includes('TURBO degli stivali con puzzetta posteriore'));
   assert.equal(html.includes('la puzzetta ferisce i nemici nel cono posteriore'), false, 'i comandi non stanno più nel menu');
-  assert.equal(html.includes('>TURBO</button>'), false, 'il pulsante TURBO touch è uscito dal sito web');
+  // Il pulsante TURBO vive solo nel pad touch della modalità app (?app=1).
+  const pad = html.slice(html.indexOf('id="touch-controls"'), html.indexOf('<script type="module"'));
+  assert.ok(pad.includes('>TURBO</button>'), 'il pad della modalità app non ha TURBO');
+  assert.equal(html.replace(pad, '').includes('>TURBO</button>'), false, 'TURBO è rimasto fuori dal pad');
   assert.ok(!html.includes('>SCATTA</button>'));
   assert.ok(!html.includes('>CARICA</button>'));
 });

@@ -93,8 +93,13 @@ test('le fette non sono più una risorsa da spendere, nei sorgenti', () => {
   assert.ok(main.includes("Q lancia ${shot.name}: le fette restano punti, i colpi si ricaricano ai checkpoint."));
   assert.ok(html.includes('class="gems hud-stat"'), 'le fette restano in HUD');
   assert.ok(html.includes('class="ammo hud-stat"'), 'i colpi hanno la loro pastiglia');
-  assert.equal(html.includes('>FETTA</button>'), false, 'il pulsante FETTA touch è uscito dal sito web');
-  assert.equal(html.includes('data-code="KeyQ"'), false);
+  assert.equal(html.includes('>FETTA</button>'), false, 'il pulsante FETTA è uscito dal sito web');
+  // Il tasto del colpo a distanza sta solo nel pad della modalità app, con il
+  // nome nuovo: COLPO, non più FETTA.
+  const pad = html.slice(html.indexOf('id="touch-controls"'), html.indexOf('<script type="module"'));
+  assert.ok(pad.includes('data-code="KeyQ"'), 'il pad della modalità app non lancia il colpo');
+  assert.ok(pad.includes('>COLPO</button>'), 'il pulsante del tiro si chiama COLPO');
+  assert.equal(html.replace(pad, '').includes('data-code='), false, 'ci sono pulsanti touch fuori dal pad');
   assert.ok(read('./src/commands.js').includes('lancia il colpo del personaggio'), 'i comandi dicono cosa lancia Q');
 });
 

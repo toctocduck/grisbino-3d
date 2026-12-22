@@ -55,13 +55,13 @@ await test('senza dati il controllo non blocca nessuno', () => {
   assert.equal(GATE_CLASS, 'mobile-gate');
 });
 
-await test('la pagina ha la scheda per telefono e non il pad touch', () => {
+await test('la pagina ha la scheda per telefono e il pad touch spento', () => {
   const html = read('./index.html');
   assert.ok(html.includes('id="mobile-gate"'), 'manca la scheda per telefono');
   assert.ok(html.includes('class="overlay hidden"'), 'la scheda deve partire nascosta');
   assert.ok(html.includes('Da telefono non si gioca'), 'manca il titolo della scheda');
   assert.ok(html.includes('Serve un PC con un browser recente'), 'la scheda deve dire che serve un PC');
-  assert.ok(html.includes('branch <code>apk</code>'), 'la scheda deve citare il branch apk');
+  assert.ok(html.includes('APK'), 'la scheda deve dire che su Android serve l’APK');
   // La scheda è un manifesto, non un manuale: marchio, tre righe, due pulsanti.
   for (const piece of ['gate-mark', 'gate-ribbon', 'mobile-gate-lead', 'gate-facts', 'gate-actions', 'gate-btn']) {
     assert.ok(html.includes(piece), `manca il pezzo grafico della scheda: ${piece}`);
@@ -71,7 +71,14 @@ await test('la pagina ha la scheda per telefono e non il pad touch', () => {
   assert.equal(html.includes('Da Android e iOS il gioco non è utilizzabile'), false, 'il pistolotto è rimasto');
   // Tre righe di fatti, non di più: chi arriva da telefono legge un poster.
   assert.equal((html.match(/<li><b>/g) || []).length <= 3, true, 'troppe righe nella scheda');
-  for (const gone of ['id="touch-controls"', 'gameboy-joystick', 'touch-only', 'desktop-only', 'mobile-web-app-capable', 'apple-mobile-web-app-capable']) {
+  // Il pad touch resta in pagina per la modalità app (?app=1), ma parte spento:
+  // sul sito la classe touch-ui non viene mai messa su <html>.
+  assert.ok(html.includes('id="touch-controls"'), 'manca il pad touch della modalità app');
+  const css = read('./src/style.css');
+  const rule = css.slice(css.indexOf('#touch-controls {'), css.indexOf('}', css.indexOf('#touch-controls {')));
+  assert.ok(rule.includes('display: none'), 'il pad deve partire spento');
+  assert.ok(css.includes('html.touch-ui #touch-controls { display: block; }'), 'manca l’accensione in modalità app');
+  for (const gone of ['touch-only', 'desktop-only', 'mobile-web-app-capable', 'apple-mobile-web-app-capable']) {
     assert.equal(html.includes(gone), false, `riferimento mobile ancora in pagina: ${gone}`);
   }
   // I comandi del controller restano, ma in src/commands.js: la scheda per
@@ -79,6 +86,11 @@ await test('la pagina ha la scheda per telefono e non il pad touch', () => {
   const commands = read('./src/commands.js');
   assert.ok(commands.includes("id: 'controller'"), 'i comandi del controller restano');
   assert.ok(html.includes('id="commands-body"'), 'la finestra dei comandi c’è');
+});
+
+await test('senza modalità app la pausa mostra tre gruppi, senza touch', async () => {
+  const commands = await import('./src/commands.js');
+  assert.deepEqual(commands.commandGroups().map((group) => group.id), ['desktop', 'controller', 'menu']);
 });
 
 await test('il sito carica il doorman, non direttamente il gioco', () => {

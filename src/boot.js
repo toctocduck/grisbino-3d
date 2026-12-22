@@ -5,15 +5,18 @@
 // canvas. Su PC si importa main.js come prima. Il controllo sta qui e non dentro
 // main.js perché main.js costruisce il renderer WebGL appena viene valutato.
 import { GATE_CLASS, isMobileOs } from './mobile-gate.js';
+import { isAppMode } from './app-mode.js';
 
 const platform = globalThis.navigator?.userAgentData?.platform || globalThis.navigator?.platform || '';
+// ?app=1 è l'APK Android: la WebView è un telefono, ma il gioco deve partire.
+const appMode = isAppMode();
 const mobile = isMobileOs(
   globalThis.navigator?.userAgent || '',
   globalThis.navigator?.maxTouchPoints || 0,
   platform,
 );
 
-if (mobile) {
+if (mobile && !appMode) {
   document.documentElement?.classList.add(GATE_CLASS);
   document.getElementById('mobile-gate')?.classList.remove('hidden');
 } else {
@@ -23,4 +26,4 @@ if (mobile) {
   });
 }
 
-export { mobile };
+export { mobile, appMode };
