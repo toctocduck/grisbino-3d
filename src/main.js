@@ -8,6 +8,7 @@ import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CHARACTERS, findFriend } from './levels.js';
 import { Boss, Enemy, Fx, Gem, populate, populateDaily, fartAttack, Shot, BootPickup } from './entities.js';
 import { zone0Music } from './zone0-chart.js';
+import { midiChartMusic } from './midi-charts.js';
 import { addSlices, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
 import { AMMO_MAX, shotFor, spendAmmo, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
 import { voiceFor } from './voices.js';
@@ -119,11 +120,17 @@ audioBridge.onEngineFailed = () => {
   ui.toast('Audio: il motore retro non si carica, resta la musica di riserva.', 5200);
 };
 function startMusic(track) {
-  // Il brano di zona 0 arriva con le note già in secondi: al motore serve il
-  // giro calcolato, più i timbri della variazione del livello.
-  if (track?.chart === 'zone0') {
-    const { track: chart, timbres } = zone0Music(track.variant ?? 0);
-    if (audioBridge.playChartLevel(chart, { kit: track.kit, timbres })) { audio.stopMusic(); return; }
+  // I brani scritti da Tommaso arrivano con le note già in secondi: al motore
+  // serve il giro calcolato. Quello di zona 0 porta i timbri della variazione
+  // del livello, i due MIDI della zona 1 no: suonano con il banco della zona.
+  if (track?.chart) {
+    const charted = track.chart === 'zone0'
+      ? zone0Music(track.variant ?? 0)
+      : midiChartMusic(track.chart);
+    if (charted && audioBridge.playChartLevel(charted.track, { kit: track.kit, timbres: charted.timbres })) {
+      audio.stopMusic();
+      return;
+    }
   } else if (audioBridge.playPatternLevel(track)) { audio.stopMusic(); return; }
   audio.startMusic(track);
 }
