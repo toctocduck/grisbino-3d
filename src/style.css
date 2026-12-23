@@ -1256,9 +1256,10 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
 }
 
 /* ---------- schermata di caricamento ----------
-   Cinque secondi con un modello del gioco che gira al centro (alto il 75% dello
-   schermo, con uno zoom lento del 5%) e, in basso, la barra e un consiglio.
-   L'overlay sta sopra a tutto: il canvas del gioco non si vede mentre è aperto. */
+   Cinque secondi con un modello del gioco che si muove piano nello spazio, al
+   centro, alto il 50% dello schermo e con uno zoom lento del 5%; in basso la
+   barra, un consiglio e, a barra piena, la riga del via. L'overlay sta sopra a
+   tutto: il canvas del gioco non si vede mentre è aperto. */
 #loading {
   z-index: 80;
   display: block;
@@ -1327,6 +1328,24 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
 .loading-keys { color: #8ff0ff; font-weight: 800; letter-spacing: 1px; }
 .loading-label { margin: 10px 0 0; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
 .loading-caption { margin: 2px 0 0; font-size: 12px; line-height: 1.4; opacity: .62; }
+/* La riga del via: compare a barra piena e pulsa piano, senza lampeggio. */
+.loading-go {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 2px solid rgba(255, 226, 74, .3);
+  font-size: clamp(13px, 1.9vw, 16px);
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--y);
+  animation: loading-go-pulse 1.6s ease-in-out infinite;
+}
+@keyframes loading-go-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+#loading.loading-armed .loading-frame { border-color: var(--y); }
 @media (max-height: 620px) {
   .loading-frame { padding: 10px 14px 12px; gap: 4px; bottom: max(2vh, 10px); }
   .loading-caption { display: none; }
@@ -1335,4 +1354,5 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
   #loading { transition: none; }
   #loading-bar-fill { transition: none; }
   #loading-bar-fill::after { animation: none; }
+  .loading-go { animation: none; }
 }

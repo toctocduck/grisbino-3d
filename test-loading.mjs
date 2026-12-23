@@ -25,7 +25,7 @@ const { LEVELS } = await import('./src/levels.js');
 
 test('l’attesa minima è di cinque secondi', () => {
   assert.ok(screen.LOADING_MIN_MS >= 5000, 'sotto i cinque secondi non è una schermata di caricamento');
-  assert.equal(screen.LOADING_HEIGHT, 0.75, 'il modello deve stare al 75% dell’altezza');
+  assert.equal(screen.LOADING_HEIGHT, 0.5, 'il modello deve stare al 50% dell’altezza');
   assert.equal(screen.LOADING_ZOOM, 0.05, 'lo zoom lento è del 5%');
   assert.ok(screen.LOADING_FOV > 20 && screen.LOADING_FOV < 60, 'campo visivo fuori scala');
   assert.ok(screen.LOADING_SPIN > 0, 'senza rotazione la schermata è una foto');
@@ -33,12 +33,12 @@ test('l’attesa minima è di cinque secondi', () => {
 
 /* ---------- inquadratura ---------- */
 
-test('la camera mette il modello al 75% dell’altezza, qualunque altezza abbia', () => {
+test('la camera mette il modello al 50% dell’altezza, qualunque altezza abbia', () => {
   for (const height of [0.3, 0.62, 1.6, 2.2, 4.5]) {
     const distance = screen.frameDistance(height);
     assert.ok(distance > height, `a ${distance} la camera sarebbe dentro il modello`);
     const fraction = screen.frameFraction(height, distance);
-    assert.ok(Math.abs(fraction - 0.75) < 1e-9, `modello alto ${height}: occupa ${fraction}`);
+    assert.ok(Math.abs(fraction - 0.5) < 1e-9, `modello alto ${height}: occupa ${fraction}`);
   }
 });
 
@@ -78,6 +78,51 @@ test('il modello gira su se stesso e resta dentro un giro', () => {
   // Un giro completo in circa undici secondi: né fermo né una trottola.
   const lap = (Math.PI * 2) / screen.LOADING_SPIN;
   assert.ok(lap > 6 && lap < 20, `un giro ogni ${lap} secondi è troppo`);
+});
+
+test('il modello attraversa lo spazio piano, restando in quadro', () => {
+  // Lo spostamento è normalizzato e non supera mai i limiti dichiarati.
+  for (let step = 0; step <= 600; step += 1) {
+    const drift = screen.driftAt(step * 0.1);
+    for (const axis of ['x', 'y', 'z']) {
+      assert.ok(Math.abs(drift[axis]) <= 1 + 1e-9, `spostamento fuori scala su ${axis}`);
+    }
+  }
+  // Lento: nessun asse compie un giro in meno di dieci secondi.
+  for (const period of [screen.LOADING_DRIFT.xPeriod, screen.LOADING_DRIFT.yPeriod, screen.LOADING_DRIFT.depthPeriod]) {
+    assert.ok(period >= 10, `un giro ogni ${period} secondi è troppo in fretta`);
+  }
+  // A tempo zero parte dal centro e il modello non è mai fuori quadro: mezzo
+  // modello (25% sopra) più lo scostamento verticale resta dentro il bordo.
+  const rest = screen.driftAt(0);
+  assert.equal(rest.x, 0);
+  assert.equal(rest.y, 0);
+  for (const height of [0.62, 2.2]) {
+    const distance = screen.frameDistance(height);
+    let worst = 0;
+    for (let step = 0; step <= 600; step += 1) {
+      const offset = screen.driftOffset(step * 0.1, distance);
+      const fraction = screen.frameFraction(height, distance);
+      const edge = Math.abs(offset.y) / (2 * distance * Math.tan((screen.LOADING_FOV * Math.PI) / 360)) + fraction / 2;
+      worst = Math.max(worst, edge);
+    }
+    assert.ok(worst < 0.5, `il modello esce dal quadro: arriva a ${worst} dell’altezza`);
+  }
+  // L'ampiezza scala con l'inquadratura, non è fissa in unità di mondo.
+  const small = screen.driftOffset(4.75, screen.frameDistance(0.62));
+  const big = screen.driftOffset(4.75, screen.frameDistance(2.2));
+  assert.ok(Math.abs(big.x) > Math.abs(small.x) * 3, 'lo spostamento non segue la misura del modello');
+  // Schermo stretto, da telefono in verticale: in orizzontale si sposta meno,
+  // altrimenti uscirebbe di lato invece di attraversare lo spazio.
+  const far = screen.frameDistance(2.2);
+  const narrow = screen.driftOffset(4.75, far, screen.LOADING_FOV, 0.55);
+  const wide = screen.driftOffset(4.75, far, screen.LOADING_FOV, 16 / 9);
+  assert.ok(Math.abs(narrow.x) < Math.abs(wide.x) / 2, 'su schermo stretto il modello esce di lato');
+});
+
+test('il via si scrive per il dispositivo che ce l’ha davanti', () => {
+  assert.equal(screen.goLabel(), 'Premi un tasto per continuare');
+  assert.equal(screen.goLabel({ touch: true }), 'Tocca per continuare');
 });
 
 /* ---------- barra ---------- */
@@ -272,17 +317,29 @@ function fakeScreen({ minMs = 5000 } = {}) {
     },
     style: {},
   });
-  for (const id of ['loading', 'loading-percent', 'loading-bar-fill', 'loading-step', 'loading-tip-title', 'loading-tip-line', 'loading-tip-keys', 'loading-label', 'loading-caption']) {
+  for (const id of ['loading', 'loading-percent', 'loading-bar-fill', 'loading-step', 'loading-tip-title', 'loading-tip-line', 'loading-tip-keys', 'loading-label', 'loading-caption', 'loading-go']) {
     nodes.set(id, make(id));
   }
-  const doc = { getElementById: (id) => nodes.get(id) || null };
+  // Il documento finto sa anche di eventi: serve a provare il tasto del via.
+  const listeners = new Map();
+  const doc = {
+    getElementById: (id) => nodes.get(id) || null,
+    addEventListener: (type, fn) => { listeners.set(type, fn); },
+    removeEventListener: (type, fn) => { if (listeners.get(type) === fn) listeners.delete(type); },
+  };
   let clock = 1000;
   const instance = new screen.LoadingScreen({ doc, now: () => clock });
   const advance = (ms) => { clock += ms; return clock; };
-  return { instance, nodes, advance, minMs };
+  const fire = (type, event = {}) => {
+    const fn = listeners.get(type);
+    if (!fn) return false;
+    fn({ preventDefault() {}, stopPropagation() {}, ...event });
+    return true;
+  };
+  return { instance, nodes, advance, listeners, fire, minMs };
 }
 
-test('si apre, resiste fino ai cinque secondi e poi parte una volta sola', () => {
+test('si apre, resiste fino ai cinque secondi e poi aspetta il gesto', () => {
   const { instance, nodes, advance } = fakeScreen();
   let started = 0;
   const opened = instance.play({
@@ -302,25 +359,73 @@ test('si apre, resiste fino ai cinque secondi e poi parte una volta sola', () =>
   assert.equal(started, 0, 'il livello è partito prima dei cinque secondi');
   assert.equal(instance.isOpen(), true, 'la schermata si è chiusa presto');
   instance.tick(start + 5000);
-  assert.equal(started, 1, 'il livello non è partito a barra piena');
-  assert.equal(instance.isOpen(), false, 'la schermata resta aperta dopo il via');
+  assert.equal(started, 0, 'il livello è partito senza conferma');
+  assert.equal(instance.isOpen(), true, 'la schermata si è chiusa da sola');
+  assert.equal(instance.isArmed(), true, 'la barra piena non ha aperto l’attesa');
   assert.equal(nodes.get('loading-bar-fill').style.width, '100.0%', 'la barra non arriva al 100%');
+  assert.equal(nodes.get('loading-percent').textContent, '100%', 'la percentuale non dice 100');
+  assert.equal(nodes.get('loading-step').textContent, 'Pronto', 'la riga di stato non dice che è pronto');
+  assert.equal(nodes.get('loading-go').textContent, 'Premi un tasto per continuare', 'manca la riga del via');
+  assert.equal(nodes.get('loading-go').classList.contains('hidden'), false, 'la riga del via resta nascosta');
+  assert.equal(nodes.get('loading').classList.contains('loading-armed'), true, 'la schermata non segnala l’attesa');
+  // Chi non preme resta lì: la schermata continua a girare e la barra non si svuota.
+  instance.tick(start + 12000);
+  assert.equal(started, 0, 'il livello è partito da solo con il tempo che passa');
+  assert.equal(instance.isOpen(), true, 'la schermata si chiude senza conferma');
+  assert.equal(instance.go(), true, 'la conferma non fa partire il livello');
+  assert.equal(started, 1, 'il livello non è partito alla conferma');
+  assert.equal(instance.isOpen(), false, 'la schermata resta aperta dopo il via');
+  assert.equal(nodes.get('loading-go').classList.contains('hidden'), true, 'la riga del via resta a schermo');
   // La dissolvenza parte subito, la classe che nasconde arriva a fine animazione.
   assert.equal(nodes.get('loading').classList.contains('loading-out'), true, 'la schermata non si chiude');
   assert.equal(nodes.get('loading').classList.contains('loading-in'), false, 'la schermata resta accesa');
-  instance.tick(start + 9000);
+  instance.tick(start + 13000);
   assert.equal(started, 1, 'il livello è partito due volte');
+  assert.equal(instance.go(), false, 'la conferma funziona anche a schermata chiusa');
 });
 
 test('tornare al menu chiude la schermata senza far partire il livello', () => {
-  const { instance } = fakeScreen();
+  const { instance, nodes } = fakeScreen();
   let started = 0;
   instance.play({ tip: tips.LOADING_TIPS[2], onReady: () => { started += 1; } });
   instance.stopLoop();
+  instance.tick(1000 + 6000);
+  assert.equal(instance.isArmed(), true, 'l’attesa non si apre');
   assert.equal(instance.cancel(), true, 'la schermata non si chiude');
   assert.equal(instance.isOpen(), false);
+  assert.equal(instance.isArmed(), false, 'l’attesa sopravvive all’annullamento');
+  assert.equal(nodes.get('loading').classList.contains('loading-armed'), false, 'la classe dell’attesa resta addosso');
   instance.tick(999999);
   assert.equal(started, 0, 'il livello è partito dopo l’annullamento');
+  assert.equal(instance.go(), false, 'la conferma parte dopo l’annullamento');
+});
+
+test('il tasto premuto durante il caricamento non salta l’attesa', () => {
+  const { instance, advance, fire, listeners } = fakeScreen();
+  let started = 0;
+  instance.play({ tip: tips.LOADING_TIPS[0], onReady: () => { started += 1; } });
+  instance.stopLoop();
+  // Prima dell’attesa non c’è nessun ascoltatore del via: la tastiera è del gioco.
+  assert.equal(fire('keydown', { key: 'Space' }), false, 'il via ascolta la tastiera troppo presto');
+  instance.tick(1000 + 1000);
+  assert.equal(instance.isArmed(), false, 'l’attesa si apre prima del tempo');
+  assert.equal(started, 0, 'un tasto a metà caricamento fa partire il livello');
+  // A barra piena l’ascoltatore c’è e il tasto vale come conferma.
+  instance.tick(advance(5000));
+  assert.equal(instance.isArmed(), true, 'l’attesa non si apre');
+  assert.equal(listeners.has('keydown'), true, 'manca l’ascoltatore della tastiera');
+  assert.equal(listeners.has('pointerdown'), true, 'manca l’ascoltatore del tocco');
+  assert.equal(fire('keydown', { key: 'Enter' }), true, 'il tasto non arriva alla schermata');
+  assert.equal(started, 1, 'il tasto non fa partire il livello');
+  assert.equal(listeners.has('keydown'), false, 'l’ascoltatore resta appeso dopo il via');
+});
+
+test('sul telefono la riga del via chiede un tocco', () => {
+  const { instance, nodes } = fakeScreen();
+  instance.play({ tip: tips.LOADING_TIPS[0], touch: true, onReady: () => {} });
+  instance.stopLoop();
+  instance.tick(1000 + 5000);
+  assert.equal(nodes.get('loading-go').textContent, 'Tocca per continuare', 'il telefono riceve un invito alla tastiera');
 });
 
 test('un tempo minimo più corto si rispetta ma non si anticipa', () => {
@@ -331,7 +436,10 @@ test('un tempo minimo più corto si rispetta ma non si anticipa', () => {
   instance.tick(1000 + 400);
   assert.equal(started, 0, 'partito prima del minimo dichiarato');
   instance.tick(1000 + 800);
-  assert.equal(started, 1, 'non è partito al minimo dichiarato');
+  assert.equal(instance.isArmed(), true, 'l’attesa non si apre al minimo dichiarato');
+  assert.equal(started, 0, 'partito senza conferma');
+  instance.go();
+  assert.equal(started, 1, 'non è partito alla conferma');
 });
 
 test('se il modello esplode la schermata funziona lo stesso', () => {
@@ -341,6 +449,8 @@ test('se il modello esplode la schermata funziona lo stesso', () => {
   instance.play({ tip: tips.LOADING_TIPS[0], exhibit: broken, onReady: () => { started += 1; } });
   instance.stopLoop();
   instance.tick(6000);
+  assert.equal(started, 0, 'partito senza conferma');
+  instance.go();
   assert.equal(started, 1, 'un modello rotto blocca il livello');
 });
 
@@ -352,7 +462,7 @@ test('con un palco finto la vetrina disegna, inquadra e libera il modello', () =
     classList: { list: new Set(), add(...n) { n.forEach((x) => this.list.add(x)); }, remove(...n) { n.forEach((x) => this.list.delete(x)); }, toggle(n, on) { if (on === undefined ? !this.list.has(n) : on) this.list.add(n); else this.list.delete(n); }, contains(n) { return this.list.has(n); } },
     style: {},
   });
-  for (const id of ['loading', 'loading-percent', 'loading-bar-fill', 'loading-step', 'loading-tip-title', 'loading-tip-line', 'loading-tip-keys', 'loading-label', 'loading-caption', 'loading-canvas']) nodes.set(id, make(id));
+  for (const id of ['loading', 'loading-percent', 'loading-bar-fill', 'loading-step', 'loading-tip-title', 'loading-tip-line', 'loading-tip-keys', 'loading-label', 'loading-caption', 'loading-go', 'loading-canvas']) nodes.set(id, make(id));
   nodes.get('loading-canvas').getBoundingClientRect = () => ({ width: 1600, height: 900 });
   const doc = { getElementById: (id) => nodes.get(id) || null };
   let clock = 0;
@@ -372,8 +482,19 @@ test('con un palco finto la vetrina disegna, inquadra e libera il modello', () =
   const expected = instance.distance * screen.zoomAt(1.5);
   assert.ok(Math.abs(instance.camera.position.z - expected) < 1e-6, 'lo zoom non è applicato alla camera');
   assert.ok(Math.abs(instance.model.rotation.y - screen.spinAt(1.5)) < 1e-6, 'il modello non ruota');
+  // Lo spostamento arriva al modello, non alla camera: il fondo deve scorrere.
+  const drift = screen.driftOffset(1.5, instance.distance);
+  assert.ok(Math.abs(instance.model.position.x - drift.x) < 1e-6, 'il modello non si sposta di lato');
+  assert.ok(Math.abs(instance.model.position.y - drift.y) < 1e-6, 'il modello non sale e scende');
+  assert.ok(Math.abs(instance.model.position.z - drift.z) < 1e-6, 'il modello non va avanti e indietro');
+  const before = instance.model.position.x;
+  instance.render(9.5);
+  assert.ok(Math.abs(instance.model.position.x - before) > 1e-3, 'il modello resta fermo nello spazio');
   clock = 6000;
   instance.tick(6000);
+  assert.equal(instance.isArmed(), true, 'l’attesa non si apre sul palco finto');
+  assert.ok(instance.model, 'il modello sparisce mentre si aspetta la conferma');
+  instance.go();
   assert.equal(instance.model, null, 'alla chiusura il modello resta in memoria');
   assert.equal(nodes.get('loading-label').textContent, exhibit.label, 'il nome del soggetto non arriva a schermo');
   assert.ok(nodes.get('loading-caption').textContent.length > 10, 'la didascalia non arriva a schermo');
@@ -383,7 +504,7 @@ test('con un palco finto la vetrina disegna, inquadra e libera il modello', () =
 
 test('index.html ha la schermata con barra, percentuale e consiglio', () => {
   const html = read('./index.html');
-  for (const id of ['loading', 'loading-canvas', 'loading-bar-fill', 'loading-percent', 'loading-step', 'loading-tip-title', 'loading-tip-line', 'loading-tip-keys', 'loading-label', 'loading-caption']) {
+  for (const id of ['loading', 'loading-canvas', 'loading-bar-fill', 'loading-percent', 'loading-step', 'loading-tip-title', 'loading-tip-line', 'loading-tip-keys', 'loading-label', 'loading-caption', 'loading-go']) {
     assert.ok(html.includes(`id="${id}"`), `manca #${id}`);
   }
   assert.ok(html.includes('class="overlay loading hidden"'), 'la schermata non parte nascosta');
@@ -396,6 +517,8 @@ test('style.css veste la schermata sopra tutto e rispetta chi non vuole animazio
   assert.ok(css.includes('#loading-bar-fill'), 'manca la barra');
   assert.ok(css.includes('#loading.loading-flat #loading-canvas'), 'manca il ripiego senza WebGL');
   assert.ok(css.includes('prefers-reduced-motion'), 'manca il rispetto per chi riduce le animazioni');
+  assert.ok(css.includes('.loading-go'), 'manca la riga del via');
+  assert.ok(css.includes('loading-armed'), 'la schermata non segnala l’attesa');
 });
 
 test('main.js apre ogni tappa con il caricamento, non solo la prima', () => {
@@ -426,9 +549,16 @@ test('la barra non mente: il livello parte a barra piena', () => {
   const block = main.slice(main.indexOf('function withLoading('), main.indexOf('function launchLevel('));
   assert.ok(block.includes('onReady: start'), 'il livello non è agganciato alla fine della barra');
   assert.ok(block.includes('if (!opened) start();'), 'senza schermata il livello non parte');
+  assert.ok(block.includes('touch: touchDevice'), 'il telefono non riceve la riga del tocco');
   const schermata = read('./src/loading-screen.js');
   assert.ok(schermata.includes('this.paintBar(1);'), 'la barra non si riempie prima del via');
   assert.ok(schermata.indexOf('this.paintBar(1);') < schermata.indexOf('ready();'), 'il livello parte prima che la barra sia piena');
+  // Il tempo scaduto apre l'attesa; `go()` è l'unica strada verso `onReady`.
+  assert.ok(schermata.includes('if (!this.armed) this.arm();'), 'il tempo scaduto non apre l’attesa');
+  const go = schermata.slice(schermata.indexOf('  go() {'), schermata.indexOf('  attachGo() {'));
+  assert.ok(go.includes('this.finish();'), 'la conferma non fa partire il livello');
+  const tick = schermata.slice(schermata.indexOf('  tick(now'), schermata.indexOf('  finish() {'));
+  assert.ok(!tick.includes('this.finish('), 'il ciclo fa partire il livello da solo');
 });
 
 console.log(`\n${passed} test sul caricamento superati.`);

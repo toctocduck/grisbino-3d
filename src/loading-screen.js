@@ -1,17 +1,20 @@
-// Schermata di caricamento: cinque secondi davanti a un modello che gira.
+// Schermata di caricamento: cinque secondi davanti a un modello che si muove.
 //
 // Tre cose succedono qui, e nessuna è decorativa:
 // 1. la barra dice a che punto è il caricamento e non arriva mai al 100% prima
 //    del tempo minimo, quindi non lampeggia;
 // 2. un consiglio utile, scelto in base al livello che sta per cominciare,
 //    spiega un tasto o una regola con parole da ragazzino (src/loading-tips.js);
-// 3. un modello vero del gioco (amico, nemico, cimelio) ruota al centro, alto
-//    il 75% dello schermo, con uno zoom lento di più o meno il 5% (Skyrim,
-//    Fallout: quel respiro lento che fa sembrare la sala d'attesa un posto).
+// 3. un modello vero del gioco (amico, nemico, cimelio) attraversa lo spazio al
+//    centro, alto il 50% dello schermo, con uno zoom lento di più o meno il 5%:
+//    gira piano su se stesso e insieme si sposta, così la sala d'attesa non è
+//    una statuina inchiodata al centro (Skyrim, Fallout).
 //
-// Il livello vero parte solo alla fine dei cinque secondi: `onReady` viene
-// chiamato quando la barra è piena, non prima, così la cutscene non scorre
-// dietro l'overlay. La schermata ha un suo renderer, piccolo (320x180): è un
+// Il livello vero parte solo dopo la conferma: a barra piena la barra non fa
+// scattare niente da sola, compare «premi un tasto per continuare» (o «tocca
+// per continuare» sul telefono) e `onReady` aspetta quel gesto. Così la cutscene
+// non scorre dietro l'overlay e nessuno entra in partita con un tasto già
+// premuto per sbaglio. La schermata ha un suo renderer, piccolo (320x180): è un
 // contesto WebGL in più, creato una volta e riusato, perché il canvas del gioco
 // sta sotto i pannelli e non si può mostrare mentre l'overlay è opaco.
 //
@@ -22,8 +25,8 @@ import * as THREE from 'three';
 
 /** Tempo minimo a schermo. Sotto i cinque secondi non si chiude. */
 export const LOADING_MIN_MS = 5000;
-/** Quanto deve essere alto il modello: 75% dell'altezza dello schermo. */
-export const LOADING_HEIGHT = 0.75;
+/** Quanto deve essere alto il modello: 50% dell'altezza dello schermo. */
+export const LOADING_HEIGHT = 0.5;
 /** Ampiezza dello zoom lento, in più o in meno: cinque per cento. */
 export const LOADING_ZOOM = 0.05;
 /** Un giro di zoom completo in circa venti secondi: si nota, non disturba. */
@@ -32,6 +35,23 @@ export const LOADING_ZOOM_PERIOD = 20;
 export const LOADING_FOV = 38;
 /** Velocità di rotazione: un giro ogni undici secondi circa. */
 export const LOADING_SPIN = 2 * Math.PI / 11;
+/**
+ * Lo spostamento lento nello spazio: tre periodi diversi e primi fra loro,
+ * così il modello non ripassa due volte per lo stesso punto e non sembra su un
+ * binario. Le ampiezze sono frazioni di quel che si vede a quella distanza
+ * (larghezza visibile per l'asse X, altezza per la Y, distanza per la Z),
+ * quindi il movimento resta lo stesso percepito su un cimelio alto sessanta
+ * centimetri e su un amico alto due metri, e su uno schermo stretto il modello
+ * non esce di lato.
+ */
+export const LOADING_DRIFT = Object.freeze({
+  xPeriod: 19,
+  yPeriod: 13,
+  depthPeriod: 27,
+  x: 0.13,
+  y: 0.1,
+  depth: 0.05,
+});
 /** Risoluzione di partenza della vetrina: la stessa dei minigiochi e del palco. */
 export const LOADING_WIDTH = 320;
 export const LOADING_HEIGHT_PX = 180;
@@ -50,7 +70,7 @@ export const LOADING_STEPS = Object.freeze([
   Object.freeze({ at: 0, label: 'Preparo le isole' }),
   Object.freeze({ at: 0.34, label: 'Porto gli amici in gabbia' }),
   Object.freeze({ at: 0.66, label: 'Accendo la musica' }),
-  Object.freeze({ at: 0.9, label: 'Quasi pronti' }),
+  Object.freeze({ at: 0.9, label: 'Pronto' }),
 ]);
 
 /** Distanza a cui un modello alto `height` occupa `fraction` dello schermo. */
@@ -81,6 +101,45 @@ export function zoomAt(seconds) {
   const time = Math.max(0, Number(seconds) || 0);
   const wave = Math.sin((time / LOADING_ZOOM_PERIOD) * 2 * Math.PI);
   return 1 + LOADING_ZOOM * wave;
+}
+
+/**
+ * Lo spostamento normalizzato del modello, in [-1, 1] per asse. Tre sinusoidi
+ * con periodi primi fra loro: il movimento non torna mai uguale a se stesso
+ * nello stesso istante, quindi non si vede il giro.
+ */
+export function driftAt(seconds) {
+  const time = Math.max(0, Number(seconds) || 0);
+  const wave = (period) => Math.sin((time / period) * 2 * Math.PI);
+  return { x: wave(LOADING_DRIFT.xPeriod), y: wave(LOADING_DRIFT.yPeriod), z: wave(LOADING_DRIFT.depthPeriod) };
+}
+
+/**
+ * Lo spostamento in unità di mondo, per un certo inquadramento. L'ampiezza
+ * cresce con quel che si vede a quella distanza, quindi il modello attraversa
+ * sempre la stessa porzione di schermo, che sia un cimelio o un boss, e su una
+ * finestra stretta si sposta di meno in orizzontale invece di uscire di lato.
+ */
+export function driftOffset(seconds, distance, fovDeg = LOADING_FOV, aspect = 16 / 9) {
+  const far = Math.max(0.0001, Number(distance) || 0.0001);
+  const tan = Math.tan(((Number(fovDeg) || LOADING_FOV) * Math.PI) / 360);
+  const ratio = Math.min(3.4, Math.max(0.4, Number(aspect) || 16 / 9));
+  const tall = 2 * far * tan;
+  const wide = tall * ratio;
+  const drift = driftAt(seconds);
+  return {
+    x: drift.x * LOADING_DRIFT.x * wide,
+    y: drift.y * LOADING_DRIFT.y * tall,
+    z: drift.z * LOADING_DRIFT.depth * far,
+  };
+}
+
+/**
+ * La riga del via, scritta per il dispositivo che ce l'ha davanti: sul telefono
+ * un tasto non c'è, quindi il gesto è il tocco.
+ */
+export function goLabel(options = {}) {
+  return options.touch === true ? 'Tocca per continuare' : 'Premi un tasto per continuare';
 }
 
 /**
@@ -146,6 +205,14 @@ export class LoadingScreen {
     this.rafCount = 0;
     this.el = null;
     this.parts = {};
+    // Barra piena, in attesa del gesto che fa partire il livello.
+    this.armed = false;
+    this.touch = false;
+    this.goHandlers = null;
+    // Un pulsante già premuto all'arrivo della barra piena non vale come
+    // conferma: prima va lasciato, altrimenti il tasto tenuto dal menu salta
+    // l'attesa da solo.
+    this.padLocked = false;
   }
 
   /** Aggancia gli elementi della pagina. Restituisce false se il markup manca. */
@@ -164,6 +231,7 @@ export class LoadingScreen {
       tipKeys: doc.getElementById('loading-tip-keys'),
       caption: doc.getElementById('loading-caption'),
       label: doc.getElementById('loading-label'),
+      go: doc.getElementById('loading-go'),
     };
     return true;
   }
@@ -183,24 +251,27 @@ export class LoadingScreen {
   }
 
   /**
-   * Apre la schermata. `onReady` viene chiamato una volta sola, quando il tempo
-   * minimo è passato; subito dopo la schermata si chiude da sola.
+   * Apre la schermata. `onReady` viene chiamato una volta sola: prima il tempo
+   * minimo, poi il gesto di conferma a barra piena (`go`), poi la chiusura.
    */
-  play({ tip = null, exhibit = null, minMs = LOADING_MIN_MS, onReady = null } = {}) {
+  play({ tip = null, exhibit = null, minMs = LOADING_MIN_MS, onReady = null, touch = false } = {}) {
     if (this.open) return false;
     if (!this.el && !this.attach()) return false;
     this.open = true;
     this.ready = false;
     this.failed = false;
+    this.armed = false;
+    this.touch = touch === true;
     this.minMs = Math.max(0, Number(minMs) || 0);
     this.onReady = typeof onReady === 'function' ? onReady : null;
     this.openedAt = this.now();
     this.tip = tip || null;
     this.exhibit = exhibit || null;
-    this.el.classList.remove('hidden', 'loading-out', 'loading-full');
+    this.el.classList.remove('hidden', 'loading-out', 'loading-full', 'loading-armed');
     this.el.classList.add('loading-in');
     this.paintTip();
     this.paintBar(0);
+    this.paintGo(false);
     this.buildStage();
     this.schedule();
     return true;
@@ -211,7 +282,9 @@ export class LoadingScreen {
     if (!this.open) return false;
     this.open = false;
     this.ready = true;
+    this.armed = false;
     this.onReady = null;
+    this.detachGo();
     this.stopLoop();
     this.teardown();
     if (this.el) this.el.classList.add('hidden');
@@ -225,6 +298,8 @@ export class LoadingScreen {
   end() {
     if (!this.open) return false;
     this.open = false;
+    this.armed = false;
+    this.detachGo();
     this.stopLoop();
     this.clearModel();
     this.scene = null;
@@ -233,7 +308,7 @@ export class LoadingScreen {
     this.tip = null;
     const el = this.el;
     if (el) {
-      el.classList.remove('loading-in', 'loading-full');
+      el.classList.remove('loading-in', 'loading-full', 'loading-armed');
       el.classList.add('loading-out');
       const hide = () => {
         // Se nel frattempo è ripartito un caricamento, questo non lo nasconde.
@@ -267,6 +342,121 @@ export class LoadingScreen {
     if (fill) fill.style.width = `${(value * 100).toFixed(1)}%`;
     if (percent) percent.textContent = `${Math.round(value * 100)}%`;
     if (step) step.textContent = loadingStep(value);
+  }
+
+  /**
+   * La riga del via. Compare solo a barra piena: prima sarebbe una promessa che
+   * il gioco non può mantenere. `paintGo(false)` la toglie.
+   */
+  paintGo(on, touch = this.touch) {
+    const go = this.parts.go;
+    if (!go) return false;
+    go.textContent = on === true ? goLabel({ touch }) : '';
+    // `loading-go` nasce nascosto nel markup: la classe `hidden` la governa.
+    go.classList.toggle('hidden', on !== true);
+    if (this.el) this.el.classList.toggle('loading-armed', on === true);
+    return true;
+  }
+
+  /** Barra piena: si aspetta il gesto, senza far partire niente da soli. */
+  arm() {
+    if (this.armed || this.ready || !this.open) return false;
+    this.armed = true;
+    this.padLocked = this.padPressed();
+    this.paintBar(1);
+    this.paintGo(true);
+    this.attachGo();
+    return true;
+  }
+
+  /** È il momento della conferma? Serve ai test e a chi vuole mostrarlo. */
+  isArmed() {
+    return this.armed === true && this.ready !== true;
+  }
+
+  /**
+   * Il gesto di conferma: tasto, tocco o pulsante del pad. Prima della conferma
+   * non fa niente, quindi un tasto premuto durante i cinque secondi non salta
+   * l'attesa e non fa partire il livello.
+   */
+  go() {
+    if (!this.isArmed()) return false;
+    this.armed = false;
+    this.paintGo(false);
+    this.detachGo();
+    this.finish();
+    return true;
+  }
+
+  /**
+   * Ascoltatori del via. Sono agganciati solo mentre si aspetta: durante il
+   * caricamento la tastiera resta al gioco, che comunque in quel momento non
+   * legge niente. Il `capture` e lo `stopPropagation` servono a non lasciare il
+   * tasto della conferma in coda all'input, dove diventerebbe un salto appena
+   * parte il livello.
+   */
+  attachGo() {
+    if (this.goHandlers) return false;
+    const target = typeof window !== 'undefined' ? window : this.doc;
+    const onKey = (event) => {
+      if (!this.isArmed()) return;
+      event?.preventDefault?.();
+      event?.stopPropagation?.();
+      this.go();
+    };
+    const onPointer = (event) => {
+      if (!this.isArmed()) return;
+      // Il tocco che conferma non deve arrivare anche ai pulsanti del pad
+      // touch, che altrimenti diventerebbero un salto appena parte il livello.
+      event?.preventDefault?.();
+      event?.stopPropagation?.();
+      this.go();
+    };
+    this.goHandlers = { target, onKey, onPointer };
+    try {
+      target?.addEventListener?.('keydown', onKey, true);
+      target?.addEventListener?.('pointerdown', onPointer, true);
+      this.el?.addEventListener?.('touchstart', onPointer, { passive: false });
+    } catch (error) {
+      // DOM senza eventi: resta il pad e il comando esplicito `go()`.
+    }
+    return true;
+  }
+
+  /** Via gli ascoltatori: chiusa la schermata non devono restare appesi. */
+  detachGo() {
+    const handlers = this.goHandlers;
+    if (!handlers) return false;
+    const { target, onKey, onPointer } = handlers;
+    this.goHandlers = null;
+    try {
+      target?.removeEventListener?.('keydown', onKey, true);
+      target?.removeEventListener?.('pointerdown', onPointer, true);
+      this.el?.removeEventListener?.('touchstart', onPointer, { passive: false });
+    } catch (error) {
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * Un pulsante del pad premuto vale come conferma, altrimenti chi gioca solo
+   * col controller resterebbe fermo davanti alla barra piena. Gli assi no: uno
+   * stick che deriva confermerebbe da solo senza che nessuno tocchi niente.
+   */
+  padPressed() {
+    try {
+      if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return false;
+      for (const pad of navigator.getGamepads() || []) {
+        if (!pad) continue;
+        for (const button of pad.buttons || []) {
+          if (button && (button.pressed === true || (Number(button.value) || 0) > 0.6)) return true;
+        }
+      }
+    } catch (error) {
+      return false;
+    }
+    return false;
   }
 
   /**
@@ -320,7 +510,7 @@ export class LoadingScreen {
     return true;
   }
 
-  /** Il modello scelto, centrato sull'origine e inquadrato al 75%. */
+  /** Il modello scelto, centrato sull'origine e inquadrato al 50%. */
   buildModel() {
     this.clearModel();
     const exhibit = this.exhibit;
@@ -370,12 +560,22 @@ export class LoadingScreen {
     if (caption) caption.textContent = exhibit ? exhibit.caption || '' : '';
   }
 
-  /** Un fotogramma della vetrina: rotazione, zoom lento, disegno. */
+  /**
+   * Un fotogramma della vetrina: rotazione, spostamento lento, zoom, disegno.
+   * La camera guarda l'origine ferma, il modello attraversa lo spazio intorno a
+   * lei: se si muovesse l'obiettivo il fondo non scorrerebbe e non si vedrebbe
+   * nessuno spostamento, solo un rimpicciolimento.
+   */
   render(seconds) {
     if (!this.renderer || !this.scene || !this.camera) return false;
-    if (this.model) this.model.rotation.y = spinAt(seconds);
+    const distance = this.distance || frameDistance(this.modelHeight || 1);
+    if (this.model) {
+      const drift = driftOffset(seconds, distance, LOADING_FOV, this.width / this.height);
+      this.model.position.set(drift.x, drift.y, drift.z);
+      this.model.rotation.y = spinAt(seconds);
+    }
     this.camera.aspect = this.width / this.height;
-    this.camera.position.set(0, 0, (this.distance || frameDistance(this.modelHeight || 1)) * zoomAt(seconds));
+    this.camera.position.set(0, 0, distance * zoomAt(seconds));
     this.camera.lookAt?.(0, 0, 0);
     this.camera.updateProjectionMatrix?.();
     try {
@@ -387,7 +587,11 @@ export class LoadingScreen {
     return true;
   }
 
-  /** Un passo del ciclo: barra, vetrina, e alla fine `onReady`. */
+  /**
+   * Un passo del ciclo: barra, vetrina e, a tempo scaduto, l'attesa del gesto.
+   * Il livello non parte qui: parte in `go()`, chiamata dal tasto, dal tocco o
+   * dal pad. Chi non conferma resta sulla schermata, che continua ad animarsi.
+   */
   tick(now = this.now()) {
     if (!this.open) return false;
     const elapsed = Math.max(0, now - this.openedAt);
@@ -395,16 +599,21 @@ export class LoadingScreen {
     this.paintBar(progress);
     this.render(elapsed / 1000);
     if (elapsed + 0.001 >= this.minMs) {
-      this.finish();
+      if (!this.armed) this.arm();
+      else if (this.padLocked) {
+        if (!this.padPressed()) this.padLocked = false;
+      } else if (this.padPressed()) this.go();
     }
     return this.open;
   }
 
-  /** Tempo passato, barra piena, livello: poi la schermata si chiude. */
+  /** Barra piena, livello avviato: `onReady` una volta sola, poi si chiude. */
   finish() {
     if (this.ready) return false;
     this.ready = true;
+    this.armed = false;
     this.paintBar(1);
+    this.paintGo(false);
     const ready = this.onReady;
     this.onReady = null;
     if (this.el) this.el.classList.add('loading-full');
@@ -465,8 +674,9 @@ export class LoadingScreen {
     this.exhibit = null;
     this.tip = null;
     if (this.el) {
-      this.el.classList.remove('loading-in', 'loading-out', 'loading-full');
+      this.el.classList.remove('loading-in', 'loading-out', 'loading-full', 'loading-armed');
       this.el.classList.add('hidden');
     }
+    this.paintGo(false);
   }
 }

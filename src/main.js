@@ -543,13 +543,16 @@ function tipForLevel(def) {
   return tip;
 }
 /**
- * Cinque secondi di caricamento, poi `start`. Se la schermata non può aprirsi
- * (niente DOM, niente WebGL) si parte subito: l'attesa non è un requisito.
+ * Cinque secondi di caricamento, poi il gesto di conferma, poi `start`. Sul
+ * telefono la riga del via chiede un tocco, sul computer un tasto. Se la
+ * schermata non può aprirsi (niente DOM, niente WebGL) si parte subito:
+ * l'attesa non è un requisito.
  */
 function withLoading(def, start) {
   const opened = loading.play({
     tip: tipForLevel(def),
     exhibit: showcaseFor(def),
+    touch: touchDevice,
     onReady: start,
   });
   if (!opened) start();
