@@ -1173,7 +1173,7 @@ document.getElementById('btn-play')?.addEventListener('click', () => {
   if (g.state !== 'menu') return;
   launchLevel(resumeLevelIndex(progress));
 });
-document.getElementById('btn-pause-camera')?.addEventListener('click', () => toggleCameraSticky());
+document.getElementById('btn-pause-camera')?.addEventListener('change', () => toggleCameraSticky());
 document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
 for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close', 'btn-library-close', 'btn-bossrush-close']) {

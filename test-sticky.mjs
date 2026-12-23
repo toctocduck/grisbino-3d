@@ -208,30 +208,40 @@ const { UI } = await import('./src/ui.js');
 const { COMMANDS } = await import('./src/commands.js');
 const ui = new UI();
 
-test('il pulsante della pausa dice sempre lo stato della camera', () => {
-  const button = document.getElementById('btn-pause-camera');
+test('la casella della pausa dice sempre lo stato della camera', () => {
+  const box = document.getElementById('btn-pause-camera');
+  const row = document.getElementById('pause-camera-row');
   assert.equal(ui.setCameraSticky(true), true);
-  assert.equal(button.getAttribute('aria-pressed'), 'true');
-  assert.equal(button.textContent, 'Camera agganciata: accesa');
-  assert.ok(button.classList.contains('active'), 'evidenziato quando è accesa');
+  assert.equal(box.checked, true, 'spuntata quando è accesa');
+  assert.equal(box.getAttribute('aria-checked'), 'true');
+  assert.ok(row.classList.contains('active'), 'evidenziata quando è accesa');
   assert.equal(ui.setCameraSticky(false), false);
-  assert.equal(button.getAttribute('aria-pressed'), 'false');
-  assert.equal(button.textContent, 'Camera agganciata: spenta');
-  assert.equal(button.classList.contains('active'), false);
+  assert.equal(box.checked, false);
+  assert.equal(box.getAttribute('aria-checked'), 'false');
+  assert.equal(row.classList.contains('active'), false);
   // Nella pausa di un minigioco la camera del livello non c'entra: si nasconde.
   ui.setCameraSticky(true, false);
-  assert.ok(button.classList.contains('hidden'), 'nascosto nel minigioco');
+  assert.ok(row.classList.contains('hidden'), 'nascosta nel minigioco');
   ui.setCameraSticky(true, true);
-  assert.equal(button.classList.contains('hidden'), false, 'di nuovo visibile nel livello');
+  assert.equal(row.classList.contains('hidden'), false, 'di nuovo visibile nel livello');
 });
 
-test('il pannello della pausa ha il pulsante e il foglio di stile lo evidenzia', () => {
+test('il pannello della pausa ha una casella sotto i pulsanti, non un pulsante in più', () => {
   const html = read('./index.html');
-  assert.ok(html.includes('id="btn-pause-camera"'), 'pulsante nel pannello');
-  assert.ok(html.includes('aria-pressed="false"'), 'stato iniziale spento');
-  assert.ok(html.includes('>Camera agganciata: spenta<'), 'testo iniziale');
+  assert.ok(html.includes('<input id="btn-pause-camera" type="checkbox">'), 'è una casella');
+  assert.ok(html.includes('id="pause-camera-row"'), 'la riga intera si nasconde');
+  assert.ok(html.includes('for="btn-pause-camera"'), 'l’etichetta spunta la casella');
+  assert.ok(html.includes('togli la spunta per sganciarla'), 'dice come si sgancia');
+  const gridStart = html.indexOf('class="pause-buttons"');
+  const rowStart = html.indexOf('id="pause-camera-row"');
+  assert.ok(gridStart > 0 && rowStart > gridStart, 'la casella viene dopo la griglia');
+  const grid = html.slice(gridStart, rowStart);
+  assert.equal(grid.includes('btn-pause-camera'), false, 'la casella sta fuori dai pulsanti');
+  assert.equal(grid.split('<button').length - 1, 5, 'i pulsanti restano cinque');
   const css = read('./src/style.css');
-  assert.ok(css.includes('.pause-buttons button[aria-pressed="true"]'), 'stato acceso visibile');
+  assert.ok(css.includes('.pause-check input'), 'la casella è dimensionata');
+  assert.ok(css.includes('accent-color: var(--y)'), 'accesa col giallo');
+  assert.equal(css.includes('.pause-buttons button[aria-pressed'), false, 'la vecchia regola non serve più');
 });
 
 test('main legge l’ancora per il movimento e passa la modalità al rig', () => {
@@ -242,9 +252,16 @@ test('main legge l’ancora per il movimento e passa la modalità al rig', () =>
   assert.equal((main.match(/player\.update\(dt, input, camYaw\)/g) || []).length, 0, 'nessun passo resta sulla camera cruda');
   assert.ok(main.includes('input.freeMouseLook, cameraSticky.on'), 'il rig sa di essere agganciato');
   assert.ok(main.includes('resetCameraBehind'), 'al via la camera si rimette dietro');
-  assert.ok(main.includes("document.getElementById('btn-pause-camera')"), 'il pulsante è collegato');
+  assert.ok(main.includes("document.getElementById('btn-pause-camera')"), 'la casella è collegata');
+  assert.ok(main.includes("addEventListener('change'"), 'ascolta il cambio, non il click');
   assert.ok(main.includes("input.hit('KeyC')"), 'scorciatoia da tastiera');
   assert.ok(main.includes('saveCameraSticky(cameraSticky.on)'), 'la scelta si salva');
+});
+
+test('la croce direzionale raggiunge anche le caselle, non solo i pulsanti', () => {
+  const uiSource = read('./src/ui.js');
+  assert.ok(uiSource.includes('input[type="checkbox"]:not(:disabled)'), 'le caselle entrano fra i focusabili');
+  assert.ok(uiSource.includes('summary, input[type="checkbox"]'), 'insieme a pulsanti e riepiloghi');
 });
 
 test('i comandi della pausa spiegano la camera agganciata', () => {

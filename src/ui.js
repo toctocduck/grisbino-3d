@@ -460,7 +460,7 @@ export class UI {
 
   _focusables(container) {
     if (!container) return [];
-    return [...container.querySelectorAll('button:not(:disabled), summary')].filter((el) => {
+    return [...container.querySelectorAll('button:not(:disabled), summary, input[type="checkbox"]:not(:disabled)')].filter((el) => {
       if (el.classList.contains('hidden') || el.style.display === 'none' || el.closest('.hidden')) return false;
       const closed = el.closest('details:not([open])');
       return !closed || (el.tagName === 'SUMMARY' && el.parentElement === closed);
@@ -939,15 +939,18 @@ export class UI {
    * direzionale deve capire subito se la camera è accesa o spenta.
    */
   setCameraSticky(on, visible = true) {
-    const button = $('btn-pause-camera');
+    const input = $('btn-pause-camera');
     const active = on === true;
-    if (!button) return active;
-    button.setAttribute('aria-pressed', active ? 'true' : 'false');
-    button.classList.toggle('active', active);
-    // Nella pausa di un minigioco la camera del livello non c'entra: il
-    // pulsante si nasconde invece di mentire sullo stato di un'altra schermata.
-    button.classList.toggle('hidden', visible === false);
-    button.textContent = active ? 'Camera agganciata: accesa' : 'Camera agganciata: spenta';
+    if (!input) return active;
+    // La casella è spuntata quando la camera è agganciata: lo stato si legge
+    // dalla spunta, non dal testo, e la riga intera prende l'evidenza gialla.
+    input.checked = active;
+    input.setAttribute('aria-checked', active ? 'true' : 'false');
+    const row = $('pause-camera-row') || input;
+    row.classList.toggle('active', active);
+    // Nella pausa di un minigioco la camera del livello non c'entra: la riga
+    // si nasconde invece di mentire sullo stato di un'altra schermata.
+    row.classList.toggle('hidden', visible === false);
     return active;
   }
 

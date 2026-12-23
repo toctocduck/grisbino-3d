@@ -621,8 +621,11 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .cmd-text { opacity: .85; }
 .pause-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
 .pause-buttons button { text-align: center; font-weight: 800; min-height: 44px; }
-/* Camera agganciata accesa: stessa evidenza gialla degli altri stati attivi. */
-.pause-buttons button[aria-pressed="true"] { background: var(--y); }
+/* Camera agganciata: una casella sotto i pulsanti, non un pulsante in mezzo. */
+.pause-check { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-height: 44px; padding: 0 10px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; cursor: pointer; }
+.pause-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--y); cursor: pointer; }
+.pause-check.active { color: var(--y); }
+.pause-check:focus-within { outline: 2px solid var(--y); outline-offset: 2px; }
 
 /* ---------- raccolta amici e collezionabili ---------- */
 #codex, #collection, #saves { z-index: 55; }
