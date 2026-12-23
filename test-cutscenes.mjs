@@ -117,6 +117,29 @@ test('i simboli sono venticinque, con etichetta e geometria valida', () => {
   }
 });
 
+test('il basso è un oggetto in asse, non un manico che finisce in una punta', () => {
+  const sprite = SPRITES.basso;
+  // Simmetria riga per riga: la vecchia arte era una diagonale con una pallina
+  // in cima, e questa asserzione sarebbe caduta subito.
+  for (const row of sprite.rows) {
+    assert.equal(row, [...row].reverse().join(''), `riga non simmetrica: ${row}`);
+  }
+  assert.ok(sprite.rows.filter((row) => row !== '................').length >= 12, 'il disegno riempie il riquadro');
+  // Le parti larghe stanno agli estremi, il manico stretto in mezzo: è la
+  // proporzione che distingue uno strumento da un'asta con un pomello.
+  const width = (row) => [...row].filter((cell) => cell !== '.').length;
+  const top = sprite.rows.find((row) => row !== '................');
+  assert.ok(width(top) >= 6, `paletta piatta e larga, non una pallina: ${top}`);
+  const neck = sprite.rows.slice(4, 9).map(width);
+  assert.ok(neck.every((w) => w <= 4), `manico stretto: ${neck.join('/')}`);
+  const body = Math.max(...sprite.rows.map(width));
+  assert.ok(body >= 2 * Math.max(...neck), `corpo largo il doppio del manico: ${body} contro ${Math.max(...neck)}`);
+  // Le corde e i tasti stanno sulla colonna centrale, non su un fianco.
+  const middle = sprite.rows.filter((row) => row[7] === '2' || row[7] === '3');
+  assert.ok(middle.length >= 3, 'manico con corde al centro');
+  assert.ok(sprite.rows.some((row) => row.includes('3333')), 'corpo con il pick-up');
+});
+
 test('la tabella dei simboli copre ogni pannello e usa solo chiavi esistenti', () => {
   const cutscenes = LEVELS.map((level) => cutsceneFor(level));
   for (const cut of cutscenes) {

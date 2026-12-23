@@ -41,26 +41,32 @@ const SPRITES_RAW = {
       '................',
     ],
   },
+  // Il basso si vede di fronte, in verticale: paletta piatta e larga con i
+  // piroli ai lati, manico stretto con tasti e due corde, corpo a doppia spalla
+  // con la vita e il pick-up. Due vincoli hanno guidato il disegno: ogni riga è
+  // simmetrica e le parti larghe (paletta, corpo) stanno agli estremi, con il
+  // manico stretto in mezzo. La versione precedente era una diagonale, cioè un
+  // manico sottile che finiva in una pallina: a colpo d'occhio sembrava altro.
   basso: {
     label: 'il basso a quattro corde',
     colors: { 1: '#8a3a2a', 2: '#c85a3a', 3: '#5a2218' },
     rows: [
-      '...........kkk..',
-      '..........k111k.',
-      '..........k122k.',
-      '.........kk11k..',
-      '........k11kk...',
-      '.......k11k.....',
-      '......k11k......',
-      '.....k11k.......',
-      '....kk11k.......',
-      '...k311111k.....',
-      '..k31111111k....',
-      '..k31111111k....',
-      '..k31111111k....',
-      '...k311111k.....',
-      '....kkkkkk......',
       '................',
+      '.....kkkkkk.....',
+      '...k3k1111k3k...',
+      '.....kkkkkk.....',
+      '......k22k......',
+      '......k22k......',
+      '......kkkk......',
+      '......k22k......',
+      '......kkkk......',
+      '....kk1111kk....',
+      '..kk11111111kk..',
+      '..k1221111221k..',
+      '...k11111111k...',
+      '..k1113333111k..',
+      '..k1111111111k..',
+      '...kkkkkkkkkk...',
     ],
   },
   gabbia: {
