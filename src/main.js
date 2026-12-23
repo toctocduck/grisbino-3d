@@ -113,6 +113,12 @@ function stagePanelFor(state) {
 const primeAudio = () => { audio.init(); audioBridge.warmUp(); audioBridge.resume(); };
 audio.toneSfx = (name) => audioBridge.sfxName(name);
 audioBridge.onEngineReady = () => { audio.stopMusic(); };
+// Se Tone non si carica dalla CDN (rete assente o bloccata), il livello suona
+// la musica di riserva: meglio dirlo, invece di lasciare credere che il brano
+// della zona 0 sia rotto.
+audioBridge.onEngineFailed = () => {
+  ui.toast('Audio: il motore retro non si carica, resta la musica di riserva.', 5200);
+};
 // Velocità della musica in corso: 1 normale, 1,5 con l'amplificatore acceso.
 // Vive fuori da g perché la usano anche pausa e ripresa, che non hanno il livello.
 let musicRate = 1;

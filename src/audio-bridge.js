@@ -36,6 +36,11 @@ export const audioBridge = {
   loading: null,
   /** Callback opzionale: avvisa quando il motore prende in carico una traccia. */
   onEngineReady: null,
+  /**
+   * Callback opzionale quando Tone non si carica: senza di lui il gioco resta
+   * muto sul retro e suona la musica di riserva, senza dirlo a nessuno.
+   */
+  onEngineFailed: null,
 
   /** Scarica Tone e @tonejs/midi e costruisce il motore. Idempotente. */
   warmUp() {
@@ -69,6 +74,7 @@ export const audioBridge = {
         this.status = 'failed';
         this.engine = null;
         console.warn('audio: motore retro non disponibile, resta il sintetizzatore WebAudio', error);
+        try { this.onEngineFailed?.(error); } catch { /* chi ascolta non deve rompere il bridge */ }
         return false;
       }
     })();

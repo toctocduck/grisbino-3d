@@ -6,7 +6,7 @@ import {
   ZONE0_BPM, ZONE0_BARS, ZONE0_LENGTH, ZONE0_BLOCK, ZONE0_VARIANTS,
   zone0Music, zone0Variant, zone0Events,
 } from './src/zone0-chart.js';
-import { LEVELS, NEW_LEVELS, LEVEL_BLOCKS } from './src/levels.js';
+import { LEVELS, NEW_LEVELS, INTRO_LEVELS, LEVEL_BLOCKS } from './src/levels.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -105,6 +105,19 @@ test('a 1,5x i tempi si dividono e il tempo sale', () => {
   assert.ok(Math.abs(fast.at(-1).time - slow.at(-1).time / 1.5) < 0.001);
 });
 
+test('anche le quattro lezioni di apertura suonano il brano', () => {
+  assert.equal(INTRO_LEVELS.length, 4);
+  assert.deepEqual(INTRO_LEVELS.map((level) => level.music.chart), ['zone0', 'zone0', 'zone0', 'zone0']);
+  assert.deepEqual(INTRO_LEVELS.map((level) => level.music.variant), [0, 1, 2, 3]);
+  for (const level of INTRO_LEVELS) assert.equal(level.music.kit, 'paese', 'kit della zona 0');
+  // In campagna i primi nove livelli sono i quattro tutorial più il primo blocco.
+  const campaign = LEVELS.slice(0, 9);
+  assert.deepEqual(campaign.map((level) => level.id),
+    ['intro-1', 'intro-2', 'intro-3', 'intro-4', 'band-1', 'band-2', 'band-3', 'band-4', 'band-5']);
+  assert.equal(campaign.every((level) => level.music.chart === 'zone0'), true);
+  assert.equal(LEVELS[9].music.chart, undefined, 'il decimo livello torna alla griglia procedurale');
+});
+
 test('il brano è agganciato ai cinque livelli del primo blocco, e solo a quelli', () => {
   const block = LEVEL_BLOCKS[0];
   assert.equal(block.id, ZONE0_BLOCK);
@@ -127,6 +140,10 @@ test('il motore e il bridge sanno suonare un giro già calcolato', () => {
   assert.ok(engine.includes("return scheduleTrack(track, 'level');"));
   const bridge = read('./src/audio-bridge.js');
   assert.ok(bridge.includes('playChartLevel(track, options)'));
+  assert.ok(bridge.includes('onEngineFailed: null'), 'il bridge sa dire quando Tone non arriva');
+  assert.ok(bridge.includes('this.onEngineFailed?.(error)'), 'e lo dice al gioco');
+  const mainSource = read('./src/main.js');
+  assert.ok(mainSource.includes('audioBridge.onEngineFailed = () => {'), 'main avvisa con un messaggio');
   assert.equal((bridge.match(/pending\?\.kind === 'chart'/g) || []).length, 2, 'attesa gestita in avvio e in ripresa');
   const main = read('./src/main.js');
   assert.ok(main.includes("if (track?.chart === 'zone0')"), 'main.js sceglie il giro del brano');

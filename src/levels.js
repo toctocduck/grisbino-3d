@@ -532,6 +532,10 @@ export const INTRO_LEVELS = INTRO_DEFS.map((level, index) => {
       bpm: 104 + index * 2,
       pat: index % 3,
       kit: kitFor('band').id,
+      // Le quattro lezioni aprono la zona 0: suonano lo stesso brano dei
+      // cinque livelli del primo blocco, con le prime quattro variazioni.
+      chart: 'zone0',
+      variant: index,
     },
   };
 });
