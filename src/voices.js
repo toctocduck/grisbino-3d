@@ -49,7 +49,7 @@ export const CHARACTER_VOICES = {
   Jacopo: { species: 'tree', gender: 'm' },
   Alexa: { species: 'bush', gender: 'f' },
   Matteo: { species: 'truck', gender: 'm' },
-  Sbvrzia: { species: 'human', gender: 'f' },
+  Sbobburza: { species: 'human', gender: 'f' },
   Arlecchino: { species: 'human', gender: 'm' },
   Sandrone: { species: 'human', gender: 'm' },
   Stefano: { species: 'human', gender: 'm' },

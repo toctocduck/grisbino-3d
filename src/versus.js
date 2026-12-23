@@ -130,8 +130,8 @@ const LEVEL_LINES = {
     retort: 'Il suo vice però ha il basso: restituisci distintivo e prigioniero.',
   },
   'west-4': {
-    friend: 'Sbvrzia, la speziale: il coyote ha messo qualcosa nella sbvrrobirra e il saloon canta stonato.',
-    taunt: 'Una goccia nella sbvrrobirra e il saloon è mio. Tu sei la goccia stonata.',
+    friend: 'Sbobburza, la speziale: il coyote ha messo qualcosa nella sbobbabirra e il saloon canta stonato.',
+    taunt: 'Una goccia nella sbobbabirra e il saloon è mio. Tu sei la goccia stonata.',
     retort: 'Stono apposta: quando stono io, il saloon si svuota.',
   },
   'west-5': {
@@ -146,7 +146,7 @@ const LEVEL_LINES = {
   },
   'torneo-2': {
     friend: 'Rosa. Non bere niente: le due bottiglie sul ring non hanno etichetta né pietà.',
-    taunt: 'Sbvrrolutto contro sbvrrolatte: le due bottiglie sono mie. Tu scegli dove accomodarti.',
+    taunt: 'Sbobbalutto contro sbobbalatte: le due bottiglie sono mie. Tu scegli dove accomodarti.',
     retort: 'Bevo solo dopo: prima due avversari, poi il brindisi.',
   },
   'torneo-3': {

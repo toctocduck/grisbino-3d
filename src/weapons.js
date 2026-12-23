@@ -61,7 +61,7 @@ export const WEAPONS = Object.freeze({
   chat: make('chat', 'ChatGippitì', 'Glitch del prompt', 'glitch', {
     instrument: 'sequencer e voce sintetica', sfx: 'glitch', color: 0x44ffd6, range: 3.2, halfAngle: 1.3, cooldown: 0.7, prop: 'cube',
   }),
-  paolone: make('paolone', 'Paolone', 'Padellata di sbvrropizza', 'padellata', {
+  paolone: make('paolone', 'Paolone', 'Padellata di sbobbapizza', 'padellata', {
     instrument: 'forno e basso di riserva', sfx: 'sizzle', color: 0xd9a21e, range: 3.0, halfAngle: 0.9, cooldown: 0.75, prop: 'pan',
   }),
   giorgio: make('giorgio', 'Giorgio', 'Clavicembalata', 'clavicembalata', {
@@ -91,7 +91,7 @@ export const WEAPONS = Object.freeze({
   matteo: make('matteo', 'Matteo', 'Clacson intonato', 'clacson', {
     instrument: 'clacson intonato', sfx: 'horn', color: 0xd23a3a, range: 3.4, halfAngle: 0.6, cooldown: 0.8, prop: 'horn',
   }),
-  sbvrzia: make('sbvrzia', 'Sbvrzia', 'Fisarmonica chimica', 'fisarmonicata', {
+  sbobburza: make('sbobburza', 'Sbobburza', 'Fisarmonica chimica', 'fisarmonicata', {
     instrument: 'fisarmonica', sfx: 'squeeze', color: 0x9a5ab8, range: 3.1, halfAngle: 1.3, cooldown: 0.85, prop: 'accordion',
   }),
   arlecchino: make('arlecchino', 'Arlecchino', 'Ganascia', 'ganascia', {

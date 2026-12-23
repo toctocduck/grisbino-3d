@@ -1569,7 +1569,7 @@ export class UI {
   renderComplete(stats, hasNext, onNext, onMenu) {
     const body = $('complete-body'); body.replaceChildren();
     body.appendChild(element('h2', '', `${stats.name} completato!`));
-    body.appendChild(element('p', '', `Fette di sbvrropizza: ${stats.gems} / ${stats.gemTotal}`));
+    body.appendChild(element('p', '', `Fette di sbobbapizza: ${stats.gems} / ${stats.gemTotal}`));
     body.appendChild(element('p', '', `Amici liberati: ${stats.friends} / ${stats.friendsTotal}`));
     body.appendChild(element('p', '', `Tempo: ${stats.time}`));
     if (stats.ruleName) body.appendChild(element('p', 'complete-rule', `Regola: ${stats.ruleName}`));

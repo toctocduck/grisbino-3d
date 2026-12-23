@@ -545,7 +545,7 @@ export class World {
     return hosts;
   }
 
-  // Trappole evitabili: chiazze di sbvrrolatte e trappole per topi.
+  // Trappole evitabili: chiazze di sbobbalatte e trappole per topi.
   setupTraps(rng) {
     const def = this.def;
     const kinds = Array.isArray(def.traps) ? def.traps : [];
@@ -713,7 +713,7 @@ export class World {
     }
   }
 
-  // Fattore di velocita per chi cammina nella chiazza di sbvrrolatte.
+  // Fattore di velocita per chi cammina nella chiazza di sbobbalatte.
   slipScaleAt(x, z, y = 0) {
     let scale = 1;
     for (const t of this.traps) {
