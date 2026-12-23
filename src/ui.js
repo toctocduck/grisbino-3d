@@ -952,9 +952,10 @@ export class UI {
   }
 
   /**
-   * Pulsante della camera agganciata. Il testo dice lo stato invece di un
-   * generico «cambia»: la pausa si legge di sfuggita, e chi gioca con la croce
-   * direzionale deve capire subito se la camera è accesa o spenta.
+   * Casella della camera agganciata. Lo stato lo dice la spunta, non il testo:
+   * la pausa si legge di sfuggita, e chi gioca con la croce direzionale deve
+   * capire subito se la camera è accesa o spenta. L'etichetta fissa sta
+   * nell'HTML e dice a chi serve la modalità; qui si muove solo lo stato.
    */
   setCameraSticky(on, visible = true) {
     const input = $('btn-pause-camera');
