@@ -81,6 +81,13 @@ const hudIcon = (name, modifier = '') => {
     for (const y of [10, 16, 22]) {
       svg.appendChild(svgElement('path', { class: 'ammo-trail', d: `M3 ${y} H10`, fill: 'none', stroke: '#8a8a96', 'stroke-width': 2.4, 'stroke-linecap': 'round' }));
     }
+  } else if (name === 'battery') {
+    // Batteria del robot: guscio, terminale e livello interno. Il livello è
+    // l'unico pezzo che cambia, e la sua larghezza la scrive _setCharge, così
+    // l'icona si riempie insieme alla barra e alla percentuale.
+    svg.appendChild(svgElement('rect', { class: 'battery-shell', x: 3, y: 7, width: 24, height: 18, rx: 3, fill: '#f4f0e8', ...outline }));
+    svg.appendChild(svgElement('rect', { class: 'battery-tip', x: 27.5, y: 12, width: 3.5, height: 8, rx: 1.2, fill: '#f4f0e8', ...outline }));
+    svg.appendChild(svgElement('rect', { class: 'battery-level', x: 6.5, y: 10.5, width: BATTERY_LEVEL_WIDTH, height: 11, rx: 1.2, fill: '#4ac85a' }));
   } else if (name === 'friends') {
     svg.appendChild(svgElement('circle', { cx: 23, cy: 9, r: 3.5, fill: '#ffd23a', ...outline }));
     svg.appendChild(svgElement('path', { d: 'M18 27 V21 C18 16 29 16 29 21 V27 Z', fill: '#e88a3a', ...outline }));
@@ -91,6 +98,8 @@ const hudIcon = (name, modifier = '') => {
   }
   return svg;
 };
+/** Larghezza in unità del viewBox del livello interno dell'icona batteria. */
+const BATTERY_LEVEL_WIDTH = 17;
 const timeText = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.max(0, Math.floor(seconds % 60))).padStart(2, '0')}`;
 
 export class UI {
@@ -234,8 +243,12 @@ export class UI {
     bar.setAttribute('aria-label', `Salute della vita in corso: ${current} su ${max}`);
   }
   /**
-   * Carica di un robot: una barra continua, non tacche, con il conto alla
-   * rovescia quando è ferma a ricaricare. Sostituisce del tutto i cuori.
+   * Carica di un robot: icona della batteria, barra continua e percentuale,
+   * come la batteria di un telefono. Acceso, la percentuale è la carica che ha
+   * (tre tacche diventano 33, 67 e 100 per cento). Spento a ricaricare, la
+   * percentuale sale da 0 a 100 mentre il tempo passa, invece di essere un
+   * conto alla rovescia al contrario; i secondi che mancano restano nel titolo
+   * e nell'etichetta per gli screen reader.
    */
   _setCharge(charge, chargeMax, stall = 0, stallMax = 0) {
     const node = this.hud.querySelector('.hp');
@@ -245,8 +258,14 @@ export class UI {
     let bar = node.querySelector('.charge');
     if (!bar) {
       bar = element('span', 'charge');
+      bar.appendChild(hudIcon('battery', 'charge-battery'));
       bar.appendChild(element('span', 'charge-track'));
       node.appendChild(bar);
+    }
+    let icon = bar.querySelector('.charge-battery');
+    if (!icon) {
+      icon = hudIcon('battery', 'charge-battery');
+      if (bar.insertBefore) bar.insertBefore(icon, bar.firstChild ?? null); else bar.appendChild(icon);
     }
     let track = bar.querySelector('.charge-track');
     if (!track) { track = element('span', 'charge-track'); bar.appendChild(track); }
@@ -254,20 +273,29 @@ export class UI {
     if (!fill) { fill = element('span', 'charge-fill'); track.appendChild(fill); }
     let value = bar.querySelector('.charge-value');
     if (!value) { value = element('span', 'charge-value'); bar.appendChild(value); }
-    const stalled = Number(stall) > 0;
-    const seconds = Math.max(0, Math.ceil(Number(stall) || 0));
-    const key = `${current}/${max}/${stalled ? seconds : 0}`;
+    const remaining = Math.max(0, Number(stall) || 0);
+    const stalled = remaining > 0;
+    const full = Math.max(1, Number(stallMax) || 1);
+    // Il verso che conta: spento, la carica cresce col tempo che passa.
+    const ratio = stalled
+      ? Math.min(1, Math.max(0, (full - remaining) / full))
+      : Math.min(1, Math.max(0, current / max));
+    const percent = Math.round(ratio * 100);
+    const seconds = Math.ceil(remaining);
+    const key = `${percent}/${stalled ? 'stall' : 'on'}`;
     if (this._chargeKey !== key) {
-      const ratio = current / max;
       bar.dataset.tone = stalled ? 'stalled' : ratio > 0.66 ? 'good' : ratio > 0.33 ? 'warn' : 'bad';
-      fill.style.width = `${Math.round(ratio * 100)}%`;
-      value.textContent = stalled ? `${seconds}s` : `${current}/${max}`;
+      fill.style.width = `${percent}%`;
+      value.textContent = `${percent}%`;
+      const level = icon.querySelector?.('.battery-level');
+      if (level) level.setAttribute('width', String(Math.round(BATTERY_LEVEL_WIDTH * ratio * 10) / 10));
       this._chargeKey = key;
     }
     bar.setAttribute('role', 'img');
     bar.setAttribute('aria-label', stalled
-      ? `Carica esaurita: ricarica in ${seconds} secondi`
-      : `Carica: ${current} su ${max}`);
+      ? `Ricarica: ${percent} per cento, ${seconds} secondi al pieno`
+      : `Carica: ${percent} per cento, ${current} su ${max}`);
+    bar.title = stalled ? `Ricarica in corso: ${seconds}s al pieno` : `Carica ${percent}%`;
   }
 
   _setIconStat(selector, icon, value, label) {
@@ -863,6 +891,24 @@ export class UI {
   /** Riepilogo della pausa: muto, si legge restando nel livello. */
   renderPauseCommands() {
     return this._fillCommands($('pause-commands'));
+  }
+
+  /**
+   * Pulsante della camera agganciata. Il testo dice lo stato invece di un
+   * generico «cambia»: la pausa si legge di sfuggita, e chi gioca con la croce
+   * direzionale deve capire subito se la camera è accesa o spenta.
+   */
+  setCameraSticky(on, visible = true) {
+    const button = $('btn-pause-camera');
+    const active = on === true;
+    if (!button) return active;
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    button.classList.toggle('active', active);
+    // Nella pausa di un minigioco la camera del livello non c'entra: il
+    // pulsante si nasconde invece di mentire sullo stato di un'altra schermata.
+    button.classList.toggle('hidden', visible === false);
+    button.textContent = active ? 'Camera agganciata: accesa' : 'Camera agganciata: spenta';
+    return active;
   }
 
   /** Comandi dal menu: la parte dettagliata, in una finestra che scorre. */

@@ -85,7 +85,7 @@ La prima versione dell'asset mostrava una chitarra acustica e una maglietta grig
 - [Gioca alla page GitHub Pages](https://toctocduck.github.io/grisbino-3d/). La page pubblica il ramo `main`: le modifiche di `versione-android` compaiono solo dopo merge e deploy.
 - [Apri le build “Build APK Android”](https://github.com/toctocduck/grisbino-3d/actions/workflows/android-apk.yml). Seleziona l’ultimo run riuscito su `versione-android`, apri **Artifacts** e scarica `grisbino-3d-android-debug`. Il download è uno ZIP: estrailo per ottenere `app-debug.apk`.
 
-L’APK è una build debug, non pubblicata su Play Store. Richiede Android 6.0 o successivo, Android System WebView e connessione. Durante l’installazione Android può chiedere di autorizzare le fonti sconosciute soltanto per il browser o il file manager usato. L’APK è un guscio: dentro non c’è il gioco, la WebView carica la 0.45.0 pubblicata su `main` con `?app=1`, quindi il pad touch e i contenuti arrivano dal sito.
+L’APK è una build debug, non pubblicata su Play Store. Richiede Android 6.0 o successivo, Android System WebView e connessione. Durante l’installazione Android può chiedere di autorizzare le fonti sconosciute soltanto per il browser o il file manager usato. L’APK è un guscio: dentro non c’è il gioco, la WebView carica la 0.46.0 pubblicata su `main` con `?app=1`, quindi il pad touch e i contenuti arrivano dal sito.
 
 ## Avvio
 
@@ -104,6 +104,7 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 |---|---|---|
 | Muoversi | `W A S D` | stick sinistro o D-pad |
 | Inclinare la camera | mouse, dopo il click che lo cattura, o frecce | stick destro, libero a 360° come il mouse |
+| **Camera agganciata**: la visuale resta dietro al personaggio e gira con lui, per chi gioca con la croce direzionale | `C` in pausa | `Camera agganciata` nel pannello pausa, con D-pad e A/Cross |
 | Salto / doppio salto / planata | `Spazio`, di nuovo `Spazio`, poi tieni premuto | pulsante inferiore, A/Cross |
 | **TURBO degli stivali**: scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore e rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
 | **Colpo di basso**: onda sonora ravvicinata; con un amico in campo diventa la sua arma personale | `E`, `F` o click | pulsante destro, B/Cerchio |
@@ -330,7 +331,7 @@ Il robot al posto dei cuori ha una barra di carica: `ROBOT_CHARGE = 3` tacche, t
 
 Anche i compagni CPU usano la barra: `Ally` tiene `health`/`healthMax` come il giocatore, quindi un contatto con un mostro toglie un punto, un cuore cade ogni tre punti e la barra riparte piena sulla vita nuova (`loseHeart()`), mentre `down()` scatta solo a cuori esauriti. Prima il contatto costava un cuore secco; ora costa una tacca, e un amico da tre cuori regge nove contatti invece di tre.
 
-Nel HUD `_setHearts()` riceve `robot` e svuota i cuori, `_setCharge()` disegna la barra continua con la percentuale che resta e, durante lo stallo, il conto alla rovescia con l'animazione `charge-reload`; l'etichetta accessibile recita «Carica esaurita: ricarica in N secondi». Il cartellino sopra il personaggio legge `health`/`healthMax`, che per il robot sono la carica, quindi sopra ChatGippitì si vede la batteria e non i cuori. Nell'arena `Ally` in `src/allies.js` applica la stessa regola ai compagni CPU: un robot colpito perde carica e si blocca cinque secondi invece di andare ko, e il suo `hpMax` resta uno.
+Nel HUD `_setHearts()` riceve `robot` e svuota i cuori, mentre `_setCharge()` disegna l'icona della batteria accanto alla barra, la barra continua e la percentuale. Dalla 0.46.0 la ricarica va nel verso di un telefono: spento, il rapporto è `(stallMax - stall) / stallMax`, quindi la percentuale sale da 0 a 100 per cento mentre il tempo passa, e barra e livello dell'icona si riempiono insieme. Fino alla 0.45.0 quello spazio mostrava i secondi che mancavano, cioè un numero che scendeva. I secondi restano nel titolo e nell'etichetta accessibile, «Ricarica: 42 per cento, 3 secondi al pieno»; acceso, la percentuale è la carica che ha, con l'etichetta «Carica: 67 per cento, 2 su 3». L'icona è `hudIcon('battery')`, un guscio con il livello interno `.battery-level` largo quanto la carica, e prende il colore dello stato come la barra. Il cartellino sopra il personaggio legge `health`/`healthMax`, che per il robot sono la carica, quindi sopra ChatGippitì si vede la batteria e non i cuori. Nell'arena `Ally` in `src/allies.js` applica la stessa regola ai compagni CPU: un robot colpito perde carica e si blocca cinque secondi invece di andare ko, e il suo `hpMax` resta uno.
 
 Quando le sette vite finiscono, il comando passa a un amico liberato **in questa zona** ancora in piedi, che entra con le vite della sua specie, la sua arma e il deltaplano. La fila scende soltanto: prima l'ultimo liberato, poi il penultimo, e il gatto non torna più. Un amico caduto esce dalla fila per il resto della zona; se resta in piedi alla fine della tappa, alla tappa dopo è di nuovo arruolabile, perché non è morto. Il passaggio è gestito da `deathOutcome()` e `pickReserve()`, e `main.js` ricostruisce `g.usedAvatars` dai caduti della zona a ogni ingresso.
 
@@ -375,6 +376,22 @@ Il ritorno non è automatico alla fine della ricarica: `_checkUntargetable()` to
 ## Nomi dei boss di tappa
 
 Fino alla 0.44.0 i quattro boss non finali di ogni zona si chiamavano tutti `<tipo nemico> Alpha`: quattro volte lo stesso nome, e un suffisso che non diceva niente. Dalla 0.45.0 ognuno ha il suo nome, scelto deadpan o grottesco: Sergio la Guardia Semplice, il Buttafuori in Ferie, Mirella del Reparto Coccodrilli, il Panettone Traditore, la Cintura Vuota, il Drone che Chiede Permesso. La tabella è `BOSS_NAMES` in `src/levels.js`, indicizzata per blocco e tappa; i nomi del libro restano dove esistono davvero (`Il preside`, `La mantide col rossetto`, i boss finali di zona, il Fantasma del Natale glassato) e le tappe con boss fisso non vengono toccate. La battuta del versus di `band-1` cita il nome nuovo. Il libro non è consultabile da qui: la verifica è stata fatta su `LORE.md`, che è l'unica fonte del Ciclo di Grisbino presente nel repository.
+
+## Camera agganciata per la croce direzionale
+
+Fino alla 0.45.0 la camera si inclinava solo con il mouse o con lo stick destro, e chi gioca con una croce direzionale non poteva girarsi: restava la visuale dell'ingresso e per guardare un boss bisognava camminargli intorno di lato. Dalla 0.46.0 la pausa offre `Camera agganciata`: accesa, la base della telecamera insegue la faccia del personaggio a ogni fotogramma, anche da fermo, e la visuale resta sempre alle spalle. Si preme la direzione in cui sta il bersaglio sullo schermo, si cammina, e la camera si rimette dietro mentre si va: il boss che era di lato finisce davanti.
+
+Il punto delicato è l'input, non la camera. Se la direzione premuta restasse relativa alla camera mentre la camera gira, il movimento inseguirebbe la visuale che insegue il movimento: il personaggio curverebbe fino a girare in tondo su un cerchio di pochi metri. Per questo `StickyAim` in `src/camera-sticky.js` aggancia l'input all'imbardata della camera nel momento in cui la croce cambia gli ottavi di giro e lo tiene fermo finché non cambia: si cammina dritti, la camera raggiunge le spalle, e la direzione premuta vale come «avanti» appena si ripreme. `main.js` chiama `movementYaw()` per il passo del giocatore e passa `cameraSticky.on` come ultimo argomento di `cameraRig.update()`.
+
+Le scelte, dichiarate perché sono scelte e non conseguenze:
+
+- La camera insegue con `stickSpeed` 7 e la posizione resta smorzata: il passaggio da libera ad agganciata è una giravolta breve, non uno scatto.
+- L'imbardata manuale non esiste in questa modalità: mouse e stick destro non scostano più la camera, altrimenti combatterebbero con l'inseguimento. L'inclinazione resta, perché la croce non la usa.
+- Il giocatore non viene mai spostato: la croce cambia direzione al cambio di settore, quindi per una curva continua si lascia e si ripreme (o si tiene premuto l'ottavo diagonale). È il prezzo per non avere il cerchio continuo.
+- La preferenza sta in `localStorage` sotto `grisbino3d:camera`, chiave separata dal salvataggio della partita: una nuova partita non spegne l'impostazione, e senza storage la camera resta spenta come prima.
+- Con il controller si arriva al pulsante con il D-pad e si conferma con A: la pausa era già navigabile da tastiera e pad con `ui.focusStep()` e `ui.activateFocus()`, quindi l'interruttore non richiede un canale nuovo.
+
+Il limite noto: la telecamera non ha occlusioni e non evita i muri nemmeno da agganciata. Con la croce in un vicolo la camera può finire dentro una casa, come già succedeva inclinandola a mano.
 
 ## Natura degli amici e affinità con i nemici
 
@@ -522,7 +539,7 @@ Ogni livello dichiara `atmosphere`: colore della luce emisferica, distanza della
 
 ## Riepilogo comandi in pausa
 
-La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, menu e mappa), anche su un dispositivo touch: il sito da telefono non offre più il gioco, quindi il gruppo touch non compare. L'elenco vive in `src/commands.js`, in un posto solo, e `ui.renderPauseCommands()` lo costruisce a ogni apertura: aggiungere un tasto significa modificare un array. Il pannello pausa contiene anche le scorciatoie a raccolta amici e salvataggi.
+La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, menu e mappa), anche su un dispositivo touch: il sito da telefono non offre più il gioco, quindi il gruppo touch non compare. L'elenco vive in `src/commands.js`, in un posto solo, e `ui.renderPauseCommands()` lo costruisce a ogni apertura: aggiungere un tasto significa modificare un array. Il pannello pausa contiene anche le scorciatoie a raccolta amici e salvataggi, e dal primo pulsante dopo `Riprendi` si accende la camera agganciata: il testo dice sempre lo stato (`Camera agganciata: accesa` o `spenta`) e `aria-pressed` lo espone agli screen reader.
 
 ## Console dei codici
 

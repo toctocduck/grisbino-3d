@@ -134,6 +134,37 @@ test('mouse free look non torna al centro e non si riallinea durante movimento o
   close(view.yaw, 2);
 });
 
+test('camera agganciata: la base insegue la faccia anche da fermo', () => {
+  const { rig } = makeRig();
+  rig.reset(position(), 0, true);
+  for (let index = 0; index < 120; index++) rig.update(position(), 1.2, still, 1 / 60, noSwipe, false, false, true);
+  close(rig.baseYaw, 1.2, 1e-3);
+  // Senza la modalità agganciata, da fermo la base non si muove.
+  const free = makeRig();
+  free.rig.reset(position(), 0);
+  for (let index = 0; index < 120; index++) free.rig.update(position(), 1.2, still, 1 / 60, noSwipe, false, false, false);
+  close(free.rig.baseYaw, 0);
+});
+
+test('camera agganciata: reset mette subito la camera alle spalle', () => {
+  const { camera, rig } = makeRig();
+  const player = position();
+  const heading = Math.PI / 2;
+  rig.reset(player, heading, true);
+  close(rig.baseYaw, heading);
+  // Con la faccia verso +X la camera sta dal lato -X, dietro al personaggio.
+  assert.ok(camera.position.x < player.x, 'camera dietro sul lato opposto alla faccia');
+  close(rig.target.z, player.z);
+});
+
+test('camera agganciata: nessun ingresso manuale di imbardata da swipe o stick', () => {
+  const { rig } = makeRig();
+  rig.reset(position(), 0, true);
+  const view = rig.update(position(), 0, still, 1 / 60, { yaw: 2, pitch: 0 }, false, true, true);
+  assert.ok(Math.abs(rig.manualYaw) < 0.02);
+  close(view.yaw, rig.baseYaw, 1e-9, 'la visuale è la base, senza offset');
+});
+
 test('main passa al rig la modalità mouse libera e persistente', () => {
   const main = readFileSync(new URL('./src/main.js', import.meta.url), 'utf8');
   assert.ok(main.includes('player.charging > 0, input.freeMouseLook'));

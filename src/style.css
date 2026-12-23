@@ -494,7 +494,16 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 #hud .charge[data-tone="warn"] .charge-fill { background: #e8c23a; }
 #hud .charge[data-tone="bad"] .charge-fill { background: #d83a3a; }
 #hud .charge[data-tone="stalled"] .charge-fill { background: #6ad0ff; animation: charge-reload .6s steps(2, end) infinite; }
-#hud .charge-value { font-size: 11px; letter-spacing: 1px; }
+/* La percentuale ha una larghezza fissa, altrimenti 100% e 7% spostano la
+   barra a ogni fotogramma. */
+#hud .charge-value { font-size: 11px; letter-spacing: 1px; min-width: 42px; text-align: right; }
+/* Batteria accanto alla barra: guscio bianco e livello interno che si riempie
+   come la barra, con lo stesso colore dello stato. */
+#hud .charge .charge-battery { width: 20px; height: 14px; }
+#hud .charge .battery-level { fill: #4ac85a; transition: width .12s linear; }
+#hud .charge[data-tone="warn"] .battery-level { fill: #e8c23a; }
+#hud .charge[data-tone="bad"] .battery-level { fill: #d83a3a; }
+#hud .charge[data-tone="stalled"] .battery-level { fill: #6ad0ff; }
 @keyframes charge-reload { from { opacity: .35; } to { opacity: 1; } }
 #hud .lvl {
   position: absolute; top: 14px; right: 14px; max-width: 34vw; padding: 10px 14px;
@@ -607,6 +616,8 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .cmd-text { opacity: .85; }
 .pause-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
 .pause-buttons button { text-align: center; font-weight: 800; min-height: 44px; }
+/* Camera agganciata accesa: stessa evidenza gialla degli altri stati attivi. */
+.pause-buttons button[aria-pressed="true"] { background: var(--y); }
 
 /* ---------- raccolta amici e collezionabili ---------- */
 #codex, #collection, #saves { z-index: 55; }

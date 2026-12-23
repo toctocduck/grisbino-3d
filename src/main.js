@@ -35,6 +35,8 @@ import { normalizeProgress, newGameProgress, levelLock, nextLevelIndex, resumeLe
 import { mulberry32 } from './util.js';
 import { touchDevice, touchUi, tabletDevice, safari } from './device.js';
 import { ThirdPersonCamera } from './camera.js';
+import { StickyAim } from './camera-sticky.js';
+import { loadCameraSticky, saveCameraSticky } from './camera-prefs.js';
 import { RetroRenderer } from './retro.js';
 import { setDreamTime } from './dream.js';
 import { applyDreamMood, bootSlotFor, bootsAfterPickup, bootsShownFor } from './intro.js';
@@ -368,6 +370,49 @@ let camYaw = 0;
 let camDistance = cameraRig.options.distance;
 let hintTimer = 0;
 
+/* ---------- camera agganciata ---------- */
+// La preferenza vive fuori da g: vale per ogni livello e per le ondate, e si
+// accende solo dalla pausa (dove arriva anche la croce direzionale). Nei
+// minigiochi la camera è un'altra e il pulsante si nasconde. Senza storage
+// resta spenta, come prima di questa opzione.
+const cameraSticky = { on: loadCameraSticky() };
+// Ancora fra croce e camera: impedisce che il personaggio giri in tondo quando
+// la camera insegue la faccia mentre la faccia insegue la camera.
+const stickyAim = new StickyAim();
+
+/** Imbardata con cui leggere i comandi: agganciata solo con la camera sticky. */
+function movementYaw() {
+  if (!cameraSticky.on) return camYaw;
+  return stickyAim.yawFor(camYaw, input.movement());
+}
+
+/** Camera dietro al personaggio: al via, al respawn, a fine regia e al cambio modo. */
+function resetCameraBehind(position = g.player?.p, facing = g.player?.facing ?? 0) {
+  if (!position) { camYaw = 0; stickyAim.reset(camYaw); return camYaw; }
+  cameraRig.reset(position, facing, cameraSticky.on);
+  camYaw = cameraRig.baseYaw;
+  stickyAim.reset(camYaw);
+  return camYaw;
+}
+
+/**
+ * Accende o spegne la camera agganciata. Il pulsante della pausa mostra lo
+ * stato, e con il controller si raggiunge con la croce direzionale e si
+ * conferma con A: è l'unico modo che ha chi gioca senza stick destro.
+ */
+function toggleCameraSticky() {
+  cameraSticky.on = !cameraSticky.on;
+  saveCameraSticky(cameraSticky.on);
+  ui.setCameraSticky(cameraSticky.on);
+  // Accesa o spenta, si riparte dalla visuale che si sta guardando: nessuna
+  // giravolta improvvisa al momento del cambio.
+  stickyAim.reset(camYaw);
+  ui.toast(cameraSticky.on
+    ? 'Camera agganciata: resta dietro al personaggio, premi una direzione per girarti.'
+    : 'Camera libera: si inclina con il mouse o con lo stick destro.', 2800);
+  return cameraSticky.on;
+}
+
 function playerHurt(fromX, fromZ) {
   if (!g.player) return;
   const side = damageDirection(fromX, fromZ, g.player.p.x, g.player.p.z, camYaw);
@@ -549,8 +594,7 @@ function startLevel(index, options = {}) {
   const bank = Math.max(0, Math.floor(Number(progress.bonus.pizzaBank) || 0));
   if (bank > 0) { g.slices = addSlices(0, bank); progress.bonus.pizzaBank = 0; persist(); }
   cameraRig.options.distance = camDistance;
-  cameraRig.reset(g.player.p, g.player.facing);
-  camYaw = cameraRig.baseYaw;
+  resetCameraBehind();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
   ui.setRule(def.ruleName);
   ui.show(ui.hud, true); ui.show(hint, true);
@@ -670,7 +714,7 @@ function finishCinema() {
   // con il gioco, altrimenti sul telefono si resta senza pulsanti.
   ui.show(ui.hud, true); ui.show(hint, true);
   // Camera di nuovo dietro Grisbino: la regia finisce dove comincia il gioco.
-  if (g.player) { cameraRig.reset(g.player.p, g.player.facing); camYaw = cameraRig.baseYaw; }
+  if (g.player) resetCameraBehind();
   onDone?.();
 }
 
@@ -785,13 +829,14 @@ function setPause(on) {
     audioBridge.pauseMuffle(on);
     if (on) {
       ui.show(hint, false); stopMusic();
+      ui.setCameraSticky(cameraSticky.on, false);
       quitButton.textContent = 'Esci dal minigioco';
       quitButton.onclick = () => { setPause(false); minigames.requestExit(); };
     } else primeAudio();
     return;
   }
   g.state = on ? 'paused' : 'play';
-  if (on) ui.renderPauseCommands();
+  if (on) { ui.renderPauseCommands(); ui.setCameraSticky(cameraSticky.on, true); }
   ui.show(ui.pause, on);
   quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
   audioBridge.pauseMuffle(on);
@@ -1043,6 +1088,7 @@ document.getElementById('btn-play')?.addEventListener('click', () => {
   if (g.state !== 'menu') return;
   startLevel(resumeLevelIndex(progress));
 });
+document.getElementById('btn-pause-camera')?.addEventListener('click', () => toggleCameraSticky());
 document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
 for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close', 'btn-library-close']) {
@@ -1130,6 +1176,13 @@ function handleSystemInput() {
   if (input.hit('GamepadSelect')) {
     input.consume('GamepadSelect');
     toggleMute();
+  }
+  // Camera agganciata: si cambia dalla pausa, con il pulsante del pannello o
+  // con C. Il pannello resta la strada principale, perché è l'unica che ha
+  // anche la croce direzionale.
+  if ((g.state === 'paused' || g.state === 'minigame-paused') && input.hit('KeyC')) {
+    input.consume('KeyC');
+    toggleCameraSticky();
   }
   if (input.hit('GamepadStart')) {
     input.consume('GamepadStart');
@@ -1292,7 +1345,7 @@ function updateCamera(dt) {
     yaw: input.yaw + ((input.down('ArrowLeft') ? 1 : 0) - (input.down('ArrowRight') ? 1 : 0)) * dt * 1.8,
     pitch: input.pitch + ((input.down('ArrowUp') ? -1 : 0) + (input.down('ArrowDown') ? 1 : 0)) * dt * 1.2,
   };
-  const view = cameraRig.update(player.p, player.facing, input.movement(), dt, swipe, player.charging > 0, input.freeMouseLook);
+  const view = cameraRig.update(player.p, player.facing, input.movement(), dt, swipe, player.charging > 0, input.freeMouseLook, cameraSticky.on);
   camYaw = view.yaw;
   if (ui.shakeT > 0) {
     ui.shakeT -= dt;
@@ -1523,8 +1576,7 @@ function startWaves(squadNames = []) {
     g.allies.push(ally);
   });
   cameraRig.options.distance = camDistance;
-  cameraRig.reset(g.player.p, g.player.facing);
-  camYaw = cameraRig.baseYaw;
+  resetCameraBehind();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
   ui.show(ui.wavesover, false); ui.show(ui.waves, false);
   ui.setRule('Sopravvivi alle ondate');
@@ -1672,7 +1724,7 @@ function stepWaves(dt) {
   if (g.state !== 'play') return;
   updatePowers(dt);
   if (g.state !== 'play') return;
-  const events = player.update(dt, input, camYaw);
+  const events = player.update(dt, input, movementYaw());
   if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
   if (events.landed) audio.sfx('land');
   if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }
@@ -1743,7 +1795,7 @@ function step(dt) {
   if (g.state !== 'play') return;
   for (const door of g.doors) door.update(dt, g);
   if (g.state !== 'play') return;
-  const events = player.update(dt, input, camYaw);
+  const events = player.update(dt, input, movementYaw());
   if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
   if (events.landed) audio.sfx('land');
   if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }

@@ -7,6 +7,7 @@ export const COMMANDS = {
     { keys: ['WASD'], text: 'muoviti sulle isole' },
     { keys: ['Mouse'], text: 'visuale libera a 360°' },
     { keys: ['Frecce'], text: 'inclina la camera' },
+    { keys: ['C'], text: 'in pausa: camera agganciata, sempre dietro al personaggio' },
     { keys: ['Spazio'], text: 'salta, doppio salto, planata tenendo premuto' },
     { keys: ['Shift'], text: 'TURBO degli stivali con puzzetta posteriore' },
     { keys: ['E', 'Click'], text: "Colpo di basso, o l'arma dell'amico in campo" },
@@ -32,6 +33,7 @@ export const COMMANDS = {
   controller: [
     { keys: ['Stick sinistro', 'D-pad'], text: 'muoviti' },
     { keys: ['Stick destro'], text: 'camera libera, come il mouse' },
+    { keys: ['D-pad'], text: 'con la camera agganciata: premi la direzione per girarti e andare' },
     { keys: ['A/Cross'], text: 'salto, doppio salto, planata' },
     { keys: ['B/Cerchio'], text: "Colpo di basso, o l'arma dell'amico" },
     { keys: ['X/Quadrato'], text: 'TURBO con puzzetta' },

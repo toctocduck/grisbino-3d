@@ -273,11 +273,15 @@ test('il robot in ricarica non è un bersaglio: torna visibile solo se si muove'
 test('il robot nel HUD sostituisce i cuori con la barra di carica', () => {
   const ui = read('./src/ui.js');
   assert.match(ui, /if \(robot\) this\._setCharge\(state\.health, state\.healthMax, state\.stall, state\.stallMax\)/);
-  assert.match(ui, /Carica: \$\{current\} su \$\{max\}/);
-  assert.match(ui, /Carica esaurita: ricarica in/);
+  assert.match(ui, /Carica: \$\{percent\} per cento, \$\{current\} su \$\{max\}/);
+  assert.match(ui, /Ricarica: \$\{percent\} per cento, \$\{seconds\} secondi al pieno/);
+  // La ricarica va nel verso del telefono: la percentuale sale col tempo.
+  assert.match(ui, /\(full - remaining\) \/ full/);
+  assert.match(ui, /hudIcon\('battery'/);
   const css = read('./src/style.css');
   assert.match(css, /#hud \.hp\.robot \.hearts/, 'i cuori spariscono');
   assert.match(css, /#hud \.charge-fill/);
+  assert.match(css, /#hud \.charge \.charge-battery/, 'la batteria sta accanto alla barra');
 });
 
 test('i compagni CPU seguono la specie: gatti sette, altri tre, robot a carica', () => {

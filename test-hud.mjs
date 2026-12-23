@@ -281,18 +281,32 @@ test('un robot non ha cuori: la pastiglia diventa barra di carica', () => {
   assert.equal(hp.getAttribute('aria-label'), 'Robot: nessun cuore, conta la carica');
   const charge = hp.querySelector('.charge');
   assert.ok(charge, 'manca la barra di carica');
-  assert.equal(charge.getAttribute('aria-label'), 'Carica: 4 su 4');
+  // L'icona della batteria sta accanto alla barra, come sul telefono.
+  const battery = charge.querySelector('.charge-battery');
+  assert.ok(battery, 'manca l’icona della batteria');
+  assert.equal(battery.getAttribute('class').includes('hud-icon-battery'), true);
+  assert.equal(charge.getAttribute('aria-label'), 'Carica: 100 per cento, 4 su 4');
   assert.equal(charge.dataset.tone, 'good');
   assert.equal(charge.querySelector('.charge-fill').style.width, '100%');
-  assert.equal(charge.querySelector('.charge-value').textContent, '4/4');
+  assert.equal(charge.querySelector('.charge-value').textContent, '100%');
+  assert.equal(battery.querySelector('.battery-level').getAttribute('width'), '17');
   ui.setHud({ ...baseState, robot: true, hp: 1, hpMax: 1, health: 1, healthMax: 4 });
   assert.equal(charge.querySelector('.charge-fill').style.width, '25%');
+  assert.equal(charge.querySelector('.charge-value').textContent, '25%');
   assert.equal(charge.dataset.tone, 'bad');
-  // Spento a ricaricare: la barra dice quanti secondi mancano.
-  ui.setHud({ ...baseState, robot: true, hp: 1, hpMax: 1, health: 0, healthMax: 4, stall: 3.2, stallMax: 5 });
+  assert.equal(battery.querySelector('.battery-level').getAttribute('width'), '4.3');
+  // Spento a ricaricare: la percentuale sale col tempo che passa, non scende.
+  ui.setHud({ ...baseState, robot: true, hp: 1, hpMax: 1, health: 0, healthMax: 4, stall: 4, stallMax: 5 });
   assert.equal(charge.dataset.tone, 'stalled');
-  assert.equal(charge.querySelector('.charge-value').textContent, '4s');
-  assert.equal(charge.getAttribute('aria-label'), 'Carica esaurita: ricarica in 4 secondi');
+  assert.equal(charge.querySelector('.charge-value').textContent, '20%');
+  const batteryLevel = Number(battery.querySelector('.battery-level').getAttribute('width'));
+  ui.setHud({ ...baseState, robot: true, hp: 1, hpMax: 1, health: 0, healthMax: 4, stall: 3, stallMax: 5 });
+  assert.equal(charge.querySelector('.charge-value').textContent, '40%');
+  assert.ok(Number(battery.querySelector('.battery-level').getAttribute('width')) > batteryLevel, 'la batteria si riempie');
+  assert.equal(charge.querySelector('.charge-fill').style.width, '40%', 'anche la barra si riempie');
+  ui.setHud({ ...baseState, robot: true, hp: 1, hpMax: 1, health: 0, healthMax: 4, stall: 0.2, stallMax: 5 });
+  assert.equal(charge.querySelector('.charge-value').textContent, '96%');
+  assert.equal(charge.getAttribute('aria-label'), 'Ricarica: 96 per cento, 1 secondi al pieno');
   // Tornando a un gatto la barra sparisce e i cuori tornano.
   ui.setHud({ ...baseState, hp: 7, hpMax: 7, health: 3, healthMax: 3 });
   assert.equal(hp.classList.contains('robot'), false);

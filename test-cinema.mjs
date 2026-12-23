@@ -299,7 +299,7 @@ test('main.js apre una regia sola e riporta la camera dietro Grisbino', () => {
   assert.match(source, /else if \(g\.state === 'cinema'\) updateCinema\(dt\);/);
   assert.match(source, /startCinema\(def, beginPlay\);/);
   assert.match(source, /ui\.renderCinema\(script, \{ onNext: \(\) => advanceCinema\(\), onSkip: \(\) => finishCinema\(\) \}\)/);
-  assert.match(source, /ui\.show\(hint, true\);\n  \/\/ Camera di nuovo dietro Grisbino[^\n]*\n  if \(g\.player\) \{ cameraRig\.reset\(g\.player\.p, g\.player\.facing\); camYaw = cameraRig\.baseYaw; \}/);
+  assert.match(source, /ui\.show\(hint, true\);\n  \/\/ Camera di nuovo dietro Grisbino[^\n]*\n  if \(g\.player\) resetCameraBehind\(\);/);
   // Alla fine del filmato tornano HUD e suggerimento, senza pad touch.
   assert.match(source, /ui\.show\(ui\.hud, true\); ui\.show\(hint, true\);/);
   assert.equal(source.includes('touchControls'), false, 'il sito web non ha più il pad touch');
