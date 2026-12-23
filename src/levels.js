@@ -279,6 +279,25 @@ const BLOCK_DEFS = [
   },
 ]
 
+// Nomi dei boss delle tappe 1-4, uno per tappa. Prima erano tutti
+// «<tipo nemico> Alpha», quattro volte lo stesso nome per zona: qui ognuno ha il
+// suo, grottesco o deadpan, sul modello del bambino che si ribattezza con un
+// nome normalissimo convinto che suoni eroico. I nomi del libro restano dove
+// esistono davvero (i boss finali di blocco, le tappe con boss fissi); dove non
+// c'era niente da citare, il nome è inventato apposta.
+const BOSS_NAMES = {
+  band: ['Sergio, la Guardia Semplice', 'Il Buttafuori in Ferie', 'Norberto del Terzo Piano', 'Gedeone, Maresciallo Bombardino'],
+  lodigiani: ['Osvaldo, Custode del Custode', 'La Contessa Senza Piano', 'Il Bibliotecario Col Torcicollo', 'Ruggero, Terzo in Comando di Nessuno'],
+  natale: ['Il Coccodrillo Premuroso', 'Ferdinando in Doppiopetto', 'La Zia del Coccodrillo', 'Il Panettone Traditore'],
+  sogni: ['Anselmo, Creatura di Riporto', 'L’Orso che Non Ricorda', 'Il Bosco in Persona', 'La Creatura Col Maglione'],
+  west: ['Calamity Bruna', 'Il Bandito con lo Scontrino', 'Ranger Duccio', 'Il Coyote Assicurato'],
+  torneo: ['Nando, il Quarto Ganascia', 'Il Pugile Giudice di Linea', 'L’Uomo con le Ciabatte da Ring', 'La Cintura Vuota'],
+  indagini: ['L’Ombra con l’Agenda', 'Il Testimone Riluttante', 'Detective Ciro, in Ferie', 'L’Indizio Vivente'],
+  silicio: ['Il Coccodrillo in Smart Working', 'Mirella del Reparto Coccodrilli', 'Il Server Irritato', 'Il 5G con la Faccia'],
+  carpaneto: ['Il Neo-bigotto Col Giubbotto', 'Il Neo-bigotto Pentito', 'Santa Bonarda in Persona', 'Il Prete in Ritardo'],
+  finale: ['Il Drone che Chiede Permesso', 'Il Drone Timido', 'Il Drone del Vicino', 'Il Drone con la Licenza'],
+};
+
 const MINIGAME_ROTATION = ['quick', 'bomb', 'air'];
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 function mixColor(a, b, amount) {
@@ -300,7 +319,6 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
   const enemyOverride = level.enemy || {};
   const bossOverride = level.boss || {};
   const enemyKind = enemyOverride.kind || block.enemy.kind;
-  const enemyName = enemyOverride.name || block.enemy.name;
   const enemyColor = enemyOverride.color ?? block.enemy.color;
   const baseBossHp = bossOverride.hp ?? (final ? block.boss.hp + Math.floor(blockIndex / 2) : 2 + Math.floor(blockIndex / 3) + Math.floor(levelIndex / 2));
   const landmarks = [...new Set([...(block.landmarks || []), ...(level.landmarks || [])])];
@@ -349,7 +367,7 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
     },
     boss: {
       kind: bossOverride.kind || (final ? block.boss.kind : enemyKind),
-      name: bossOverride.name || (final ? block.boss.name : `${enemyName} Alpha`),
+      name: bossOverride.name || (final ? block.boss.name : (BOSS_NAMES[block.id]?.[levelIndex] || block.boss.name)),
       color: bossOverride.color ?? (final ? block.boss.color : enemyColor),
       hp: Math.max(2, Math.ceil(baseBossHp / bossCount)),
     },

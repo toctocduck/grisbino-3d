@@ -316,9 +316,12 @@ export class Enemy {
   update(dt, g) {
     this.t += dt; this.stun -= dt; this.flash -= dt;
     const pl = g.player.p, d = hd(pl, this.pos);
+    // Robot spento, o ricaricato ma ancora fermo dov'era: non è un bersaglio,
+    // quindi il nemico torna a gironzolare invece di accanirsi su di lui.
+    const hidden = g.player.untargetable === true;
     if (this.stun <= 0) {
       let spd = this.def.speed;
-      if (d < 9 && Math.abs(pl.y - this.pos.y) < 2.4) { this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z); spd *= 1.25; }
+      if (d < 9 && !hidden && Math.abs(pl.y - this.pos.y) < 2.4) { this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z); spd *= 1.25; }
       else { this.dir += Math.sin(this.t * 0.8) * dt; if (hd(this.pos, this.home) > 4) this.dir = Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z); spd *= 0.6; }
       const nx = this.pos.x + Math.sin(this.dir) * spd * dt, nz = this.pos.z + Math.cos(this.dir) * spd * dt;
       const gy = g.world.groundAt(nx, nz, this.pos.y + 0.7);
@@ -330,7 +333,7 @@ export class Enemy {
     }
     const gy = this.ground(g); if (gy > -Infinity) this.pos.y += (gy - this.pos.y) * Math.min(1, dt * 12);
     this.animate(dt);
-    this.contact(g, d);
+    if (!hidden) this.contact(g, d);
   }
   /**
    * Giro di ricognizione: vaga piano attorno alla sua zona, segue il terreno e
@@ -361,7 +364,8 @@ export class Enemy {
   }
   contact(g, d) {
     const p = g.player;
-    if (this.dead || d > 0.95 * this.mesh.scale.x || Math.abs(p.p.y - this.pos.y) > 1.2 * this.mesh.scale.x) return;
+    if (this.dead || p.untargetable === true) return;
+    if (d > 0.95 * this.mesh.scale.x || Math.abs(p.p.y - this.pos.y) > 1.2 * this.mesh.scale.x) return;
     if (p.charging > 0) { this.hit(g, 'charge'); return; }
     if (this.stun > 0) return;
     if (p.hurt(this.pos.x, this.pos.z)) g.audio.sfx('hurt');
@@ -619,8 +623,18 @@ export class Boss extends Enemy {
     if (this.dead) return;
     this.t += dt; this.stun -= dt; this.flash -= dt; this.timer -= dt;
     const pl = g.player.p, d = hd(pl, this.pos), arena = g.world.arena;
+    // Robot spento, o ricaricato ma ancora fermo dov'era: il boss non lo vede.
+    // Si ferma, annulla la posa del colpo e aspetta che il bersaglio si muova.
+    const hidden = g.player.untargetable === true;
+    if (hidden && this.state === 'windup') {
+      this.state = 'chase'; this.timer = BOSS_REST; this.attack = null;
+      this.mode = 'chase'; this.weaponPose = 0; this.hitDone = false;
+    }
     if (this.state === 'chase') {
-      if (this.stun <= 0) {
+      // Fermo in attesa: il riposo non scade, così al ritorno del bersaglio il
+      // boss non parte con il colpo già caricato.
+      if (hidden) this.timer = Math.max(this.timer, BOSS_REST);
+      if (this.stun <= 0 && !hidden) {
         this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z);
         // Inseguimento con distanza di ingaggio: avanza, arretra o gira intorno.
         // Prima andava sempre dritto addosso al giocatore, quindi da vicino

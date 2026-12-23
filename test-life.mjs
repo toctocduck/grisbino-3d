@@ -213,15 +213,61 @@ test('un robot che cade si spegne e non respawna', () => {
 
 test('le specie arrivano fino a main: gatti, amici e robot', () => {
   const main = read('./src/main.js');
-  // Ogni tappa riparte piena: niente cuori trasportati dalla tappa prima.
-  assert.match(main, /g\.player\.applySpecies\('Grisbino', GRISBINO_LIVES\)/);
-  assert.match(main, /g\.player\.applySpecies\(character\.name, livesFor\(character\.name\)\)/);
+  // Fra le tappe si porta una vita in più, mai oltre il massimo della specie;
+  // all'ingresso in zona si riparte con la dotazione piena.
+  assert.ok(main.includes("nextLevelLives(carriedFor(null), 'Grisbino', { fresh: zone.reset })"), 'ingresso in zona di Grisbino');
+  assert.ok(main.includes("g.player.applySpecies('Grisbino', grisbinoLives);"), 'Grisbino entra con le vite trasportate');
+  assert.ok(main.includes("nextLevelLives(carriedFor(character.name), character.name, { fresh: zone.reset })"), 'anche l’amico in campo trasporta le vite');
+  assert.ok(main.includes('g.zoneLives = g.player ? { name: g.zoneAvatar'), 'la tappa chiusa registra le vite rimaste');
   assert.equal(main.includes('zoneHp'), false, 'la tappa non deve ereditare i cuori persi');
   assert.match(main, /g\.player\.applySpecies\(result\.next, livesFor\(result\.next\)\)/, 'anche il comando nell’arena segue la specie');
   assert.match(main, /deathOutcome\(availableFriends\(\), g\.usedAvatars, cagedFriends\(\)\)/);
   assert.match(main, /if \(fallenNow && isRobot\(fallenNow\)\)/, 'il robot caduto va annunciato');
   const hud = main.match(/robot: player\.robot, stall: player\.chargeStall, stallMax: player\.stallMax/g) || [];
   assert.equal(hud.length, 2, 'HUD con la carica sia in zona sia nelle ondate');
+});
+
+test('gli altri gatti hanno sette vite ma una barra da due punti', () => {
+  const player = fresh();
+  const info = player.applySpecies('Brisé');
+  assert.equal(info.lives, 7, 'sette vite anche per Brisé');
+  assert.equal(info.charge, 2, 'ma la barra vale due punti: mezza vita per colpo');
+  player.invuln = 0;
+  assert.equal(player.hurt(5, 0), true);
+  assert.equal(player.health, 1, 'un colpo normale toglie mezza vita');
+  assert.equal(player.hp, 7, 'senza toccare i cuori');
+  player.invuln = 0;
+  assert.equal(player.hurt(5, 0, 2), true);
+  assert.equal(player.hp, 6, 'un colpo da boss toglie la vita intera');
+  // Paolone è un gatto come Brisé; gli amici non gatti restano a tre punti.
+  assert.equal(player.applySpecies('Paolone').charge, 2);
+  assert.equal(fresh().applySpecies('Luca').charge, 3);
+  assert.equal(fresh().applySpecies('Grisbino').charge, 3, 'Grisbino resta il più solido');
+});
+
+test('il robot in ricarica non è un bersaglio: torna visibile solo se si muove', () => {
+  const player = fresh();
+  player.applySpecies('ChatGippitì');
+  const run = { movement: () => ({ x: 1, y: 0 }), hit: () => false, down: () => false };
+  const idle = { movement: () => ({ x: 0, y: 0 }), hit: () => false, down: () => false };
+  for (let i = 0; i < LIFE_HEALTH; i++) { player.invuln = 0; player.hurt(5, 0); }
+  assert.equal(player.chargeStall, 5);
+  assert.equal(player.untargetable, true, 'spento: i nemici lo perdono di vista');
+  player.invuln = 0;
+  assert.equal(player.hurt(5, 0), false, 'da spento non prende colpi');
+  // Carica piena e fermo nel punto in cui si era spento: ancora invisibile.
+  for (let i = 0; i < 60; i++) player.update(0.1, idle, 0);
+  assert.equal(player.chargeStall, 0);
+  assert.equal(player.untargetable, true, 'fermo dov’era non viene individuato');
+  player.invuln = 0;
+  assert.equal(player.hurt(5, 0, 2), false, 'e non prende nemmeno i colpi dei boss');
+  // Appena si muove davvero, torna individuabile e i colpi tornano a fare male.
+  for (let i = 0; i < 20; i++) player.update(0.1, run, 0);
+  assert.equal(player.untargetable, false, 'ripartito: torna visibile');
+  player.invuln = 0;
+  assert.equal(player.hurt(5, 0), true);
+  // Un colpo che manda in stallo riaccende l'invisibilità.
+  assert.equal(player.untargetable, player.chargeStall > 0);
 });
 
 test('il robot nel HUD sostituisce i cuori con la barra di carica', () => {

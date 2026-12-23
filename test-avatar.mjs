@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Player } from './src/player.js';
 import { buildFriend, buildFriendAvatar } from './src/models.js';
 import { findFriend } from './src/levels.js';
-import { pickReserve, deathOutcome, AVATAR_HEARTS, GRISBINO_LIVES } from './src/avatar.js';
+import { pickReserve, deathOutcome, AVATAR_HEARTS, GRISBINO_LIVES, nextLevelLives, healthFor } from './src/avatar.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -231,10 +231,34 @@ test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   assert.ok(main.includes('player.applySpecies(reserve.name, hearts);'), 'la vita nuova riparte con le vite della specie e la barra piena');
   assert.ok(main.includes('player.respawn(); player.invuln = 2.2;'));
   assert.ok(main.includes('g.zoneAvatar = reserve.name;'), 'l’amico in campo resta quello della tappa dopo');
-  assert.equal(main.includes('zoneHp'), false, 'le vite non avanzano più alla tappa dopo');
+  assert.equal(main.includes('zoneHp'), false, 'via il vecchio contatore delle vite per tappa');
+  // Le vite avanzano di una per tappa: chi chiude con tre comincia la tappa dopo con quattro.
+  assert.ok(main.includes('g.zoneLives = g.player ? { name: g.zoneAvatar'), 'la tappa chiusa registra le vite rimaste');
+  assert.ok(main.includes("nextLevelLives(carriedFor(null), 'Grisbino', { fresh: zone.reset })"), 'la tappa dopo parte da quelle rimaste più una');
   assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'));
   assert.ok(main.includes('const inField = g.player.avatar;'));
   assert.ok(!main.includes('grisbinoDown'), 'non deve restare stato morto del gatto');
+});
+
+test('le vite passano alla tappa dopo con una in più, mai oltre il massimo', () => {
+  assert.equal(nextLevelLives(3, 'Grisbino'), 4, 'chi chiude con tre comincia con quattro');
+  assert.equal(nextLevelLives(6, 'Grisbino'), 7);
+  assert.equal(nextLevelLives(7, 'Grisbino'), 7, 'il tetto resta sette');
+  assert.equal(nextLevelLives(3, 'Grisbino', { fresh: true }), 7, 'in zona si riparte pieni');
+  assert.equal(nextLevelLives(null, 'Grisbino'), 7, 'senza dati si entra pieni');
+  assert.equal(nextLevelLives(0, 'Grisbino'), 7, 'a zero vite non si gioca: si riparte pieni');
+  assert.equal(nextLevelLives(1, 'Luca'), 2);
+  assert.equal(nextLevelLives(3, 'Luca'), 3);
+  assert.equal(nextLevelLives(0, 'ChatGippitì'), 1);
+});
+
+test('le barre delle specie: Grisbino tre, gli altri gatti due, gli amici tre', () => {
+  assert.equal(healthFor('Grisbino'), 3);
+  assert.equal(healthFor(null), 3, 'senza nome vale Grisbino');
+  assert.equal(healthFor('Brisé'), 2);
+  assert.equal(healthFor('Paolone'), 2);
+  assert.equal(healthFor('Luca'), 3);
+  assert.equal(healthFor('ChatGippitì'), 3, 'la carica del robot ha i punti di una barra');
 });
 
 console.log(`\n${passed} test avatar di riserva superati.`);

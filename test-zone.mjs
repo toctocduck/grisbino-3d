@@ -153,22 +153,25 @@ await test('gli amici in gabbia non contano, nemmeno dopo un ko', () => {
   assert.equal(deathOutcome(freed, ['Joe'], caged).hearts, 0);
 });
 
-await test('main.js tiene i caduti nella zona e riparte dai sette cuori del gatto', () => {
+await test('main.js tiene i caduti nella zona e trasporta le vite con un +1 per tappa', () => {
   const main = read('./src/main.js');
   assert.ok(main.includes("deathOutcome") && main.includes("from './avatar.js';"), 'main deve leggere le regole degli avatar');
   assert.ok(main.includes('fallenAvatars: [], zoneKey: '), 'manca lo stato di zona');
   assert.ok(main.includes('const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });'));
   assert.ok(main.includes('g.zoneKey = zone.key; g.fallenAvatars = zone.fallen;'));
   assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'), 'la tappa deve ereditare i caduti della zona');
-  // Ogni tappa riparte con i cuori pieni: le vite non si trasportano.
+  // Le vite si trasportano con un +1 per tappa, ma solo dentro la zona: la
+  // tappa nuova non riparte da sette, riparte da quelle rimaste più una.
   const start = main.slice(main.indexOf('function startLevel('), main.indexOf('function swapToReserve('));
   assert.ok(!start.includes('g.usedAvatars = [];'), 'il vecchio azzeramento per tappa non deve restare');
-  assert.ok(start.includes('hpMax: GRISBINO_LIVES'), 'il gatto entra con sette vite');
-  assert.ok(start.includes("g.player.applySpecies('Grisbino', GRISBINO_LIVES);"), 'il gatto deve entrare con i sette cuori pieni');
-  assert.ok(start.includes("g.player.applySpecies(character.name, livesFor(character.name));"), 'anche l’amico in campo riparte pieno');
-  assert.equal(main.includes('zoneHp'), false, 'i cuori non si trasportano più fra le tappe');
+  assert.ok(start.includes('hpMax: grisbinoLives'), 'il gatto entra con le vite trasportate');
+  assert.ok(start.includes("g.player.applySpecies('Grisbino', grisbinoLives);"), 'Grisbino entra con le vite della tappa');
+  assert.ok(start.includes("nextLevelLives(carriedFor(null), 'Grisbino', { fresh: zone.reset })"), 'ingresso in zona pieno, poi un +1');
+  assert.ok(start.includes("g.player.applySpecies(character.name, nextLevelLives(carriedFor(character.name), character.name, { fresh: zone.reset }))"), 'anche l’amico in campo trasporta le vite');
+  assert.equal(main.includes('zoneHp'), false, 'i cuori non tornano alla vecchia regola per tappa');
   assert.ok(!start.includes('hpMax: progress.maxHearts'), 'la tappa non deve leggere i cuori dal salvataggio');
-  assert.ok(start.includes('if (zone.reset) { g.zoneFreed = []; g.zoneAvatar = null; }'), 'la zona nuova azzera la squadra');
+  assert.ok(start.includes('if (zone.reset) { g.zoneFreed = []; g.zoneAvatar = null; g.zoneLives = null; }'), 'la zona nuova azzera la squadra e le vite trasportate');
+  assert.ok(main.includes('g.zoneLives = g.player ? { name: g.zoneAvatar'), 'la tappa chiusa registra le vite rimaste');
 
   // L'amico in campo che esaurisce i cuori finisce tra i caduti della zona.
   const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('function applyPowerEffects()'));

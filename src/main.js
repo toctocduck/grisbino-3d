@@ -20,7 +20,8 @@ import { versusScript } from './versus.js';
 import { cinemaScript, createCinemaRunner } from './cinema.js';
 import { creditsFor } from './credits.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
-import { GRISBINO_LIVES, livesFor, isRobot, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex } from './avatar.js';
+import { GRISBINO_LIVES, livesFor, isRobot, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex, nextLevelLives } from './avatar.js';
+import { bodyRadius, crowdMove, PLAYER_RADIUS } from './colliders.js';
 import { affinityMultiplier, natureLabel, natureSummary } from './affinity.js';
 import { Ally } from './allies.js';
 import {
@@ -157,9 +158,9 @@ const g = {
   ammo: {}, noShotT: 0,
   // Serie di fette in corso: il pannello laterale conta questo, non il totale.
   streak: createSliceStreak(),
-  // Avatar con cui si è chiusa l'ultima tappa della zona. I cuori non si
-  // trasportano: ogni tappa riparte con la dotazione piena della specie.
-  zoneAvatar: null,
+  // Avatar con cui si è chiusa l'ultima tappa della zona, e le vite che gli
+  // restavano: la tappa dopo parte da quelle più una, con la barra piena.
+  zoneAvatar: null, zoneLives: null,
   // Modalità a ondate: stato della partita, alleati CPU e contatori di comparsa.
   mode: 'campaign', allies: [], waveRun: null, waveSpawnT: 0, waveTimer: 0,
   activePowers: emptyActive(), shieldNoise: 0, powerHint: null,
@@ -282,10 +283,11 @@ const g = {
       progress.kit = { bass: true, slices: true };
       g.player?.setBass(true);
     }
-    // L'avatar in campo resta quello con cui si è chiusa la tappa. I cuori no:
-    // ripartono pieni a ogni tappa, altrimenti chi chiude con due cuori ne
-    // ricomincia con due e sembra che il gatto abbia due vite.
+    // L'avatar in campo resta quello con cui si è chiusa la tappa, e porta con
+    // sé le vite che gli restano: la tappa dopo ne restituisce una (mai oltre il
+    // massimo della specie) e riparte con la barra piena.
     g.zoneAvatar = g.player?.avatar || null;
+    g.zoneLives = g.player ? { name: g.zoneAvatar || 'Grisbino', lives: Math.max(0, g.player.hp) } : null;
     persist();
     const seconds = Math.floor(g.time), time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     const stats = { name: def.name, gems: g.goalCount, gemTotal: g.gemTotal, friends: g.freedNow, friendsTotal: def.friends.length, time, ruleName: def.ruleName };
@@ -389,6 +391,42 @@ function spawnBoot(def, rules) {
   g.boot = new BootPickup(g, new THREE.Vector3(platform.x, platform.y, platform.z), order);
 }
 
+/**
+ * Corpi che non si sovrappongono. Nemici, boss e compagni occupano un cerchio
+ * sul piano e si respingono fra loro; il giocatore è un cerchio fermo, quindi
+ * sono gli altri a spostarsi. Il terreno ha l'ultima parola: nessuna spinta
+ * dentro un muro, sopra un blocco diverso o nel vuoto.
+ */
+function settleCrowd() {
+  const player = g.player;
+  if (!player) return;
+  // I boss stanno anche in g.enemies (li aggiorna lo stesso ciclo): senza il
+  // Set finirebbero nel gruppo due volte, occupando lo stesso punto.
+  const crowd = [...new Set([...g.enemies, ...g.bosses, ...(g.allies || [])])]
+    .filter((entity) => entity && entity.dead !== true && entity.alive !== false);
+  if (!crowd.length) return;
+  const nodes = crowd.map((entity) => ({
+    x: entity.pos.x, z: entity.pos.z, y: entity.pos.y,
+    r: bodyRadius(entity),
+    // Il boss è grande e pesante: si sposta meno degli altri.
+    weight: entity.boss ? 0.45 : 1,
+  }));
+  nodes.push({ x: player.p.x, z: player.p.z, y: player.p.y, r: PLAYER_RADIUS, weight: 0 });
+  const moved = crowdMove(nodes);
+  for (let i = 0; i < crowd.length; i++) {
+    const entity = crowd[i], spot = moved[i];
+    if (!spot) continue;
+    if (Math.abs(spot.x - entity.pos.x) < 1e-4 && Math.abs(spot.z - entity.pos.z) < 1e-4) continue;
+    const ground = g.world?.groundAt?.(spot.x, spot.z, entity.pos.y + 0.7);
+    if (!(ground > -Infinity)) continue;
+    if (Math.abs(ground - entity.pos.y) > 0.8) continue;
+    if (g.world?.blockedAt?.(spot.x, spot.z, entity.pos.y) === true) continue;
+    if (entity.boss) { entity.moveTo(g, spot.x, spot.z); entity.place?.(0); }
+    else if (typeof entity.animate === 'function') { entity.pos.x = spot.x; entity.pos.z = spot.z; entity.animate(0); }
+    else { entity.pos.x = spot.x; entity.pos.z = spot.z; entity.mesh?.position.copy(entity.pos); }
+  }
+}
+
 function clearLevel() {
   ui.clearDamage();
   for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors', 'thrown', 'relics', 'shots']) {
@@ -446,7 +484,13 @@ function startLevel(index, options = {}) {
   // Ogni zona ricomincia senza squadra e con le sette vite del gatto: al primo
   // livello non c'è nessuno in panchina, e i liberati entrano man mano che si
   // aprono le gabbie.
-  if (zone.reset) { g.zoneFreed = []; g.zoneAvatar = null; }
+  if (zone.reset) { g.zoneFreed = []; g.zoneAvatar = null; g.zoneLives = null; }
+  // Vite in ingresso: dotazione piena della specie all'ingresso in zona, poi una
+  // in più rispetto a quelle rimaste alla fine della tappa precedente (chi chiude
+  // la tappa 1 con tre vite comincia la 2 con quattro e la barra piena).
+  const carried = zone.reset ? null : g.zoneLives;
+  const carriedFor = (name) => (carried && carried.name === (name || 'Grisbino') ? carried.lives : null);
+  const grisbinoLives = nextLevelLives(carriedFor(null), 'Grisbino', { fresh: zone.reset });
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = skyTexture(def.sky[0], def.sky[1]);
@@ -467,24 +511,23 @@ function startLevel(index, options = {}) {
   playerLight.intensity = darkness ? 1.6 : 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
   g.player = new Player(g.world, {
-    rules, hpMax: GRISBINO_LIVES, onHurt: playerHurt, onShield: shieldBlock,
+    rules, hpMax: grisbinoLives, onHurt: playerHurt, onShield: shieldBlock,
     boots: bootsShownFor(def, progress), bass: progress.kit.bass,
   });
   g.player.weapon = BASS_WEAPON;
-  // Ogni tappa ricomincia con i cuori pieni della specie: sette per Grisbino,
-  // tre per un amico, la carica per un robot. Le vite non si trascinano da una
-  // tappa all'altra (corretto nella 0.34.1: prima chi chiudeva con due cuori
-  // ricominciava con due). Si perdono dentro la tappa, e chi resta a secco passa
-  // al compagno per il resto della zona.
-  g.player.applySpecies('Grisbino', GRISBINO_LIVES);
+  // La barra parte sempre piena: è la salute della vita in corso, non il conto
+  // delle vite. I cuori sono le vite, e quelle si trascinano fra le tappe della
+  // zona con il +1 dell'ingresso (src/avatar.js, nextLevelLives).
+  g.player.applySpecies('Grisbino', grisbinoLives);
   if (g.zoneAvatar) {
     const character = findFriend(g.zoneAvatar);
     if (character) {
       const weapon = weaponFor(character.name);
       g.player.setAvatar(buildFriendAvatar(character.name, character.color, weapon), character.name);
       g.player.weapon = weapon;
-      // L'avatar in campo resta quello della tappa precedente, ma entra pieno.
-      g.player.applySpecies(character.name, livesFor(character.name));
+      // L'avatar in campo resta quello della tappa precedente e porta le sue
+      // vite: rimaste più una, mai oltre il massimo della specie.
+      g.player.applySpecies(character.name, nextLevelLives(carriedFor(character.name), character.name, { fresh: zone.reset }));
       g.player.mesh.position.copy(g.player.p);
     } else { g.zoneAvatar = null; }
   }
@@ -713,6 +756,9 @@ function showHome() {
 
 /** Hub del gioco: l'elenco verticale con mappa, raccolte e salvataggi. */
 function toMenu() {
+  // Uscire al menu chiude la corsa: le vite trasportate non sopravvivono a un
+  // giro fuori dal gioco, altrimenti riprendere una tappa le gonfierebbe.
+  g.zoneLives = null;
   clearScreens();
   ui.show(ui.home, false); ui.show(ui.menu, true);
   ui.setScreen('hub');
@@ -1338,7 +1384,7 @@ function gameOver() {
 function restartZone() {
   const current = LEVELS[g.levelIndex];
   const index = zoneFirstLevelIndex(LEVELS, current);
-  g.zoneAvatar = null;
+  g.zoneAvatar = null; g.zoneLives = null;
   g.zoneFreed = []; g.fallenAvatars = []; g.usedAvatars = []; g.zoneKey = '';
   startLevel(index >= 0 ? index : g.levelIndex, { force: true });
 }
@@ -1660,6 +1706,7 @@ function stepWaves(dt) {
     g[key].forEach((entity) => { if (!(cheats.freeze && key === 'enemies')) entity.update?.(dt, g); });
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
   }
+  settleCrowd();
   const killed = Math.max(0, g.kills - before);
   if (killed > 0 && g.waveRun) g.waveRun = registerKill(g.waveRun, killed);
   // L'intermezzo parte quando l'ultimo nemico cade, non un fotogramma dopo.
@@ -1736,6 +1783,8 @@ function step(dt) {
     g[key].forEach((entity) => { if (cheats.freeze && key === 'enemies') return; entity.update?.(dt, g); });
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
   }
+  // I personaggi si separano dopo essersi mossi: nessuno finisce dentro un altro.
+  settleCrowd();
   if (g.boot) {
     g.boot.update(dt, g);
     if (g.boot?.dead) { g.boot.dispose(g); g.boot = null; }

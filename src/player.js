@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { buildCat, buildHangGlider, setCatBoots, setCatBass } from './models.js';
 import { angleLerp, clamp } from './util.js';
-import { isRobot, livesFor, ROBOT_CHARGE, ROBOT_STALL } from './avatar.js';
+import { healthFor, isRobot, livesFor, ROBOT_CHARGE, ROBOT_STALL } from './avatar.js';
 
 const HW = 0.4, H = 1.1, STEP = 0.4, E = 0.001;
 const SPEED = 8, JUMP = 11, GRAV = 28, GLIDE_FALL = -2.4;
+// Distanza dallo stallo oltre la quale un robot ricaricato torna individuabile.
+const UNTARGET_MOVE = 0.9;
 
 /**
  * Salute di una singola vita. I cuori sono le vite (`hp`), la barra è la salute
@@ -56,6 +58,12 @@ export class Player {
     this.robot = false;
     this.chargeStall = 0;
     this.stallMax = ROBOT_STALL;
+    // Robot fermo a ricaricare: i nemici lo perdono di vista. Torna
+    // individuabile solo a batteria piena e dopo essersi allontanato dal punto
+    // in cui si era spento: chi resta immobile dov'era non viene visto.
+    this.untargetable = false;
+    this.stallPos = new THREE.Vector3();
+    this.untargetMove = 0;
     // Poteri temporanei: moltiplicatori di movimento e scudo, decisi da main a ogni frame.
     this.boost = { speed: 1, jump: 1 };
     this.shielded = false;
@@ -84,10 +92,12 @@ export class Player {
     // Un robot non consuma la sua vita singola coi colpi: viaggia sempre a 1.
     this.hpMax = this.robot ? 1 : clamp(carried, 1, max);
     this.hp = this.hpMax;
-    this.healthMax = this.robot ? ROBOT_CHARGE : LIFE_HEALTH;
+    this.healthMax = healthFor(who);
     this.health = this.healthMax;
     this.chargeStall = 0;
     this.lifeLost = false;
+    this.untargetable = false;
+    this.untargetMove = 0;
     return { lives: this.hpMax, charge: this.healthMax, robot: this.robot };
   }
   reset(pos) {
@@ -95,6 +105,7 @@ export class Player {
     this.grounded = false; this.coyote = 0; this.airJump = true; this.gliding = false; this.wasGrounded = false;
     this.charging = 0; this.chargeCd = 0; this.slapCd = 0; this.invuln = 0; this.hp = this.hpMax; this.strikeAnim = 0;
     this.health = this.healthMax; this.lifeLost = false; this.chargeStall = 0;
+    this.untargetable = false; this.untargetMove = 0;
     if (this.glider) this.glider.visible = false;
   }
   respawn() {
@@ -141,6 +152,10 @@ export class Player {
   hurt(fromX, fromZ, amount = 1) {
     // Modalità dio: il colpo arriva, la salute no.
     if (this.godMode) return false;
+    // Robot in ricarica, o ricaricato ma ancora fermo dov'era: non è un
+    // bersaglio, quindi nessun attacco lo prende. È la regola che evita di
+    // restare bloccati in mezzo ai nemici mentre la batteria si riempie.
+    if (this.untargetable) return false;
     // Quanto pesa il colpo: un nemico normale toglie un punto, un attacco di
     // boss ne toglie più di uno. Il minimo resta uno, così un chiamante
     // distratto non rende un colpo innocuo.
@@ -174,6 +189,8 @@ export class Player {
     this.chargeStall = ROBOT_STALL;
     this.v.set(0, 0, 0);
     this.charging = 0; this.gliding = false; this.slapAnim = 0; this.strikeAnim = 0;
+    // Da qui i nemici non lo vedono più, finché non riparte da un altro punto.
+    this.untargetable = true; this.stallPos.copy(this.p); this.untargetMove = 0;
     if (this.onStall) this.onStall();
     return true;
   }
@@ -249,6 +266,9 @@ export class Player {
       if (this.chargeStall === 0) this.health = this.healthMax;
       return this._stallStep(dt, ev);
     }
+    // Batteria piena: si torna individuabili solo allontanandosi dal punto in
+    // cui il robot si era spento.
+    this._checkUntargetable();
 
     const move = input.movement();
     const ix = move.x, iz = move.y;
@@ -321,6 +341,21 @@ export class Player {
     else if (moving) this.facing = angleLerp(this.facing, Math.atan2(mx, mz), clamp(dt * 14, 0, 1));
     this._animate(dt, moving);
     return ev;
+  }
+
+  /**
+   * Fine dello stallo: il robot resta invisibile ai nemici anche a batteria
+   * piena, finché non si è spostato dal punto in cui si era fermato. Chi resta
+   * immobile dov'era non viene individuato.
+   * @returns {boolean} true se il robot è appena tornato individuabile
+   */
+  _checkUntargetable() {
+    if (!this.untargetable) return false;
+    if (this.chargeStall > 0) return false;
+    this.untargetMove = Math.hypot(this.p.x - this.stallPos.x, this.p.z - this.stallPos.z);
+    if (this.untargetMove < UNTARGET_MOVE) return false;
+    this.untargetable = false;
+    return true;
   }
 
   /** Fotogramma da robot spento: nessun input, gravità e collisioni sì. */

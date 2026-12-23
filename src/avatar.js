@@ -1,10 +1,14 @@
 // Regola degli avatar, per specie. I gatti (Grisbino, Brisé, Paolone) hanno
 // sette vite; gli altri amici ne hanno tre; i robot (ChatGippitì) non hanno
 // cuori, hanno una carica: sono immuni ai colpi, la batteria si scarica a ogni
-// attacco subito e a zero restano fermi cinque secondi a ricaricare. Per tutti
-// le vite non si ricaricano a ogni tappa: si consumano fino all'ultima. Quando
-// finiscono, entra un amico già liberato in questa zona, con le vite della sua
-// specie, e chi è caduto non torna più: la fila scende soltanto. Quando cade
+// attacco subito e a zero restano fermi cinque secondi a ricaricare. Grisbino è
+// il gatto di partenza e il più solido: la sua barra vale tre punti, quella
+// degli altri gatti due, quindi per loro ogni colpo normale costa mezza vita e
+// un colpo di boss una vita intera. Le vite non si ricaricano a ogni tappa: si
+// consumano fino all'ultima, e solo il passaggio a una tappa nuova ne restituisce
+// una (sette all'ingresso in zona, poi le rimaste più una, con la barra piena).
+// Quando finiscono, entra un amico già liberato in questa zona, con le vite della
+// sua specie, e chi è caduto non torna più: la fila scende soltanto. Quando cade
 // anche l'ultimo amico la partita è chiusa e la zona riparte dalla sua prima
 // tappa. Chi è rinchiuso in gabbia nella tappa corrente non è una riserva
 // valida: liberarlo con sé stesso sarebbe un cortocircuito. La caduta nel vuoto
@@ -33,11 +37,31 @@ export const ROBOTS = Object.freeze(['ChatGippitì']);
 export const ROBOT_CHARGE = 3;
 /** Secondi di ricarica da fermo quando la carica arriva a zero. */
 export const ROBOT_STALL = 5;
+/** Punti della barra di una vita di Grisbino: il gatto di partenza, il più solido. */
+export const GRISBINO_BAR = 3;
+/** Punti della barra di un altro gatto: sette vite, ma mezza vita per colpo. */
+export const CAT_BAR = 2;
+/** Punti della barra degli amici che non sono gatti né robot. */
+export const FRIEND_BAR = 3;
 
 /** true se il nome è un gatto del cast. Senza nome vale Grisbino. */
 export function isCat(name) { return CATS.includes(name || 'Grisbino'); }
 /** true se il nome è un robot del cast. Senza nome vale Grisbino. */
 export function isRobot(name) { return ROBOTS.includes(name || 'Grisbino'); }
+
+/**
+ * Punti della barra di una vita, per specie. Grisbino ne ha tre, gli altri
+ * gatti due (ogni colpo normale vale mezza vita, quello di un boss una vita
+ * intera), gli amici tre, i robot la loro carica.
+ * @param {string|null} name nome dell'avatar, vuoto per Grisbino
+ * @returns {number} punti della barra della vita in corso
+ */
+export function healthFor(name) {
+  const who = name || 'Grisbino';
+  if (isRobot(who)) return ROBOT_CHARGE;
+  if (who === 'Grisbino') return GRISBINO_BAR;
+  return isCat(who) ? CAT_BAR : FRIEND_BAR;
+}
 
 /**
  * Vite di un avatar secondo la specie: sette per i gatti, tre per gli altri
@@ -49,6 +73,25 @@ export function livesFor(name) {
   const who = name || 'Grisbino';
   if (isRobot(who)) return 1;
   return isCat(who) ? CAT_LIVES : FRIEND_LIVES;
+}
+
+/**
+ * Vite con cui si entra nella tappa dopo: quelle rimaste alla fine della tappa
+ * precedente più una, senza superare il massimo della specie. All'ingresso in
+ * zona non si recupera niente: si parte con la dotazione piena. Chi arriva a
+ * zero vite (o senza vite note) riparte comunque pieno, perché a zero non si
+ * gioca.
+ * @param {number|null} previous vite rimaste alla fine della tappa precedente
+ * @param {string|null} name nome dell'avatar, vuoto per Grisbino
+ * @param {{fresh?:boolean}} [options] fresh = ingresso in zona, dotazione piena
+ * @returns {number} vite con cui cominciare la tappa
+ */
+export function nextLevelLives(previous, name = 'Grisbino', { fresh = false } = {}) {
+  const max = livesFor(name);
+  if (fresh) return max;
+  const prev = Math.floor(Number(previous));
+  if (!Number.isFinite(prev) || prev <= 0) return max;
+  return Math.min(max, prev + 1);
 }
 
 /**

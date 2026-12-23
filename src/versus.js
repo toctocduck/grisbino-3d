@@ -16,7 +16,7 @@ export const VERSUS_SHOTS = ['friend', 'boss', 'hero', 'wide'];
 const LEVEL_LINES = {
   'band-1': {
     friend: 'Mi hanno sequestrato il portatile e la gabbia non ha nemmeno il wifi. Apri tu, che io qui non ho permessi.',
-    taunt: 'Palco chiuso, prove annullate. La Guardia Alpha non organizza concerti: scrive multe.',
+    taunt: 'Palco chiuso, prove annullate. Sergio non organizza concerti: scrive multe.',
     retort: 'Allora ti suono la multa: tre accordi e ti passa la voglia di scriverle.',
   },
   'band-2': {
