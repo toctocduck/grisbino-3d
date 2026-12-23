@@ -22,6 +22,19 @@ const WEATHER = {
   polvere: { color: 0xe8d8c0, size: 0.16, fall: 0.2, drift: 1.0, count: 100 },
 };
 
+/*
+ * Trappola per topi. La tavoletta è lunga sull'asse Z e larga sull'asse X; la
+ * sbarra a molla è trasversale alla larghezza, quindi larga quanto la tavoletta,
+ * e la cerniera sta nella parte posteriore. Quando scatta ruota in avanti di
+ * TRAP_SNAP_ANGLE attorno all'asse X, cioe cade verso +Z, dove sta l'esca: lo
+ * scatto avviene lungo l'asse lungo, come nelle trappole vere, non di traverso.
+ */
+export const TRAP_BOARD = { width: 1.35, length: 2.1, height: 0.22 };
+export const TRAP_HAMMER_RADIUS = 0.62;
+export const TRAP_HAMMER_PIVOT_Z = -0.45;
+export const TRAP_BAIT_Z = 0.28;
+export const TRAP_SNAP_ANGLE = 1.3;
+
 /** Livello procedurale: isole fluttuanti oppure mappa-arena per i boss. */
 export class World {
   constructor(scene, def, options = {}) {
@@ -550,7 +563,12 @@ export class World {
       const edge = radius + 0.35;
       const x = host.x + side * Math.max(0.6, host.w / 2 - edge);
       const z = host.z + (rng() - 0.5) * Math.max(0.4, host.d - edge * 2);
-      this.traps.push(this.buildTrap(kind, host, x, z, radius));
+      const trap = this.buildTrap(kind, host, x, z, radius);
+      // La trappola per topi ha la bocca verso il proprio +Z, cioe dove cade la
+      // sbarra: la si gira verso il centro dell'isola, dove passa il giocatore,
+      // cosi la cerniera resta sul bordo.
+      if (kind === 'topo') trap.group.rotation.y = -side * Math.PI / 2;
+      this.traps.push(trap);
     }
   }
 
@@ -559,14 +577,20 @@ export class World {
     const group = new THREE.Group();
     group.position.set(x, platform.y, z);
     if (kind === 'topo') {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.22, 1.4), mat(0x8a5a38));
-      base.position.y = 0.11; base.castShadow = !this.lowPower;
+      // Sulle isole strette il raggio di collisione si riduce: la trappola si
+      // rimpicciolisce con lui, così la tavoletta non esce dal cerchio in cui fa
+      // danno e resta dentro l'isola.
+      group.scale.setScalar(Math.min(1, radius / 1.15));
+      const base = new THREE.Mesh(new THREE.BoxGeometry(TRAP_BOARD.width, TRAP_BOARD.height, TRAP_BOARD.length), mat(0x8a5a38));
+      base.position.y = TRAP_BOARD.height / 2; base.castShadow = !this.lowPower;
       group.add(base);
-      const wire = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.06, 3, 10, Math.PI), mat(0xc4ccd2));
-      wire.position.y = 0.24;
+      // Sbarra trasversale: l'arco sta nel piano XY (spazza la larghezza) con la
+      // cerniera sul fondo, quindi ruotando su X cade verso +Z, dove sta l'esca.
+      const wire = new THREE.Mesh(new THREE.TorusGeometry(TRAP_HAMMER_RADIUS, 0.06, 3, 10, Math.PI), mat(0xc4ccd2));
+      wire.position.set(0, TRAP_BOARD.height + 0.02, TRAP_HAMMER_PIVOT_Z);
       group.add(wire);
       const bait = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 5), mat(0xffd23a));
-      bait.position.set(0.35, 0.34, 0);
+      bait.position.set(0, 0.34, TRAP_BAIT_Z);
       group.add(bait);
       this.group.add(group);
       return { kind, platform, x, y: platform.y, z, r: radius, group, wire, armed: true, timer: 0, anim: 0 };
@@ -909,7 +933,7 @@ export class World {
       if (!t.armed) {
         t.timer -= dt;
         t.anim = Math.min(1, t.anim + dt * 6);
-        if (t.wire) t.wire.rotation.x = -1.3 * Math.min(1, t.anim * 1.6);
+        if (t.wire) t.wire.rotation.x = TRAP_SNAP_ANGLE * Math.min(1, t.anim * 1.6);
         if (t.timer <= 0) { t.armed = true; t.anim = 0; if (t.wire) t.wire.rotation.x = 0; }
         continue;
       }
@@ -920,7 +944,7 @@ export class World {
       if (Math.abs(pl.p.y - t.y) > 1.3) continue;
       if (Math.hypot(pl.p.x - t.x, pl.p.z - t.z) > t.r) continue;
       t.armed = false; t.timer = 2.6; t.anim = 0.12;
-      if (t.wire) t.wire.rotation.x = -1.3 * Math.min(1, t.anim * 1.6);
+      if (t.wire) t.wire.rotation.x = TRAP_SNAP_ANGLE * Math.min(1, t.anim * 1.6);
       if (typeof pl.hurt === 'function') pl.hurt(t.x, t.z);
       g.audio?.sfx?.('clang');
       g.hintOnce?.('Trappola per topi: saltala.');

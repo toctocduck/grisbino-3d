@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { World } from './src/world.js';
+import {
+  World, TRAP_BAIT_Z, TRAP_BOARD, TRAP_HAMMER_PIVOT_Z, TRAP_HAMMER_RADIUS, TRAP_SNAP_ANGLE,
+} from './src/world.js';
 import { LEVELS } from './src/levels.js';
 
 let passed = 0;
@@ -188,7 +190,7 @@ test('la trappola per topi toglie un cuore, scatta una volta e si riarma', () =>
   assert.equal(hurts, 1, 'la trappola non ha colpito');
   assert.equal(trap.armed, false);
   assert.ok(sounds.includes('clang'));
-  assert.ok(trap.wire.rotation.x < 0, 'il filo non è scattato');
+  assert.ok(trap.wire.rotation.x > 0, 'la sbarra non è scattata in avanti');
   player.p.z = trap.z + 5;
   world.update(0.05, g);
   assert.equal(hurts, 1, 'la trappola colpisce due volte di fila');
@@ -198,6 +200,47 @@ test('la trappola per topi toglie un cuore, scatta una volta e si riarma', () =>
   player.p.z = trap.z;
   world.update(0.05, g);
   assert.equal(hurts, 2, 'la trappola non richiude');
+});
+
+test("la trappola per topi scatta lungo il lato lungo, verso l'esca", () => {
+  assert.ok(TRAP_BOARD.length > TRAP_BOARD.width, 'la tavoletta non è più lunga che larga');
+  assert.ok(TRAP_HAMMER_RADIUS * 2 <= TRAP_BOARD.width, 'la sbarra sborda dalla larghezza');
+  // La cerniera sta dietro, l'esca davanti: la sbarra cade verso l'esca.
+  assert.ok(TRAP_HAMMER_PIVOT_Z < 0, 'la cerniera non è sul fondo');
+  assert.ok(TRAP_BAIT_Z > 0, "l'esca non è davanti alla cerniera");
+  assert.ok(TRAP_SNAP_ANGLE > 0, 'angolo di scatto non positivo');
+  // Rotazione su X di un punto sull'asse +Y: y' = y cos, z' = y sin.
+  const tipZ = TRAP_HAMMER_PIVOT_Z + TRAP_HAMMER_RADIUS * Math.sin(TRAP_SNAP_ANGLE);
+  const tipY = TRAP_HAMMER_RADIUS * Math.cos(TRAP_SNAP_ANGLE);
+  assert.ok(tipZ > 0, 'la sbarra non arriva davanti alla cerniera');
+  assert.ok(tipZ < TRAP_BOARD.length / 2, 'la sbarra esce dalla tavoletta');
+  assert.ok(TRAP_BAIT_Z - tipZ < 0.35, "la sbarra si ferma lontano dall'esca");
+  assert.ok(tipY > 0, 'la sbarra finisce sotto la tavoletta');
+  const source = readFileSync(new URL('./src/world.js', import.meta.url), 'utf8');
+  assert.ok(!/rotation\.x = -\s*TRAP_SNAP_ANGLE/.test(source), "lo scatto è ancora all'indietro");
+});
+
+test("la trappola per topi ha la bocca verso il centro dell'isola", () => {
+  let checked = 0;
+  for (const def of LEVELS) {
+    const world = build(def);
+    for (const trap of world.traps) {
+      if (trap.kind !== 'topo') continue;
+      checked++;
+      // Il +Z locale ruotato di rotation.y vale (sin, cos) in coordinate mondo.
+      const mouthX = Math.sin(trap.group.rotation.y);
+      const mouthZ = Math.cos(trap.group.rotation.y);
+      const dot = mouthX * (trap.platform.x - trap.x) + mouthZ * (trap.platform.z - trap.z);
+      assert.ok(dot > 0, 'la sbarra cade verso il bordo invece che verso il passaggio');
+      // La tavoletta resta dentro il cerchio in cui fa danno, anche quando il
+      // raggio si riduce sulle isole strette.
+      const scale = trap.group.scale.x;
+      assert.ok(scale > 0 && scale <= 1, 'scala fuori intervallo');
+      assert.ok(TRAP_BOARD.length / 2 * scale <= trap.r + 1e-9, 'tavoletta fuori dal cerchio');
+      assert.ok(TRAP_BOARD.width / 2 * scale <= trap.r + 1e-9, 'tavoletta fuori in larghezza');
+    }
+  }
+  assert.ok(checked > 0, 'nessun livello costruisce trappole per topi');
 });
 
 test('nessuna trappola sotto amici o checkpoint', () => {
