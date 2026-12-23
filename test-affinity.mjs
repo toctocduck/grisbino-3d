@@ -43,7 +43,7 @@ test('la natura raddoppia il danno solo contro i suoi bersagli', () => {
   assert.equal(affinityMultiplier('Elena', 'drone'), 1);
   assert.equal(affinityFor('Elena', 'drone').strong, false);
   // La speziale è del bosco: i coccodrilli non la temono.
-  assert.equal(affinityMultiplier('Sbvrzia', 'croc'), 1);
+  assert.equal(affinityMultiplier('Sbobburza', 'croc'), 1);
 });
 
 test('Grisbino e i nomi sconosciuti non hanno affinità', () => {

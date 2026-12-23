@@ -158,7 +158,7 @@ test('le trappole stanno su una o due piattaforme e restano evitabili', () => {
   }
 });
 
-test('la chiazza di sbvrrolatte rallenta solo chi ci cammina dentro', () => {
+test('la chiazza di sbobbalatte rallenta solo chi ci cammina dentro', () => {
   const def = LEVELS.find((level) => level.traps?.includes('latte')) || LEVELS[0];
   const world = build(def);
   const trap = world.buildTrap('latte', world.path[1], world.path[1].x, world.path[1].z);

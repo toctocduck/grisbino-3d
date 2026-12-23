@@ -238,8 +238,8 @@ test('gli umani hanno cappelli, barbe e attrezzi riconoscibili', () => {
   assert.equal(bepi.filter((mesh) => isBox(mesh) && colorOf(mesh) === 0x2a5a8a && near(geometryOf(mesh).height, 0.07)).length, 3, 'maglia a righe');
   const sandrone = meshesOf(buildFriend('Sandrone', 0xb87a4a));
   assert.ok(sandrone.some((mesh) => isSphere(mesh) && colorOf(mesh) === 0xc89a5a && mesh.position.z > 0.2), 'naso di legno');
-  const sbvrzia = meshesOf(buildFriend('Sbvrzia', 0x9a5ab8));
-  assert.ok(sbvrzia.some((mesh) => isSphere(mesh) && colorOf(mesh) === 0x9ad4e8), 'fiala');
+  const sbobburza = meshesOf(buildFriend('Sbobburza', 0x9a5ab8));
+  assert.ok(sbobburza.some((mesh) => isSphere(mesh) && colorOf(mesh) === 0x9ad4e8), 'fiala');
   const elena = meshesOf(buildFriend('Elena', 0xc85a7a));
   assert.ok(elena.some((mesh) => isBox(mesh) && colorOf(mesh) === 0xf0ece0), 'blocchetto');
   const rosa = meshesOf(buildFriend('Rosa', 0xe8a0b8));

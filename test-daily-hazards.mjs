@@ -64,7 +64,7 @@ test('in un anno di corse escono tutti gli ostacoli e la combo peggiore', () => 
     for (const id of hazards.ids) seen[id] += 1;
     if (hazards.psyche > 0) {
       psyche += 1;
-      // «Troppa sbvrropizza» è vento e/o ghiaccio più lo shader, mai lo shader da solo.
+      // «Troppa sbobbapizza» è vento e/o ghiaccio più lo shader, mai lo shader da solo.
       assert.ok(hazards.ids.includes('vento') || hazards.ids.includes('ghiaccio'), 'shader senza vento né ghiaccio');
       assert.ok(hazards.psyche >= PSYCHE_RANGE.min && hazards.psyche <= PSYCHE_RANGE.max);
     }
@@ -89,7 +89,7 @@ test('le regole degli ostacoli sono quelle che leggono mondo e giocatore', () =>
   assert.equal(hazardRules(null).wind, undefined);
   assert.equal(hazardLabel(['vento'], 0), 'vento contrario');
   assert.equal(hazardLabel(['vento', 'ghiaccio'], 0), 'vento contrario e ghiaccio scivoloso');
-  assert.equal(hazardLabel(['vento', 'ghiaccio'], 0.5), 'vento contrario, ghiaccio scivoloso e troppa sbvrropizza');
+  assert.equal(hazardLabel(['vento', 'ghiaccio'], 0.5), 'vento contrario, ghiaccio scivoloso e troppa sbobbapizza');
   assert.equal(hazardLabel([], 0), '');
   for (const id of HAZARD_IDS) assert.ok(HAZARD_NAMES[id], `manca il nome di ${id}`);
 });

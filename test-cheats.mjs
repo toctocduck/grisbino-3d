@@ -124,13 +124,13 @@ test('ogni comando ha uso, descrizione e alias non ambigui', () => {
 
 test('i nomi vengono dalla saga e gli alias vecchi portano allo stesso codice', () => {
   const saga = [
-    'grimaldello', 'gattabuia', 'sbvrropizza', 'guanti', 'gattone', 'forno', 'frateivan',
+    'grimaldello', 'gattabuia', 'sbobbapizza', 'guanti', 'gattone', 'forno', 'frateivan',
     'sindacopo', 'lumachino', 'antirazzo', 'rapa', 'stivali', 'glassato', 'baba',
     'nightclub', 'grandine', 'doppelganger', 'saloon', 'esorcismo', 'nanna', 'bignamino',
   ];
   assert.deepEqual(CHEAT_COMMANDS.map((command) => command.id).sort(), [...saga].sort());
   const pairs = [
-    ['sblocca', 'grimaldello'], ['amici', 'gattabuia'], ['fette', 'sbvrropizza'],
+    ['sblocca', 'grimaldello'], ['amici', 'gattabuia'], ['fette', 'sbobbapizza'],
     ['dio', 'guanti'], ['cuori', 'gattone'], ['pizza', 'forno'], ['miracolo', 'frateivan'],
     ['gigante', 'sindacopo'], ['piccolo', 'lumachino'], ['luna', 'antirazzo'], ['testa', 'rapa'],
     ['turbo', 'stivali'], ['congelati', 'glassato'], ['lento', 'baba'], ['disco', 'nightclub'],
