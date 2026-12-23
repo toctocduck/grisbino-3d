@@ -243,7 +243,20 @@ export function bossRushUnlocked(progress) {
   return progress?.best?.[FINAL_LEVEL.id]?.done === true;
 }
 
-/** Record salvato, sempre numerico: il salvataggio non deve gonfiarsi. */
+/**
+ * Sblocco delle schede dei boss nella raccolta amici: servono la partita
+ * chiusa e i sette abbattuti nella gabbia. `cleared` è il massimo di boss
+ * battuti in una sola partita, quindi un tentativo interrotto al quarto non
+ * basta: la fila va svuotata tutta.
+ */
+export function bossRushCodexUnlocked(progress) {
+  if (!bossRushUnlocked(progress)) return false;
+  return normalizeBossRushRecord(progress?.bossrush).cleared >= BOSS_RUSH_BOSSES.length;
+}
+
+/**
+ * Record salvato, sempre numerico: il salvataggio non deve gonfiarsi.
+ */
 export function normalizeBossRushRecord(raw) {
   const value = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const int = (number, max) => Math.min(max, Math.max(0, Math.floor(Number(number) || 0)));

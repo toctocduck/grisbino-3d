@@ -172,7 +172,7 @@ test('il visore si aggiorna anche fuori dal play e mostra la sagoma dei bloccati
 
 test('la vista non stampa nome, mondo né scheda degli amici non liberati', () => {
   const ui = read('./src/ui.js');
-  assert.ok(ui.includes("import { codexEntry, hiddenCodexEntry } from './codex.js';"));
+  assert.ok(ui.includes("import { codexEntry, hiddenCodexEntry, bossCodexEntries } from './codex.js';"));
   assert.ok(ui.includes("const shown = entry.freed ? entry : hiddenCodexEntry(entry);"));
   assert.ok(ui.includes("element('span', 'codex-name', shown.name)"));
   assert.ok(ui.includes("detail.appendChild(element('h3', '', shown.title));"));
@@ -181,7 +181,7 @@ test('la vista non stampa nome, mondo né scheda degli amici non liberati', () =
   assert.ok(ui.includes("'Amico non ancora liberato'"));
   assert.ok(ui.includes("swatch.style.background = entry.freed"));
   assert.ok(ui.includes(": '#1a1a1a';"));
-  assert.ok(ui.includes("if (entry.freed) card.dataset.friendKey = entry.key;"));
+  assert.ok(ui.includes("if (entry.freed && !entry.boss) card.dataset.friendKey = entry.key;"));
   assert.equal(ui.includes('Da liberare'), false, 'la scheda bloccata non deve dire Da liberare');
   const css = read('./src/style.css');
   assert.ok(css.includes('.codex-model-wrap.locked'));

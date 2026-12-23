@@ -10,13 +10,16 @@
 // statico in CSS.
 
 import * as THREE from 'three';
-import { buildFriendAvatar } from './models.js';
+import { buildFriendAvatar, buildBossModel } from './models.js';
 import { buildRelicModel } from './relic-models.js';
 import { weaponFor } from './weapons.js';
 
 /** Inquadrature: un amico è alto due metri, un cimelio sta in mezzo metro. */
 export const VIEWER_FRAMES = {
   friend: { fov: 36, position: [0, 1.7, 4.6], target: [0, 1, 0], bob: 0.04 },
+  // Il boss è alto più del doppio di un amico (scala 2.1): la camera arretra e
+  // alza il bersaglio, altrimenti nella scheda si vedrebbe solo il tronco.
+  boss: { fov: 36, position: [0, 1.9, 6.4], target: [0, 1.5, 0], bob: 0.05 },
   relic: { fov: 34, position: [0, 0.62, 1.48], target: [0, 0.12, 0], bob: 0.02 },
 };
 
@@ -119,6 +122,23 @@ export class PanelViewer {
       return false;
     }
     return this.place(model, 'friend', { silhouette });
+  }
+
+  /**
+   * Mostra un boss della gabbia. Il modello è quello che si combatte in campo
+   * (`buildBossModel` in models.js), quindi la scheda non può mostrare un boss
+   * diverso da quello che il giocatore ha davanti: stesso tipo, stesso colore,
+   * stessa arma in mano.
+   */
+  showBoss(boss) {
+    if (!this.ok || !boss?.name) return false;
+    let model = null;
+    try {
+      model = buildBossModel(boss);
+    } catch {
+      return false;
+    }
+    return this.place(model, 'boss');
   }
 
   /** Mostra un cimelio della raccolta, con lo stesso trattamento dei bloccati. */
