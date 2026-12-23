@@ -230,14 +230,11 @@ export class Checkpoint {
     if (hd(g.player.p, this.pos) < 1.8 && Math.abs(g.player.p.y - this.pos.y) < 2) {
       this.active = true; g.player.spawn.copy(this.pos).add(new THREE.Vector3(0, 0.1, 1.5)); g.player.heal();
       this.scene.remove(this.mesh); this.mesh = buildAmp(true); this.mesh.position.copy(this.pos); this.scene.add(this.mesh);
-      // L'amplificatore non salva solo il punto: manda la traccia del livello a
-      // 1,5x. Il gioco risponde con l'etichetta della nuova velocità, così il
-      // messaggio e la costante restano un'unica verità.
-      // Il checkpoint ricarica i colpi: è il posto dove si riparte, quindi è
-      // anche il posto dove si torna con le munizioni piene.
+      // L'amplificatore salva il punto e ricarica i colpi: è il posto dove si
+      // riparte, quindi è anche il posto dove si torna con le munizioni piene.
+      // La musica non si tocca: il brano del livello tiene il tempo scritto.
       g.refillAmmo?.();
-      const speed = g.boostMusic?.() || '';
-      g.ui.toast(`Amplificatore acceso. Checkpoint salvato. Colpi ricaricati.${speed ? ` Musica a ${speed}.` : ''}`);
+      g.ui.toast('Amplificatore acceso. Checkpoint salvato. Colpi ricaricati.');
       g.audio.sfx('free'); g.fx.ring(this.pos, 0x44ff88, 3, 0.5);
     }
   }

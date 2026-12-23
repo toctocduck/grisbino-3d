@@ -95,14 +95,15 @@ test('un indice fuori scala non rompe niente', () => {
   assert.equal(zone0Music(9).track.events.length, 1293);
 });
 
-test('a 1,5x i tempi si dividono e il tempo sale', () => {
-  const { track } = zone0Music(0, 1.5);
-  assert.equal(track.bpm, 165);
-  assert.equal(Math.round(track.duration * 1000) / 1000, Math.round((ZONE0_LENGTH / 1.5) * 1000) / 1000);
+test('il brano tiene il tempo scritto, senza moltiplicatori', () => {
+  const { track } = zone0Music(0);
+  assert.equal(track.bpm, ZONE0_BPM);
+  assert.equal(track.duration, ZONE0_LENGTH);
   assert.equal(track.events[0].time, 0);
-  const slow = zone0Events(0);
-  const fast = zone0Events(0, 1.5);
-  assert.ok(Math.abs(fast.at(-1).time - slow.at(-1).time / 1.5) < 0.001);
+  assert.ok(!String(zone0Music).includes('rate'), 'zone0Music non conosce più un fattore di velocità');
+  const main = read('./src/main.js');
+  assert.ok(!main.includes('musicRate'), 'nessuna velocità della musica in main.js');
+  assert.ok(!main.includes('boostMusic'), 'l’amplificatore non tocca il tempo');
 });
 
 test('anche le quattro lezioni di apertura suonano il brano', () => {
@@ -147,7 +148,7 @@ test('il motore e il bridge sanno suonare un giro già calcolato', () => {
   assert.equal((bridge.match(/pending\?\.kind === 'chart'/g) || []).length, 2, 'attesa gestita in avvio e in ripresa');
   const main = read('./src/main.js');
   assert.ok(main.includes("if (track?.chart === 'zone0')"), 'main.js sceglie il giro del brano');
-  assert.ok(main.includes('zone0Music(track.variant ?? 0, musicRate)'), 'e passa variante e velocità');
+  assert.ok(main.includes('zone0Music(track.variant ?? 0)'), 'e passa solo la variante del livello');
 });
 
 test('una zona senza brano continua con la griglia procedurale', () => {

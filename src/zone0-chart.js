@@ -211,32 +211,31 @@ export function zone0Variant(index = 0) {
 
 /**
  * Eventi pronti per il motore: nome dello strumento, nota, tempo e durata in
- * secondi. `rate` accelera il giro (l'amplificatore di potenza lo usa a 1,5):
- * i tempi si dividono, il tempo in BPM si moltiplica.
+ * secondi. I tempi sono quelli del file, senza velocità variabili: il brano
+ * tiene 110 BPM in tutti i livelli, cambiano solo i timbri.
  */
-export function zone0Music(variant = 0, rate = 1) {
+export function zone0Music(variant = 0) {
   const spec = zone0Variant(variant);
-  const speed = Number(rate) > 0 ? Number(rate) : 1;
   const events = [];
   for (const [ms, part, midi, duration] of RAW) {
     const instrument = PARTS[part] || 'keys';
     const note = instrument === 'drums' ? (spec.drums[midi] ?? midi) : midi;
     events.push({
-      time: ms / 1000 / speed,
+      time: ms / 1000,
       instrument,
       midi: note,
-      duration: Math.max(0.05, duration / 1000 / speed),
+      duration: Math.max(0.05, duration / 1000),
       velocity: instrument === 'drums' ? 0.8 : 0.72,
     });
   }
   return {
     name: spec.name,
-    track: { bpm: ZONE0_BPM * speed, duration: ZONE0_LENGTH / speed, events },
+    track: { bpm: ZONE0_BPM, duration: ZONE0_LENGTH, events },
     timbres: { bass: spec.bass, lead: spec.lead },
   };
 }
 
 /** Solo gli eventi, per i test e per chi vuole contare le note. */
-export function zone0Events(variant = 0, rate = 1) {
-  return zone0Music(variant, rate).track.events;
+export function zone0Events(variant = 0) {
+  return zone0Music(variant).track.events;
 }

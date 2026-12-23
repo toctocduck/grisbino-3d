@@ -76,8 +76,8 @@ export const LOADING_TIPS = [
   },
   {
     id: 'amplificatore',
-    title: 'L’amplificatore non è solo musica',
-    line: 'L’amplificatore alza la musica a un tempo e mezzo, salva il checkpoint e ricarica i colpi.',
+    title: 'L’amplificatore è il checkpoint',
+    line: 'L’amplificatore salva il checkpoint e ricarica i colpi. La musica resta al suo tempo.',
     tags: ['pickup'],
   },
   {

@@ -7,7 +7,6 @@ import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CHARACTERS, findFriend } from './levels.js';
 import { Boss, Enemy, Fx, Gem, populate, populateDaily, fartAttack, Shot, BootPickup } from './entities.js';
-import { AMP_MUSIC_RATE, tempoMusic, musicRateLabel, clampMusicRate } from './music-tempo.js';
 import { zone0Music } from './zone0-chart.js';
 import { addSlices, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
 import { AMMO_MAX, shotFor, spendAmmo, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
@@ -119,34 +118,15 @@ audioBridge.onEngineReady = () => { audio.stopMusic(); };
 audioBridge.onEngineFailed = () => {
   ui.toast('Audio: il motore retro non si carica, resta la musica di riserva.', 5200);
 };
-// Velocità della musica in corso: 1 normale, 1,5 con l'amplificatore acceso.
-// Vive fuori da g perché la usano anche pausa e ripresa, che non hanno il livello.
-let musicRate = 1;
-function startMusic(music) {
-  const track = tempoMusic(music, musicRate);
+function startMusic(track) {
   // Il brano di zona 0 arriva con le note già in secondi: al motore serve il
   // giro calcolato, più i timbri della variazione del livello.
   if (track?.chart === 'zone0') {
-    const { track: chart, timbres } = zone0Music(track.variant ?? 0, musicRate);
+    const { track: chart, timbres } = zone0Music(track.variant ?? 0);
     if (audioBridge.playChartLevel(chart, { kit: track.kit, timbres })) { audio.stopMusic(); return; }
   } else if (audioBridge.playPatternLevel(track)) { audio.stopMusic(); return; }
   audio.startMusic(track);
 }
-/**
- * Cambia la velocità della musica e, se il livello sta suonando, la fa ripartire
- * col nuovo tempo: le griglie hanno i tempi già scritti, quindi non c'è un altro
- * modo di accelerarle. Restituisce l'etichetta da mettere nei messaggi.
- */
-function setMusicRate(rate = AMP_MUSIC_RATE) {
-  const next = clampMusicRate(rate);
-  if (next === musicRate) return musicRateLabel(musicRate);
-  musicRate = next;
-  const def = LEVELS[g.levelIndex];
-  const track = g.mode === 'daily' ? g.dailyDef?.music : g.mode === 'waves' || g.mode === 'bossrush' ? WAVE_LEVEL.music : def?.music;
-  if (track && g.state === 'play') startMusic(track);
-  return musicRateLabel(musicRate);
-}
-function resetMusicRate() { musicRate = 1; }
 function stopMusic() { audio.stopMusic(); audioBridge.stopMusic(); }
 ui.onPower = (id) => tryActivatePower(id);
 
@@ -229,8 +209,6 @@ const g = {
     } else ui.toast('Cimelio già in raccolta.', 1600);
   },
   hintOnce(text) { if (!g.hints.has(text)) { g.hints.add(text); ui.toast(text); } },
-  // L'amplificatore acceso chiama questo: musica del livello a 1,5x.
-  boostMusic: (rate = AMP_MUSIC_RATE) => setMusicRate(rate),
   onFriendFreed(friend) {
     g.freedNow++;
     if (!progress.friends.includes(friend.def.name)) progress.friends.push(friend.def.name);
@@ -596,7 +574,7 @@ function startLevel(index, options = {}) {
   ui.selectedRegionId = def.tutorial ? 'intro' : def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
   ui.mapMode = 'zone';
   g.relics = []; g.relicTotal = 0;
-  g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak); resetMusicRate();
+  g.levelIndex = index; g.slices = 0; g.goalCount = 0; g.kills = 0; g.time = 0; g.freedNow = 0; g.bossDone = false; g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak);
   // Gli amici sono della zona, non della tappa: chi è caduto resta fuori per
   // tutte e cinque le tappe e torna solo entrando in una zona nuova.
   const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });
@@ -1632,7 +1610,7 @@ function startWaves(squadNames = []) {
   const def = WAVE_LEVEL;
   g.mode = 'waves'; g.state = 'play'; g.levelIndex = -1;
   g.slices = 0; g.goalCount = 0; g.gemTotal = 0; g.gemGoal = 0; g.kills = 0; g.time = 0; g.freedNow = 0;
-  g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak); resetMusicRate();
+  g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak);
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   g.enemies = []; g.gems = []; g.doors = []; g.friends = []; g.bosses = []; g.relics = []; g.shots = [];
   g.waveRun = newWaveRun({ squad, hearts: WAVES_ALLY_HEARTS });
@@ -1926,7 +1904,7 @@ function startDaily() {
   g.dailyCode = code; g.dailyDef = def; g.dailyPlan = planned; g.dailyWin = false;
   g.dailyHazards = def.hazards || null; g.noGemDrops = true;
   g.slices = 0; g.goalCount = 0; g.gemTotal = 0; g.gemGoal = 0; g.kills = 0; g.time = 0; g.freedNow = 0;
-  g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak); resetMusicRate();
+  g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak);
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   g.enemies = []; g.gems = []; g.doors = []; g.friends = []; g.bosses = []; g.relics = []; g.shots = [];
   if (scene.background?.isTexture) scene.background.dispose();
@@ -2094,7 +2072,7 @@ function startBossRush() {
   const seed = record.runs + 1;
   g.mode = 'bossrush'; g.state = 'play'; g.levelIndex = -1;
   g.slices = 0; g.goalCount = 0; g.gemTotal = 0; g.gemGoal = 0; g.kills = 0; g.time = 0; g.freedNow = 0;
-  g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak); resetMusicRate();
+  g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak);
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
   g.enemies = []; g.gems = []; g.doors = []; g.friends = []; g.bosses = []; g.relics = []; g.shots = [];
   g.allies = []; g.waveRun = null;
