@@ -1,5 +1,6 @@
-// Il brano di zona 0: 1293 note in 24 battute, in tutti e cinque i livelli del
-// primo blocco, con i timbri che cambiano da un livello all'altro.
+// Il brano di apertura: 1293 note in 24 battute, nelle quattro lezioni e nei
+// quattro livelli del primo blocco che restano dopo l'apertura della zona 1,
+// con i timbri che cambiano da un livello all'altro.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
@@ -115,23 +116,38 @@ test('anche le quattro lezioni di apertura suonano il brano', () => {
   const campaign = LEVELS.slice(0, 9);
   assert.deepEqual(campaign.map((level) => level.id),
     ['intro-1', 'intro-2', 'intro-3', 'intro-4', 'band-1', 'band-2', 'band-3', 'band-4', 'band-5']);
-  assert.equal(campaign.every((level) => level.music.chart === 'zone0'), true);
-  assert.equal(LEVELS[9].music.chart, undefined, 'il decimo livello torna alla griglia procedurale');
+  assert.deepEqual(campaign.map((level) => level.music.chart),
+    ['zone0', 'zone0', 'zone0', 'zone0', 'gto', 'zone0', 'zone0', 'zone0', 'zone0'],
+    'la zona 1 apre con il suo brano, il resto della zona 0 resta com’era');
 });
 
-test('il brano è agganciato ai cinque livelli del primo blocco, e solo a quelli', () => {
+test('il brano resta nei quattro livelli del primo blocco dopo l’apertura', () => {
   const block = LEVEL_BLOCKS[0];
   assert.equal(block.id, ZONE0_BLOCK);
   const zone0 = NEW_LEVELS.filter((level) => level.music.chart === 'zone0');
-  assert.equal(zone0.length, 5, 'cinque livelli, uno per variazione');
-  assert.deepEqual(zone0.map((level) => level.blockIndex), [0, 0, 0, 0, 0]);
-  assert.deepEqual(zone0.map((level) => level.music.variant), [0, 1, 2, 3, 4]);
+  assert.equal(zone0.length, 4, 'quattro livelli, uno per variazione');
+  assert.deepEqual(zone0.map((level) => level.blockIndex), [0, 0, 0, 0]);
+  assert.deepEqual(zone0.map((level) => level.music.variant), [1, 2, 3, 4]);
   for (const level of zone0) assert.equal(level.music.kit, 'paese', 'la zona 0 usa il banco paese');
-  assert.equal(NEW_LEVELS.filter((level) => level.music.chart).length, 5, 'nessun altro blocco lo usa');
+  assert.equal(NEW_LEVELS[0].id, 'band-1');
+  assert.equal(NEW_LEVELS[0].music.chart, 'gto', 'il primo livello della zona 1 ha il suo brano');
+  assert.equal(NEW_LEVELS[0].music.variant, undefined, 'gto non ha variazioni di timbro');
   for (const level of NEW_LEVELS) {
     assert.ok(Number.isFinite(level.music.bpm) && level.music.bpm > 0, 'resta un bpm per la riserva');
     assert.ok(Number.isFinite(level.music.root));
   }
+});
+
+test('gli altri livelli pescano soltanto i due brani della zona 1', () => {
+  const allowed = new Set(['gto', 'gt']);
+  const drawn = NEW_LEVELS.filter((level) => level.music.chart && level.music.chart !== 'zone0');
+  for (const level of drawn) {
+    assert.ok(allowed.has(level.music.chart), `${level.id} pesca solo gto o gt`);
+    assert.equal(level.music.variant, undefined, 'i due MIDI non hanno variazioni');
+    if (level.id !== 'band-1') assert.ok(level.blockIndex >= 1, 'la zona 0 non li pesca');
+  }
+  // Il sorteggio è al cinque per cento: la maggior parte dei livelli resta senza.
+  assert.ok(drawn.length <= NEW_LEVELS.length * 0.2, 'pochi livelli, non tutti');
 });
 
 test('il motore e il bridge sanno suonare un giro già calcolato', () => {
@@ -147,14 +163,16 @@ test('il motore e il bridge sanno suonare un giro già calcolato', () => {
   assert.ok(mainSource.includes('audioBridge.onEngineFailed = () => {'), 'main avvisa con un messaggio');
   assert.equal((bridge.match(/pending\?\.kind === 'chart'/g) || []).length, 2, 'attesa gestita in avvio e in ripresa');
   const main = read('./src/main.js');
-  assert.ok(main.includes("if (track?.chart === 'zone0')"), 'main.js sceglie il giro del brano');
+  assert.ok(main.includes('if (track?.chart) {'), 'main.js sceglie il giro del brano');
+  assert.ok(main.includes("track.chart === 'zone0'"), 'la zona 0 passa dalla sua variazione');
   assert.ok(main.includes('zone0Music(track.variant ?? 0)'), 'e passa solo la variante del livello');
+  assert.ok(main.includes('midiChartMusic(track.chart)'), 'i due MIDI passano dal loro slug');
+  assert.ok(main.includes('timbres: charted.timbres'), 'i timbri arrivano solo se il brano li ha');
 });
 
 test('una zona senza brano continua con la griglia procedurale', () => {
-  const other = NEW_LEVELS.find((level) => level.blockIndex === 1);
-  assert.ok(other);
-  assert.equal(other.music.chart, undefined);
+  const other = NEW_LEVELS.find((level) => level.blockIndex === 1 && !level.music.chart);
+  assert.ok(other, 'una zona resta con la griglia procedurale');
   const engine = read('./src/audio-engine.js');
   assert.ok(engine.includes('playPatternLevel(music = {}, { loops = 8 } = {})'), 'la via vecchia resta intatta');
 });

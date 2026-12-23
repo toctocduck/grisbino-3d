@@ -1,0 +1,180 @@
+// I due brani MIDI della zona 1: "gto" e "gt". Uno apre la zona 1, entrambi
+// possono capitare a caso negli altri livelli, sempre con il kit della zona.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  MIDI_CHART_BPM, MIDI_CHART_BARS, MIDI_CHART_BEATS_PER_BAR, MIDI_CHART_LENGTH,
+  MIDI_CHARTS, CHART_ROLL_PERCENT, ZONE1_CHART, DRUM_FOLD, DRUM_NOTES,
+  midiChart, midiChartMusic, midiChartEvents, chartRoll, levelMusicChart, setChartSeed, chartSeed,
+} from './src/midi-charts.js';
+import { LEVELS, NEW_LEVELS, INTRO_LEVELS, LEVEL_BLOCKS } from './src/levels.js';
+import { kitFor } from './src/audio-kits.js';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+let passed = 0;
+function test(name, callback) {
+  callback();
+  passed++;
+  console.log(`ok ${passed} - ${name}`);
+}
+
+/** I 45 livelli delle nove zone che non sono la zona 0: sono quelli sorteggiati. */
+const POOL = NEW_LEVELS.filter((level) => level.blockIndex >= 1);
+assert.equal(POOL.length, 45);
+
+test('gto e gt sono i due file MIDI: 1549 e 1601 note, 17 battute in 8/4 a 90 BPM', () => {
+  const gto = midiChart('gto');
+  const gt = midiChart('gt');
+  assert.equal(gto.events.length, 1549);
+  assert.equal(gt.events.length, 1601);
+  for (const chart of [gto, gt]) {
+    assert.equal(chart.bpm, MIDI_CHART_BPM);
+    assert.equal(chart.bpm, 90);
+    assert.equal(chart.bars, MIDI_CHART_BARS);
+    assert.equal(chart.bars, 17);
+    assert.equal(chart.beatsPerBar, MIDI_CHART_BEATS_PER_BAR);
+    assert.equal(chart.beatsPerBar, 8);
+    assert.equal(chart.length, MIDI_CHART_LENGTH);
+    assert.equal(chart.length, 90.667);
+    assert.equal(chart.events[0].time, 0, 'il file non ha battute vuote in testa');
+  }
+  const last = gto.events.at(-1);
+  assert.ok(last.time + last.duration <= MIDI_CHART_LENGTH + 0.01, 'l’ultima nota chiude dentro il giro');
+  assert.equal(typeof midiChartEvents('gt').length, 'number');
+});
+
+test('uno slug sconosciuto non inventa un brano', () => {
+  assert.equal(midiChart('nope'), null);
+  assert.equal(midiChartMusic('nope'), null);
+  assert.deepEqual(midiChartEvents('nope'), []);
+});
+
+test('le parti sono i quattro strumenti del motore', () => {
+  for (const slug of MIDI_CHARTS) {
+    const used = new Set(midiChartEvents(slug).map((event) => event.instrument));
+    assert.deepEqual([...used].sort(), ['bass', 'drums', 'keys', 'lead']);
+  }
+});
+
+test('i tamburi stanno dentro il banco del gioco, non nei ripieghi dei synth', () => {
+  const folded = new Set(Object.keys(DRUM_FOLD).map(Number));
+  assert.deepEqual([...DRUM_NOTES].sort((a, b) => a - b), [36, 38, 39, 40, 42, 44, 46, 51]);
+  for (const slug of MIDI_CHARTS) {
+    const drums = midiChartEvents(slug).filter((event) => event.instrument === 'drums').map((event) => event.midi);
+    for (const note of new Set(drums)) {
+      assert.ok(DRUM_NOTES.includes(note), `tamburo ${note} fuori banco in ${slug}`);
+      assert.ok(!folded.has(note) || DRUM_FOLD[note] === note, 'nessuna nota resta smontata');
+    }
+    // Cassa, rullante e charleston chiuso ci sono in entrambi i brani.
+    for (const note of [36, 38, 42]) assert.ok(drums.includes(note), `${slug} senza il tamburo ${note}`);
+  }
+});
+
+test('gli eventi sono ordinati, con nota, durata e velocità sensate', () => {
+  for (const slug of MIDI_CHARTS) {
+    const events = midiChartEvents(slug);
+    for (let i = 1; i < events.length; i++) assert.ok(events[i - 1].time <= events[i].time, `${slug} in ordine`);
+    for (const event of events) {
+      assert.ok(event.midi >= 30 && event.midi <= 90, `nota ${event.midi} in ${slug}`);
+      // La nota più lunga è un pad di sette quarti: 3,5 secondi.
+      assert.ok(event.duration >= 0.05 && event.duration <= 4.5, `durata ${event.duration} in ${slug}`);
+      assert.ok(event.velocity > 0 && event.velocity <= 0.8, `velocità ${event.velocity} in ${slug}`);
+      assert.ok(event.time >= 0 && event.time < MIDI_CHART_LENGTH, `tempo ${event.time} in ${slug}`);
+    }
+  }
+});
+
+test('nessun timbro imposto: il brano suona con il banco di sample della zona', () => {
+  for (const slug of MIDI_CHARTS) {
+    const music = midiChartMusic(slug);
+    assert.equal(music.timbres, null, 'niente onde scritte a mano');
+    assert.deepEqual(Object.keys(music.track).sort(), ['bpm', 'duration', 'events']);
+    assert.equal(music.track.bpm, 90);
+    assert.equal(music.track.duration, MIDI_CHART_LENGTH);
+  }
+  const drawn = NEW_LEVELS.filter((level) => MIDI_CHARTS.includes(level.music.chart));
+  for (const level of drawn) {
+    const block = LEVEL_BLOCKS[level.blockIndex];
+    assert.equal(level.music.kit, kitFor(block.id).id, 'kit della zona del livello');
+    assert.equal(level.music.timbres, undefined);
+    assert.equal(level.music.variant, undefined);
+  }
+});
+
+test('il primo livello della zona 1 è gto, il resto del blocco resta sul brano di apertura', () => {
+  assert.equal(ZONE1_CHART, 'gto');
+  assert.equal(NEW_LEVELS[0].id, 'band-1');
+  assert.equal(NEW_LEVELS[0].music.chart, 'gto');
+  assert.equal(NEW_LEVELS[0].music.kit, 'paese');
+  const rest = NEW_LEVELS.slice(1, 5);
+  assert.deepEqual(rest.map((level) => level.music.chart), ['zone0', 'zone0', 'zone0', 'zone0']);
+  assert.deepEqual(rest.map((level) => level.music.variant), [1, 2, 3, 4]);
+  // Anche con qualunque seme: la prima tappa non si sorteggia.
+  for (const seed of [0, 1, 42, 999]) {
+    assert.deepEqual(levelMusicChart({ id: 'band-1', blockIndex: 0, levelInBlock: 1 }, seed), { chart: 'gto' });
+  }
+});
+
+test('il sorteggio vale cinque su cento per ciascuno, e uno solo per livello', () => {
+  const seeds = 400;
+  const counts = { gto: 0, gt: 0, nessuno: 0 };
+  for (let seed = 0; seed < seeds; seed++) {
+    for (const level of POOL) {
+      const picked = levelMusicChart(level, seed);
+      if (picked.chart === 'gto') counts.gto++;
+      else if (picked.chart === 'gt') counts.gt++;
+      else { assert.equal(picked.chart, undefined, `${level.id} senza brano`); counts.nessuno++; }
+      assert.ok(!('variant' in picked) || picked.chart === 'zone0', 'i due MIDI non hanno varianti');
+    }
+  }
+  const rolls = seeds * POOL.length;
+  assert.equal(rolls, 400 * 45, 'quarantacinque livelli sorteggiati');
+  for (const slug of MIDI_CHARTS) {
+    const share = (counts[slug] / rolls) * 100;
+    assert.ok(share > CHART_ROLL_PERCENT - 0.6 && share < CHART_ROLL_PERCENT + 0.6,
+      `${slug} al ${share.toFixed(2)} per cento, atteso ${CHART_ROLL_PERCENT}`);
+  }
+  assert.ok(counts.nessuno > rolls * 0.88, 'quasi tutti i livelli restano sulla griglia procedurale');
+});
+
+test('lo stesso seme dà lo stesso risultato, e il seme di sessione è uno solo', () => {
+  const level = POOL[7];
+  assert.deepEqual(levelMusicChart(level, 5), levelMusicChart(level, 5));
+  assert.equal(chartRoll(level.id, 5), chartRoll(level.id, 5));
+  assert.ok(chartRoll(level.id, 5) >= 0 && chartRoll(level.id, 5) < 100);
+  // Il seme di sessione non cambia a metà corsa: la musica del livello resta.
+  const previous = chartSeed();
+  setChartSeed(1234);
+  assert.equal(chartSeed(), 1234);
+  assert.deepEqual(levelMusicChart(level), levelMusicChart(level));
+  setChartSeed(previous);
+  assert.equal(chartSeed(), previous);
+});
+
+test('la zona 0 e l’Archivio non pescano mai i due brani', () => {
+  for (let seed = 0; seed < 50; seed++) {
+    for (const level of INTRO_LEVELS) {
+      assert.deepEqual(levelMusicChart({ id: level.id, blockIndex: -1, levelInBlock: level.levelInBlock }, seed),
+        { chart: 'zone0', variant: level.levelInBlock - 1 });
+    }
+  }
+  assert.equal(INTRO_LEVELS.every((level) => level.music.chart === 'zone0'), true);
+  for (const level of LEVELS.filter((item) => item.legacy)) {
+    assert.equal(level.music.chart, undefined, `${level.id} resta com’era`);
+  }
+});
+
+test('startMusic accetta qualunque slug del brano e non impone timbri', () => {
+  const main = read('./src/main.js');
+  assert.ok(main.includes("import { midiChartMusic } from './midi-charts.js';"));
+  assert.ok(main.includes('if (track?.chart) {'), 'un solo ingresso per i brani scritti');
+  assert.ok(main.includes("track.chart === 'zone0'"), 'zona 0 dalla sua variazione');
+  assert.ok(main.includes('midiChartMusic(track.chart)'), 'i due MIDI dal loro slug');
+  assert.ok(main.includes('timbres: charted.timbres'), 'i timbri passano solo se ci sono');
+  assert.ok(!main.includes('MIDI_CHARTS['), 'nessun brano cablato a mano in main.js');
+  const engine = read('./src/audio-engine.js');
+  assert.ok(engine.includes('if (timbres) {'), 'senza timbri il banco resta quello della zona');
+});
+
+console.log(`\n${passed} test sui due brani della zona 1 superati.`);

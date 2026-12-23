@@ -2,6 +2,7 @@
 // Le battute sono parafrasi originali ispirate al tono del libro, non citazioni.
 
 import { kitFor } from './audio-kits.js';
+import { levelMusicChart } from './midi-charts.js';
 
 export const LEGACY_LEVELS = [
   {
@@ -310,6 +311,7 @@ function mixColor(a, b, amount) {
 let bonusIndex = 0;
 export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels.map((level, levelIndex) => {
   const index = blockIndex * 5 + levelIndex;
+  const id = `${block.id}-${levelIndex + 1}`;
   const final = levelIndex === 4;
   const rules = { ...block.rules, ...(level.rules || {}) };
   if (rules.timeLimit) rules.timeLimit = [240, 220, 200, 180, 240][levelIndex];
@@ -334,7 +336,7 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
   const friends = [CHARACTERS[level.friend]];
   if (level.friend2) friends.push(CHARACTERS[level.friend2]);
   return {
-    id: `${block.id}-${levelIndex + 1}`,
+    id,
     name: level.name,
     sub: level.sub,
     intro: level.intro,
@@ -386,9 +388,12 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
       bpm: block.music.bpm + levelIndex * 3,
       pat: (block.music.pat + levelIndex) % 3,
       kit: kitFor(block.id).id,
-      // La zona 0 suona il brano di Tommaso (zone0-chart.js): stesso giro in
-      // tutti e cinque i livelli, timbri diversi uno per livello.
-      ...(blockIndex === 0 ? { chart: 'zone0', variant: levelIndex } : {}),
+      // Il brano di apertura (zone0-chart.js) tiene le quattro lezioni e i
+      // quattro livelli del primo blocco che restano dopo l'apertura della zona
+      // 1; il primo livello della zona 1 suona "gto" e le altre zone possono
+      // pescare "gto" o "gt" (midi-charts.js). Il banco di sample è sempre
+      // quello della zona, quindi nessun brano porta con sé timbri forestieri.
+      ...levelMusicChart({ id, blockIndex, levelInBlock: levelIndex + 1 }),
     },
   };
 }));

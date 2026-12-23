@@ -104,8 +104,9 @@ test('startMusic consegna al motore la traccia del livello così com’è', () =
   const main = read('./src/main.js');
   assert.ok(main.includes('function startMusic(track) {'), 'la traccia arriva già pronta');
   assert.ok(!main.includes('tempoMusic'), 'nessuna ricostruzione con il bpm moltiplicato');
-  assert.ok(main.includes("if (track?.chart === 'zone0')"), 'il brano di zona 0 passa ancora dal suo giro');
-  assert.ok(main.includes('zone0Music(track.variant ?? 0)'), 'con la sola variante del livello');
+  assert.ok(main.includes('if (track?.chart) {'), 'i brani scritti passano dal loro giro');
+  assert.ok(main.includes('zone0Music(track.variant ?? 0)'), 'quello di zona 0 con la sola variante del livello');
+  assert.ok(main.includes('midiChartMusic(track.chart)'), 'i due MIDI della zona 1 con il loro slug');
   assert.ok(main.includes('audio.startMusic(track);'), 'la riserva WebAudio riceve la stessa traccia');
 });
 
