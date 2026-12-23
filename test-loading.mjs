@@ -234,7 +234,7 @@ test('nessun consiglio racconta balle sul latte o sulle trappole', () => {
   }
   const latte = tips.LOADING_TIPS.find((tip) => tip.id === 'latte');
   assert.ok(latte, 'manca il consiglio sul latte');
-  assert.ok(latte.line.includes('sbvrrolatte'), 'il consiglio sul latte non nomina la chiazza');
+  assert.ok(latte.line.includes('sbobbalatte'), 'il consiglio sul latte non nomina la chiazza');
   assert.ok(latte.title.includes('si scivola'), 'il titolo deve dire che ci si scivola sopra');
   // Chi scivola è chi cammina, non il latte: il soggetto della frase è la chiazza che rallenta.
   assert.ok(latte.line.includes('rallenta'), 'manca l’effetto vero, il rallentamento');

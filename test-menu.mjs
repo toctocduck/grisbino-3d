@@ -54,7 +54,7 @@ test('un salvataggio vecchio non viene rispedito alla zona 0', () => {
 
 test('chi ha completato tutto resta sull’ultima tappa', () => {
   const all = LEVELS.map((level) => level.id);
-  const base = { ...newGameProgress(), friends: ['Sbvrzia', 'Brisé', 'Luca', 'Anna', 'Nino'] };
+  const base = { ...newGameProgress(), friends: ['Sbobburza', 'Brisé', 'Luca', 'Anna', 'Nino'] };
   assert.equal(resumeLevelIndex(withDone(all, base)), LEVELS.length - 1);
   // Senza gli amici l’ultima tappa resta chiusa: si riapre l’ultima accessibile.
   const noFriends = resumeLevelIndex(withDone(all));

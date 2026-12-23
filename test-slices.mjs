@@ -1,4 +1,4 @@
-// Le fette di sbvrropizza sono punteggio, non munizioni. Qui si controlla che il
+// Le fette di sbobbapizza sono punteggio, non munizioni. Qui si controlla che il
 // contatore raccolga e non spenda, che l'economia dei drop sia leggibile e che
 // il gioco non usi più le fette per tirare: i colpi hanno una risorsa loro, in
 // src/projectiles.js.
@@ -40,11 +40,11 @@ test('il contatore delle fette non ha tetto e non si svuota', () => {
 });
 
 test('l’etichetta dell’HUD dice fette, non colpi', () => {
-  assert.equal(sliceLabel(0), 'Fette di sbvrropizza: 0');
-  assert.equal(sliceLabel(7), 'Fette di sbvrropizza: 7');
-  assert.equal(sliceLabel(40), 'Fette di sbvrropizza: 40');
-  assert.equal(sliceLabel('x'), 'Fette di sbvrropizza: 0');
-  assert.equal(sliceLabel(0, true), 'Fette di sbvrropizza illimitate');
+  assert.equal(sliceLabel(0), 'Fette di sbobbapizza: 0');
+  assert.equal(sliceLabel(7), 'Fette di sbobbapizza: 7');
+  assert.equal(sliceLabel(40), 'Fette di sbobbapizza: 40');
+  assert.equal(sliceLabel('x'), 'Fette di sbobbapizza: 0');
+  assert.equal(sliceLabel(0, true), 'Fette di sbobbapizza illimitate');
 });
 
 test('un nemico comune lascia fette da uno e un boss dodici da cinque', () => {

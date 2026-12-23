@@ -205,7 +205,7 @@ await test('main.js tiene i caduti nella zona e trasporta le vite con un +1 per 
 
 await test('il codice amici svela per la sessione e non scrive nel salvataggio', () => {
   const cheats = read('./src/cheats.js');
-  const command = cheats.slice(cheats.indexOf("id: 'gattabuia'"), cheats.indexOf("id: 'sbvrropizza'"));
+  const command = cheats.slice(cheats.indexOf("id: 'gattabuia'"), cheats.indexOf("id: 'sbobbapizza'"));
   assert.ok(command.includes('revealFriends = true'), 'il codice non svela niente');
   assert.ok(!command.includes('saves: true'), 'lo svelamento non deve salvare');
   assert.ok(!command.includes('progress.friends ='), 'il codice non deve toccare la raccolta');

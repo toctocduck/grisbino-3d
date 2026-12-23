@@ -72,7 +72,7 @@ test('il verso cambia con la specie: testo, forma e altezza', () => {
 test('le donne umane stanno sopra gli uomini, e ogni persona ha il suo timbro', () => {
   const women = Object.entries(CHARACTER_VOICES).filter(([, entry]) => entry.gender === 'f' && entry.species === 'human').map(([name]) => name);
   const men = Object.entries(CHARACTER_VOICES).filter(([, entry]) => entry.gender === 'm' && entry.species === 'human').map(([name]) => name);
-  assert.deepEqual(women.sort(), ['Balthazar', 'Elena', 'Lucinda', 'Rosa', 'Sbvrzia']);
+  assert.deepEqual(women.sort(), ['Balthazar', 'Elena', 'Lucinda', 'Rosa', 'Sbobburza']);
   assert.ok(men.length >= 10);
   const lowestWoman = Math.min(...women.map((name) => voiceFor(name).pitch));
   const highestMan = Math.max(...men.map((name) => voiceFor(name).pitch));

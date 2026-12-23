@@ -148,7 +148,7 @@ test('fette e amici usano icone SVG, numeri visibili ed etichette accessibili', 
   const gems = hud.querySelector('.gems'), friends = hud.querySelector('.friends');
   assert.ok(gems.children[0].classList.contains('hud-icon-pizza'));
   assert.equal(gems.querySelector('.hud-number').textContent, '27');
-  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbvrropizza: 27');
+  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbobbapizza: 27');
   assert.ok(friends.children[0].classList.contains('hud-icon-friends'));
   assert.equal(friends.querySelector('.hud-number').textContent, '1/3');
   assert.equal(friends.getAttribute('aria-label'), 'Amici liberati: 1 su 3');
@@ -158,12 +158,12 @@ test('esiste un contatore solo: le fette sono le munizioni, nessuna riserva sepa
   ui.setHud({ ...baseState, slices: 6 });
   const gems = hud.querySelector('.gems');
   assert.equal(gems.querySelector('.hud-number').textContent, '6');
-  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbvrropizza: 6');
+  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbobbapizza: 6');
   assert.equal(hud.querySelector('.ammo'), null, 'niente secondo contatore');
   ui.setHud({ ...baseState, slices: -2 });
   assert.equal(gems.querySelector('.hud-number').textContent, '0');
   ui.setHud({ ...baseState, slices: undefined });
-  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbvrropizza: 0');
+  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbobbapizza: 0');
 });
 
 test('il nome del livello e gli indicatori secondari seguono lo stato', () => {
@@ -208,10 +208,10 @@ test('fette illimitate mostrano il simbolo dell’infinito e l’etichetta dedic
   ui.setHud({ ...baseState, slices: 3, slicesInfinite: true });
   const gems = hud.querySelector('.gems');
   assert.equal(gems.querySelector('.hud-number').textContent, '∞');
-  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbvrropizza illimitate');
+  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbobbapizza illimitate');
   ui.setHud({ ...baseState, slices: 3 });
   assert.equal(gems.querySelector('.hud-number').textContent, '3');
-  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbvrropizza: 3');
+  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbobbapizza: 3');
 });
 
 const powerRow = (overrides = {}) => ({
