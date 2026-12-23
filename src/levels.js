@@ -7,15 +7,15 @@ export const LEGACY_LEVELS = [
   {
     id: 'gossolombolo',
     name: 'Gossolombolo',
-    sub: 'La cittadina oppressa dalla sindaca Taraskatia',
-    intro: 'Gossolombolo è nelle mani della sindaca Taraskatia e del suo Megawammer. Libera gli amici e fermala!',
+    sub: 'La cittadina oppressa dalla sindaca SindaKa',
+    intro: 'Gossolombolo è nelle mani della sindaca SindaKa e del suo Megawammer. Libera gli amici e fermala!',
     seed: 11, islands: 9,
     sky: [0x7fc8ff, 0xffe9b8], fog: 0xcfeaff,
     grass: 0x69c24a, earth: 0x8a5a3a,
     props: ['house', 'tree'], landmarks: ['house'],
     atmosphere: { weather: 'petali', hemi: 0xfff4de, fogNear: 34, fogFar: 120 }, traps: ['topo', 'latte'],
     enemy: { kind: 'guard', name: 'Guardia comunale', color: 0x3e6ab8, weak: 'both', speed: 2.6, hp: 1, density: 0.55 },
-    boss: { kind: 'sindaca', name: 'Taraskatia, la sindaca', color: 0xc24a9a, hp: 4 },
+    boss: { kind: 'sindaca', name: 'SindaKa, la sindaca', color: 0xc24a9a, hp: 4 },
     friends: [
       { name: 'Alex', title: 'Alex, genio informatico', color: 0x2a2f3a, line: 'Ho provato a riavviare la gabbia. Non ha funzionato. Grazie, eh.' },
       { name: 'Joe', title: 'Joe, la papera col flauto', color: 0xffd83a, line: 'Sberequak! Mi ero perso di nuovo. Qualcuno ha visto il mio flauto?' },

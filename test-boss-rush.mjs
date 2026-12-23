@@ -104,7 +104,7 @@ test('il boss della fila prende cuori, velocità e cronometro dai mutatori', () 
   assert.equal(bossRushFoe(-5, []).name, BOSS_RUSH_BOSSES[0].name);
 });
 
-test('la partita parte in attesa e il primo boss è Taraskatia', () => {
+test('la partita parte in attesa e il primo boss è SindaKa', () => {
   const run = newBossRushRun({ seed: 1 });
   assert.equal(run.phase, 'ready');
   assert.equal(run.index, 0);

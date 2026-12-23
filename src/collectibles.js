@@ -67,7 +67,7 @@ export const COLLECTIBLE_SETS = {
     { slug: 'megafono', name: 'Megafono della sindaca', desc: 'Megafono del Megawammer. Ancora caldo di comizio.' },
     { slug: 'verbale', name: 'Verbale comunale', desc: 'Delibera che vieta la musica in piazza. Firmata con una zampa.' },
     { slug: 'buca', name: 'Buca campione', desc: 'Campione di asfalto di una buca storica. La città ne è orgogliosa.' },
-    { slug: 'manifesto', name: 'Manifesto elettorale', desc: 'Manifesto di Taraskatia, con la faccia già sfregiata dai baffi altrui.' },
+    { slug: 'manifesto', name: 'Manifesto elettorale', desc: 'Manifesto di SindaKa, con la faccia già sfregiata dai baffi altrui.' },
   ],
   'legacy-carpaneto': [
     { slug: 'incenso', name: 'Incenso dei neo-bigotti', desc: 'Incenso che copre l’odore del pranzo, reato previsto dalla Via.' },
