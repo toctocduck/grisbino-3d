@@ -1359,3 +1359,40 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
   #loading-bar-fill::after { animation: none; }
   .loading-go { animation: none; }
 }
+
+/* ---------- icona dell'audio nelle schermate ferme ----------
+   Un pulsante solo per forma, tre punti: angolo della home, testata dell'hub e
+   testata del tomo. Non è un interruttore con vita propria: mostra `is-muted`,
+   che scrive ui.setAudioMuted() leggendolo dal motore audio, e cliccarlo passa
+   dalla stessa funzione del tasto M. Le onde e la croce stanno sempre nel
+   disegno, il CSS spegne quella che non serve. */
+.audio-toggle {
+  display: grid; place-items: center;
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  padding: 6px; border: 3px solid var(--ink); border-radius: 12px;
+  background: #fffdf0; box-shadow: 0 4px 0 var(--ink); cursor: pointer;
+  line-height: 0;
+}
+.audio-toggle:hover { background: var(--y); }
+.audio-toggle:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.audio-toggle:focus-visible { outline: 4px solid #2a6ad2; outline-offset: 3px; }
+.audio-icon { width: 100%; height: 100%; display: block; }
+/* Spento: fondo scuro, così si vede a colpo d'occhio anche da lontano. */
+.audio-toggle.is-muted { background: #2a1a10; box-shadow: 0 4px 0 #120a06; }
+.audio-toggle.is-muted .audio-body { fill: #8a8a96; }
+.audio-toggle:not(.is-muted) .audio-slash { display: none; }
+.audio-toggle.is-muted .audio-wave { display: none; }
+
+/* Home: angolo in alto a destra, sopra le due porte e fuori dal loro clic. */
+#home .audio-toggle { position: absolute; top: max(14px, 2.2vw); right: max(14px, 2.2vw); z-index: 3; }
+
+/* Hub: accanto al pulsante Home, che si porta a destra con il suo margine. */
+.hub-hero .audio-toggle { align-self: flex-start; }
+
+/* Tomo: nella testata, fra il collegamento alle introduzioni e la chiusura. */
+.collection-head .audio-toggle { flex: 0 0 auto; }
+
+/* Non c'è un pulsante fisso sopra al gioco: le tre icone vivono dentro le
+   schermate in cui la musica del menu si sente. Sulla scheda dei telefoni il
+   gioco non parte e l'icona si nasconde come tutto il resto. */
+html.mobile-gate .audio-toggle { display: none; }

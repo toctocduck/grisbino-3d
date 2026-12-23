@@ -129,6 +129,12 @@ function startMusic(track) {
 }
 function stopMusic() { audio.stopMusic(); audioBridge.stopMusic(); }
 ui.onPower = (id) => tryActivatePower(id);
+// Le icone dell'audio in home, hub e tomo non hanno uno stato proprio:
+// chiamano la stessa funzione del tasto M, e il motore audio dice com'è
+// messo. Così i tre pulsanti e la tastiera non possono divergere.
+ui.onAudio = () => toggleMute();
+ui.mountAudioToggles();
+ui.setAudioMuted(audio.muted);
 
 if (touchDevice) {
   for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
@@ -1222,6 +1228,9 @@ function toggleMute() {
   primeAudio();
   const muted = audio.toggleMute();
   audioBridge.setMuted(muted);
+  // Icona e messaggio leggono lo stesso valore: se l'audio è spento, tutti e
+  // tre i pulsanti lo dicono, anche quelli che in quel momento non si vedono.
+  ui.setAudioMuted(muted);
   ui.toast(muted ? 'Audio spento' : 'Audio acceso', 1200);
 }
 document.addEventListener('pointerdown', () => primeAudio(), { passive: true, capture: true });

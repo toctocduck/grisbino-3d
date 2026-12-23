@@ -100,6 +100,22 @@ const hudIcon = (name, modifier = '') => {
   }
   return svg;
 };
+/**
+ * Icona dell'audio per le schermate ferme: cassa con le onde quando si sente,
+ * cassa con la croce quando è spento. Le due parti stanno sempre nel disegno e
+ * il CSS spegne quella che non serve, così cambiare stato non ricostruisce il
+ * nodo e il pulsante non perde il fuoco.
+ */
+const audioIcon = () => {
+  const svg = svgElement('svg', { class: 'audio-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+  const ink = { stroke: '#181018', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
+  svg.appendChild(svgElement('path', { class: 'audio-body', d: 'M3 9.4 H7 L12 4.8 V19.2 L7 14.6 H3 Z', fill: '#ffd23a', ...ink }));
+  svg.appendChild(svgElement('path', { class: 'audio-wave audio-wave-near', d: 'M15 9 C16.4 10.2 16.4 13.8 15 15', fill: 'none', ...ink }));
+  svg.appendChild(svgElement('path', { class: 'audio-wave audio-wave-far', d: 'M17.6 6.4 C20.4 9 20.4 15 17.6 17.6', fill: 'none', ...ink }));
+  svg.appendChild(svgElement('path', { class: 'audio-slash', d: 'M15.2 8.4 L21.6 15.6 M21.6 8.4 L15.2 15.6', fill: 'none', stroke: '#c83232', 'stroke-width': 2.6, 'stroke-linecap': 'round' }));
+  return svg;
+};
+
 /** Larghezza in unità del viewBox del livello interno dell'icona batteria. */
 const BATTERY_LEVEL_WIDTH = 17;
 const timeText = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.max(0, Math.floor(seconds % 60))).padStart(2, '0')}`;
@@ -133,6 +149,8 @@ export class UI {
     this.shakeT = 0; this.damageT = 0; this.damageSide = null; this._toast = 0; this._dlg = 0;
     this._heartsKey = null; this._chargeKey = null; this._levelName = null; this._ruleName = null; this._powersKey = null;
     this.onPower = () => {};
+    this.onAudio = () => {};
+    this.audioMuted = false;
   }
   toast(text, ms = 2200) {
     this.toastEl.textContent = text; this.toastEl.classList.add('show');
@@ -957,6 +975,43 @@ export class UI {
   /** Comandi dal menu: la parte dettagliata, in una finestra che scorre. */
   renderCommands() {
     return this._fillCommands($('commands-body'));
+  }
+
+  /* ---------- audio acceso o spento, dalle schermate ferme ---------- */
+  /**
+   * Un pulsante per ogni schermata in cui si sente la musica del menu: home,
+   * hub e tomo. Il disegno lo mette qui e non nell'HTML, perché è lo stesso in
+   * tre punti; il clic non cambia niente da solo, chiama `onAudio`, che è il
+   * gioco a decidere cosa vuol dire spegnere l'audio.
+   */
+  mountAudioToggles() {
+    const buttons = document.querySelectorAll?.('[data-audio-toggle]') || [];
+    for (const button of buttons) {
+      if (button.dataset?.audioMounted === 'yes') continue;
+      button.replaceChildren?.(audioIcon());
+      if (button.dataset) button.dataset.audioMounted = 'yes';
+      button.addEventListener?.('click', () => { button.blur?.(); this.onAudio?.(); });
+    }
+    return buttons.length;
+  }
+
+  /**
+   * Lo stato non vive nel pulsante: lo detta il motore audio e qui si riflette
+   * su tutti i pulsanti insieme, con la classe per il disegno e l'etichetta che
+   * dice cosa succede premendo. Restituisce true se l'audio è acceso.
+   */
+  setAudioMuted(muted) {
+    const off = Boolean(muted);
+    this.audioMuted = off;
+    const label = off ? 'Audio spento, premi per accendere' : 'Audio attivo, premi per spegnere';
+    const buttons = document.querySelectorAll?.('[data-audio-toggle]') || [];
+    for (const button of buttons) {
+      button.classList?.toggle('is-muted', off);
+      button.setAttribute?.('aria-pressed', off ? 'true' : 'false');
+      button.setAttribute?.('aria-label', label);
+      button.title = label;
+    }
+    return !off;
   }
 
   /* ---------- schermata corrente: la legge il CSS, non il codice ---------- */

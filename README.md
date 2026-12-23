@@ -25,6 +25,16 @@ La porta del gioco non ha un'immagine propria: dietro ha il palco vero (vedi la 
 
 Le due schermate condividono lo stato `menu` di `g.state`: `showHome()` e `toMenu()` in `src/main.js` chiudono gli stessi pannelli e cambiano solo l'overlay acceso e `ui.screen`, che finisce su `body[data-screen]` e serve al CSS. Non esiste una seconda macchina a stati.
 
+## Icona dell'audio nelle schermate ferme
+
+La musica del menu suona anche quando si legge o si sceglie una tappa, e fino alla 0.52.3 l'unico modo di spegnerla era il tasto `M`, che in quelle schermate nessuno indovina. Dalla 0.52.4 c'è un pulsante con la cassa e le onde in tre punti: l'angolo in alto a destra della home, la testata dell'hub accanto a `Home`, e la testata del tomo fra il collegamento alle introduzioni e `Chiudi`. Tutti e tre portano `data-audio-toggle` e si comportano allo stesso modo, compreso il tomo, dove il pulsante resta fermo mentre si sfogliano le pagine.
+
+Il disegno non è nell'HTML: `ui.mountAudioToggles()` crea l'SVG una volta per pulsante al primo avvio, con la cassa, le due onde e la croce già dentro, e non lo ricostruisce più. Lo stato non vive nel pulsante: `ui.setAudioMuted(muted)` legge `audio.muted` e lo riflette su tutti e tre insieme, con la classe `is-muted` per il disegno, `aria-pressed` e un'etichetta che dice cosa succede premendo («Audio attivo, premi per spegnere»). Il clic chiama `ui.onAudio`, che in `main.js` è la stessa `toggleMute()` del tasto `M`: tastiera, pulsanti e pad touch (`SELECT`, che manda `KeyM`) non possono divergere, perché la verità è una sola. `test-audio-toggle.mjs` monta i pulsanti su un DOM finto, controlla il disegno, il clic, le due etichette, l'ordine nell'HTML e le regole CSS.
+
+Nel CSS le onde e la croce ci sono sempre e si spengono a vicenda: `.audio-toggle:not(.is-muted) .audio-slash` nasconde la croce quand'è acceso, `.audio-toggle.is-muted .audio-wave` nasconde le onde quand'è spento. Spento il fondo diventa scuro, così lo stato si legge anche da lontano. Il pulsante è 44 pixel per lato, con `focus-visible` per la tastiera, e sulla scheda dei telefoni (`html.mobile-gate`) sparisce con il resto.
+
+Non c'è un pulsante fisso sopra al gioco: in partita e in pausa il telecomando è la tastiera, e un riquadro cliccabile sopra il canvas toglierebbe il puntatore dal gioco. Limite noto: la scelta non viene scritta da nessuna parte, quindi ricaricando la pagina l'audio torna acceso.
+
 ## Palco dei menu: shader e scena 3D
 
 `src/menu-stage.js` gestisce il fondo delle schermate ferme, e lo fa in due modi veri, non due sfumature dello stesso disegno.
@@ -855,6 +865,7 @@ test-arena.mjs    test di mappe-arena, lift, trappole, scivolamento e atmosfere
 test-arena-layout.mjs  test delle otto forme delle mappe-arena: vincoli, raggiungibilità e addobbo
 test-audio.mjs    test del banco campioni, del routing MIDI, del tema DnB e del fallback audio
 test-amplificatore.mjs test dell’amplificatore come checkpoint: cura, colpi, messaggio e nessun cambio di tempo
+test-audio-toggle.mjs test dell’icona dell’audio: disegno, clic, etichette, HTML e CSS delle tre schermate
 test-kits.mjs     test dei kit di zona: parametri, mappatura, livelli e campioni diversi
 test-midi.mjs     test del file MIDI esportato: header, tracce, note e coerenza col tema
 test-voices.mjs   test dei versi: specie, generi, registri e sintesi su un contesto finto
