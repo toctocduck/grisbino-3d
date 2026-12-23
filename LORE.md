@@ -21,7 +21,7 @@ Fonte: *Il Ciclo di Grisbino* (T-Boy & ChatGippitì 2.0, Petites Maisons Books).
 
 | Livello | Fonte nel libro | Boss |
 |---|---|---|
-| Gossolombolo | la cittadina e il Megawammer | Taraskatia, la sindaca (onda d'urto "Megawammer") |
+| Gossolombolo | la cittadina e il Megawammer | SindaKa, la sindaca (onda d'urto "Megawammer") |
 | Carpaneto Shinken | la divina scuola di Frate Ivan, i neo-bigotti | Il Gran Neo-bigotto |
 | Pittolo, Far West | Dream Saloon, sceriffo Ciriaco, il solito coyote | Brisé, il gatto coi guanti |
 | Rapa Nui e il 5G | il culto di Rapa Nui e Joe | Rapa Joe, super-cultista |

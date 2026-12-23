@@ -71,7 +71,7 @@ const KITS = {
       { id: 'gomitolo', name: 'Gomitolo lanciato', type: 'lob', speed: 12, gravity: 16, prop: 'orb', color: 0xd9a21e, windup: 0.6, recover: 0.7 },
     ],
   },
-  // Taraskatia: la Megawammer del libro, la borsetta e la delibera scritta.
+  // SindaKa: la Megawammer del libro, la borsetta e la delibera scritta.
   sindaca: {
     weapon: 'handbag',
     attacks: [

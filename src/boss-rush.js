@@ -26,7 +26,7 @@ export const BOSS_RUSH_MUTATORS = 3;
 
 /** I sette boss, in ordine di difficoltà. Colori e tipi vengono dalle zone. */
 export const BOSS_RUSH_BOSSES = Object.freeze([
-  Object.freeze({ kind: 'sindaca', name: 'Taraskatia, la sindaca', color: 0xc24a9a, hp: 4 }),
+  Object.freeze({ kind: 'sindaca', name: 'SindaKa, la sindaca', color: 0xc24a9a, hp: 4 }),
   Object.freeze({ kind: 'cat', name: 'Brisé, il gatto coi guanti', color: 0x3a3a46, hp: 5 }),
   Object.freeze({ kind: 'tree', name: 'Sindacopo, il barbalbero', color: 0x6a4a2a, hp: 6 }),
   Object.freeze({ kind: 'rapajoe', name: 'Rapa Joe, super-cultista', color: 0xeadcf5, hp: 7 }),
