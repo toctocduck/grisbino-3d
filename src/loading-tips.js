@@ -127,7 +127,7 @@ export const LOADING_TIPS = [
   {
     id: 'latte',
     title: 'Sul latte si scivola',
-    line: 'La chiazza di sbvrrolatte rallenta chi ci cammina sopra. Il TURBO passa dritto.',
+    line: 'La chiazza di sbobbalatte rallenta chi ci cammina sopra. Il TURBO passa dritto.',
     tags: ['movement', 'combat'],
   },
   {

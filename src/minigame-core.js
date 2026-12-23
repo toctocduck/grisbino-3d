@@ -8,7 +8,7 @@ export const MINIGAMES = {
     touchHelp: 'Aspetta «ORA!» e premi SALTO/PLANA o ATTACCA. Se parti presto perdi il round. Vince chi arriva a due.',
   },
   bomb: {
-    name: 'Rally Sbvrro-bombe',
+    name: 'Rally Sbobba-bombe',
     short: 'Rally contro la CPU',
     help: 'Muoviti con A/D o le frecce. Vicino alla bomba premi Spazio o E. Primo a cinque punti.',
     touchHelp: 'Usa la levetta per muoverti. Vicino alla bomba premi SALTO/PLANA o ATTACCA. Primo a cinque punti.',

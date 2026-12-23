@@ -12,7 +12,7 @@ export const MAP_REGIONS = Object.freeze([
   { id: 'lodigiani', shortName: 'Magione Lodigiani', x: 280, y: 90, color: '#9a6ab8', description: 'Magione, biblioteca, convento e cantiere: il colpo a palazzo Lodigiani collega le cinque tappe.' },
   { id: 'natale', shortName: 'Natale di Marie Antoine', x: 480, y: 160, color: '#5a9ad8', description: 'Ghirlande di caramelle, babà, torta e poltrona sulle isole mobili di Marie Antoine.' },
   { id: 'sogni', shortName: 'Bosco dei sogni', x: 680, y: 90, color: '#4a8a6a', description: 'Fette, lanterne, libro del multiverso e Sindacopo nel Bosco buio, tra salti lunghi.' },
-  { id: 'west', shortName: 'Pittolo', x: 880, y: 160, color: '#d89a4a', description: 'Dream Saloon, carico luminoso, distintivo e sbvrrobirra a Pittolo, contro il tempo.' },
+  { id: 'west', shortName: 'Pittolo', x: 880, y: 160, color: '#d89a4a', description: 'Dream Saloon, carico luminoso, distintivo e sbobbabirra a Pittolo, contro il tempo.' },
   { id: 'torneo', shortName: 'Quattro Ganasce', x: 880, y: 420, color: '#c84a4a', description: 'Ring, bottiglie, sedie e cintura: due o tre boss nelle tappe delle Quattro Ganasce.' },
   { id: 'indagini', shortName: 'Indagini di Stefano', x: 680, y: 500, color: '#5a6a9a', description: 'Fette-indizio, lettere, server, canali con gondola e Luna Park nelle indagini di Stefano.' },
   { id: 'silicio', shortName: 'Silicio 5G', x: 480, y: 430, color: '#4a9a8a', description: 'Server, antenne, bar e pizzeria: coccodrilli e vento nel covo 5G.' },

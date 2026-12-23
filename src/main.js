@@ -2420,7 +2420,7 @@ function loop(now) {
     discoWas = false; hemi.color.setHex(g.levelHemi ?? 0xffffff); sun.color.setHex(0xffffff);
   }
   // Fine livello: lo sfondo va in aberrazione cromatica finché resta la conferma.
-  // Nella corsa del giorno «troppa sbvrropizza» tiene acceso lo stesso shader
+  // Nella corsa del giorno «troppa sbobbapizza» tiene acceso lo stesso shader
   // per tutta la partita, non solo alla conferma.
   const closing = g.state === 'complete' || g.state === 'failed';
   const dailyPsyche = g.mode === 'daily' && g.state === 'play' ? Number(g.dailyHazards?.psyche) || 0 : 0;
