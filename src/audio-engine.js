@@ -345,6 +345,25 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     },
 
     /**
+     * Musica di un livello da un giro già calcolato in secondi, con i timbri
+     * ritoccabili. La usa il brano di zona 0: gli eventi arrivano da
+     * zone0-chart.js, e ogni livello cambia l'onda del basso e del lead e
+     * rimappa qualche tamburo, senza ricaricare il banco della zona.
+     */
+    playChartLevel(track, { kit: chartKit = DEFAULT_KIT, timbres = null } = {}) {
+      if (!track || !Array.isArray(track.events)) return { bpm: 0, duration: 0, events: 0, track: 'level' };
+      applyKit(chartKit);
+      if (timbres) {
+        applyKitTimbres({
+          ...kit,
+          bass: { ...kit.bass, ...(timbres.bass || {}) },
+          lead: { ...kit.lead, ...(timbres.lead || {}) },
+        });
+      }
+      return scheduleTrack(track, 'level');
+    },
+
+    /**
      * Musica di un livello da file MIDI. Accetta un URL, un ArrayBuffer o un
      * oggetto già parsato con @tonejs/midi.
      */

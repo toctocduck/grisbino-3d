@@ -8,6 +8,7 @@ import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CHARACTERS, findFriend } from './levels.js';
 import { Boss, Enemy, Fx, Gem, populate, populateDaily, fartAttack, Shot, BootPickup } from './entities.js';
 import { AMP_MUSIC_RATE, tempoMusic, musicRateLabel, clampMusicRate } from './music-tempo.js';
+import { zone0Music } from './zone0-chart.js';
 import { addSlices, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
 import { AMMO_MAX, shotFor, spendAmmo, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
 import { voiceFor } from './voices.js';
@@ -117,7 +118,12 @@ audioBridge.onEngineReady = () => { audio.stopMusic(); };
 let musicRate = 1;
 function startMusic(music) {
   const track = tempoMusic(music, musicRate);
-  if (audioBridge.playPatternLevel(track)) { audio.stopMusic(); return; }
+  // Il brano di zona 0 arriva con le note già in secondi: al motore serve il
+  // giro calcolato, più i timbri della variazione del livello.
+  if (track?.chart === 'zone0') {
+    const { track: chart, timbres } = zone0Music(track.variant ?? 0, musicRate);
+    if (audioBridge.playChartLevel(chart, { kit: track.kit, timbres })) { audio.stopMusic(); return; }
+  } else if (audioBridge.playPatternLevel(track)) { audio.stopMusic(); return; }
   audio.startMusic(track);
 }
 /**

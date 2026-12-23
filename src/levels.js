@@ -386,6 +386,9 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
       bpm: block.music.bpm + levelIndex * 3,
       pat: (block.music.pat + levelIndex) % 3,
       kit: kitFor(block.id).id,
+      // La zona 0 suona il brano di Tommaso (zone0-chart.js): stesso giro in
+      // tutti e cinque i livelli, timbri diversi uno per livello.
+      ...(blockIndex === 0 ? { chart: 'zone0', variant: levelIndex } : {}),
     },
   };
 }));
