@@ -1,4 +1,5 @@
 import { weaponFor } from './weapons.js';
+import { BOSS_RUSH_BOSSES, bossRushCodexUnlocked } from './boss-rush.js';
 
 // Schede della raccolta amici. Le descrizioni rielaborano la lore del
 // "Ciclo di Grisbino" (vedi LORE.md) e restano volutamente brevi ma complete:
@@ -157,6 +158,89 @@ export const FRIEND_LORE = {
     lore: 'Lucinda è la principessa rapita, prigioniera per contratto più che per necessità. Nel libro sopporta i rapimenti con eleganza e commenta la logistica. Il rapimento, dice, era scomodo; il bob è peggio. Liberata sull\'Aurora, pretende una spiegazione tecnica della pista ghiacciata e un cambio di vestiti.',
   },
 };
+
+/**
+ * Schede dei boss della gabbia. Il nome, il tipo, il colore e i cuori vengono
+ * da `BOSS_RUSH_BOSSES`, che è la stessa tabella che il gioco mette in fila:
+ * qui c'è solo quello che la tabella non può sapere, cioè la descrizione.
+ * L'ordine degli slug segue l'ordine dei boss, e un test lo controlla.
+ */
+export const BOSS_CODEX_SLUGS = Object.freeze(['sindaka', 'brise', 'sindacopo', 'rapajoe', 'toporagno', 'magnate', 'antirazzo']);
+
+export const BOSS_LORE = {
+  sindaka: {
+    title: 'SindaKa, la sindaca di Gossolombolo',
+    world: 'Gossolombolo',
+    line: 'Il Megawammer è un atto dovuto, non un colpo.',
+    lore: 'SindaKa amministra Gossolombolo con una fascia tricolore e un megafono che non spegne mai. Nel libro il suo colpo si chiama Megawammer ed è un\'onda d\'urto municipale: la cittadinanza ha imparato a mettersi al riparo prima della delibera. Fino alla 0.52.6 il suo nome era Taraskatia, e nei salvataggi di allora resta scritto così, ma la sindaca è la stessa. Nella gabbia apre la fila con quattro cuori e nessuna intenzione di mollare la fascia.',
+  },
+  brise: {
+    title: 'Brisé, il gatto coi guanti',
+    world: 'Pittolo e il Dream Saloon',
+    line: 'Stavolta il guanto arriva prima della musica.',
+    lore: 'Brisé ha già una scheda fra gli amici, e la seconda non è un errore: è l\'unico personaggio del gioco che si incontra due volte, una in gabbia a Rapa Nui e una sul palco del Dream Saloon, dove è il boss della zona di Pittolo. I guanti sono il suo vanto e il suo metodo: schiaffi, inchini e rivincite chieste a voce alta. Nella gabbia torna con i guanti bianchi del capitolo LX e nove cuori da togliere, convinto che stavolta il guanto arrivi prima della musica.',
+  },
+  sindacopo: {
+    title: 'Sindacopo, il barbalbero',
+    world: 'Il bosco dei sogni',
+    line: 'Le radici crescono anche sotto i tuoi piedi.',
+    lore: 'Sindacopo è il padre di Jacopo e il barbalbero più rigido di Gossolonbolo: nel libro striglia il figlio, veglia sul bosco e finisce fuori combattimento per una manciata di noci allucinogene. Nel gioco è il boss della zona dei sogni, con radici che escono dal terreno e un tronco che non si sposta di un centimetro. Nella gabbia è il terzo della fila, e chi arriva con pochi cuori lo affronta sapendo che il bosco non perdona.',
+  },
+  rapajoe: {
+    title: 'Rapa Joe, super-cultista',
+    world: 'Silicio, coccodrilli e onde 5G',
+    line: 'La fede è una rete, e tu sei fuori copertura.',
+    lore: 'Rapa Joe predica il 5G come una religione e la rapa come una reliquia: nel libro il culto di Rapa Nui gli costruisce intorno un tempio, nel gioco gli lascia un\'antenna e un pubblico di coccodrilli in smart working. Non è il Joe papera col flauto: quello è un amico, questo è un ortaggio con ambizioni. Nella gabbia arriva con i fulmini del suo repertorio e la certezza che la connessione sia dalla sua parte.',
+  },
+  toporagno: {
+    title: 'Il Topo-Ragno',
+    world: 'Le indagini di Stefano',
+    line: 'Sei zampe, sei indizi, nessuna pazienza.',
+    lore: 'Il Topo-Ragno è il capitolo che nessuno si aspettava: nel libro si intitola «Il mirabolante Topo-Ragno», metà topo, metà ragno, tutto teatro. Nel gioco le sue ragnatele coprono le giostre del Luna Park, dove il caso di Pierre lo incontra e le fette-indizio spariscono sotto la seta. Nella gabbia è il quinto della fila e l\'unico che attacca da più lati insieme: le zampe non si contano, i cuori sì.',
+  },
+  magnate: {
+    title: 'Il Magnate di Marte',
+    world: 'Marte',
+    line: 'Il biglietto è salito, il razzo è in ritardo.',
+    lore: 'Il Magnate non ha un nome nel gioco, e non è una dimenticanza: nel libro la figura che lo ispira è un imprenditore vero, e la regola di LORE.md è che nel gioco i nomi reali diventano di fantasia. Comanda la colonia di Marte, promette razzi puntuali e consegna cupole con la crepa. Nella gabbia è il sesto della fila, con nove cuori e un casco di vetro che non toglie nemmeno per combattere.',
+  },
+  antirazzo: {
+    title: 'L’AntiRazzoPupazzo',
+    world: 'Marte, l’ultima corsa',
+    line: 'Nessuna litania, nessun rimborso.',
+    lore: 'Nel libro il Magnate lo evoca in un laboratorio vuoto recitando una litania, e l\'AntiRazzoPupazzo arriva con tentacoli da serpente: è la nemesi dei viaggi spaziali falliti. Nel gioco è il boss finale della zona di Marte e l\'ultimo della gabbia, dieci cuori compresi. Non parla molto, non promette niente, e questa è la sua qualità migliore.',
+  },
+};
+
+/**
+ * Le sette schede dei boss, ma solo a gabbia svuotata: prima del settimo boss
+ * battuto la raccolta resta quella degli amici, senza caselle vuote che
+ * anticipino la sorpresa. Ogni scheda porta con sé tipo e colore, che servono
+ * al visore per montare il modello vero.
+ */
+export function bossCodexEntries(progress) {
+  if (!bossRushCodexUnlocked(progress)) return [];
+  return BOSS_RUSH_BOSSES.map((boss, index) => {
+    const slug = BOSS_CODEX_SLUGS[index];
+    const lore = BOSS_LORE[slug] || {};
+    return {
+      key: `boss-${slug}`,
+      boss: true,
+      kind: boss.kind,
+      order: index + 1,
+      hp: boss.hp,
+      name: boss.name,
+      title: lore.title || boss.name,
+      color: boss.color,
+      world: lore.world || 'La Gabbia dei Sette',
+      instrument: null,
+      weapon: null,
+      lore: lore.lore || `${boss.name} è uno dei sette boss della gabbia.`,
+      line: lore.line || '',
+      freed: true,
+    };
+  });
+}
 
 /** Scheda completa di un amico, pronta per la vista Codex. */
 export function codexEntry(character, key) {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildCreature, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildCat, buildBoot, buildProp, buildWeaponProp } from './models.js';
+import { buildCreature, buildBossModel, buildFriend, buildCage, buildCrate, buildAmp, buildPortal, buildGem, buildSpring, buildBoot, buildProp, buildWeaponProp } from './models.js';
 import { bossKit } from './boss-attacks.js';
 import { cageShimmer, portalShimmer, disposeShimmer } from './shimmer.js';
 import { MINIGAMES } from './minigame-core.js';
@@ -507,7 +507,14 @@ export class Boss extends Enemy {
     const base = { ...def, speed: 3.4, weak: 'both', color: def.color };
     super(g, base, pos, 2.1);
     this.boss = true; this.def = base; this.name = def.name; this.hp = def.hp; this.hpMax = def.hp;
-    if (def.kind === 'cat') { this.scene.remove(this.mesh); this.mesh = buildCat({ fur: 0x3a3a46, boots: 0x222222, gloves: 0xffffff, hat: 0x222222, bass: false }); this.mesh.scale.setScalar(2.1); this.mesh.userData.inner = this.mesh.userData.body; this.mesh.userData.hover = false; this.scene.add(this.mesh); }
+    // Il modello arriva da models.js: `Boss` e la raccolta amici montano lo
+    // stesso oggetto, non due copie che si somigliano. Il gatto coi guanti e
+    // l'arma in mano sono dentro quel costruttore.
+    this.scene.remove(this.mesh);
+    this.mesh = buildBossModel(base);
+    this.mesh.position.copy(this.pos);
+    this.hover = false;
+    this.scene.add(this.mesh);
     this.kit = bossKit(def.kind);
     this.turn = 0; this.attack = null; this.mode = 'chase'; this.hitDone = false; this.waveR = 0;
     this.state = 'chase'; this.timer = BOSS_FIRST_DELAY; this.vy = 0; this.home = pos.clone();
@@ -515,14 +522,9 @@ export class Boss extends Enemy {
     // boss non finisce mai in un angolo a spingere contro il muro.
     this.strafeDir = 1; this.strafeT = 1.2;
     // Arma in mano: si vede anche da fermo, quindi il tipo si riconosce prima
-    // che attacchi. Durante la posa si alza, durante il colpo cala.
-    this.weaponProp = null;
-    if (this.kit.weapon) {
-      this.weaponProp = buildWeaponProp(this.kit.weapon, def.color);
-      this.weaponProp.position.set(0.62, 0.55, 0.28);
-      this.weaponProp.scale.setScalar(0.85);
-      this.mesh.add(this.weaponProp);
-    }
+    // che attacchi. Durante la posa si alza, durante il colpo cala. Il prop
+    // esce dal modello, così la scheda della raccolta mostra la stessa arma.
+    this.weaponProp = this.mesh.userData.weaponProp || null;
     this.weaponPose = 0;
   }
   hit(g, kind) {
