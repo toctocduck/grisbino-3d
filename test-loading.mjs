@@ -1,0 +1,376 @@
+// La schermata di caricamento: barra vera, consiglio utile, modello che gira.
+//
+// Tre cose si provano senza browser: la matematica dell'inquadratura e della
+// barra, la scelta dei consigli, e il ciclo della schermata con un DOM finto.
+// Quello che non si può provare qui è il disegno vero con WebGL: il modello in
+// scena lo si guarda nel gioco.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed += 1;
+  console.log(`  ok  ${name}`);
+}
+
+const screen = await import('./src/loading-screen.js');
+const tips = await import('./src/loading-tips.js');
+const showcase = await import('./src/loading-showcase.js');
+const { LEVELS } = await import('./src/levels.js');
+
+/* ---------- costanti: cinque secondi, 75%, 5% ---------- */
+
+test('l’attesa minima è di cinque secondi', () => {
+  assert.ok(screen.LOADING_MIN_MS >= 5000, 'sotto i cinque secondi non è una schermata di caricamento');
+  assert.equal(screen.LOADING_HEIGHT, 0.75, 'il modello deve stare al 75% dell’altezza');
+  assert.equal(screen.LOADING_ZOOM, 0.05, 'lo zoom lento è del 5%');
+  assert.ok(screen.LOADING_FOV > 20 && screen.LOADING_FOV < 60, 'campo visivo fuori scala');
+  assert.ok(screen.LOADING_SPIN > 0, 'senza rotazione la schermata è una foto');
+});
+
+/* ---------- inquadratura ---------- */
+
+test('la camera mette il modello al 75% dell’altezza, qualunque altezza abbia', () => {
+  for (const height of [0.3, 0.62, 1.6, 2.2, 4.5]) {
+    const distance = screen.frameDistance(height);
+    assert.ok(distance > height, `a ${distance} la camera sarebbe dentro il modello`);
+    const fraction = screen.frameFraction(height, distance);
+    assert.ok(Math.abs(fraction - 0.75) < 1e-9, `modello alto ${height}: occupa ${fraction}`);
+  }
+});
+
+test('un modello più alto si guarda da più lontano', () => {
+  const small = screen.frameDistance(1);
+  const big = screen.frameDistance(3);
+  assert.ok(big > small * 2.9, 'la distanza non cresce con l’altezza');
+  // Un obiettivo più stretto allontana: serve a riempire lo schermo con meno distorsione.
+  assert.ok(screen.frameDistance(2, 24) > screen.frameDistance(2, 58), 'il campo visivo non conta');
+});
+
+/* ---------- zoom e rotazione ---------- */
+
+test('lo zoom resta dentro il 5% e tocca entrambi gli estremi', () => {
+  let low = Infinity, high = -Infinity;
+  for (let step = 0; step <= 400; step += 1) {
+    const value = screen.zoomAt(step * 0.1);
+    assert.ok(value >= 1 - screen.LOADING_ZOOM - 1e-9 && value <= 1 + screen.LOADING_ZOOM + 1e-9,
+      `zoom fuori intervallo: ${value}`);
+    low = Math.min(low, value);
+    high = Math.max(high, value);
+  }
+  assert.ok(low <= 1 - screen.LOADING_ZOOM + 1e-6, 'lo zoom non si allontana mai');
+  assert.ok(high >= 1 + screen.LOADING_ZOOM - 1e-6, 'lo zoom non si avvicina mai');
+  assert.equal(screen.zoomAt(0), 1, 'a tempo zero la camera sta in posizione');
+});
+
+test('il modello gira su se stesso e resta dentro un giro', () => {
+  assert.equal(screen.spinAt(0), 0);
+  let previous = -1;
+  for (let step = 1; step <= 60; step += 1) {
+    const angle = screen.spinAt(step * 0.1);
+    assert.ok(angle >= 0 && angle < Math.PI * 2 + 1e-9, `angolo fuori giro: ${angle}`);
+    previous = angle;
+  }
+  assert.ok(previous >= 0, 'la rotazione non avanza');
+  // Un giro completo in circa undici secondi: né fermo né una trottola.
+  const lap = (Math.PI * 2) / screen.LOADING_SPIN;
+  assert.ok(lap > 6 && lap < 20, `un giro ogni ${lap} secondi è troppo`);
+});
+
+/* ---------- barra ---------- */
+
+test('la barra parte da zero, sale sempre e arriva a uno solo alla fine', () => {
+  assert.equal(screen.loadingProgress(0, 5000), 0, 'la barra non parte da zero');
+  assert.equal(screen.loadingProgress(5000, 5000), 1, 'la barra non si riempie al tempo minimo');
+  assert.equal(screen.loadingProgress(9000, 5000), 1, 'la barra supera il pieno');
+  let previous = 0;
+  for (let ms = 0; ms <= 5000; ms += 50) {
+    const value = screen.loadingProgress(ms, 5000);
+    assert.ok(value >= previous, 'la barra torna indietro');
+    assert.ok(value < 1 || ms === 5000, `barra piena troppo presto: ${ms} ms`);
+    previous = value;
+  }
+  assert.ok(screen.loadingProgress(2500, 5000) > 0.5, 'a metà tempo la barra è troppo indietro');
+});
+
+test('le righe sotto la barra cambiano e non restano vuote', () => {
+  const seen = new Set();
+  for (let progress = 0; progress <= 1; progress += 0.05) {
+    const label = screen.loadingStep(progress);
+    assert.ok(label && label.length > 3, 'riga di stato vuota');
+    seen.add(label);
+  }
+  assert.ok(seen.size >= 3, 'la riga di stato non cambia mai');
+  assert.equal(screen.loadingStep(0), screen.LOADING_STEPS[0].label, 'la prima riga non è quella d’ingresso');
+});
+
+test('la tele di disegno segue lo schermo senza stirare', () => {
+  for (const aspect of [16 / 9, 21 / 9, 4 / 3, 1, 9 / 16]) {
+    const size = screen.stageSize(aspect, 57600);
+    const got = size.width / size.height;
+    assert.ok(Math.abs(got - aspect) < 0.02, `aspetto ${aspect} diventa ${got}`);
+    assert.ok(size.width * size.height > 30000 && size.width * size.height < 80000, 'pixel fuori budget');
+    assert.ok(size.width >= 2 && size.height >= 2, 'tele degenere');
+  }
+});
+
+/* ---------- consigli ---------- */
+
+const REAL_KEYS = new Set(['Spazio', 'E', 'Q', 'Shift', '1', '2', '3', 'P', 'C']);
+const REAL_TAGS = new Set(['movement', 'combat', 'boss', 'pickup', 'meta', 'power', 'waves']);
+
+test('i consigli esistono, sono unici e parlano di tasti veri', () => {
+  const list = tips.LOADING_TIPS;
+  assert.ok(list.length >= 15, `solo ${list.length} consigli`);
+  const ids = new Set();
+  for (const tip of list) {
+    assert.ok(!ids.has(tip.id), `consiglio ripetuto: ${tip.id}`);
+    ids.add(tip.id);
+    assert.ok(tip.title && tip.title.length > 3, `titolo mancante in ${tip.id}`);
+    assert.ok(tip.line && tip.line.length > 20, `riga mancante in ${tip.id}`);
+    assert.ok(!/[<>]/.test(tip.line), `marcatura dentro un consiglio: ${tip.id}`);
+    for (const tag of tip.tags || []) assert.ok(REAL_TAGS.has(tag), `tag sconosciuto ${tag} in ${tip.id}`);
+    for (const key of tip.keys || []) assert.ok(REAL_KEYS.has(key), `tasto inesistente ${key} in ${tip.id}`);
+  }
+});
+
+test('i consigli sui boss compaiono nei livelli coi boss', () => {
+  const bossLevel = LEVELS.find((level) => level.rules?.bossCount) || { id: 'x', rules: { bossCount: 2 } };
+  const tags = tips.tipTagsFor(bossLevel);
+  assert.equal(tags[0], 'boss', 'un livello coi boss non chiede consigli sui boss');
+  const first = tips.tipCandidates(bossLevel)[0];
+  assert.ok((first.tags || []).includes('boss'), `il primo consiglio è ${first.id}`);
+  // Un livello di sole fette chiede i consigli sui raccoglibili.
+  const gemLevel = LEVELS.find((level) => level.rules?.gemGoal) || { id: 'y', rules: { gemGoal: 20 } };
+  assert.equal(tips.tipTagsFor(gemLevel)[0], 'pickup', 'un livello a fette non chiede consigli sulle fette');
+});
+
+test('il consiglio è stabile per tappa e non ripete gli ultimi quattro', () => {
+  const level = LEVELS[0];
+  const first = tips.pickLoadingTip(level, { recent: [] });
+  const again = tips.pickLoadingTip(level, { recent: [] });
+  assert.equal(first.id, again.id, 'la stessa tappa cambia consiglio a ogni caricamento');
+  const recent = [first.id];
+  const second = tips.pickLoadingTip(level, { recent });
+  assert.notEqual(second.id, first.id, 'il consiglio appena visto torna subito');
+  // Con quattro recenti il quinto è comunque fuori da quelli.
+  const ordered = tips.tipCandidates(level).map((tip) => tip.id);
+  const four = ordered.slice(0, 4);
+  const fifth = tips.pickLoadingTip(level, { recent: four });
+  assert.ok(!four.includes(fifth.id), 'la schermata ha ripetuto uno degli ultimi quattro consigli');
+  // Se il gruppo è finito, meglio ripetere che restare senza consiglio.
+  const only = tips.pickLoadingTip(level, { tips: [tips.LOADING_TIPS[0]], recent: [tips.LOADING_TIPS[0].id] });
+  assert.equal(only.id, tips.LOADING_TIPS[0].id, 'senza alternative il consiglio sparisce');
+});
+
+/* ---------- vetrina ---------- */
+
+test('le tre famiglie hanno soggetti veri e costruibili', () => {
+  const roster = showcase.showcaseRoster();
+  assert.ok(roster.friends.length >= 20, `solo ${roster.friends.length} amici`);
+  assert.ok(roster.foes.length >= 10, `solo ${roster.foes.length} nemici`);
+  assert.ok(roster.relics.length >= 30, `solo ${roster.relics.length} cimeli`);
+  for (const exhibit of roster.all) {
+    assert.ok(exhibit.id && exhibit.name && exhibit.label, `soggetto senza nome: ${exhibit.id}`);
+    assert.ok(exhibit.caption && exhibit.caption.length > 10, `soggetto senza didascalia: ${exhibit.id}`);
+    assert.ok(exhibit.height > 0.1, `altezza assurda su ${exhibit.id}`);
+    assert.equal(typeof exhibit.build, 'function', `manca il modello di ${exhibit.id}`);
+    const model = exhibit.build();
+    assert.ok(model && typeof model.add === 'function', `il modello di ${exhibit.id} non è un gruppo`);
+  }
+});
+
+test('ogni tappa pesca lo stesso soggetto, e le tre famiglie si alternano', () => {
+  const family = new Set();
+  for (const level of LEVELS) {
+    const first = showcase.showcaseFor(level);
+    const again = showcase.showcaseFor(level);
+    assert.equal(first.id, again.id, `la tappa ${level.id} cambia vetrina`);
+    assert.ok(showcase.SHOWCASE_KINDS.includes(first.kind), `famiglia strana: ${first.kind}`);
+    assert.ok(first.mood && first.mood.background >= 0, 'manca la tinta della scena');
+    family.add(first.kind);
+  }
+  assert.deepEqual([...family].sort(), ['foe', 'friend', 'relic'], 'le tappe vedono sempre la stessa famiglia');
+  const other = showcase.showcaseFor(LEVELS[0], { salt: 7 });
+  assert.ok(other && other.id, 'il sale non pesca niente');
+});
+
+/* ---------- la schermata, con un DOM finto ---------- */
+
+function fakeScreen({ minMs = 5000 } = {}) {
+  const nodes = new Map();
+  const make = (id) => ({
+    id,
+    textContent: '',
+    classList: {
+      list: new Set(),
+      add(...names) { names.forEach((name) => this.list.add(name)); },
+      remove(...names) { names.forEach((name) => this.list.delete(name)); },
+      toggle(name, on) { if (on === undefined ? !this.list.has(name) : on) this.list.add(name); else this.list.delete(name); },
+      contains(name) { return this.list.has(name); },
+    },
+    style: {},
+  });
+  for (const id of ['loading', 'loading-percent', 'loading-bar-fill', 'loading-step', 'loading-tip-title', 'loading-tip-line', 'loading-tip-keys', 'loading-label', 'loading-caption']) {
+    nodes.set(id, make(id));
+  }
+  const doc = { getElementById: (id) => nodes.get(id) || null };
+  let clock = 1000;
+  const instance = new screen.LoadingScreen({ doc, now: () => clock });
+  const advance = (ms) => { clock += ms; return clock; };
+  return { instance, nodes, advance, minMs };
+}
+
+test('si apre, resiste fino ai cinque secondi e poi parte una volta sola', () => {
+  const { instance, nodes, advance } = fakeScreen();
+  let started = 0;
+  const opened = instance.play({
+    tip: tips.LOADING_TIPS[0],
+    exhibit: showcase.showcaseFor(LEVELS[0]),
+    onReady: () => { started += 1; },
+  });
+  assert.equal(opened, true, 'la schermata non si apre');
+  instance.stopLoop();
+  assert.equal(instance.isOpen(), true);
+  assert.equal(nodes.get('loading').classList.contains('hidden'), false, 'la schermata resta nascosta');
+  assert.equal(nodes.get('loading-tip-title').textContent, tips.LOADING_TIPS[0].title, 'il consiglio non arriva a schermo');
+  // Nessun modello: qui non c'è WebGL, la schermata deve reggere lo stesso.
+  assert.equal(instance.play({ tip: tips.LOADING_TIPS[1] }), false, 'la schermata si apre due volte');
+  const start = 1000;
+  instance.tick(start + 1000);
+  assert.equal(started, 0, 'il livello è partito prima dei cinque secondi');
+  assert.equal(instance.isOpen(), true, 'la schermata si è chiusa presto');
+  instance.tick(start + 5000);
+  assert.equal(started, 1, 'il livello non è partito a barra piena');
+  assert.equal(instance.isOpen(), false, 'la schermata resta aperta dopo il via');
+  assert.equal(nodes.get('loading-bar-fill').style.width, '100.0%', 'la barra non arriva al 100%');
+  // La dissolvenza parte subito, la classe che nasconde arriva a fine animazione.
+  assert.equal(nodes.get('loading').classList.contains('loading-out'), true, 'la schermata non si chiude');
+  assert.equal(nodes.get('loading').classList.contains('loading-in'), false, 'la schermata resta accesa');
+  instance.tick(start + 9000);
+  assert.equal(started, 1, 'il livello è partito due volte');
+});
+
+test('tornare al menu chiude la schermata senza far partire il livello', () => {
+  const { instance } = fakeScreen();
+  let started = 0;
+  instance.play({ tip: tips.LOADING_TIPS[2], onReady: () => { started += 1; } });
+  instance.stopLoop();
+  assert.equal(instance.cancel(), true, 'la schermata non si chiude');
+  assert.equal(instance.isOpen(), false);
+  instance.tick(999999);
+  assert.equal(started, 0, 'il livello è partito dopo l’annullamento');
+});
+
+test('un tempo minimo più corto si rispetta ma non si anticipa', () => {
+  const { instance } = fakeScreen();
+  let started = 0;
+  instance.play({ tip: tips.LOADING_TIPS[0], minMs: 800, onReady: () => { started += 1; } });
+  instance.stopLoop();
+  instance.tick(1000 + 400);
+  assert.equal(started, 0, 'partito prima del minimo dichiarato');
+  instance.tick(1000 + 800);
+  assert.equal(started, 1, 'non è partito al minimo dichiarato');
+});
+
+test('se il modello esplode la schermata funziona lo stesso', () => {
+  const { instance } = fakeScreen();
+  let started = 0;
+  const broken = { id: 'rotto', name: 'Rotto', label: 'Rotto', caption: 'x', height: 1, build: () => { throw new Error('boom'); } };
+  instance.play({ tip: tips.LOADING_TIPS[0], exhibit: broken, onReady: () => { started += 1; } });
+  instance.stopLoop();
+  instance.tick(6000);
+  assert.equal(started, 1, 'un modello rotto blocca il livello');
+});
+
+test('con un palco finto la vetrina disegna, inquadra e libera il modello', () => {
+  const nodes = new Map();
+  const make = (id) => ({
+    id,
+    textContent: '',
+    classList: { list: new Set(), add(...n) { n.forEach((x) => this.list.add(x)); }, remove(...n) { n.forEach((x) => this.list.delete(x)); }, toggle(n, on) { if (on === undefined ? !this.list.has(n) : on) this.list.add(n); else this.list.delete(n); }, contains(n) { return this.list.has(n); } },
+    style: {},
+  });
+  for (const id of ['loading', 'loading-percent', 'loading-bar-fill', 'loading-step', 'loading-tip-title', 'loading-tip-line', 'loading-tip-keys', 'loading-label', 'loading-caption', 'loading-canvas']) nodes.set(id, make(id));
+  nodes.get('loading-canvas').getBoundingClientRect = () => ({ width: 1600, height: 900 });
+  const doc = { getElementById: (id) => nodes.get(id) || null };
+  let clock = 0;
+  const instance = new screen.LoadingScreen({ doc, now: () => clock });
+  const exhibit = showcase.showcaseFor(LEVELS[5]);
+  const opened = instance.play({ tip: tips.LOADING_TIPS[0], exhibit, onReady: () => { } });
+  instance.stopLoop();
+  assert.equal(opened, true, 'la schermata non si apre con un canvas');
+  // La tele segue lo schermo: 16:9 resta 320x180, il modello non si stira.
+  const size = screen.stageSize(1600 / 900);
+  assert.equal(instance.width, size.width, 'larghezza della tele sbagliata');
+  assert.equal(instance.height, size.height, 'altezza della tele sbagliata');
+  assert.equal(instance.exhibitShown().id, exhibit.id, 'la vetrina non sa che soggetto mostra');
+  assert.ok(instance.model, 'il modello non è in scena');
+  assert.ok(instance.distance > 0, 'la camera non ha una distanza');
+  assert.equal(instance.render(1.5), true, 'il fotogramma non si disegna');
+  const expected = instance.distance * screen.zoomAt(1.5);
+  assert.ok(Math.abs(instance.camera.position.z - expected) < 1e-6, 'lo zoom non è applicato alla camera');
+  assert.ok(Math.abs(instance.model.rotation.y - screen.spinAt(1.5)) < 1e-6, 'il modello non ruota');
+  clock = 6000;
+  instance.tick(6000);
+  assert.equal(instance.model, null, 'alla chiusura il modello resta in memoria');
+  assert.equal(nodes.get('loading-label').textContent, exhibit.label, 'il nome del soggetto non arriva a schermo');
+  assert.ok(nodes.get('loading-caption').textContent.length > 10, 'la didascalia non arriva a schermo');
+});
+
+/* ---------- aggancio al gioco ---------- */
+
+test('index.html ha la schermata con barra, percentuale e consiglio', () => {
+  const html = read('./index.html');
+  for (const id of ['loading', 'loading-canvas', 'loading-bar-fill', 'loading-percent', 'loading-step', 'loading-tip-title', 'loading-tip-line', 'loading-tip-keys', 'loading-label', 'loading-caption']) {
+    assert.ok(html.includes(`id="${id}"`), `manca #${id}`);
+  }
+  assert.ok(html.includes('class="overlay loading hidden"'), 'la schermata non parte nascosta');
+});
+
+test('style.css veste la schermata sopra tutto e rispetta chi non vuole animazioni', () => {
+  const css = read('./src/style.css');
+  assert.ok(css.includes('#loading {'), 'manca lo stile della schermata');
+  assert.ok(/z-index: 80/.test(css), 'la schermata non sta sopra gli altri pannelli');
+  assert.ok(css.includes('#loading-bar-fill'), 'manca la barra');
+  assert.ok(css.includes('#loading.loading-flat #loading-canvas'), 'manca il ripiego senza WebGL');
+  assert.ok(css.includes('prefers-reduced-motion'), 'manca il rispetto per chi riduce le animazioni');
+});
+
+test('main.js apre ogni tappa con il caricamento, non solo la prima', () => {
+  const main = read('./src/main.js');
+  assert.ok(main.includes("import { LoadingScreen } from './loading-screen.js';"), 'manca l’import della schermata');
+  assert.ok(main.includes("import { pickLoadingTip } from './loading-tips.js';"), 'manca l’import dei consigli');
+  assert.ok(main.includes("import { showcaseFor } from './loading-showcase.js';"), 'manca l’import della vetrina');
+  assert.ok(main.includes('const loading = new LoadingScreen();'), 'la schermata non esiste');
+  assert.ok(main.includes('function withLoading('), 'manca il giro con la barra');
+  assert.ok(main.includes('function launchLevel('), 'manca l’ingresso con caricamento');
+  assert.ok(main.includes('function launchDaily('), 'manca il caricamento della corsa del giorno');
+  // Il ciclo si ferma mentre la schermata è aperta: niente due scene insieme.
+  assert.ok(main.includes('if (loading.isOpen()) return;'), 'il ciclo non si ferma durante il caricamento');
+  const stop = main.indexOf('if (loading.isOpen()) return;');
+  assert.ok(main.indexOf('input.pollGamepads(dt)') > stop, 'il gioco consuma input durante il caricamento');
+  // Tutti gli ingressi deliberati passano di lì.
+  assert.ok(main.includes('launchLevel(resumeLevelIndex(progress))'), 'il pulsante Gioca salta la barra');
+  assert.ok(main.includes('ui.renderMenu(progress, launchLevel, launchMinigame, openBossRushPanel)'), 'la mappa salta la barra');
+  assert.ok(main.includes('ui.showWorldMap(progress, launchLevel, launchMinigame, openBossRushPanel)'), 'la scorciatoia mappa salta la barra');
+  assert.ok(main.includes('launchLevel(g.levelIndex)'), 'la riprova dopo il game over salta la barra');
+  assert.ok(main.includes('launchDaily()'), 'la corsa del giorno salta la barra');
+  // La zona che riparte dopo la morte non ricarica: si è già lì.
+  assert.ok(main.includes('startLevel(index >= 0 ? index : g.levelIndex, { force: true });'), 'il riavvio della zona non deve ricaricare');
+});
+
+test('la barra non mente: il livello parte a barra piena', () => {
+  const main = read('./src/main.js');
+  const block = main.slice(main.indexOf('function withLoading('), main.indexOf('function launchLevel('));
+  assert.ok(block.includes('onReady: start'), 'il livello non è agganciato alla fine della barra');
+  assert.ok(block.includes('if (!opened) start();'), 'senza schermata il livello non parte');
+  const schermata = read('./src/loading-screen.js');
+  assert.ok(schermata.includes('this.paintBar(1);'), 'la barra non si riempie prima del via');
+  assert.ok(schermata.indexOf('this.paintBar(1);') < schermata.indexOf('ready();'), 'il livello parte prima che la barra sia piena');
+});
+
+console.log(`\n${passed} test sul caricamento superati.`);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC o dall'APK Android. Build 0.48.0: la corsa del giorno, una pista generata dalla data con un validatore che la misura salto per salto con la fisica vera del giocatore, così ogni giorno si gioca una pista nuova e finibile, con record giornaliero e pulsante in home; la scheda che sul telefono spiega che il gioco serve da computer dice le cose una volta sola, senza nastro che ripete il messaggio; zona extra La Gabbia dei Sette, sette boss di fila con tre mutatori pescati, che compare sulla mappa solo a partita finita; dalla pausa si accende la camera agganciata, che resta sempre dietro al personaggio e gira con lui, così anche con una croce direzionale, senza stick destro né mouse, si punta quel che si vuole attaccare; la carica del robot ha l'icona della batteria accanto alla barra e, da spento, la percentuale sale da 0 a 100 come un telefono in carica invece di contare alla rovescia; Grisbino comincia la zona con sette vite e ne recupera una a ogni tappa nuova (chi chiude la tappa 1 con tre comincia la 2 con quattro e la barra piena), mentre Brisé e Paolone hanno sette vite ma una barra da due punti, quindi ogni colpo normale costa mezza vita e un colpo di boss una vita intera; nemici, boss e compagni hanno un collider, non si sovrappongono più fra loro né al giocatore; quando ChatGippitì ricarica non viene più individuato e torna visibile solo a batteria piena e dopo essersi mosso dal punto in cui si era spento; i boss di tappa non si chiamano più «Alpha», ognuno ha il suo nome, da Sergio la Guardia Semplice a Mirella del Reparto Coccodrilli. Restano la modalità app (?app=1) con il pad touch in pagina, levetta analogica e pulsanti SALTO, ATTACCA, TURBO, COLPO, START e SELECT; il tiro a distanza per personaggio, con trenta colpi in tabella e cinque traiettorie; le fette di sbvrropizza come solo punteggio; l'HUD con i contatori separati di fette e colpi; i boss con due punti di danno per attacco, otto repertori e inseguimento a distanza di ingaggio; il contatore graffiti delle fette di fila; l'amplificatore che porta la musica della tappa a 1,5x; le quattro lezioni della zona 0 con il sogno a memoria morbida; le otto strutture delle mappe con i boss. La home ha due porte, il gioco e il tomo." />
+  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC o dall'APK Android. Build 0.49.0: prima di ogni livello passa una schermata di caricamento di almeno cinque secondi, con la barra che avanza davvero e il livello che parte solo a barra piena, un consiglio utile per la tappa che sta per cominciare (quale tasto premere e quale regola seguire, per esempio che l'onda del boss si salta restando a mezz'aria) e un modello vero del gioco che gira su se stesso al centro dello schermo, alto il 75% dell'altezza e con uno zoom lento del 5%: amici, nemici o cimeli, anche quelli non ancora sbloccati, pescati in modo stabile per ogni tappa; , una pista generata dalla data con un validatore che la misura salto per salto con la fisica vera del giocatore, così ogni giorno si gioca una pista nuova e finibile, con record giornaliero e pulsante in home; la scheda che sul telefono spiega che il gioco serve da computer dice le cose una volta sola, senza nastro che ripete il messaggio; zona extra La Gabbia dei Sette, sette boss di fila con tre mutatori pescati, che compare sulla mappa solo a partita finita; dalla pausa si accende la camera agganciata, che resta sempre dietro al personaggio e gira con lui, così anche con una croce direzionale, senza stick destro né mouse, si punta quel che si vuole attaccare; la carica del robot ha l'icona della batteria accanto alla barra e, da spento, la percentuale sale da 0 a 100 come un telefono in carica invece di contare alla rovescia; Grisbino comincia la zona con sette vite e ne recupera una a ogni tappa nuova (chi chiude la tappa 1 con tre comincia la 2 con quattro e la barra piena), mentre Brisé e Paolone hanno sette vite ma una barra da due punti, quindi ogni colpo normale costa mezza vita e un colpo di boss una vita intera; nemici, boss e compagni hanno un collider, non si sovrappongono più fra loro né al giocatore; quando ChatGippitì ricarica non viene più individuato e torna visibile solo a batteria piena e dopo essersi mosso dal punto in cui si era spento; i boss di tappa non si chiamano più «Alpha», ognuno ha il suo nome, da Sergio la Guardia Semplice a Mirella del Reparto Coccodrilli. Restano la modalità app (?app=1) con il pad touch in pagina, levetta analogica e pulsanti SALTO, ATTACCA, TURBO, COLPO, START e SELECT; il tiro a distanza per personaggio, con trenta colpi in tabella e cinque traiettorie; le fette di sbvrropizza come solo punteggio; l'HUD con i contatori separati di fette e colpi; i boss con due punti di danno per attacco, otto repertori e inseguimento a distanza di ingaggio; il contatore graffiti delle fette di fila; l'amplificatore che porta la musica della tappa a 1,5x; le quattro lezioni della zona 0 con il sogno a memoria morbida; le otto strutture delle mappe con i boss. La home ha due porte, il gioco e il tomo." />
   <meta name="theme-color" content="#111111" />
   <title>T-BOY's GRISBINO - ADVENTURES IN FURRYLAND</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -447,6 +447,31 @@
       <button id="gameboy-charge" class="gameboy-action gameboy-charge gameboy-key" type="button" data-code="ShiftLeft">TURBO</button>
       <button id="gameboy-b" class="gameboy-action gameboy-b gameboy-key" type="button" data-code="KeyE">ATTACCA</button>
       <button id="gameboy-a" class="gameboy-action gameboy-a gameboy-key" type="button" data-code="Space">SALTO</button>
+    </div>
+  </div>
+
+  <!-- Schermata di caricamento: cinque secondi davanti a un modello del gioco
+       che gira piano, con un consiglio utile per la tappa che sta per
+       cominciare. La barra non è finta: il livello parte quando è piena, non
+       prima. Vedi src/loading-screen.js e src/loading-tips.js. -->
+  <div id="loading" class="overlay loading hidden" role="dialog" aria-modal="true" aria-live="polite" aria-labelledby="loading-tip-title">
+    <canvas id="loading-canvas" width="480" height="270" aria-hidden="true"></canvas>
+    <div class="loading-frame">
+      <div class="loading-head">
+        <span class="loading-kicker">Caricamento</span>
+        <span id="loading-percent" class="loading-percent">0%</span>
+      </div>
+      <div id="loading-bar" class="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span id="loading-bar-fill"></span>
+      </div>
+      <p id="loading-step" class="loading-step">Preparo le isole</p>
+      <div class="loading-tip">
+        <h2 id="loading-tip-title">Preparati</h2>
+        <p id="loading-tip-line"></p>
+        <p id="loading-tip-keys" class="loading-keys hidden"></p>
+      </div>
+      <p id="loading-label" class="loading-label"></p>
+      <p id="loading-caption" class="loading-caption"></p>
     </div>
   </div>
 

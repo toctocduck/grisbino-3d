@@ -51,6 +51,10 @@ import { tickShimmer } from './shimmer.js';
 import { dailyCode, dailyLabel, dailyTime, dailyRecordFor, planDaily, recordDailyRun, worldPlan } from './daily.js';
 import { Backdrop, backdropScreenFor } from './backdrop.js';
 import { MenuStage } from './menu-stage.js';
+// Schermata di caricamento: cinque secondi, barra, consiglio e un modello che gira.
+import { LoadingScreen } from './loading-screen.js';
+import { pickLoadingTip } from './loading-tips.js';
+import { showcaseFor } from './loading-showcase.js';
 import { allFriendNames, applyCheatMods, cheatTimeScale, createCheatState, runCheat } from './cheats.js';
 
 const canvas = document.getElementById('c');
@@ -309,7 +313,7 @@ const g = {
     if (credits) { openCredits(credits, stats); return; }
     const next = nextLevelIndex(g.levelIndex, progress);
     ui.renderComplete(stats, next >= 0,
-      () => { ui.show(ui.done, false); startLevel(next); },
+      () => { ui.show(ui.done, false); launchLevel(next); },
       () => { ui.show(ui.done, false); toMenu(); });
     ui.show(ui.done, true);
   },
@@ -517,6 +521,47 @@ function skyTexture(top, bottom) {
   texture.magFilter = THREE.NearestFilter; texture.minFilter = THREE.NearestFilter;
   texture.generateMipmaps = false;
   return texture;
+}
+
+// Il caricamento davanti a ogni tappa. Vive fuori dal loop del gioco: si
+// disegna da solo, e il loop si ferma finché è aperto (vedi `loop`).
+const loading = new LoadingScreen();
+// Gli ultimi quattro consigli visti: il prossimo non li ripete.
+const recentTips = [];
+/** Un consiglio per questa tappa, mai uno degli ultimi quattro. */
+function tipForLevel(def) {
+  const tip = pickLoadingTip(def || {}, { recent: recentTips });
+  if (tip) {
+    recentTips.push(tip.id);
+    if (recentTips.length > 4) recentTips.shift();
+  }
+  return tip;
+}
+/**
+ * Cinque secondi di caricamento, poi `start`. Se la schermata non può aprirsi
+ * (niente DOM, niente WebGL) si parte subito: l'attesa non è un requisito.
+ */
+function withLoading(def, start) {
+  const opened = loading.play({
+    tip: tipForLevel(def),
+    exhibit: showcaseFor(def),
+    onReady: start,
+  });
+  if (!opened) start();
+  return opened;
+}
+/** Una tappa con il suo caricamento davanti. */
+function launchLevel(index, options = {}) {
+  const def = LEVELS[index];
+  if (!def) {
+    startLevel(index, options);
+    return false;
+  }
+  return withLoading(def, () => startLevel(index, options));
+}
+/** La corsa del giorno: la pista si conosce solo dopo il sorteggio. */
+function launchDaily() {
+  return withLoading({ id: `daily-${dailyCode(new Date())}` }, () => startDaily());
 }
 
 function startLevel(index, options = {}) {
@@ -811,13 +856,15 @@ function showHome() {
 
 /** Hub del gioco: l'elenco verticale con mappa, raccolte e salvataggi. */
 function toMenu() {
+  // Un caricamento in corso non deve sopravvivere al ritorno al menu.
+  loading.cancel();
   // Uscire al menu chiude la corsa: le vite trasportate non sopravvivono a un
   // giro fuori dal gioco, altrimenti riprendere una tappa le gonfierebbe.
   g.zoneLives = null;
   clearScreens();
   ui.show(ui.home, false); ui.show(ui.menu, true);
   ui.setScreen('hub');
-  ui.renderMenu(progress, startLevel, launchMinigame, openBossRushPanel);
+  ui.renderMenu(progress, launchLevel, launchMinigame, openBossRushPanel);
   // Musica procedurale della home: parte al primo gesto utente, che sblocca
   // il contesto audio. Fino a quel momento resta il menu silenzioso.
   audioBridge.menuMusic(true);
@@ -948,7 +995,7 @@ function closeConsole() {
   if (cheatReturn === 'paused') { g.state = 'paused'; ui.renderPauseCommands(); ui.show(ui.pause, true); return; }
   if (cheatReturn === 'menu') {
     g.state = 'menu';
-    ui.renderMenu(progress, startLevel, launchMinigame, openBossRushPanel);
+    ui.renderMenu(progress, launchLevel, launchMinigame, openBossRushPanel);
     ui.show(ui.menu, ui.screen !== 'home');
     ui.show(ui.home, ui.screen === 'home');
     return;
@@ -972,7 +1019,7 @@ function submitCheat(line) {
   if (result.save) persist();
   applyCheatMods(g.player, cheats);
   if (result.close) closeConsole();
-  else if (g.state === 'menu') ui.renderMenu(progress, startLevel, launchMinigame, openBossRushPanel);
+  else if (g.state === 'menu') ui.renderMenu(progress, launchLevel, launchMinigame, openBossRushPanel);
 }
 
 function failLevel(reason) {
@@ -980,7 +1027,7 @@ function failLevel(reason) {
   g.state = 'failed'; input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
   ui.show(hint, false); ui.setBoss(null);
-  ui.renderFailure(reason, () => { ui.show(ui.done, false); startLevel(g.levelIndex); }, () => { ui.show(ui.done, false); toMenu(); });
+  ui.renderFailure(reason, () => { ui.show(ui.done, false); launchLevel(g.levelIndex); }, () => { ui.show(ui.done, false); toMenu(); });
   ui.show(ui.done, true);
 }
 
@@ -1105,12 +1152,12 @@ document.getElementById('btn-collection')?.addEventListener('click', () => openP
 document.getElementById('btn-saves')?.addEventListener('click', () => openPanel('saves'));
 document.getElementById('btn-waves')?.addEventListener('click', () => openPanel('waves'));
 // La corsa del giorno parte dritta dal suo pulsante: non c'è niente da scegliere.
-document.getElementById('btn-daily')?.addEventListener('click', () => startDaily());
+document.getElementById('btn-daily')?.addEventListener('click', () => launchDaily());
 document.getElementById('btn-library')?.addEventListener('click', () => openPanel('library'));
 // Pulsante principale: riprende la prima tappa non completata senza passare dalla mappa.
 document.getElementById('btn-play')?.addEventListener('click', () => {
   if (g.state !== 'menu') return;
-  startLevel(resumeLevelIndex(progress));
+  launchLevel(resumeLevelIndex(progress));
 });
 document.getElementById('btn-pause-camera')?.addEventListener('click', () => toggleCameraSticky());
 document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
@@ -1150,7 +1197,7 @@ async function importSaveFile(file) {
   Object.assign(progress, result.progress);
   persist();
   ui.setSaveStatus(`Caricato: ${completedCount()} livelli completati, ${progress.friends.length} amici, ${Object.keys(progress.collectibles || {}).length} cimeli.`, 'ok');
-  if (g.state === 'saves') ui.renderMenu(progress, startLevel, launchMinigame, openBossRushPanel);
+  if (g.state === 'saves') ui.renderMenu(progress, launchLevel, launchMinigame, openBossRushPanel);
 }
 document.getElementById('btn-save-download')?.addEventListener('click', downloadSave);
 document.getElementById('btn-save-load')?.addEventListener('click', () => saveFileInput?.click());
@@ -1903,7 +1950,7 @@ function finishDaily(win, reason = '') {
     win: win === true, code, label: dailyLabel(code),
     time: dailyTime(time), best: record.best ? dailyTime(record.best) : '', runs: record.runs,
     islands: dailyIslandCount(), reason,
-  }, () => { ui.show(ui.done, false); startDaily(); }, () => { ui.show(ui.done, false); toMenu(); });
+  }, () => { ui.show(ui.done, false); launchDaily(); }, () => { ui.show(ui.done, false); toMenu(); });
   ui.show(ui.done, true);
 }
 
@@ -2263,7 +2310,7 @@ addEventListener('keydown', (event) => {
   if (typing) return;
   if (event.code === 'KeyM' && !event.repeat) toggleMute();
   if (event.code === 'Escape' && g.state === 'menu' && ui.mapMode === 'zone' && !event.repeat) {
-    event.preventDefault(); ui.showWorldMap(progress, startLevel, launchMinigame, openBossRushPanel); return;
+    event.preventDefault(); ui.showWorldMap(progress, launchLevel, launchMinigame, openBossRushPanel); return;
   }
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
   if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library', 'commands'].includes(g.state)) { closePanel(); return; }
@@ -2301,6 +2348,9 @@ let psyche = 0, psycheTime = 0, dreamClock = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+  // Schermata di caricamento aperta: disegna lei, il mondo resta fermo e non
+  // consuma fotogrammi. Uscendo, `last` è già aggiornato: nessun salto di tempo.
+  if (loading.isOpen()) return;
   input.pollGamepads(dt);
   handleSystemInput();
   tickShimmer(dt);

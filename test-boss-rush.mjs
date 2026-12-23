@@ -219,10 +219,10 @@ test('pagina, stile e gioco hanno i pezzi della gabbia', () => {
   }
   assert.ok(main.includes("g.mode === 'bossrush' ? stepBossRush : g.mode === 'daily' ? stepDaily : step"), 'il ciclo non gioca la gabbia');
   assert.ok(main.includes("new Boss(g, { kind: foe.kind"), 'il boss della fila non viene creato');
-  assert.ok(main.includes("ui.renderMenu(progress, startLevel, launchMinigame, openBossRushPanel)"), 'la mappa non riceve il pannello della gabbia');
+  assert.ok(main.includes("ui.renderMenu(progress, launchLevel, launchMinigame, openBossRushPanel)"), 'la mappa non riceve il pannello della gabbia');
   // Il clic sulla gabbia deve sopravvivere al giro mappa → zona → mappa.
   assert.equal((ui.match(/this\.renderMenu\(progress, onPlay, onMinigame, onBonus\);/g) || []).length, 2, 'la mappa perde il clic sulla gabbia');
-  assert.ok(main.includes('ui.showWorldMap(progress, startLevel, launchMinigame, openBossRushPanel)'), 'la scorciatoia della mappa non conosce la gabbia');
+  assert.ok(main.includes('ui.showWorldMap(progress, launchLevel, launchMinigame, openBossRushPanel)'), 'la scorciatoia della mappa non conosce la gabbia');
   const css = read('./src/style.css');
   assert.ok(css.includes('.map-region.bonus'), 'manca lo stile della zona extra');
   assert.ok(css.includes('.bossrush-mutator'), 'mancano gli stili dei mutatori');

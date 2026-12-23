@@ -146,7 +146,8 @@ test('il pulsante chiama la ripresa, non un indice fisso', () => {
   const handler = main.match(/getElementById\('btn-play'\)[\s\S]{0,220}?\}\);/);
   assert.ok(handler, 'manca il listener del pulsante');
   assert.ok(handler[0].includes('g.state !== \'menu\''), 'il pulsante deve agire solo dal menu');
-  assert.ok(handler[0].includes('startLevel(resumeLevelIndex(progress))'), 'il pulsante deve riprendere la tappa giusta');
+  // Il pulsante riprende la tappa giusta e la apre con il caricamento davanti.
+  assert.ok(handler[0].includes('launchLevel(resumeLevelIndex(progress))'), 'il pulsante deve riprendere la tappa giusta');
   assert.ok(ui.includes('updatePlayButton(progress)'), 'ui.js non aggiorna il pulsante');
   assert.ok(ui.includes("label.textContent = started ? 'Continua' : 'Gioca'"), 'etichette Gioca/Continua assenti');
   assert.ok(ui.includes("`${level.tutorial ? 'Lezione' : 'Tappa'} ${level.levelInBlock} · ${level.name}`"),

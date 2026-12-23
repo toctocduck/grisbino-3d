@@ -289,7 +289,9 @@ test('il gioco conosce la modalità, il pulsante e il pannello', () => {
   assert.ok(main.includes("g.mode = 'daily'"), 'la modalità non viene mai accesa');
   assert.ok(main.includes("g.mode === 'daily' ? stepDaily : step"), 'il ciclo non chiama la corsa');
   assert.ok(main.includes("if (g.mode === 'daily') return g.dailyDef?.music;"), 'la corsa non ha la sua musica');
-  assert.ok(main.includes("document.getElementById('btn-daily')?.addEventListener('click', () => startDaily());"), 'il pulsante non parte');
+  assert.ok(main.includes("document.getElementById('btn-daily')?.addEventListener('click', () => launchDaily());"), 'il pulsante non parte');
+  // Il pulsante passa dal caricamento: `launchDaily` è il giro con la barra.
+  assert.ok(main.includes('function launchDaily()'), 'manca il caricamento della corsa');
   assert.ok(main.includes('finishDaily(true)'), 'il traguardo non chiude la corsa');
   assert.ok(main.includes('finishDaily(false'), 'la morte non chiude la corsa');
   const html = read('./index.html');
