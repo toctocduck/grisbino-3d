@@ -1,0 +1,144 @@
+// Il brano di zona 0: 1293 note in 24 battute, in tutti e cinque i livelli del
+// primo blocco, con i timbri che cambiano da un livello all'altro.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  ZONE0_BPM, ZONE0_BARS, ZONE0_LENGTH, ZONE0_BLOCK, ZONE0_VARIANTS,
+  zone0Music, zone0Variant, zone0Events,
+} from './src/zone0-chart.js';
+import { LEVELS, NEW_LEVELS, LEVEL_BLOCKS } from './src/levels.js';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+let passed = 0;
+function test(name, callback) {
+  callback();
+  passed++;
+  console.log(`ok ${passed} - ${name}`);
+}
+
+test('il giro è quello del MIDI: 1293 note, 24 battute, 78,545 secondi', () => {
+  const { track } = zone0Music(0);
+  assert.equal(track.events.length, 1293);
+  assert.equal(ZONE0_BPM, 110);
+  assert.equal(ZONE0_BARS, 24);
+  assert.equal(ZONE0_LENGTH, 78.545);
+  assert.equal(track.bpm, 110);
+  assert.equal(track.duration, ZONE0_LENGTH);
+  const last = track.events.at(-1);
+  assert.ok(last.time + last.duration <= ZONE0_LENGTH + 0.01, 'l’ultima nota chiude dentro il giro');
+});
+
+test('gli eventi sono ordinati, con nota e durata sensate', () => {
+  const events = zone0Events(0);
+  for (let i = 1; i < events.length; i++) {
+    assert.ok(events[i].time >= events[i - 1].time, `evento ${i} fuori ordine`);
+  }
+  for (const event of events) {
+    assert.ok(Number.isFinite(event.time) && event.time >= 0);
+    assert.ok(Number.isInteger(event.midi) && event.midi >= 20 && event.midi <= 90);
+    assert.ok(event.duration >= 0.05);
+    assert.ok(['bass', 'keys', 'lead', 'drums'].includes(event.instrument));
+    assert.ok(event.velocity > 0 && event.velocity <= 1);
+  }
+  assert.equal(events[0].time, 0, 'le quattro battute vuote del MIDI sono state tagliate');
+});
+
+test('le cinque parti arrivano tutte al motore', () => {
+  const events = zone0Events(0);
+  const count = (instrument) => events.filter((e) => e.instrument === instrument).length;
+  assert.equal(count('drums'), 704);
+  assert.equal(count('bass'), 146);
+  assert.equal(count('lead'), 26);
+  assert.equal(count('keys'), 417, 'arpeggio e pad finiscono entrambi su keys');
+});
+
+test('i tamburi restano dentro il banco del gioco', () => {
+  const used = new Set(zone0Events(0).filter((e) => e.instrument === 'drums').map((e) => e.midi));
+  // 36 cassa, 38 rullante, 40 rullante fantasma, 42 hat chiuso, 46 hat aperto, 51 ride.
+  for (const note of used) assert.ok([36, 38, 40, 42, 46, 51].includes(note), `tamburo ${note} fuori banco`);
+  assert.ok(used.has(42) && used.has(36), 'hat e cassa ci sono');
+});
+
+test('ogni livello cambia timbri senza perdere note', () => {
+  const base = zone0Music(0);
+  assert.equal(ZONE0_VARIANTS.length, 5);
+  const seen = new Set();
+  for (let i = 0; i < ZONE0_VARIANTS.length; i++) {
+    const { track, timbres, name } = zone0Music(i);
+    assert.equal(track.events.length, base.track.events.length, `variante ${i} perde note`);
+    assert.ok(name && name.length > 3);
+    assert.ok(timbres.bass.wave && timbres.lead.wave);
+    seen.add(`${timbres.bass.wave}/${timbres.lead.wave}/${JSON.stringify(timbres.bass.cutoff || 0)}`);
+  }
+  assert.equal(seen.size, 5, 'nessuna variante ripete i timbri di un’altra');
+});
+
+test('la variazione rimappa solo i tamburi indicati', () => {
+  const count = (variant, note) => zone0Events(variant)
+    .filter((e) => e.instrument === 'drums' && e.midi === note).length;
+  const baseHat = count(0, 46);
+  const baseRide = count(0, 51);
+  assert.ok(baseHat > 0);
+  assert.equal(count(1, 46), 0, 'la variante 2 mette l’hat aperto in pedale');
+  assert.equal(count(1, 44), baseHat, 'e lo porta sul pedale');
+  assert.equal(count(3, 51), baseRide + baseHat, 'la variante 4 porta l’hat aperto sul ride');
+  assert.equal(count(2, 40), 0, 'la variante 3 toglie il rullante fantasma');
+  assert.equal(count(2, 38), count(0, 38) + count(0, 40));
+  assert.equal(count(4, 39), count(0, 40), 'la variante boss usa il clap');
+});
+
+test('un indice fuori scala non rompe niente', () => {
+  assert.equal(zone0Variant(-1), ZONE0_VARIANTS.at(-1));
+  assert.equal(zone0Variant(5), ZONE0_VARIANTS[0]);
+  assert.equal(zone0Variant('x'), ZONE0_VARIANTS[0]);
+  assert.equal(zone0Music(9).track.events.length, 1293);
+});
+
+test('a 1,5x i tempi si dividono e il tempo sale', () => {
+  const { track } = zone0Music(0, 1.5);
+  assert.equal(track.bpm, 165);
+  assert.equal(Math.round(track.duration * 1000) / 1000, Math.round((ZONE0_LENGTH / 1.5) * 1000) / 1000);
+  assert.equal(track.events[0].time, 0);
+  const slow = zone0Events(0);
+  const fast = zone0Events(0, 1.5);
+  assert.ok(Math.abs(fast.at(-1).time - slow.at(-1).time / 1.5) < 0.001);
+});
+
+test('il brano è agganciato ai cinque livelli del primo blocco, e solo a quelli', () => {
+  const block = LEVEL_BLOCKS[0];
+  assert.equal(block.id, ZONE0_BLOCK);
+  const zone0 = NEW_LEVELS.filter((level) => level.music.chart === 'zone0');
+  assert.equal(zone0.length, 5, 'cinque livelli, uno per variazione');
+  assert.deepEqual(zone0.map((level) => level.blockIndex), [0, 0, 0, 0, 0]);
+  assert.deepEqual(zone0.map((level) => level.music.variant), [0, 1, 2, 3, 4]);
+  for (const level of zone0) assert.equal(level.music.kit, 'paese', 'la zona 0 usa il banco paese');
+  assert.equal(NEW_LEVELS.filter((level) => level.music.chart).length, 5, 'nessun altro blocco lo usa');
+  for (const level of NEW_LEVELS) {
+    assert.ok(Number.isFinite(level.music.bpm) && level.music.bpm > 0, 'resta un bpm per la riserva');
+    assert.ok(Number.isFinite(level.music.root));
+  }
+});
+
+test('il motore e il bridge sanno suonare un giro già calcolato', () => {
+  const engine = read('./src/audio-engine.js');
+  assert.ok(engine.includes('playChartLevel(track, { kit: chartKit = DEFAULT_KIT, timbres = null } = {})'));
+  assert.ok(engine.includes('applyKitTimbres({'), 'i timbri della variante si applicano al banco');
+  assert.ok(engine.includes("return scheduleTrack(track, 'level');"));
+  const bridge = read('./src/audio-bridge.js');
+  assert.ok(bridge.includes('playChartLevel(track, options)'));
+  assert.equal((bridge.match(/pending\?\.kind === 'chart'/g) || []).length, 2, 'attesa gestita in avvio e in ripresa');
+  const main = read('./src/main.js');
+  assert.ok(main.includes("if (track?.chart === 'zone0')"), 'main.js sceglie il giro del brano');
+  assert.ok(main.includes('zone0Music(track.variant ?? 0, musicRate)'), 'e passa variante e velocità');
+});
+
+test('una zona senza brano continua con la griglia procedurale', () => {
+  const other = NEW_LEVELS.find((level) => level.blockIndex === 1);
+  assert.ok(other);
+  assert.equal(other.music.chart, undefined);
+  const engine = read('./src/audio-engine.js');
+  assert.ok(engine.includes('playPatternLevel(music = {}, { loops = 8 } = {})'), 'la via vecchia resta intatta');
+});
+
+console.log(`\n${passed} test sul brano di zona 0 superati.`);

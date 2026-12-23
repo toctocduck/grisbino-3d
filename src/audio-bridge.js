@@ -55,7 +55,10 @@ export const audioBridge = {
         // La prima richiesta arrivata durante il caricamento va eseguita ora.
         const pending = this.pending;
         this.pending = null;
-        if (pending?.kind === 'level' && pending.music) {
+        if (pending?.kind === 'chart' && pending.track) {
+          this.engine.playChartLevel?.(pending.track, pending.options);
+          this.onEngineReady?.(pending);
+        } else if (pending?.kind === 'level' && pending.music) {
           this.engine.playPatternLevel?.(pending.music);
           this.onEngineReady?.(pending);
         } else if (this.wantMenu) {
@@ -85,7 +88,10 @@ export const audioBridge = {
     this.engine.initAudio?.().catch?.(() => {});
     if (this.engine.isPlayingMusic?.()) return true;
     const pending = this.pending;
-    if (pending?.kind === 'level' && pending.music) {
+    if (pending?.kind === 'chart' && pending.track) {
+      this.engine.playChartLevel?.(pending.track, pending.options);
+      this.onEngineReady?.(pending);
+    } else if (pending?.kind === 'level' && pending.music) {
       this.engine.playPatternLevel?.(pending.music);
       this.onEngineReady?.(pending);
     } else if (this.wantMenu) {
@@ -115,6 +121,21 @@ export const audioBridge = {
       return false;
     }
     this.engine.playPatternLevel?.(music);
+    return true;
+  },
+
+  /**
+   * Musica di livello da un giro già calcolato (il brano di zona 0). Gli eventi
+   * sono in secondi e il motore non deve ricavare nulla: se non è pronto, la
+   * richiesta resta in attesa come per le griglie procedurali.
+   */
+  playChartLevel(track, options) {
+    if (!track) return false;
+    if (!this.isReady()) {
+      this.pending = { kind: 'chart', track, options };
+      return false;
+    }
+    this.engine.playChartLevel?.(track, options);
     return true;
   },
 
