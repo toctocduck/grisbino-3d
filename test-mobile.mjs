@@ -59,9 +59,16 @@ await test('la pagina ha la scheda per telefono e il pad touch spento', () => {
   const html = read('./index.html');
   assert.ok(html.includes('id="mobile-gate"'), 'manca la scheda per telefono');
   assert.ok(html.includes('class="overlay hidden"'), 'la scheda deve partire nascosta');
-  assert.ok(html.includes('Da telefono non si gioca'), 'manca il titolo della scheda');
-  assert.ok(html.includes('Serve un PC con un browser recente'), 'la scheda deve dire che serve un PC');
-  assert.ok(html.includes('APK'), 'la scheda deve dire che su Android serve l’APK');
+  assert.ok(html.includes('Questo gioco si gioca dal computer'), 'manca il titolo della scheda');
+  assert.ok(html.includes('Servono uno schermo grande'), 'la scheda deve dire cosa serve');
+  assert.ok(html.includes('toctocduck.github.io/grisbino-3d'), 'la scheda deve dire dove andare');
+  // Lingua da giocatore, non da sviluppatore: la scheda non nomina tecnologie,
+  // repository né pacchetti da scaricare a mano.
+  const gate = html.slice(html.indexOf('id="mobile-gate"'), html.indexOf('id="home"'));
+  for (const jargon of ['WebGL', 'Actions', 'repository', 'APK', 'GitHub', 'three.js', '?app=1']) {
+    assert.equal(gate.includes(jargon), false, `gergo da sviluppatore nella scheda: ${jargon}`);
+  }
+  assert.ok(gate.includes('Leggi le introduzioni'), 'un solo invito chiaro');
   // La scheda è un manifesto, non un manuale: marchio, tre righe, due pulsanti.
   for (const piece of ['gate-mark', 'gate-ribbon', 'mobile-gate-lead', 'gate-facts', 'gate-actions', 'gate-btn']) {
     assert.ok(html.includes(piece), `manca il pezzo grafico della scheda: ${piece}`);

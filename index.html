@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC o dall'APK Android. Build 0.46.0: dalla pausa si accende la camera agganciata, che resta sempre dietro al personaggio e gira con lui, così anche con una croce direzionale, senza stick destro né mouse, si punta quel che si vuole attaccare; la carica del robot ha l'icona della batteria accanto alla barra e, da spento, la percentuale sale da 0 a 100 come un telefono in carica invece di contare alla rovescia; Grisbino comincia la zona con sette vite e ne recupera una a ogni tappa nuova (chi chiude la tappa 1 con tre comincia la 2 con quattro e la barra piena), mentre Brisé e Paolone hanno sette vite ma una barra da due punti, quindi ogni colpo normale costa mezza vita e un colpo di boss una vita intera; nemici, boss e compagni hanno un collider, non si sovrappongono più fra loro né al giocatore; quando ChatGippitì ricarica non viene più individuato e torna visibile solo a batteria piena e dopo essersi mosso dal punto in cui si era spento; i boss di tappa non si chiamano più «Alpha», ognuno ha il suo nome, da Sergio la Guardia Semplice a Mirella del Reparto Coccodrilli. Restano la modalità app (?app=1) con il pad touch in pagina, levetta analogica e pulsanti SALTO, ATTACCA, TURBO, COLPO, START e SELECT; il tiro a distanza per personaggio, con trenta colpi in tabella e cinque traiettorie; le fette di sbvrropizza come solo punteggio; l'HUD con i contatori separati di fette e colpi; i boss con due punti di danno per attacco, otto repertori e inseguimento a distanza di ingaggio; il contatore graffiti delle fette di fila; l'amplificatore che porta la musica della tappa a 1,5x; le quattro lezioni della zona 0 con il sogno a memoria morbida; le otto strutture delle mappe con i boss. La home ha due porte, il gioco e il tomo." />
+  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC o dall'APK Android. Build 0.46.1: la pagina che si apre da telefono parla la lingua di chi gioca, dice che serve un computer, quale indirizzo aprire e che intanto si leggono le introduzioni, senza nomi di tecnologie ne pacchetti da scaricare; dalla pausa si accende la camera agganciata, che resta sempre dietro al personaggio e gira con lui, così anche con una croce direzionale, senza stick destro né mouse, si punta quel che si vuole attaccare; la carica del robot ha l'icona della batteria accanto alla barra e, da spento, la percentuale sale da 0 a 100 come un telefono in carica invece di contare alla rovescia; Grisbino comincia la zona con sette vite e ne recupera una a ogni tappa nuova (chi chiude la tappa 1 con tre comincia la 2 con quattro e la barra piena), mentre Brisé e Paolone hanno sette vite ma una barra da due punti, quindi ogni colpo normale costa mezza vita e un colpo di boss una vita intera; nemici, boss e compagni hanno un collider, non si sovrappongono più fra loro né al giocatore; quando ChatGippitì ricarica non viene più individuato e torna visibile solo a batteria piena e dopo essersi mosso dal punto in cui si era spento; i boss di tappa non si chiamano più «Alpha», ognuno ha il suo nome, da Sergio la Guardia Semplice a Mirella del Reparto Coccodrilli. Restano la modalità app (?app=1) con il pad touch in pagina, levetta analogica e pulsanti SALTO, ATTACCA, TURBO, COLPO, START e SELECT; il tiro a distanza per personaggio, con trenta colpi in tabella e cinque traiettorie; le fette di sbvrropizza come solo punteggio; l'HUD con i contatori separati di fette e colpi; i boss con due punti di danno per attacco, otto repertori e inseguimento a distanza di ingaggio; il contatore graffiti delle fette di fila; l'amplificatore che porta la musica della tappa a 1,5x; le quattro lezioni della zona 0 con il sogno a memoria morbida; le otto strutture delle mappe con i boss. La home ha due porte, il gioco e il tomo." />
   <meta name="theme-color" content="#111111" />
   <title>T-BOY's GRISBINO - ADVENTURES IN FURRYLAND</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -62,8 +62,9 @@
 
   <!-- Telefono e tablet: il gioco non parte e resta questa scheda. La classe
        mobile-gate su <html> spegne menu, raccolte e canvas (vedi style.css).
-       Poche righe e un poster: chi arriva da telefono deve capire in due secondi
-       che serve un PC, non leggere un manuale. -->
+       Il testo parla la lingua di chi gioca: che gioco e, che serve un
+       computer, dove andare e cosa si puo leggere intanto. Niente nomi di
+       tecnologie, niente repository, niente istruzioni per chi sviluppa. -->
   <div id="mobile-gate" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mobile-gate-title">
     <div class="panel mobile-gate-panel">
       <p class="gate-ribbon">Solo da computer</p>
@@ -91,16 +92,16 @@
         <span class="gate-logo">Grisbino</span>
         <span class="gate-sub">Adventures in Furryland</span>
       </div>
-      <h2 id="mobile-gate-title">Da telefono non si gioca</h2>
-      <p class="mobile-gate-lead">Serve un PC con un browser recente, tastiera e mouse oppure un controller.</p>
+      <h2 id="mobile-gate-title">Questo gioco si gioca dal computer</h2>
+      <p class="mobile-gate-lead">Servono uno schermo grande, la tastiera e il mouse, oppure un controller.</p>
+      <p class="gate-addr">Da aprire sul computer: <code>toctocduck.github.io/grisbino-3d</code></p>
       <ul class="gate-facts">
-        <li><b>PC</b> WebGL 2, tastiera e mouse o controller</li>
-        <li><b>Qui</b> le introduzioni, il libro e il codice</li>
-        <li><b>Android</b> solo l'APK, scaricato dalle Actions del repository</li>
+        <li><b>Computer</b> Windows, Mac o Linux con un browser aggiornato</li>
+        <li><b>Comandi</b> tastiera e mouse, oppure un controller</li>
+        <li><b>Intanto</b> le due introduzioni si leggono anche da qui</li>
       </ul>
       <div class="gate-actions">
-        <a class="gate-btn gate-btn-main" href="introduzioni.html" target="_blank" rel="noopener noreferrer">Le due introduzioni</a>
-        <a class="gate-btn" href="https://github.com/toctocduck/grisbino-3d" target="_blank" rel="noopener noreferrer">Codice su GitHub</a>
+        <a class="gate-btn gate-btn-main" href="introduzioni.html" target="_blank" rel="noopener noreferrer">Leggi le introduzioni</a>
       </div>
     </div>
   </div>
