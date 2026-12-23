@@ -84,7 +84,7 @@ Il pulsante principale è la prima voce dell'elenco verticale, non un blocco cen
 
 ## Ritratto di Grisbino
 
-`src/assets/grisbino-ritratto.svg` e' un ritratto a figura intera di Grisbino: pelliccia grigia con petto chiaro, occhi verdi, naso rosa, stivali, cintura e tracolla marroni, basso elettrico a quattro corde appeso alla tracolla e una fetta di sbvrropizza nella zampa libera. Lo sfondo e' trasparente, quindi l'immagine si sovrappone al corpo crema del sito senza riquadri. Il file e' un SVG con il PNG RGBA incorporato in base64 (420x427), perche' il repository pubblica testo: il PNG da solo non verrebbe conservato intatto dal push.
+`src/assets/grisbino-ritratto.svg` e' un ritratto a figura intera di Grisbino: pelliccia grigia con petto chiaro, occhi verdi, naso rosa, stivali, cintura e tracolla marroni, basso elettrico a quattro corde appeso alla tracolla e una fetta di sbobbapizza nella zampa libera. Lo sfondo e' trasparente, quindi l'immagine si sovrappone al corpo crema del sito senza riquadri. Il file e' un SVG con il PNG RGBA incorporato in base64 (420x427), perche' il repository pubblica testo: il PNG da solo non verrebbe conservato intatto dal push.
 
 Il disegno nasce dal generatore di immagini del progetto e non e' una tavola dipinta a mano: il generatore restituisce illustrazioni pulite, con contorni netti e campiture uniformi, e non riesce a imitare la gouache dell'illustrazione del menu. L'allineamento allo sfondo e' quindi fatto a codice sul PNG finale: la tavolozza viene avvicinata ai colori del dipinto (k-means sulla JPEG del menu, miscelazione verso il colore piu' vicino), i contorni neri sono spostati verso il seppia, i bordi sono ammorbiditi con una sfocatura leggera e sopra viene aggiunta una grana di carta con pennellate orizzontali. Resta un disegno piu' nitido del dipinto: la differenza di tecnica si vede, l'armonia di colore no.
 
@@ -161,12 +161,12 @@ Le regole di ingaggio restano quelle del Colpo di basso: l'arma colpisce nemici,
 | Marie Antoine | Razzo pupazzo | tastiere e razzo pupazzo | 3.6 | 126° | 0.90 s |
 | Matteo | Clacson intonato | clacson intonato | 3.4 | 69° | 0.80 s |
 | Padre Picchio | Beccata | tamburo del monastero | 2.8 | 69° | 0.60 s |
-| Paolone | Padellata di sbvrropizza | forno e basso di riserva | 3.0 | 103° | 0.75 s |
+| Paolone | Padellata di sbobbapizza | forno e basso di riserva | 3.0 | 103° | 0.75 s |
 | Povia | Ritornello | chitarra acustica | 4.0 | 155° | 0.90 s |
 | Pierre | Numero di sparizione | organetto da Luna Park | 3.3 | 360° | 1.00 s |
 | Rosa | Scampanellata | campanelli | 3.2 | 360° | 0.65 s |
 | Sandrone | Sedia volante | sega e martello | 3.8 | 103° | 1.00 s |
-| Sbvrzia | Fisarmonica chimica | fisarmonica | 3.1 | 149° | 0.85 s |
+| Sbobburza | Fisarmonica chimica | fisarmonica | 3.1 | 149° | 0.85 s |
 | Stefano | Armonica da ufficio | armonica da ufficio | 3.3 | 360° | 0.80 s |
 | Susina | Trillo sopra tutti | canarino solista | 2.9 | 360° | 0.60 s |
 | Tom | Colpo di timpano | percussioni | 2.9 | 80° | 0.95 s |
@@ -185,7 +185,7 @@ Le misure sono pensate per la gabbia alta 1,9: nessun modello supera 1,95 di alt
 
 ## Le tre armi e il colpo a distanza
 
-Grisbino ha tre modi di attaccare. Il **TURBO degli stivali** copre il cono posteriore e rompe casse e gabbie. Il **Colpo di basso** è l'onda ravvicinata frontale; con un amico in campo diventa la sua arma personale, con nome, suono, gittata e recupero suoi (`src/weapons.js`). Il terzo modo è il **colpo a distanza del personaggio**: non è più la fetta di sbvrropizza lanciata come uno shuriken, è il colpo di chi sta giocando. Grisbino sputa la palla di pelo, Joe soffia la nota, Luca tira il badile, Matteo lascia la chiazza d'olio, Paolone la padella rovente, Elena l'archetto che passa oltre. Il nome, il modello, il colore e il comportamento stanno in `src/projectiles.js`, uno per personaggio, trenta in tutto.
+Grisbino ha tre modi di attaccare. Il **TURBO degli stivali** copre il cono posteriore e rompe casse e gabbie. Il **Colpo di basso** è l'onda ravvicinata frontale; con un amico in campo diventa la sua arma personale, con nome, suono, gittata e recupero suoi (`src/weapons.js`). Il terzo modo è il **colpo a distanza del personaggio**: non è più la fetta di sbobbapizza lanciata come uno shuriken, è il colpo di chi sta giocando. Grisbino sputa la palla di pelo, Joe soffia la nota, Luca tira il badile, Matteo lascia la chiazza d'olio, Paolone la padella rovente, Elena l'archetto che passa oltre. Il nome, il modello, il colore e il comportamento stanno in `src/projectiles.js`, uno per personaggio, trenta in tutto.
 
 Fino alla 0.42.0 il terzo modo era un'unica arma per tutti, e la stessa fetta era insieme il punteggio e la munizione. Due mestieri sullo stesso numero: raccogliere una fetta alzava il punteggio e caricava il tiro, quindi il contatore non poteva dire né quanto si era raccolto né quanto si poteva tirare, e ogni boss ne regalava centottanta. Da questa versione le fette sono solo punteggio e i colpi sono una riserva separata, per personaggio.
 
@@ -201,12 +201,12 @@ Le fette sono punteggio puro (`src/slices.js`): si raccolgono, si contano, non s
 
 ## Poteri temporanei
 
-Tre poteri, uno per tipo di minigioco. Il primo si sblocca vincendo una porta di **Duello lampo**, il secondo una di **Rally Sbvrro-bombe**, il terzo una di **Volo radente**. Ogni vittoria aggiunge cariche: una ai tier 1-3, due ai tier 4-6, tre dal tier 7, con un tetto di 5 cariche per potere. Le cariche restano nel salvataggio e passano da un livello all'altro.
+Tre poteri, uno per tipo di minigioco. Il primo si sblocca vincendo una porta di **Duello lampo**, il secondo una di **Rally Sbobba-bombe**, il terzo una di **Volo radente**. Ogni vittoria aggiunge cariche: una ai tier 1-3, due ai tier 4-6, tre dal tier 7, con un tetto di 5 cariche per potere. Le cariche restano nel salvataggio e passano da un livello all'altro.
 
 | Potere | Porta che lo sblocca | Effetto | Durata |
 |---|---|---|---|
 | Scudo di mozzarella | Duello lampo | assorbe i colpi dei nemici: niente cuori persi e niente spinta | 12 s |
-| Colpi illimitati | Rally Sbvrro-bombe | i tiri non consumano munizioni e la pastiglia dei colpi mostra `∞` | 15 s |
+| Colpi illimitati | Rally Sbobba-bombe | i tiri non consumano munizioni e la pastiglia dei colpi mostra `∞` | 15 s |
 | Vento in coda | Volo radente | velocità +45% e salto +12% | 18 s |
 
 Si attivano con `1`, `2` e `3`, oppure con LB/RB/LT sul controller. Ogni attivazione spende una carica; chiedere un potere già attivo viene rifiutato senza costare nulla. Un potere per tipo alla volta, e i cronometri si fermano in pausa e durante i minigiochi.
@@ -409,7 +409,7 @@ Il limite noto: la telecamera non ha occlusioni e non evita i muri nemmeno da ag
 
 ## Natura degli amici e affinità con i nemici
 
-Ogni amico ha una natura, e ogni natura è forte contro due o tre tipi di nemico: Alex, ChatGippitì e Marie Antoine sono tecnologia e valgono doppio contro droni e cultisti del 5G; Stefano ed Elena sono indagine e raddoppiano contro detective e sindache; Bepi ed Eustachio sono acqua, quindi coccodrilli e ragni; Luca, Didino, Jacopo, Alexa e Sbvrzia sono bosco, contro alberi e rapajoe. La tabella completa sta in `src/affinity.js` (`NATURES`, `FRIEND_NATURES`), con le etichette leggibili dei sedici tipi di nemico. Il moltiplicatore è intero perché i cuori dei nemici sono interi: 2 significa due punti per colpo, quindi un boss da sette cuori cade in quattro colpi invece di sette. `Enemy.hit()` in `src/entities.js` accetta un terzo argomento `power`, e `weaponStrike()` in `src/main.js` lo calcola con `affinityMultiplier(player.avatar, enemy.def?.kind)`: Grisbino, che non è un amico, colpisce sempre con uno. La stessa regola vale per i compagni CPU in `src/allies.js`, che scelgono anche l'approccio giusto (basso o TURBO) in base alla debolezza del bersaglio. La natura si legge nella scheda della raccolta (`renderCodex()`) e nel messaggio del cambio avatar, e il pannello delle ondate la mostra accanto a ogni amico per aiutare la scelta della squadra.
+Ogni amico ha una natura, e ogni natura è forte contro due o tre tipi di nemico: Alex, ChatGippitì e Marie Antoine sono tecnologia e valgono doppio contro droni e cultisti del 5G; Stefano ed Elena sono indagine e raddoppiano contro detective e sindache; Bepi ed Eustachio sono acqua, quindi coccodrilli e ragni; Luca, Didino, Jacopo, Alexa e Sbobburza sono bosco, contro alberi e rapajoe. La tabella completa sta in `src/affinity.js` (`NATURES`, `FRIEND_NATURES`), con le etichette leggibili dei sedici tipi di nemico. Il moltiplicatore è intero perché i cuori dei nemici sono interi: 2 significa due punti per colpo, quindi un boss da sette cuori cade in quattro colpi invece di sette. `Enemy.hit()` in `src/entities.js` accetta un terzo argomento `power`, e `weaponStrike()` in `src/main.js` lo calcola con `affinityMultiplier(player.avatar, enemy.def?.kind)`: Grisbino, che non è un amico, colpisce sempre con uno. La stessa regola vale per i compagni CPU in `src/allies.js`, che scelgono anche l'approccio giusto (basso o TURBO) in base alla debolezza del bersaglio. La natura si legge nella scheda della raccolta (`renderCodex()`) e nel messaggio del cambio avatar, e il pannello delle ondate la mostra accanto a ogni amico per aiutare la scelta della squadra.
 
 ## Modalità a ondate: «GRISBINO CI HAI ROTTO IL C4220!»
 
@@ -435,7 +435,7 @@ In partita la corsa è una modalità a sé (`g.mode = 'daily'`), con `startDaily
 
 Che la pista sia difficile lo decide il giorno, in `src/daily-hazards.js`. Ogni corsa pesca da uno a tre ostacoli fra vento contrario, ghiaccio scivoloso, muro di fiamme sul bordo e isole che cadono, con un seme separato da quello della geometria (`hazardSeed`), così accendere un ostacolo non cambia il percorso già validato. Il muro di fiamme è un ciclo dichiarato: acceso tre secondi, spento due (`FIRE_CYCLE`), disegnato come una cornice sui quattro lati di ogni isola del sentiero, e fa danno solo nella fascia di 0,55 unità vicino al bordo (`FIRE_BAND`), respingendo verso il centro con un secondo e quattro di pausa fra un colpo e l'altro: si passa aspettando il momento spento. Il ghiaccio è una lastra chiara su ogni isola e un'accelerazione ridotta al 16% (`ICE_ACCEL`), quindi si arriva lunghi e si sterza tardi. Il vento contrario soffia dalla partenza verso l'arrivo (`windDir` calcolato in `dailyPlayerRules`), quindi non è un asse fisso: la raffica oscilla e spinge, e l'HUD lo mostra come nelle tappe della storia. Le isole che cadono usano il crollo che esisteva già (`rules.crumblingPlatforms`), con l'isola che trema, sparisce e torna dopo 3,2 secondi.
 
-Il caso peggiore è «troppa sbvrropizza»: vento e/o ghiaccio insieme allo shader psichedelico della conferma di fine livello. Non arriva mai da solo, perché se lo shader esce quando in pista non c'è né vento né ghiaccio uno dei due viene aggiunto. In partita il ciclo tiene lo shader acceso per tutta la corsa (`dailyPsyche` dentro `psycheTarget`), non solo alla conferma, e lo riporta a zero appena la corsa finisce. L'etichetta degli ostacoli finisce nella regola dell'HUD e nel messaggio d'ingresso, così si sa cosa si sta per affrontare prima di saltare.
+Il caso peggiore è «troppa sbobbapizza»: vento e/o ghiaccio insieme allo shader psichedelico della conferma di fine livello. Non arriva mai da solo, perché se lo shader esce quando in pista non c'è né vento né ghiaccio uno dei due viene aggiunto. In partita il ciclo tiene lo shader acceso per tutta la corsa (`dailyPsyche` dentro `psycheTarget`), non solo alla conferma, e lo riporta a zero appena la corsa finisce. L'etichetta degli ostacoli finisce nella regola dell'HUD e nel messaggio d'ingresso, così si sa cosa si sta per affrontare prima di saltare.
 
 La 0.50.0 sistema anche un difetto vero: fino alla 0.49.2 in partita gli edifici della corsa non si vedevano, pur bloccando il passo. I collider li costruisce `World.buildPropColliders()` leggendo `platform.props`, ma i modelli nascono solo in `populate()`, che la modalità del giorno non chiamava: restavano muri invisibili in mezzo al nulla. Ora `populateDaily()` costruisce i modelli con `buildProp`, li mette in `g.decor` e nella scena, e il test controlla che ogni prop solido abbia la sua mesh visibile nella stessa posizione del collider.
 
@@ -449,7 +449,7 @@ A barra piena la schermata non scatta da sola: compare la riga del via, `Premi u
 
 La barra è onesta in due sensi: `loadingProgress()` è monotona, parte da zero e arriva a uno solo al tempo minimo, con una curva che corre all'inizio e si assesta alla fine, e il 100% viene dipinto un attimo prima di chiamare `onReady`. Sotto la barra la riga di stato cambia con l'avanzamento (Preparo le isole, Porto gli amici in gabbia, Accendo la musica, Pronto). Nessun pulsante per saltare l'attesa: l'unico gesto accettato è la conferma, che arriva a barra piena.
 
-Il consiglio è la parte utile, quella in stile Just Cause: `src/loading-tips.js` tiene ventuno consigli scritti per chi sta imparando, ognuno con un titolo, una riga e i tasti quando servono. Non sono frasi generiche: dicono cose vere del codice, e i test controllano che i tasti citati esistano davvero (`Spazio`, `E`, `Q`, `Shift`, `1`, `2`, `3`, `P`, `C`). Per esempio l'onda d'urto del boss si salta, perché il colpo `ring` di `src/entities.js` ferisce solo chi ha i piedi a terra; un colpo di boss toglie due punti dei tre della barra; cadere nel vuoto non toglie vite, fa perdere tempo e riporta al checkpoint; ogni nemico abbattuto restituisce un colpo lanciato; la chiazza di sbvrrolatte rallenta chi ci cammina sopra, mentre il TURBO la attraversa senza rallentare; la trappola per topi fa male a chi ci passa sopra e si evita saltando.
+Il consiglio è la parte utile, quella in stile Just Cause: `src/loading-tips.js` tiene ventuno consigli scritti per chi sta imparando, ognuno con un titolo, una riga e i tasti quando servono. Non sono frasi generiche: dicono cose vere del codice, e i test controllano che i tasti citati esistano davvero (`Spazio`, `E`, `Q`, `Shift`, `1`, `2`, `3`, `P`, `C`). Per esempio l'onda d'urto del boss si salta, perché il colpo `ring` di `src/entities.js` ferisce solo chi ha i piedi a terra; un colpo di boss toglie due punti dei tre della barra; cadere nel vuoto non toglie vite, fa perdere tempo e riporta al checkpoint; ogni nemico abbattuto restituisce un colpo lanciato; la chiazza di sbobbalatte rallenta chi ci cammina sopra, mentre il TURBO la attraversa senza rallentare; la trappola per topi fa male a chi ci passa sopra e si evita saltando.
 
 I testi sono scritti con una regola sola: un fatto per frase. Niente due metafore appaiate dopo i due punti, niente «X, non Y» a effetto, e soprattutto nessuna invenzione sul funzionamento: il latte è una chiazza su cui si scivola, non una cosa che scivola, e la trappola per topi è una trappola che fa male, non un topo che morde. `test-loading.mjs` controlla che i tasti citati esistano, non lo stile: quello si rivede a mano. La scelta dipende dal livello che sta per cominciare: un livello coi boss pesca prima i consigli sui boss, uno a fette quelli sui raccolti, e il pescaggio è deterministico per tappa (`pickLoadingTip`) con gli ultimi quattro consigli esclusi, così due caricamenti di fila non si ripetono.
 
@@ -538,7 +538,7 @@ I livelli sono generati da un `seed`. Le oscillazioni delle piattaforme mobili s
 
 Ogni livello normale ha una o due piattaforme che si alzano e si abbassano: sono lift verticali con corsa di 0,9-1,45 unità, mai sulle isole con amici o checkpoint, mai insieme a un movimento laterale. Portano con sé chi ci sta sopra, gemme, casse, nemici e decorazioni comprese, e non scendono mai tanto da rendere impossibile il salto successivo.
 
-Una o due isole per livello ospitano una trappola evitabile, sempre spostata di lato e mai sotto amici o checkpoint. La chiazza di sbvrrolatte rallenta chi ci cammina dentro al 55% della velocità, senza togliere cuori. La trappola per topi scatta al passaggio, toglie un punto della barra della salute, fa scattare la sbarra e si riarma dopo 2,6 secondi. Le trappole si rimpiccioliscono sulle isole strette, così il corridoio centrale resta largo almeno 1,8 unità.
+Una o due isole per livello ospitano una trappola evitabile, sempre spostata di lato e mai sotto amici o checkpoint. La chiazza di sbobbalatte rallenta chi ci cammina dentro al 55% della velocità, senza togliere cuori. La trappola per topi scatta al passaggio, toglie un punto della barra della salute, fa scattare la sbarra e si riarma dopo 2,6 secondi. Le trappole si rimpiccioliscono sulle isole strette, così il corridoio centrale resta largo almeno 1,8 unità.
 
 Dalla 0.49.2 la trappola per topi è disegnata come una trappola vera. La tavoletta misura 2,1 sul lato lungo e 1,35 sul lato corto, la cerniera sta sul fondo corto e l'esca davanti, e la sbarra a molla è trasversale alla larghezza. Quando scatta ruota di 1,3 radianti attorno all'asse trasversale e cade in avanti lungo il lato lungo, verso l'esca. Prima era il contrario: la sbarra era larga quanto il lato lungo e cadeva di traverso, come una trappola ruotata di novanta gradi. La trappola viene anche girata di un quarto di giro verso il centro dell'isola, così la cerniera resta sul bordo e la sbarra cade dalla parte dove passa il giocatore. Le misure stanno in `TRAP_BOARD`, `TRAP_HAMMER_RADIUS`, `TRAP_HAMMER_PIVOT_Z`, `TRAP_BAIT_Z` e `TRAP_SNAP_ANGLE` in `src/world.js`, e `test-arena.mjs` controlla che il lato lungo superi il corto, che la sbarra non sbordi dalla larghezza, che l'esca stia davanti alla cerniera, che l'angolo di scatto sia positivo e che la tavoletta resti dentro il cerchio in cui fa danno.
 
@@ -586,7 +586,7 @@ Ogni livello dichiara `atmosphere`: colore della luce emisferica, distanza della
 ## Come si gioca
 
 - Nella zona 0 Grisbino è scalzo: trova lo stivale della lezione, il TURBO arriva col secondo, basso e fondina alla consegna finale.
-- Raccogli le **fette di sbvrropizza** (gialle 1, rosse 5, verdi 10, viola 25).
+- Raccogli le **fette di sbobbapizza** (gialle 1, rosse 5, verdi 10, viola 25).
 - Rompi le casse, accendi gli **amplificatori** (checkpoint) e salta sui trampolini.
 - Libera gli **amici** nelle gabbie sulle isole laterali: servono doppio salto e planata.
 - Sconfiggi tutti i boss richiesti e soddisfa gli eventuali obiettivi di amici o fette: si apre il portale e il livello è concluso. Se provi a entrare prima, il messaggio dice cosa manca: `Portale chiuso: ancora 1 amico da salvare!`.
@@ -603,7 +603,7 @@ La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, men
 
 Il gioco ha una pseudo console come quella di certi RPG enormi: si preme `\` e il gioco va in pausa, con una riga di comando pronta. Scrivi il codice, `Invio` esegue, `Esc`, `\` o `nanna` riportano al punto di prima. Le frecce su e giù richiamano i codici già scritti; il registro resta a schermo finché non ricarichi la pagina. Su telefono e tablet la console si apre dal pannello pausa con il pulsante `Codici`, perché il tasto `\` non esiste.
 
-I nomi vengono dalla saga, non dal manuale di istruzioni: il grimaldello del ladro gentiluomo apre le tappe, la gattabuia si svuota di amici, la sbvrropizza è la valuta del punteggio, non più le munizioni, Sindacopo il barbalbero fa crescere, il lumachino Ciriaco rimpicciolisce, l'AntiRazzoPupazzo dà la gravità di Marte, il babà del re dei sogni rallenta tutto, il Fantasma del Natale glassato ferma i nemici nella glassa, il night club accende le luci. Ogni nome resta agganciato all'effetto: nessun codice è una parola a caso, e nessuno richiede di ricordare cosa fa.
+I nomi vengono dalla saga, non dal manuale di istruzioni: il grimaldello del ladro gentiluomo apre le tappe, la gattabuia si svuota di amici, la sbobbapizza è la valuta del punteggio, non più le munizioni, Sindacopo il barbalbero fa crescere, il lumachino Ciriaco rimpicciolisce, l'AntiRazzoPupazzo dà la gravità di Marte, il babà del re dei sogni rallenta tutto, il Fantasma del Natale glassato ferma i nemici nella glassa, il night club accende le luci. Ogni nome resta agganciato all'effetto: nessun codice è una parola a caso, e nessuno richiede di ricordare cosa fa.
 
 Il codice `bignamino` stampa l'elenco completo nel registro della console: un blocco per famiglia, una riga per codice con uso, effetto e alias. È il modo per non dover consultare questa tabella mentre si gioca.
 
@@ -614,11 +614,11 @@ La console non è una sequenza di tasti alla PlayStation: è una riga di testo, 
 | `bignamino` | elenca tutti i codici divisi per famiglia, con gli alias | no |
 | `grimaldello` | apre tutte le 59 tappe e le dieci zone, liberando gli amici che le ultime tappe richiedono, e assegna i quattro stivali con basso e fondina | sì |
 | `gattabuia` | svuota la gattabuia per la sessione: mostra e arruola tutti e 30 gli amici, senza toccare il salvataggio | no |
-| `sbvrropizza` | sbvrropizza infinita: i tiri non consumano le fette raccolte (interruttore) | no |
+| `sbobbapizza` | sbobbapizza infinita: i tiri non consumano le fette raccolte (interruttore) | no |
 | `guanti` | i guanti di Brisé: invulnerabilità, le cadute nel vuoto non tolgono vite (interruttore) | no |
 | `gattone` | il pranzo di Paolone: barra della salute piena, senza toccare le sette vite | no |
 | `forno [numero]` | il forno di Paolone: fette di punteggio, non munizioni (default 30) | no |
-| `frateivan` | pax et sbvrropizza: barra della salute piena e trenta fette in mano, subito | no |
+| `frateivan` | pax et sbobbapizza: barra della salute piena e trenta fette in mano, subito | no |
 | `sindacopo` | Sindacopo il barbalbero: Grisbino alto ×2,4, con salto più lungo (interruttore) | no |
 | `lumachino` | il lumachino Ciriaco: Grisbino ×0,34, più rapido ma con salto più corto (interruttore) | no |
 | `antirazzo` | l'AntiRazzoPupazzo: salto ×2,2 e gravità ×0,45 (interruttore) | no |
@@ -627,7 +627,7 @@ La console non è una sequenza di tasti alla PlayStation: è una riga di testo, 
 | `glassato` | il Fantasma del Natale glassato: ferma i nemici dove sono (interruttore) | no |
 | `baba` | il babà del re dei sogni: tempo al 35 per cento (interruttore) | no |
 | `nightclub` | il night club di Rapa Nui: luci da festa sulla scena (interruttore) | no |
-| `grandine [numero]` | grandine di sbvrropizza: fette che cadono dall'alto (default 24) | no |
+| `grandine [numero]` | grandine di sbobbapizza: fette che cadono dall'alto (default 24) | no |
 | `doppelganger <nome>` | Navi il doppelganger: giochi con un amico, con la sua arma | no |
 | `saloon <numero o nome>` | il Dream Saloon di Pittolo: salta a una tappa, anche bloccata | no |
 | `esorcismo` | spegne tutti i codici attivi, sblocchi esclusi | no |
@@ -635,7 +635,7 @@ La console non è una sequenza di tasti alla PlayStation: è una riga di testo, 
 
 Ogni codice ha anche gli alias vecchi e inglesi, perché i nomi banali di prima restano accettati come scorciatoia: `sblocca`, `amici`, `fette`, `dio`, `cuori`, `pizza`, `vai`, `gigante`, `piccolo`, `luna`, `testa`, `turbo`, `congelati`, `lento`, `disco`, `pioggia`, `avatar`, `miracolo`, `reset`, `chiudi`, `comandi` e `help`. `findCommand` risolve entrambi i nomi verso lo stesso comando, e il bignamino stampa gli alias accanto a ogni codice.
 
-Due famiglie, come nei platform 3D a 64 bit. I codici dei conti sistemano i numeri: `grimaldello` segna completate tutte e 59 le tappe, quindi anche le quattro lezioni, libera gli amici che la tappa finale pretende e mette `progress.boots` a 4 con `kit` completo, quindi le dieci zone si aprono a cascata perché ogni blocco guarda l'ultima tappa del precedente; `gattabuia` svela tutti e trenta per la sessione, senza scriverli nella raccolta; `sbvrropizza` toglie il consumo delle munizioni; `gattone` riempie la barra della salute della vita in corso senza toccare i cuori. I codici di fisica cambiano misure e tempo: `sindacopo` e `lumachino` si escludono a vicenda, `antirazzo` alza il salto e abbassa la gravità, `rapa` ingrandisce solo la testa, `stivali` moltiplica la velocità, `baba` rallenta il tempo del gioco e non l'interfaccia, `glassato` ferma solo i nemici lasciando attive fette, casse e portali, `nightclub` colora le luci esistenti senza aggiungere geometria.
+Due famiglie, come nei platform 3D a 64 bit. I codici dei conti sistemano i numeri: `grimaldello` segna completate tutte e 59 le tappe, quindi anche le quattro lezioni, libera gli amici che la tappa finale pretende e mette `progress.boots` a 4 con `kit` completo, quindi le dieci zone si aprono a cascata perché ogni blocco guarda l'ultima tappa del precedente; `gattabuia` svela tutti e trenta per la sessione, senza scriverli nella raccolta; `sbobbapizza` toglie il consumo delle munizioni; `gattone` riempie la barra della salute della vita in corso senza toccare i cuori. I codici di fisica cambiano misure e tempo: `sindacopo` e `lumachino` si escludono a vicenda, `antirazzo` alza il salto e abbassa la gravità, `rapa` ingrandisce solo la testa, `stivali` moltiplica la velocità, `baba` rallenta il tempo del gioco e non l'interfaccia, `glassato` ferma solo i nemici lasciando attive fette, casse e portali, `nightclub` colora le luci esistenti senza aggiungere geometria.
 
 Le regole di persistenza sono esplicite: i codici di fisica vivono nella sessione e spariscono al ricaricamento, mentre `grimaldello` scrive nel salvataggio perché il suo mestiere è cambiare l'avanzamento. `runCheat` restituisce `save: true` solo per quello, e `main.js` chiama `persist()` solo in quel caso. `gattabuia` sta nel mezzo: accende `state.revealFriends`, quindi il codice mostra e arruola tutti e trenta nella sessione, ma `progress.friends` non viene toccato, e alla partita dopo la raccolta torna ai soli amici davvero liberati. Anche la schermata della raccolta legge una copia con gli amici svelati, non il salvataggio. Il codice `saloon` forza l'ingresso anche in una tappa bloccata, senza sbloccare il resto; `doppelganger` riusa `buildFriendAvatar` e l'arma personale dell'amico, quindi non inventa modelli.
 
@@ -663,6 +663,10 @@ Lo sfoglio si fa con i pulsanti, con le frecce o con il tocco sulle due metà de
 
 Le due introduzioni (la `Prefazione` del critico letterario e la `Prefazione (quella vera, stavolta)` del co-autore) stanno in una pagina a parte, `public/introduzioni.html`, raggiungibile dal menu e dall'intestazione del lettore: due sezioni distinte, una sotto l'altra, stesse palette e stesso font del gioco.
 
+Due scelte di edizione sono recenti e vale la pena dichiararle. La prima: tutti i nomi che cominciavano per SBVR sono stati riscritti con la radice SBOBBA, quindi Sbvrropizza è sbobbapizza, Sbvrzia è Sbobburza e il capitolo CXLV parla di Sbobbapizzus; la sostituzione è meccanica e conserva maiuscole e suffissi. La radice non censurata sburro* (sburropizza, sburrolatte, megasburropizzaburone) e i nomi Sburza, Sburrizia e Sburrius restano come sono, perché non cominciano per SBVR: la censura è cosmetica e volutamente incoerente. In `src/progression.js` resta una sola occorrenza della vecchia grafia dentro `FRIEND_NAME_ALIASES`, come chiave di migrazione: serve a non perdere l'amica nei salvataggi scritti prima della 0.52.5, e in nessun punto del gioco quel nome si vede.
+
+La seconda: sei paragrafi del libro giudicati non adatti a chi gioca (due nel XV, uno nel XXXVII, uno nel LXXI, uno nel LXXII, uno nel CXXVI) hanno ora un paragrafo `[REDACTED]` sopra di sé. Il testo sotto non è stato toccato: il marcatore avvisa, non cancella. I passaggi al limite ma non abbastanza da segnalarli (doppi sensi, ubriachezza, droga nominata e mai usata, battute sul sesso) sono rimasti dove erano.
+
 ## Collezionabili
 
 Ogni livello nasconde tre cimeli (quattro nell'Archivio), per un totale di 60, elencati in `src/collectibles.js`: quattro per regione più quattro per ciascun livello dell'Archivio. La rotazione degli indici garantisce che le cinque tappe di una regione coprano tutti e quattro i cimeli. Sono entità `Relic` in `src/entities.js`, con modello su piedistallo, anello a terra e raccolta a contatto; la classe è distinta dalle fette, che restano gialle e piatte.
@@ -682,7 +686,7 @@ Nel pannello `Collezionabili` l'elenco è fatto di bottoni: scegliendone uno, il
 Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione comprende tre giochi ispirati alla struttura dei sub-game da cabinato, con implementazioni e temi originali:
 
 - **Duello lampo** (Quick Draw): aspetta «ORA!» e premi `Spazio`, `E` o `Invio`; una partenza anticipata assegna il round alla CPU. Vince chi ottiene due round.
-- **Rally Sbvrro-bombe** (Bomb Rally): muoviti con `A/D` o le frecce e premi `Spazio` o `E` vicino alla bomba per respingerla. Primo a cinque punti contro la CPU.
+- **Rally Sbobba-bombe** (Bomb Rally): muoviti con `A/D` o le frecce e premi `Spazio` o `E` vicino alla bomba per respingerla. Primo a cinque punti contro la CPU.
 - **Volo radente** (Air Grind): `Spazio`, `W` o `Su` per saltare, `S` o `Giù` per abbassarti. Schiva rocce e sbarre, raccogli fette e raggiungi il traguardo con tre vite.
 
 Nella build apk, su touch, i minigiochi usano levetta, `SALTO/PLANA` e `ATTACCA`; Start sospende il gioco. La levetta controlla le direzioni e, in Volo radente, salto e abbassamento.
@@ -759,7 +763,7 @@ Il limite da dichiarare: qui non c'è browser né uscita audio, quindi la resa t
 ```
 src/
   assets/grisbino-sfondo-menu.svg  illustrazione pastello del menu, JPEG incorporata
-  assets/grisbino-ritratto.svg     ritratto con basso e sbvrropizza, PNG su fondo trasparente
+  assets/grisbino-ritratto.svg     ritratto con basso e sbobbapizza, PNG su fondo trasparente
   boot.js          doorman: su Android e iOS non importa il gioco e mostra la pagina informativa
   mobile-gate.js   riconoscimento di telefoni e tablet, puro e testabile
   main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
