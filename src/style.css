@@ -644,6 +644,10 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .codex-card { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; font-size: 12px; }
 .codex-card.active { background: var(--y); }
 .codex-card.locked { opacity: .62; }
+/* Le sette schede dei boss stanno in fondo alla raccolta: un filo dorato le
+   distingue dagli amici senza toccare la griglia e senza colore di sfondo, che
+   è già occupato dalla scheda scelta. */
+.codex-card.boss { box-shadow: inset 0 0 0 3px var(--y), 3px 3px 0 var(--ink); }
 .codex-swatch { width: 100%; height: 10px; border: 2px solid var(--ink); background: #888; }
 .codex-name { font-weight: 800; font-size: 13px; }
 .codex-sheet { border: 3px solid var(--ink); background: #fffdf0; padding: 10px; box-shadow: 4px 4px 0 rgba(24, 16, 24, .35); }
@@ -833,6 +837,7 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .bossrush-mutators-title { margin: 0; color: #ffe14a; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; }
 .bossrush-mutator { margin: 0; padding: 7px 10px; border: 2px solid rgba(255, 225, 74, .35); border-radius: 10px; background: rgba(255, 225, 74, .08); color: #e8e2f4; font-size: 12px; line-height: 1.45; }
 .bossrush-mutator b { color: #ffe14a; }
+.bossrushover-codex { color: #ffe14a; font-size: 12px; line-height: 1.45; }
 .waves-squad {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
   border: 2px solid #3a2a4a; background: rgba(20, 12, 28, 0.7);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { applyVertexSnap } from './retro.js';
 import { SNAP_ROTATION } from './props.js';
+import { bossKit } from './boss-attacks.js';
 
 const cache = new Map();
 export function mat(color, opts = {}) {
@@ -268,6 +269,45 @@ export function buildCreature(kind, color, scale = 1) {
   }
   g.userData = { inner, hover };
   g.scale.setScalar(scale);
+  return g;
+}
+
+/**
+ * Ingrandimento dei boss in campo. Era scritto 2.1 in due punti di entities.js:
+ * qui è una costante sola, perché il modello del boss è lo stesso oggetto in
+ * campo e nella scheda della raccolta.
+ */
+export const BOSS_MODEL_SCALE = 2.1;
+
+/**
+ * Il modello di un boss: la creatura del suo tipo ingrandita, il gatto con i
+ * guanti al posto della creatura generica, e l'arma del suo repertorio in mano.
+ * Lo usano `Boss` in entities.js e il visore della raccolta amici in
+ * panel-viewer.js, così la scheda mostra il boss che si combatte davvero.
+ */
+export function buildBossModel(def = {}) {
+  const kind = def.kind || 'guard';
+  const color = Number.isFinite(Number(def.color)) ? Number(def.color) : 0x8a3a3a;
+  let g;
+  if (kind === 'cat') {
+    // Brisé combatte con i suoi guanti bianchi, non con i colori del nemico.
+    g = buildCat({ fur: 0x3a3a46, boots: 0x222222, gloves: 0xffffff, hat: 0x222222, bass: false });
+    g.scale.setScalar(BOSS_MODEL_SCALE);
+    g.userData.inner = g.userData.body;
+    g.userData.hover = false;
+  } else {
+    g = buildCreature(kind, color, BOSS_MODEL_SCALE);
+    g.userData.hover = false;
+  }
+  const kit = bossKit(kind);
+  if (kit.weapon) {
+    const prop = buildWeaponProp(kit.weapon, color);
+    prop.position.set(0.62, 0.55, 0.28);
+    prop.scale.setScalar(0.85);
+    g.add(prop);
+    g.userData.weaponProp = prop;
+  }
+  g.userData.boss = kind;
   return g;
 }
 
