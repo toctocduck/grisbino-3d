@@ -422,8 +422,8 @@ function toggleCameraSticky() {
   // giravolta improvvisa al momento del cambio.
   stickyAim.reset(camYaw);
   ui.toast(cameraSticky.on
-    ? 'Camera agganciata: resta dietro al personaggio. Premi una direzione per girarti.'
-    : 'Camera libera: si inclina con il mouse o con lo stick destro.', 2800);
+    ? 'Camera agganciata: le direzioni girano il personaggio e la visuale gli resta dietro. È la modalità per frecce e croce del controller.'
+    : 'Camera libera: si inclina con il mouse o con lo stick destro.', 3200);
   return cameraSticky.on;
 }
 
