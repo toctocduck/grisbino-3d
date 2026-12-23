@@ -4,7 +4,7 @@ import { WAVES_TITLE, WAVES_SQUAD_MAX, WAVES_ZONES } from './waves.js';
 import { BOSS_RUSH_TITLE, BOSS_RUSH_BOSSES, mutatorSummary, normalizeBossRushRecord } from './boss-rush.js';
 import { commandGroups } from './commands.js';
 import { COLLECTIBLES, collectionSummary } from './collectibles.js';
-import { codexEntry, hiddenCodexEntry } from './codex.js';
+import { codexEntry, hiddenCodexEntry, bossCodexEntries } from './codex.js';
 import { cinemaAt } from './cinema.js';
 import { sceneMarkup } from './cutscenes.js';
 import { PanelViewer } from './panel-viewer.js';
@@ -1031,10 +1031,13 @@ export class UI {
   /* ---------- raccolta amici (codex) ---------- */
   codexEntries(progress) {
     const freed = new Set(progress?.friends || []);
-    return Object.entries(CHARACTERS).map(([key, character]) => {
+    const friends = Object.entries(CHARACTERS).map(([key, character]) => {
       const entry = codexEntry(character, key);
       return entry ? { ...entry, freed: freed.has(entry.name) } : null;
     }).filter(Boolean);
+    // I sette boss della gabbia stanno in fondo e compaiono solo a gabbia
+    // svuotata: prima la raccolta non deve nemmeno far sospettare che esistano.
+    return [...friends, ...bossCodexEntries(progress)];
   }
 
   /**
@@ -1069,9 +1072,10 @@ export class UI {
       // Un amico non liberato non ha testi: nome, mondo e scheda diventano ???,
       // e anche il colore della striscia sparisce, altrimenti lo tradirebbe.
       const shown = entry.freed ? entry : hiddenCodexEntry(entry);
-      const card = element('button', `codex-card${entry.freed ? '' : ' locked'}${index === this.codexIndex ? ' active' : ''}`);
+      const card = element('button', `codex-card${entry.boss ? ' boss' : ''}${entry.freed ? '' : ' locked'}${index === this.codexIndex ? ' active' : ''}`);
       card.type = 'button';
-      if (entry.freed) card.dataset.friendKey = entry.key;
+      if (entry.freed && !entry.boss) card.dataset.friendKey = entry.key;
+      if (entry.boss) card.dataset.bossKey = entry.key;
       const swatch = element('span', 'codex-swatch');
       swatch.style.background = entry.freed
         ? `#${(Number(entry.color) || 0x888888).toString(16).padStart(6, '0')}`
@@ -1079,7 +1083,9 @@ export class UI {
       card.appendChild(swatch);
       card.appendChild(element('span', 'codex-name', shown.name));
       card.appendChild(element('small', '', shown.world));
-      card.setAttribute('aria-label', entry.freed ? `${entry.name}, ${entry.title}. Liberato` : 'Amico non ancora liberato');
+      card.setAttribute('aria-label', entry.freed
+        ? `${entry.name}, ${entry.title}. ${entry.boss ? 'Boss della gabbia, battuto' : 'Liberato'}`
+        : 'Amico non ancora liberato');
       card.addEventListener('click', () => { this.codexIndex = index; this.renderCodex(progress); });
       grid.appendChild(card);
     });
@@ -1087,25 +1093,39 @@ export class UI {
     const shown = entry.freed ? entry : hiddenCodexEntry(entry);
     const detail = $('codex-detail');
     if (detail) {
-      const meta = entry.freed
-        ? `${entry.world}${entry.instrument ? ` · ${entry.instrument}` : ''}${entry.weapon ? ` · arma: ${entry.weapon}` : ''}`
-        : `${shown.world} · ${shown.instrument} · arma: ${shown.weapon}`;
+      // Un boss non ha natura né arma da amico: la riga dice dove si incontra
+      // e a che punto della fila sta, che è l'unica cosa che lo distingue.
+      const meta = entry.boss
+        ? `${entry.world} · boss ${entry.order} di ${BOSS_RUSH_BOSSES.length} · ${entry.hp} cuori`
+        : entry.freed
+          ? `${entry.world}${entry.instrument ? ` · ${entry.instrument}` : ''}${entry.weapon ? ` · arma: ${entry.weapon}` : ''}`
+          : `${shown.world} · ${shown.instrument} · arma: ${shown.weapon}`;
       detail.replaceChildren();
       detail.appendChild(element('h3', '', shown.title));
       detail.appendChild(element('p', 'codex-meta', meta));
       // La natura si legge solo a scheda sbloccata: prima sarebbe un indizio.
-      if (entry.freed) detail.appendChild(element('p', 'codex-affinity', natureSummary(entry.name)));
+      if (entry.freed && !entry.boss) detail.appendChild(element('p', 'codex-affinity', natureSummary(entry.name)));
       detail.appendChild(element('p', 'codex-lore', shown.lore));
-      detail.appendChild(element('blockquote', 'codex-line', `«${shown.line}»`));
-      detail.appendChild(element('p', 'codex-status', entry.freed ? 'Liberato: scheda sbloccata.' : 'Non ancora liberato: scheda e sagoma restano al buio.'));
+      if (shown.line) detail.appendChild(element('blockquote', 'codex-line', `«${shown.line}»`));
+      detail.appendChild(element('p', 'codex-status', entry.boss
+        ? 'Battuto nella gabbia dei sette: scheda e modello sbloccati.'
+        : entry.freed ? 'Liberato: scheda sbloccata.' : 'Non ancora liberato: scheda e sagoma restano al buio.'));
     }
     const headline = $('codex-count');
-    if (headline) headline.textContent = `Amici liberati: ${entries.filter((entry) => entry.freed).length}/${entries.length}`;
+    if (headline) {
+      const friends = entries.filter((entry) => !entry.boss);
+      const bosses = entries.filter((entry) => entry.boss);
+      const friendLine = `Amici liberati: ${friends.filter((entry) => entry.freed).length}/${friends.length}`;
+      headline.textContent = bosses.length ? `${friendLine} · boss della gabbia: ${bosses.length}` : friendLine;
+    }
     const viewer = this.ensureViewer('codex-model-wrap');
     if (viewer) {
       // Il modello gira per tutti: chi non è liberato diventa una sagoma nera,
-      // così si legge il profilo senza vedere colori, vestiti o attrezzi.
-      viewer.showFriend(entry, { silhouette: !entry.freed });
+      // così si legge il profilo senza vedere colori, vestiti o attrezzi. I boss
+      // hanno un visore proprio, con l'inquadratura larga che serve a un modello
+      // alto il doppio di un amico.
+      if (entry.boss) viewer.showBoss(entry);
+      else viewer.showFriend(entry, { silhouette: !entry.freed });
       $('codex-model-wrap')?.classList.toggle('locked', !entry.freed);
     }
     return entries;
@@ -1419,6 +1439,8 @@ export class UI {
       body.appendChild(element('p', '', `Punteggio: ${Math.max(0, Math.floor(Number(stats.score) || 0))}`));
       body.appendChild(element('p', '', `Record: ${Math.max(0, Math.floor(Number(stats.best) || 0))}`));
       body.appendChild(element('p', 'bossrushover-mutators', mutatorSummary(stats.mutators)));
+      // Chi svuota la gabbia non deve indovinare dove sono finite le schede.
+      if (won) body.appendChild(element('p', 'bossrushover-codex', 'I sette boss hanno ora una scheda e un modello nella Raccolta amici.'));
     }
     const button = $('btn-bossrushover-menu');
     if (button) button.onclick = () => onMenu?.();
