@@ -8,7 +8,7 @@ import { LEVELS, INTRO_LEVELS } from './src/levels.js';
 import { normalizeProgress } from './src/progression.js';
 import { canonicalProgress } from './src/savefile.js';
 import {
-  DAILY_ATTEMPTS, DAILY_ISLANDS, DAILY_SAFETY, DAILY_TIME,
+  DAILY_ATTEMPTS, DAILY_ISLANDS, DAILY_TIME,
   dailyCode, parseDailyCode, dailyLabel, dailyTime, dailySeed, dailyDef, safeDailyDef,
   worldPlan, rectGap, jumpWindow, validatePlan, planDaily,
   normalizeDailyRecord, dailyRecordFor, recordDailyRun,

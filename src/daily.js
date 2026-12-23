@@ -252,16 +252,17 @@ export function validatePlan(plan, options = {}) {
     length += gap + (from.w + to.w) / 4;
     const riseLimit = double.maxHeight * riseSafety;
     const reachLimit = double.reach * safety;
-    const singleCopre = !single.impossible && dy <= single.maxHeight * riseSafety && gap <= single.reach * safety;
-    if (singleCopre) {
-      // salto singolo: nessuna osservazione
-    } else if (double.impossible || dy > riseLimit || gap > reachLimit) {
+    const singleCovers = !single.impossible && dy <= single.maxHeight * riseSafety && gap <= single.reach * safety;
+    const doubleCovers = !double.impossible && dy <= riseLimit && gap <= reachLimit;
+    if (!singleCovers && !doubleCovers) {
+      // Il salto non si copre nemmeno col doppio: la pista è rotta.
       if (double.impossible || dy > riseLimit) {
         reasons.push(`Salto ${index}: dislivello ${dy.toFixed(2)} m oltre il limite di ${riseLimit.toFixed(2)} m.`);
       } else {
         reasons.push(`Salto ${index}: vuoto di ${gap.toFixed(2)} m contro una portata utile di ${reachLimit.toFixed(2)} m.`);
       }
-    } else {
+    } else if (!singleCovers) {
+      // Ci vuole il doppio salto: concesso, ma non a ogni buco.
       forcedDouble++;
     }
     if (Number.isFinite(reachLimit)) slack = Math.min(slack, reachLimit - gap);
