@@ -1158,6 +1158,9 @@ html.mobile-gate #stage { display: none !important; }
   padding: 14px 16px; background: var(--y); box-shadow: 5px 5px 0 var(--ink);
 }
 .hub-item-main .btn-play-label { font-size: clamp(22px, 2.6vw, 30px); }
+/* Corsa del giorno: due righe, la data in piccolo sotto il nome. */
+.hub-item-daily { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.hub-daily-note { font-size: 11px; letter-spacing: 1px; opacity: .68; text-transform: none; }
 .hub-main { min-width: 0; }
 @media (max-width: 900px) {
   .hub-body { grid-template-columns: minmax(0, 1fr); }

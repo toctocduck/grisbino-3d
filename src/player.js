@@ -5,6 +5,9 @@ import { healthFor, isRobot, livesFor, ROBOT_CHARGE, ROBOT_STALL } from './avata
 
 const HW = 0.4, H = 1.1, STEP = 0.4, E = 0.001;
 const SPEED = 8, JUMP = 11, GRAV = 28, GLIDE_FALL = -2.4;
+// Le costanti vere del movimento, esposte perché altri moduli (la corsa del
+// giorno) possano misurare i salti con la stessa fisica che li esegue.
+export const PHYSICS = Object.freeze({ speed: SPEED, jump: JUMP, gravity: GRAV, glide: GLIDE_FALL });
 // Distanza dallo stallo oltre la quale un robot ricaricato torna individuabile.
 const UNTARGET_MOVE = 0.9;
 

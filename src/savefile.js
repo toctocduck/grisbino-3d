@@ -14,6 +14,7 @@ import { normalizeProgress } from './progression.js';
 import { LEVELS, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_START, ARCHIVE_START, findFriend } from './levels.js';
 import { COLLECTIBLES } from './collectibles.js';
 import { normalizeBossRushRecord } from './boss-rush.js';
+import { normalizeDailyRecord } from './daily.js';
 
 export const SAVE_EXTENSION = '.grisb';
 export const SAVE_MAGIC = 'GRISBINO SAVE';
@@ -91,6 +92,7 @@ export function canonicalProgress(progress) {
     version: 3,
     waves: { best: clamp(normalized.waves?.best, 0, MAX_WAVES) },
     bossrush: normalizeBossRushRecord(normalized.bossrush),
+    daily: normalizeDailyRecord(normalized.daily),
     maxHearts: clamp(normalized.maxHearts || 7, 3, 7),
     boots: clamp(normalized.boots ?? 4, 0, 4),
     kit: { bass: normalized.kit?.bass === true, slices: normalized.kit?.slices === true },
@@ -126,6 +128,18 @@ export function validateProgress(progress) {
   if (source.waves !== undefined) {
     const best = int(source.waves?.best);
     if (!source.waves || typeof source.waves !== 'object' || best < 0 || best > MAX_WAVES) errors.push('Record delle ondate fuori intervallo.');
+  }
+  if (source.daily !== undefined) {
+    const record = source.daily;
+    if (!record || typeof record !== 'object' || Array.isArray(record)) errors.push('Record della corsa illeggibile.');
+    else {
+      const code = String(record.code ?? '');
+      if (code && !/^\d{8}$/.test(code)) errors.push('Giorno della corsa fuori formato.');
+      const best = Number(record.best);
+      if (record.best !== undefined && (!Number.isFinite(best) || best < 0 || best > 86400)) errors.push('Tempo della corsa fuori intervallo.');
+      const runs = Number(record.runs);
+      if (record.runs !== undefined && (!Number.isFinite(runs) || runs < 0 || runs > 99999)) errors.push('Corse del giorno fuori intervallo.');
+    }
   }
   for (const [id, entry] of Object.entries(source.best || {})) {
     if (!entry || typeof entry !== 'object') { errors.push(`Scheda livello illeggibile: ${id}.`); break; }

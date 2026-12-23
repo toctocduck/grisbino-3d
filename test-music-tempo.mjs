@@ -113,7 +113,7 @@ test('il gioco accelera la traccia del livello e la riporta a 1 al cambio livell
   assert.ok(main.includes('musicRate = next;'));
   assert.ok(main.includes('if (track && g.state === \'play\') startMusic(track);'), 'il livello in corso riparte subito col nuovo tempo');
   assert.ok(main.includes('boostMusic: (rate = AMP_MUSIC_RATE) => setMusicRate(rate)'));
-  assert.equal((main.match(/resetMusicRate\(\);/g) || []).length, 3, 'campagna, ondate e gabbia ripartono a velocità normale');
+  assert.equal((main.match(/resetMusicRate\(\);/g) || []).length, 4, 'campagna, ondate, gabbia e corsa ripartono a velocità normale');
   assert.ok(entities.includes('const speed = g.boostMusic?.() || \'\';'), 'è l’amplificatore ad accendere il tempo');
   assert.ok(music.includes('export const AMP_MUSIC_RATE = 1.5'));
   assert.ok(music.includes('export function tempoMusic'));

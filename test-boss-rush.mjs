@@ -217,7 +217,7 @@ test('pagina, stile e gioco hanno i pezzi della gabbia', () => {
   for (const piece of ['startBossRush', 'stepBossRush', 'finishBossRush', 'updateBossRush', 'spawnRushBoss', 'openBossRushPanel']) {
     assert.ok(main.includes(`function ${piece}`) || main.includes(piece), `main.js non conosce ${piece}`);
   }
-  assert.ok(main.includes("g.mode === 'bossrush' ? stepBossRush : step"), 'il ciclo non gioca la gabbia');
+  assert.ok(main.includes("g.mode === 'bossrush' ? stepBossRush : g.mode === 'daily' ? stepDaily : step"), 'il ciclo non gioca la gabbia');
   assert.ok(main.includes("new Boss(g, { kind: foe.kind"), 'il boss della fila non viene creato');
   assert.ok(main.includes("ui.renderMenu(progress, startLevel, launchMinigame, openBossRushPanel)"), 'la mappa non riceve il pannello della gabbia');
   // Il clic sulla gabbia deve sopravvivere al giro mappa → zona → mappa.

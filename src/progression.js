@@ -3,6 +3,7 @@ import { normalizePowers } from './powerups.js';
 import { COLLECTIBLES } from './collectibles.js';
 import { GRISBINO_LIVES } from './avatar.js';
 import { normalizeBossRushRecord } from './boss-rush.js';
+import { normalizeDailyRecord } from './daily.js';
 
 const FRIEND_NAME_ALIASES = new Map([['Sburzia', 'Sbvrzia'], ['Majin Magi', 'Brisé']]);
 const normalizeFriendNames = (names) => [...new Set(names
@@ -65,6 +66,9 @@ export function normalizeProgress(raw) {
     // Zona extra: punti, boss in fila e tentativi. Non sblocca nulla da sola,
     // lo sblocco dipende dall'ultima tappa delle dieci zone.
     bossrush: normalizeBossRushRecord(value.bossrush),
+    // Corsa del giorno: giorno, miglior tempo e tentativi. Il record è legato
+    // alla data scritta dentro, quindi un salvataggio di ieri non falsa oggi.
+    daily: normalizeDailyRecord(value.daily),
     collectibles: normalizeCollectibles(value.collectibles),
     best,
     friends: Array.isArray(value.friends) ? normalizeFriendNames(value.friends) : [],

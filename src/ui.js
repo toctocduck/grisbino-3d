@@ -13,6 +13,7 @@ import { bootStageLabel, bootsShownFor } from './intro.js';
 import { MINIGAMES } from './minigame-core.js';
 import { sliceLabel, sliceStreakLabel, STREAK_MIN_SHOWN } from './slices.js';
 import { touchUi } from './device.js';
+import { dailyCode, dailyLabel, dailyTime, dailyRecordFor } from './daily.js';
 import {
   MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, ZONE_VIEWBOX,
   mapRegionState, currentMapRegion, zoneStopPoints, zoneRoutePath, getMapRegion,
@@ -356,6 +357,10 @@ export class UI {
     const friendsTotal = Math.max(0, Math.floor(Number(state.friendsTotal) || 0));
     const friends = Math.min(friendsTotal, Math.max(0, Math.floor(Number(state.friends) || 0)));
     this._setIconStat('.friends', 'friends', `${friends}/${friendsTotal}`, `Amici liberati: ${friends} su ${friendsTotal}`);
+    // Nella corsa del giorno gli amici non esistono: il contatore si nasconde
+    // invece di restare lì a dire zero su zero.
+    const friendsChip = this.hud.querySelector('.friends');
+    if (friendsChip) friendsChip.classList.toggle('hidden', state.friendsHidden === true);
     // I colpi del personaggio: seconda risorsa, separata dalle fette.
     const ammoMax = Math.max(1, Math.floor(Number(state.ammoMax) || 30));
     const ammo = Math.min(ammoMax, Math.max(0, Math.floor(Number(state.ammo) || 0)));
@@ -848,6 +853,20 @@ export class UI {
         ? 'Ondate: l’arena a cunicoli, sbloccata a partita finita.'
         : `Ondate: si sblocca a partita finita (${ready.done}/${ready.total} tappe).`;
       waves.setAttribute('aria-label', waves.title);
+    }
+    // La corsa del giorno è sempre aperta e cambia da sola a mezzanotte: il
+    // pulsante dice la data e il record di oggi, se c'è.
+    const daily = $('btn-daily');
+    if (daily) {
+      const today = dailyCode(new Date());
+      const record = dailyRecordFor(progress?.daily, today);
+      const label = `Corsa del giorno · ${dailyLabel(today)}`;
+      daily.title = record.best > 0
+        ? `${label}. Record di oggi: ${dailyTime(record.best)} su ${record.runs} corse.`
+        : `${label}. Pista generata dalla data, mai vista prima.`;
+      daily.setAttribute('aria-label', daily.title);
+      const note = $('daily-note');
+      if (note) note.textContent = record.best > 0 ? `Oggi ${dailyTime(record.best)}` : 'Pista di oggi';
     }
     if (!MAP_REGIONS.some((region) => region.id === this.selectedRegionId)) this.selectedRegionId = currentId;
     if (this.mapMode !== 'zone') this.mapMode = 'world';
@@ -1531,5 +1550,30 @@ export class UI {
     body.appendChild(element('p', '', reason));
     const retry = $('btn-next'); retry.textContent = 'Riprova'; retry.style.display = ''; retry.onclick = onRetry;
     $('btn-menu').onclick = onMenu;
+  }
+
+  /**
+   * Fine della corsa del giorno: tempo, record del giorno e codice della pista.
+   * Due vie, rigiocare la stessa pista o tornare al menu.
+   */
+  renderDaily(result = {}, onRetry, onMenu) {
+    const body = $('complete-body');
+    if (body) {
+      body.replaceChildren();
+      const win = result.win === true;
+      body.appendChild(element('h2', '', win ? `Corsa del ${result.label} completata` : `Corsa del ${result.label} non finita`));
+      if (win) body.appendChild(element('p', 'daily-time', `Tempo: ${result.time}`));
+      else if (result.reason) body.appendChild(element('p', 'daily-reason', result.reason));
+      const best = String(result.best || '');
+      if (win && best) body.appendChild(element('p', 'daily-best', best === result.time ? 'È il tuo record di oggi.' : `Record di oggi: ${best}`));
+      const record = Number(result.runs) > 0 ? `Corse di oggi: ${Math.floor(Number(result.runs))}` : '';
+      if (record) body.appendChild(element('p', 'daily-runs', record));
+      if (result.code) body.appendChild(element('p', 'daily-code', `Pista ${result.code}, ${Math.max(0, Math.floor(Number(result.islands) || 0))} isole`));
+    }
+    const next = $('btn-next');
+    if (next) { next.textContent = 'Rigioca la corsa'; next.style.display = ''; next.onclick = () => onRetry?.(); }
+    const menu = $('btn-menu');
+    if (menu) menu.onclick = () => onMenu?.();
+    return result;
   }
 }
