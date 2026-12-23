@@ -166,6 +166,64 @@ test('il consiglio è stabile per tappa e non ripete gli ultimi quattro', () => 
   assert.equal(only.id, tips.LOADING_TIPS[0].id, 'senza alternative il consiglio sparisce');
 });
 
+/* ---------- i testi: un fatto per frase ---------- */
+
+// Le formule che erano sbagliate o che facevano il verso allo slop. Se
+// ricompaiono, il test le prende: la trappola per topi è una trappola, il latte
+// è una chiazza su cui si scivola, e nessuna frase appaia due metafore dopo i
+// due punti per il gusto di farlo.
+const BANNED = [
+  'latte scivola',
+  'chiazza scivola',
+  'la chiazza bianca scivola',
+  'topo morde',
+  'topi mordono',
+  'il latte che cola',
+  'il baratro',
+];
+
+test('nessun consiglio racconta balle sul latte o sulle trappole', () => {
+  for (const tip of tips.LOADING_TIPS) {
+    const text = `${tip.title} ${tip.line}`.toLowerCase();
+    for (const bad of BANNED) assert.ok(!text.includes(bad), `${tip.id} contiene «${bad}»`);
+  }
+  const latte = tips.LOADING_TIPS.find((tip) => tip.id === 'latte');
+  assert.ok(latte, 'manca il consiglio sul latte');
+  assert.ok(latte.line.includes('sbvrrolatte'), 'il consiglio sul latte non nomina la chiazza');
+  assert.ok(latte.title.includes('si scivola'), 'il titolo deve dire che ci si scivola sopra');
+  // Chi scivola è chi cammina, non il latte: il soggetto della frase è la chiazza che rallenta.
+  assert.ok(latte.line.includes('rallenta'), 'manca l’effetto vero, il rallentamento');
+});
+
+test('i consigli tengono un fatto per frase', () => {
+  for (const tip of tips.LOADING_TIPS) {
+    const colons = (tip.line.match(/:/g) || []).length;
+    assert.ok(colons <= 1, `due punti di troppo in ${tip.id}: ${tip.line}`);
+    // Niente coppie «A, non B» a effetto nella stessa frase.
+    assert.ok(!/,\s*non (?:il|la|lo|le|gli|i|un|una|del|della)\s/i.test(tip.line), `coppia a effetto in ${tip.id}`);
+    assert.ok(!/;\s/.test(tip.line), `punto e virgola da elenco in ${tip.id}`);
+  }
+});
+
+test('le didascalie della vetrina dicono cosa è il soggetto, senza metafore', () => {
+  const roster = showcase.showcaseRoster();
+  for (const exhibit of [roster.friends[0], roster.foes[0], roster.bosses?.[0] || roster.foes[roster.foes.length - 1], roster.relics[0]]) {
+    assert.ok(exhibit, 'vetrina incompleta');
+    assert.ok(exhibit.caption.length > 10, `didascalia troppo corta: ${exhibit.id}`);
+    assert.ok(!/, non |: .*, .*/.test(exhibit.caption), `didascalia a due metafore: ${exhibit.caption}`);
+  }
+});
+
+test('il gioco chiama la trappola per topi per quello che è', () => {
+  const world = read('./src/world.js');
+  assert.ok(world.includes('Trappola per topi: saltala.'), 'manca il suggerimento sulla trappola');
+  assert.ok(world.includes("t.kind !== 'topo'"), 'la trappola per topi non ha il suo tipo');
+  assert.ok(world.includes("t.kind !== 'latte'"), 'la chiazza di latte non ha il suo tipo');
+  assert.ok(world.includes('scale = Math.min(scale, 0.55)'), 'la chiazza non rallenta più');
+  // Il danno lo fa la trappola, non un topo: la funzione che ferisce sta lì.
+  assert.ok(world.includes('pl.hurt(t.x, t.z)'), 'la trappola per topi non fa danno');
+});
+
 /* ---------- vetrina ---------- */
 
 test('le tre famiglie hanno soggetti veri e costruibili', () => {

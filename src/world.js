@@ -923,7 +923,7 @@ export class World {
       if (t.wire) t.wire.rotation.x = -1.3 * Math.min(1, t.anim * 1.6);
       if (typeof pl.hurt === 'function') pl.hurt(t.x, t.z);
       g.audio?.sfx?.('clang');
-      g.hintOnce?.('Trappola per topi: la vedi, saltala.');
+      g.hintOnce?.('Trappola per topi: saltala.');
     }
   }
 

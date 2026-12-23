@@ -1,9 +1,13 @@
 // Consigli delle schermate di caricamento.
 //
 // Ogni consiglio dice una cosa vera del gioco, verificabile nel codice, con le
-// parole di chi sta imparando: niente elenco di funzioni, niente gergo. Il
-// pulsante, se serve, sta in `keys` e diventa un tasto disegnato; la logica sta
-// in `line`, una riga sola.
+// parole di chi sta imparando: niente elenco di funzioni, niente gergo.
+//
+// La regola di scrittura, dopo le figure barbine: un fatto per frase, niente
+// due metafore appaiate dopo i due punti, niente «X, non Y» a effetto. Se il
+// latte è una chiazza su cui si scivola, si scrive così; se la trappola per
+// topi è una trappola per topi che fa male, non è un topo che morde. Il
+// pulsante, se serve, sta in `keys` e diventa un tasto disegnato.
 //
 // Chi sceglie il consiglio è `pickLoadingTip`: guarda che cosa ha davanti il
 // livello (boss, fette, trappole, ondate) e pesca dal gruppo giusto, senza
@@ -13,135 +17,135 @@
 export const LOADING_TIPS = [
   {
     id: 'salto-doppio',
-    title: 'Due salti, non uno',
-    line: 'Premi salto una volta per staccare, la seconda a mezz’aria per allungare. Tieni premuto e plani.',
+    title: 'Salto e doppio salto',
+    line: 'Premi salto per staccare, poi di nuovo mentre sei in aria: il secondo salto ti porta più lontano. Tenendo premuto plani.',
     keys: ['Spazio'],
     tags: ['movement'],
   },
   {
     id: 'bordo',
     title: 'Parti dal bordo',
-    line: 'Le isole sono larghe, i vuoti no: se salti dal bordo ce la fai, se salti dal centro cadi.',
+    line: 'Le isole sono larghe, i vuoti in mezzo no. Salta partendo dal bordo: dal centro non arrivi.',
     tags: ['movement'],
   },
   {
     id: 'turbo',
     title: 'Il TURBO è anche un’arma',
-    line: 'Lo scatto con puzzetta ferisce chi ti sta dietro e allunga il salto. Serve a scappare e a colpire.',
+    line: 'Shift fa scattare il gatto e lascia una puzzetta che ferisce chi ti sta dietro. Lo scatto allunga anche il salto.',
     keys: ['Shift'],
     tags: ['movement', 'combat'],
   },
   {
     id: 'basso',
     title: 'Il colpo di basso',
-    line: 'Colpisce davanti a te. Se un nemico non se ne accorge, il problema non è la mira: è la mossa.',
+    line: 'Il colpo di basso arriva solo davanti a te. Se un nemico non lo sente, prova il TURBO.',
     keys: ['E'],
     tags: ['combat'],
   },
   {
     id: 'lancio',
     title: 'Il colpo che lanci',
-    line: 'Un tiro alla volta, e ogni nemico abbattuto te ne ridà uno. I colpi lanciati feriscono tutti.',
+    line: 'Ogni nemico abbattuto ti restituisce un colpo. I colpi lanciati feriscono qualsiasi nemico.',
     keys: ['Q'],
     tags: ['combat'],
   },
   {
     id: 'debolezza',
     title: 'Se non fa danno, cambia mossa',
-    line: 'Alcune guardie ridono del colpo di basso e temono il TURBO. Altre il contrario. Prova e guarda.',
+    line: 'Alcune guardie ridono del colpo di basso e temono il TURBO, altre il contrario. Prova e guarda la reazione.',
     tags: ['combat'],
   },
   {
     id: 'onda',
     title: 'L’onda si salta',
-    line: 'L’onda d’urto del boss corre rasoterra: a mezz’aria non ti prende. Salta quando ti arriva addosso.',
+    line: 'L’onda d’urto del boss corre rasoterra. Salta e ti passa sotto.',
     keys: ['Spazio'],
     tags: ['boss'],
   },
   {
     id: 'annuncio',
     title: 'Il boss si annuncia',
-    line: 'Prima di colpire si carica e resta fermo un attimo: quello è il momento di spostarti, non di attaccare.',
+    line: 'Prima di colpire il boss annuncia la mossa. Quell’attimo serve a spostarti di lato.',
     tags: ['boss'],
   },
   {
     id: 'colpo-boss',
     title: 'Un colpo di boss pesa',
-    line: 'Toglie due punti su tre di barra: uno solo e sei quasi a terra. Meglio schivare che scambiare colpi.',
+    line: 'Un colpo del boss toglie due punti dei tre della barra. Dopo il primo sei a uno.',
     tags: ['boss'],
   },
   {
     id: 'amplificatore',
     title: 'L’amplificatore non è solo musica',
-    line: 'Accende la traccia a un tempo e mezzo, salva il checkpoint e ricarica i colpi. Prendilo sempre.',
+    line: 'L’amplificatore alza la musica a un tempo e mezzo, salva il checkpoint e ricarica i colpi.',
     tags: ['pickup'],
   },
   {
     id: 'fette',
     title: 'Le fette sono punti',
-    line: 'Non sono munizioni: si raccolgono e basta. Quello che lanci è un’altra cosa, e si vede in alto.',
+    line: 'Le fette fanno punti e basta. I colpi lanciati sono un’altra cosa: si vedono in alto.',
     tags: ['pickup'],
   },
   {
     id: 'vite',
     title: 'Sette vite, poi si cambia',
-    line: 'I cuori in alto sono le vite. Quando finiscono comanda un amico, e chi cade resta fuori per la zona.',
+    line: 'I cuori in alto sono le vite. Quando finiscono comanda un amico, e chi è caduto resta fuori per tutta la zona.',
     tags: ['meta'],
   },
   {
     id: 'caduta',
     title: 'Cadere non ti uccide',
-    line: 'Nel vuoto perdi tempo, non vite: torni al checkpoint. Preoccupati della barra, non del baratro.',
+    line: 'Cadere nel vuoto non toglie vite: torni al checkpoint.',
     tags: ['movement', 'meta'],
   },
   {
     id: 'poteri',
     title: 'Tre poteri, tre tasti',
-    line: 'Uno è lo scudo, due i tiri gratis, tre la corsa col vento. Ogni uso consuma una carica.',
+    line: 'Uno è lo scudo, due i tiri gratis, tre la corsa col vento. Ogni uso spende una carica.',
     keys: ['1', '2', '3'],
     tags: ['power'],
   },
   {
     id: 'scudo',
     title: 'Lo scudo non ferma il vuoto',
-    line: 'Assorbe i colpi dei nemici per dodici secondi. Le cadute fanno male lo stesso.',
+    line: 'Lo scudo assorbe i colpi dei nemici per dodici secondi. Le cadute no.',
     tags: ['power'],
   },
   {
     id: 'portale',
     title: 'Il portale chiede una cosa',
-    line: 'Il messaggio in alto dice che cosa manca: fette, boss, amici o lo stivale. Fatta quella, si apre.',
+    line: 'Il portale si apre quando il messaggio in alto è vuoto: fette, boss, amici o stivale.',
     tags: ['meta'],
   },
   {
     id: 'camera',
     title: 'La camera si aggancia',
-    line: 'In pausa, con C, la camera resta dietro al personaggio: niente più mouse per guardarti intorno.',
+    line: 'In pausa, con C, la camera resta dietro al personaggio. Il mouse non serve più.',
     keys: ['P', 'C'],
     tags: ['meta'],
   },
   {
     id: 'latte',
-    title: 'La chiazza bianca scivola',
-    line: 'Sopra il latte che cola non freni e non giri. Il TURBO invece passa dritto: usalo lì.',
+    title: 'Sul latte si scivola',
+    line: 'La chiazza di sbvrrolatte rallenta chi ci cammina sopra. Il TURBO passa dritto.',
     tags: ['movement', 'combat'],
   },
   {
     id: 'robot',
-    title: 'Il robot in ricarica è invisibile',
-    line: 'Quando la batteria si svuota nessun attacco lo prende, e la percentuale sale da zero a cento.',
+    title: 'Il robot in ricarica non si colpisce',
+    line: 'Mentre il robot ricarica nessun attacco lo prende. La percentuale sale da zero a cento.',
     tags: ['meta'],
   },
   {
     id: 'contatto',
     title: 'Il contatto costa un punto',
-    line: 'Sbattere contro un nemico toglie un punto su tre. Un colpo annunciato del boss ne toglie due.',
+    line: 'Sbattere contro un nemico toglie un punto su tre. I colpi del boss ne tolgono due.',
     tags: ['combat', 'boss'],
   },
   {
     id: 'arena',
-    title: 'Guarda i cancelli',
-    line: 'Nell’arena i nemici entrano dai cunicoli aperti, non dal centro: tieni d’occhio i lati.',
+    title: 'Le zone dell’arena',
+    line: 'Nell’arena una zona nuova si apre ogni tre ondate, e i nemici entrano a gruppi, non tutti insieme.',
     tags: ['waves'],
   },
 ];

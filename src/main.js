@@ -375,7 +375,9 @@ function hintThrowOnce() {
   if (throwHintShown) return;
   throwHintShown = true;
   const shot = shotFor(g.player?.avatar || 'Grisbino');
-  ui.toast(touchUi ? `COLPO lancia ${shot.name}: le fette restano punti, i colpi si ricaricano ai checkpoint.` : `Q lancia ${shot.name}: le fette restano punti, i colpi si ricaricano ai checkpoint.`, 2800);
+  ui.toast(touchUi
+    ? `COLPO lancia ${shot.name}. Le fette restano punti. I colpi si ricaricano ai checkpoint.`
+    : `Q lancia ${shot.name}. Le fette restano punti. I colpi si ricaricano ai checkpoint.`, 2800);
 }
 
 const cameraRig = new ThirdPersonCamera(camera);
@@ -422,7 +424,7 @@ function toggleCameraSticky() {
   // giravolta improvvisa al momento del cambio.
   stickyAim.reset(camYaw);
   ui.toast(cameraSticky.on
-    ? 'Camera agganciata: resta dietro al personaggio, premi una direzione per girarti.'
+    ? 'Camera agganciata: resta dietro al personaggio. Premi una direzione per girarti.'
     : 'Camera libera: si inclina con il mouse o con lo stick destro.', 2800);
   return cameraSticky.on;
 }
@@ -1010,7 +1012,7 @@ function closeConsole() {
 function submitCheat(line) {
   if (g.state !== 'console') return;
   const raw = String(line ?? '').trim();
-  if (!raw) { ui.consoleWrite('Riga vuota: scrivi un codice, oppure «bignamino».', 'err'); return; }
+  if (!raw) { ui.consoleWrite('Riga vuota. Scrivi un codice, oppure «bignamino».', 'err'); return; }
   ui.consoleRemember(raw);
   ui.consoleWrite(raw, 'in');
   const result = runCheat(raw, cheatContext());

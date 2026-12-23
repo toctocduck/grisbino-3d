@@ -146,7 +146,7 @@ const LEVEL_LINES = {
   },
   'torneo-2': {
     friend: 'Rosa. Non bere niente: le due bottiglie sul ring non hanno etichetta né pietà.',
-    taunt: 'Sbvrrolutto contro sbvrrolatte: lo spettacolo è garantito, la tua sconfitta pure.',
+    taunt: 'Sbvrrolutto contro sbvrrolatte: le due bottiglie sono mie. Tu scegli dove accomodarti.',
     retort: 'Bevo solo dopo: prima due avversari, poi il brindisi.',
   },
   'torneo-3': {
@@ -171,7 +171,7 @@ const LEVEL_LINES = {
   },
   'silicio-1': {
     friend: 'Nei server, con la gabbia chiusa e la password dentro. Il vento laterale è l’ultimo dei problemi.',
-    taunt: 'Server, vento laterale e coccodrilli: il pacchetto è completo, la tua spedizione è in ritardo.',
+    taunt: 'Dentro il pacco ci sono server, vento laterale e coccodrilli. La consegna è già in ritardo.',
     retort: 'Spedizione espresso: due stivali, un basso, consegna a domicilio.',
   },
   'silicio-2': {
@@ -181,7 +181,7 @@ const LEVEL_LINES = {
   },
   'silicio-3': {
     friend: 'I coccodrilli hanno invaso la pizzeria e mi hanno chiuso in gabbia col forno spento. Riapri tu.',
-    taunt: 'Fette in giro, vento laterale, coccodrilli in sala: la pizzeria è mia, la gabbia è tua.',
+    taunt: 'La pizzeria è mia. Fette in giro, vento laterale e coccodrilli in sala: servi tu.',
     retort: 'La pizzeria la riapro io: fette raccolte, forno acceso, coccodrilli fuori.',
   },
   'silicio-4': {
@@ -217,7 +217,7 @@ const LEVEL_LINES = {
   'carpaneto-5': {
     friend: 'Navi ha copiato il monastero e anche la mia tonaca. Se vedi due monaci, quello in gabbia sono io.',
     taunt: 'Copia perfetta dell’originale: monastero, tonaca, minacce. L’originale non serve più.',
-    retort: 'Distinguo i due: il monastero sta su, il doppione cade giù.',
+    retort: 'Il monastero resta in piedi. Il doppione cade.',
   },
   'finale-1': {
     friend: 'Partito sul razzo pupazzo, finito in gabbia. Su Marte la gravità è bassa, l’umore pure.',

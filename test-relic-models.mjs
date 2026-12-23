@@ -215,7 +215,7 @@ test('la raccolta mostra nome, descrizione e stato del cimelio scelto', () => {
   assert.match(ui, /renderCollectionDetail\(progress = this\.collectionProgress\)/);
   assert.match(ui, /element\('h3', '', has \? item\.name : 'Cimelio non trovato'\)/);
   assert.match(ui, /Trovato: modello e scheda sbloccati\./);
-  assert.match(ui, /Mancante: la sagoma dice la forma, non i colori\./);
+  assert.match(ui, /Mancante: la sagoma mostra la forma, ma non i colori\./);
   assert.match(ui, /element\('button', `relic\$\{has \? ' found' : ''\}/);
   assert.match(ui, /this\.selectCollection\(index\)/);
   assert.match(ui, /this\.viewer\?\.resize\(canvas\?\.clientWidth \|\| 240, canvas\?\.clientHeight \|\| 220\);/);

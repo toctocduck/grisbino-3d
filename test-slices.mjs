@@ -90,7 +90,7 @@ test('le fette non sono più una risorsa da spendere, nei sorgenti', () => {
   assert.ok(main.includes('Colpi finiti: ${shot.name} si ricarica ai checkpoint e abbattendo nemici.'));
   assert.ok(main.includes('slices: g.slices, slicesInfinite: powers.infiniteAmmo || cheats.infiniteAmmo'));
   assert.ok(main.includes('hintThrowOnce();'));
-  assert.ok(main.includes("Q lancia ${shot.name}: le fette restano punti, i colpi si ricaricano ai checkpoint."));
+  assert.ok(main.includes('Q lancia ${shot.name}. Le fette restano punti. I colpi si ricaricano ai checkpoint.'));
   assert.ok(html.includes('class="gems hud-stat"'), 'le fette restano in HUD');
   assert.ok(html.includes('class="ammo hud-stat"'), 'i colpi hanno la loro pastiglia');
   assert.equal(html.includes('>FETTA</button>'), false, 'il pulsante FETTA è uscito dal sito web');

@@ -1148,7 +1148,7 @@ export class UI {
       : 'Si sblocca raccogliendolo in una tappa della regione. Finché non lo trovi, il modello resta una sagoma.'));
     detail.appendChild(element('p', 'collection-status', has
       ? 'Trovato: modello e scheda sbloccati.'
-      : 'Mancante: la sagoma dice la forma, non i colori.'));
+      : 'Mancante: la sagoma mostra la forma, ma non i colori.'));
     return item;
   }
 
