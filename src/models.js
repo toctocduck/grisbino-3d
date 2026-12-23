@@ -597,7 +597,7 @@ export function buildFriend(name, color) {
       b(box(0.44, 0.1, 0.02, 0xd9b23a), 0, 0.62, -0.44);
       break;
     }
-    case 'Sbvrzia': {
+    case 'Sbobburza': {
       // Speziale: camice viola, grembiule, occhialoni da laboratorio e fiala.
       humanoid(b, g, { top: 0x9a5ab8, bottom: 0x4a2a5a, shoes: 0x2a2030, hair: 0x3a2a3a });
       b(box(0.34, 0.5, 0.04, 0xf0ece0), 0, 0.52, 0.27);
@@ -777,7 +777,7 @@ export function buildFriend(name, color) {
 }
 
 /**
- * Fetta lanciata: un cuneo di sbvrropizza con la crosta su un lato e due ritagli
+ * Fetta lanciata: un cuneo di sbobbapizza con la crosta su un lato e due ritagli
  * di pomodoro. È la fetta raccolta che parte dalla mano. Gira su se stessa,
  * quindi resta leggibile anche di profilo.
  */

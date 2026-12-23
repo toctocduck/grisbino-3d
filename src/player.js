@@ -306,7 +306,7 @@ export class Player {
       }
     }
 
-    // Sbvrrolatte: la chiazza rallenta chi ci cammina dentro. Il ghiaccio non
+    // Sbobbalatte: la chiazza rallenta chi ci cammina dentro. Il ghiaccio non
     // rallenta la corsa, toglie il controllo: la velocità si avvicina al
     // bersaglio piano, quindi si arriva lunghi e si sterza tardi.
     const slip = this.world?.slipScaleAt?.(this.p.x, this.p.z, this.p.y) ?? 1;

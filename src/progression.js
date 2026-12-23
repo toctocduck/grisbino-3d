@@ -5,7 +5,12 @@ import { GRISBINO_LIVES } from './avatar.js';
 import { normalizeBossRushRecord } from './boss-rush.js';
 import { normalizeDailyRecord } from './daily.js';
 
-const FRIEND_NAME_ALIASES = new Map([['Sburzia', 'Sbvrzia'], ['Majin Magi', 'Brisé']]);
+// Il nome della speziale è cambiato due volte: Sburzia, poi Sbvrzia (fino alla
+// 0.52.4), ora Sbobburza. I salvataggi vecchi portano i nomi di allora e
+// vanno riportati al nome di adesso, altrimenti l'amico liberato sparisce.
+const FRIEND_NAME_ALIASES = new Map([
+  ['Sburzia', 'Sbobburza'], ['Sbvrzia', 'Sbobburza'], ['Majin Magi', 'Brisé'],
+]);
 const normalizeFriendNames = (names) => [...new Set(names
   .filter((name) => typeof name === 'string')
   .map((name) => FRIEND_NAME_ALIASES.get(name) || name))];

@@ -1,4 +1,4 @@
-// Le fette di sbvrropizza sono il punteggio del livello: si raccolgono, si
+// Le fette di sbobbapizza sono il punteggio del livello: si raccolgono, si
 // contano, e non si spendono. Le munizioni sono un'altra cosa e vivono per
 // personaggio in src/projectiles.js (g.ammo). Il totale raccolto nel livello
 // vive in goalCount: gli obiettivi «raccogli tutte le fette» restano
@@ -16,8 +16,8 @@ export function addSlices(slices, amount = 1) {
 
 /** Etichetta del contatore delle fette: punteggio, non munizioni. */
 export function sliceLabel(slices, infinite = false) {
-  if (infinite) return 'Fette di sbvrropizza illimitate';
-  return `Fette di sbvrropizza: ${count(slices)}`;
+  if (infinite) return 'Fette di sbobbapizza illimitate';
+  return `Fette di sbobbapizza: ${count(slices)}`;
 }
 
 /* ---------- contatore «di fila» ---------- */

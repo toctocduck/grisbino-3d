@@ -1,4 +1,4 @@
-// Colpi a distanza dei personaggi. Le fette di sbvrropizza non si lanciano più:
+// Colpi a distanza dei personaggi. Le fette di sbobbapizza non si lanciano più:
 // restano il punteggio del livello. Ogni personaggio ha il suo colpo, con un
 // nome, un modello, un colore e un comportamento, e consuma munizioni sue.
 //
@@ -68,7 +68,7 @@ export const SHOTS = Object.freeze({
   alexa: make('Alexa', 'Freccia di foglie', { behavior: 'pierce', speed: 28, lift: 0, gravity: 0, life: 1.2, color: 0x6aa84a, prop: 'bow', radius: 0.85, scale: 0.6 }),
   povia: make('Povia', 'Ritornello', { behavior: 'arc', speed: 20, lift: 2.4, gravity: 11, life: 1.6, color: 0xd9a43a, radius: 1.0, scale: 1.05 }),
   matteo: make('Matteo', 'Chiazza d’olio', { behavior: 'splash', speed: 18, lift: 3.4, gravity: 16, life: 1.4, color: 0xd23a3a, prop: 'horn', radius: 1.45, scale: 0.5 }),
-  sbvrzia: make('Sbvrzia', 'Soffio di fisarmonica', { behavior: 'arc', speed: 19, lift: 2.6, gravity: 12, life: 1.5, color: 0x9a5ab8, radius: 1.0, scale: 0.9 }),
+  sbobburza: make('Sbobburza', 'Soffio di fisarmonica', { behavior: 'arc', speed: 19, lift: 2.6, gravity: 12, life: 1.5, color: 0x9a5ab8, radius: 1.0, scale: 0.9 }),
   arlecchino: make('Arlecchino', 'Trombetta', { behavior: 'straight', speed: 29, lift: 0, gravity: 0, life: 0.95, color: 0xd23a8a, prop: 'trumpet', radius: 0.85, scale: 0.45 }),
   sandrone: make('Sandrone', 'Sedia volante', { behavior: 'arc', speed: 17, lift: 3.2, gravity: 13, life: 1.5, color: 0xb87a4a, prop: 'chair', radius: 1.2, scale: 0.4 }),
   stefano: make('Stefano', 'Armonica da ufficio', { behavior: 'straight', speed: 23, lift: 0, gravity: 0, life: 1.2, color: 0x8a6a4a, prop: 'harmonica', radius: 0.95, scale: 0.5 }),
