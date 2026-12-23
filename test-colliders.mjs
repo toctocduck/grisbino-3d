@@ -76,7 +76,7 @@ test('main separa i corpi davvero, in zona e nelle ondate', () => {
   assert.ok(main.includes("import { bodyRadius, crowdMove, PLAYER_RADIUS } from './colliders.js';"), 'main deve usare i colliders');
   assert.ok(main.includes('function settleCrowd()'), 'manca la separazione dei corpi');
   const calls = main.match(/settleCrowd\(\);/g) || [];
-  assert.equal(calls.length, 2, 'un giro in campagna e uno nelle ondate');
+  assert.equal(calls.length, 3, 'un giro in campagna, uno nelle ondate e uno nella gabbia');
   // I boss stanno in due liste: senza deduplica occuperebbero lo stesso punto due volte.
   assert.ok(main.includes('new Set([...g.enemies, ...g.bosses'), 'boss contati una volta sola');
   assert.ok(main.includes('r: PLAYER_RADIUS, weight: 0'), 'il giocatore non viene spostato dalla folla');

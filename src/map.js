@@ -1,5 +1,6 @@
 import { LEVELS, LEVEL_BLOCKS, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_START, ARCHIVE_START } from './levels.js';
 import { levelLock } from './progression.js';
+import { BOSS_RUSH_ZONE, BOSS_RUSH_BOSSES, bossRushUnlocked, normalizeBossRushRecord } from './boss-rush.js';
 
 export const MAP_VIEWBOX = Object.freeze({ width: 1000, height: 650 });
 export const ZONE_VIEWBOX = Object.freeze({ width: 1000, height: 460 });
@@ -18,10 +19,14 @@ export const MAP_REGIONS = Object.freeze([
   { id: 'carpaneto', shortName: 'Gossolombolo', x: 280, y: 510, color: '#8a7a5a', description: 'Case, monastero, statua, monopattino e oceano tra Gossolombolo e Carpaneto, sulle isole che crollano.' },
   { id: 'finale', shortName: 'Marte e Benaco', x: 90, y: 430, color: '#c85a3a', description: 'Razzo pupazzo, colonia, Aurora e bob: dall’ultima tappa marziana alle acque del Benaco.' },
   { id: 'archive', shortName: 'Archivio', x: 90, y: 580, color: '#7a5a9a', legacy: true, description: 'Una deviazione facoltativa raccoglie le cinque avventure originali, con i loro salvataggi intatti.' },
+  // Zona extra: non è una regione da cinque tappe ma una fila di boss. Sulla
+  // mappa compare solo a partita finita, quindi chi non ha chiuso la storia
+  // non vede nemmeno il segnaposto.
+  BOSS_RUSH_ZONE,
 ].map((region) => Object.freeze(region)));
 
 export const routePath = (points) => points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
-export const MAP_ROUTE = routePath(MAP_REGIONS.filter((region) => !region.legacy));
+export const MAP_ROUTE = routePath(MAP_REGIONS.filter((region) => !region.legacy && !region.bonus));
 export const ARCHIVE_ROUTE = routePath([MAP_REGIONS.find((region) => region.id === 'finale'), MAP_REGIONS.find((region) => region.id === 'archive')]);
 
 // Ogni zona ha una sotto-mappa autonoma. Le coordinate alternate evitano una
@@ -62,6 +67,24 @@ export function regionIdForLevel(index) {
 
 export function mapRegionState(regionId, progress) {
   const region = getMapRegion(regionId);
+  if (region.bonus) {
+    // La gabbia non ha tappe: c'è o non c'è, e si gioca tutta d'un fiato.
+    const record = normalizeBossRushRecord(progress?.bossrush);
+    const open = bossRushUnlocked(progress);
+    return {
+      region,
+      bonus: true,
+      entries: [],
+      completed: Math.min(BOSS_RUSH_BOSSES.length, record.cleared),
+      available: open ? 1 : 0,
+      discovered: record.runs > 0 ? 1 : 0,
+      locked: !open,
+      complete: record.cleared >= BOSS_RUSH_BOSSES.length,
+      currentIndex: -1,
+      record,
+      total: BOSS_RUSH_BOSSES.length,
+    };
+  }
   const indexes = region.legacy
     ? LEVELS.slice(ARCHIVE_START).map((level, index) => ARCHIVE_START + index)
     : regionId === 'intro'
@@ -93,6 +116,6 @@ export function mapRegionState(regionId, progress) {
 }
 
 export function currentMapRegion(progress) {
-  const region = MAP_REGIONS.find((entry) => !entry.legacy && !mapRegionState(entry.id, progress).complete);
+  const region = MAP_REGIONS.find((entry) => !entry.legacy && !entry.bonus && !mapRegionState(entry.id, progress).complete);
   return region?.id || 'archive';
 }

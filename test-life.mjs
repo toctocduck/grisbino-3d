@@ -224,7 +224,7 @@ test('le specie arrivano fino a main: gatti, amici e robot', () => {
   assert.match(main, /deathOutcome\(availableFriends\(\), g\.usedAvatars, cagedFriends\(\)\)/);
   assert.match(main, /if \(fallenNow && isRobot\(fallenNow\)\)/, 'il robot caduto va annunciato');
   const hud = main.match(/robot: player\.robot, stall: player\.chargeStall, stallMax: player\.stallMax/g) || [];
-  assert.equal(hud.length, 2, 'HUD con la carica sia in zona sia nelle ondate');
+  assert.equal(hud.length, 3, 'HUD con la carica in zona, nelle ondate e nella gabbia');
 });
 
 test('gli altri gatti hanno sette vite ma una barra da due punti', () => {

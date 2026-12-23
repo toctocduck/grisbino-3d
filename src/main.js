@@ -6,7 +6,7 @@ import { Sound } from './audio.js';
 import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CHARACTERS, findFriend } from './levels.js';
-import { Enemy, Fx, Gem, populate, fartAttack, Shot, BootPickup } from './entities.js';
+import { Boss, Enemy, Fx, Gem, populate, fartAttack, Shot, BootPickup } from './entities.js';
 import { AMP_MUSIC_RATE, tempoMusic, musicRateLabel, clampMusicRate } from './music-tempo.js';
 import { addSlices, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
 import { AMMO_MAX, shotFor, spendAmmo, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
@@ -30,6 +30,11 @@ import {
   activeHero, companions, squadAlive, heroDown, beginWave, registerSpawn,
   registerKill, pendingSpawns, waveCleared, waveStatus, allyDown,
 } from './waves.js';
+import {
+  BOSS_RUSH_TITLE, bossRushUnlocked, drawMutators, newBossRushRun, beginBoss, mutatorSummary,
+  currentBoss, registerBossDown, nextBoss, bossTimeout, endBossRush as closeBossRush,
+  bossRushStatus, bossRushWon, normalizeBossRushRecord,
+} from './boss-rush.js';
 import { MinigameUI } from './minigames.js';
 import { normalizeProgress, newGameProgress, levelLock, nextLevelIndex, resumeLevelIndex, portalStatus, portalStatusText as formatPortalStatus, recordMinigameStart, recordMinigameResult } from './progression.js';
 import { mulberry32 } from './util.js';
@@ -120,7 +125,7 @@ function setMusicRate(rate = AMP_MUSIC_RATE) {
   if (next === musicRate) return musicRateLabel(musicRate);
   musicRate = next;
   const def = LEVELS[g.levelIndex];
-  const track = g.mode === 'waves' ? WAVE_LEVEL.music : def?.music;
+  const track = g.mode === 'waves' || g.mode === 'bossrush' ? WAVE_LEVEL.music : def?.music;
   if (track && g.state === 'play') startMusic(track);
   return musicRateLabel(musicRate);
 }
@@ -165,6 +170,8 @@ const g = {
   zoneAvatar: null, zoneLives: null,
   // Modalità a ondate: stato della partita, alleati CPU e contatori di comparsa.
   mode: 'campaign', allies: [], waveRun: null, waveSpawnT: 0, waveTimer: 0,
+  // Zona extra: la fila dei sette boss, il respiro fra un boss e l'altro.
+  rushRun: null, rushTimer: 0,
   activePowers: emptyActive(), shieldNoise: 0, powerHint: null,
   /** Colpi rimasti al personaggio in campo: nome assente vuol dire tetto pieno. */
   ammoOf(name) {
@@ -479,7 +486,7 @@ function clearLevel() {
   }
   // Le ondate hanno anche alleati CPU: vanno tolti dalla scena come il resto.
   for (const ally of g.allies || []) ally.dispose?.(g);
-  g.allies = []; g.waveRun = null; g.mode = 'campaign';
+  g.allies = []; g.waveRun = null; g.rushRun = null; g.mode = 'campaign';
   g.bosses = []; g.boss = null;
   plates.clear();
   g.decor.forEach((object) => scene.remove(object)); g.decor = [];
@@ -806,7 +813,7 @@ function toMenu() {
   clearScreens();
   ui.show(ui.home, false); ui.show(ui.menu, true);
   ui.setScreen('hub');
-  ui.renderMenu(progress, startLevel, launchMinigame);
+  ui.renderMenu(progress, startLevel, launchMinigame, openBossRushPanel);
   // Musica procedurale della home: parte al primo gesto utente, che sblocca
   // il contesto audio. Fino a quel momento resta il menu silenzioso.
   audioBridge.menuMusic(true);
@@ -841,7 +848,7 @@ function setPause(on) {
   quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
   audioBridge.pauseMuffle(on);
   if (on) { ui.show(hint, false); document.exitPointerLock?.(); stopMusic(); }
-  else { primeAudio(); startMusic(g.mode === 'waves' ? WAVE_LEVEL.music : LEVELS[g.levelIndex].music); }
+  else { primeAudio(); startMusic(g.mode === 'waves' || g.mode === 'bossrush' ? WAVE_LEVEL.music : LEVELS[g.levelIndex].music); }
 }
 
 /* ---------- console dei codici ---------- */
@@ -937,7 +944,7 @@ function closeConsole() {
   if (cheatReturn === 'paused') { g.state = 'paused'; ui.renderPauseCommands(); ui.show(ui.pause, true); return; }
   if (cheatReturn === 'menu') {
     g.state = 'menu';
-    ui.renderMenu(progress, startLevel, launchMinigame);
+    ui.renderMenu(progress, startLevel, launchMinigame, openBossRushPanel);
     ui.show(ui.menu, ui.screen !== 'home');
     ui.show(ui.home, ui.screen === 'home');
     return;
@@ -961,7 +968,7 @@ function submitCheat(line) {
   if (result.save) persist();
   applyCheatMods(g.player, cheats);
   if (result.close) closeConsole();
-  else if (g.state === 'menu') ui.renderMenu(progress, startLevel, launchMinigame);
+  else if (g.state === 'menu') ui.renderMenu(progress, startLevel, launchMinigame, openBossRushPanel);
 }
 
 function failLevel(reason) {
@@ -1046,6 +1053,16 @@ function openPanel(name, back = null) {
   else if (name === 'saves') { g.state = 'saves'; ui.openSaves(progress); }
   else if (name === 'library') { g.state = 'library'; ui.openLibrary(progress); }
   else if (name === 'commands') { g.state = 'commands'; ui.renderCommands(); ui.show(ui.commands, true); }
+  else if (name === 'bossrush') {
+    // La gabbia non si apre prima dei titoli di coda: il pannello lo dice, e
+    // la zona sulla mappa non compare nemmeno.
+    g.state = 'bossrush';
+    const record = bossRushRecord();
+    ui.openBossRush({
+      record, open: bossRushOpen(), mutators: drawMutators(record.runs + 1),
+      onStart: () => { ui.show(ui.bossrush, false); startBossRush(); },
+    });
+  }
   else if (name === 'waves') {
     // Solo a storia finita: il pannello lo dice anche quando il pulsante è
     // spento, così il lucchetto non resta un mistero.
@@ -1059,6 +1076,7 @@ function openPanel(name, back = null) {
 
 function closePanel() {
   ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.waves, false);
+  ui.show(ui.bossrush, false);
   ui.show(ui.commands, false);
   ui.closeLibrary();
   ui.viewer?.stop();
@@ -1091,7 +1109,7 @@ document.getElementById('btn-play')?.addEventListener('click', () => {
 document.getElementById('btn-pause-camera')?.addEventListener('click', () => toggleCameraSticky());
 document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
-for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close', 'btn-library-close']) {
+for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close', 'btn-library-close', 'btn-bossrush-close']) {
   document.getElementById(id)?.addEventListener('click', closePanel);
 }
 
@@ -1126,7 +1144,7 @@ async function importSaveFile(file) {
   Object.assign(progress, result.progress);
   persist();
   ui.setSaveStatus(`Caricato: ${completedCount()} livelli completati, ${progress.friends.length} amici, ${Object.keys(progress.collectibles || {}).length} cimeli.`, 'ok');
-  if (g.state === 'saves') ui.renderMenu(progress, startLevel, launchMinigame);
+  if (g.state === 'saves') ui.renderMenu(progress, startLevel, launchMinigame, openBossRushPanel);
 }
 document.getElementById('btn-save-download')?.addEventListener('click', downloadSave);
 document.getElementById('btn-save-load')?.addEventListener('click', () => saveFileInput?.click());
@@ -1781,6 +1799,221 @@ function stepWaves(dt) {
   ui.setBoss(status.wave ? `Ondata ${status.wave}` : null, g.waveRun?.total ? 1 - status.remaining / g.waveRun.total : 0);
 }
 
+/* ---------- zona extra: «La Gabbia dei Sette» ---------- */
+
+const BOSS_RUSH_READY_DELAY = 1.6;
+const BOSS_RUSH_CLEAR_DELAY = 2.6;
+
+/** Record della gabbia: punti, boss in fila, tentativi fatti. */
+function bossRushRecord() {
+  return normalizeBossRushRecord(progress.bossrush);
+}
+
+/** La zona esiste solo a partita finita: prima dei titoli di coda non c'è. */
+function bossRushOpen() {
+  return bossRushUnlocked(progress);
+}
+
+function openBossRushPanel() { openPanel('bossrush'); }
+
+/** Il record si aggiorna a fine partita, mai durante: si scrive una volta sola. */
+function saveBossRushRecord(run) {
+  const record = bossRushRecord();
+  const best = Math.max(record.best, Math.max(0, Math.floor(Number(run?.score) || 0)));
+  const cleared = Math.max(record.cleared, Math.max(0, Math.floor(Number(run?.cleared) || 0)));
+  const runs = Math.max(record.runs, Math.max(0, Math.floor(Number(run?.seed) || 0)));
+  progress.bossrush = normalizeBossRushRecord({ best, cleared, runs });
+  persist();
+  return progress.bossrush;
+}
+
+/**
+ * Ingresso nella gabbia: un piano solo, quello dell'arena delle ondate, nessun
+ * alleato, sette boss in fila e tre mutatori pescati dal numero di tentativi.
+ * I cuori sono quelli del gatto: qui non si comprano.
+ */
+function startBossRush() {
+  if (!bossRushOpen()) {
+    ui.toast('La gabbia si apre a partita finita: chiudi l’ultima tappa delle dieci zone.', 4200);
+    return;
+  }
+  clearTimeout(hintTimer); audioBridge.menuMusic(false); primeAudio(); input.reset(); clearLevel();
+  const def = WAVE_LEVEL;
+  const record = bossRushRecord();
+  const seed = record.runs + 1;
+  g.mode = 'bossrush'; g.state = 'play'; g.levelIndex = -1;
+  g.slices = 0; g.goalCount = 0; g.gemTotal = 0; g.gemGoal = 0; g.kills = 0; g.time = 0; g.freedNow = 0;
+  g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak); resetMusicRate();
+  g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
+  g.enemies = []; g.gems = []; g.doors = []; g.friends = []; g.bosses = []; g.relics = []; g.shots = [];
+  g.allies = []; g.waveRun = null;
+  g.rushRun = newBossRushRun({ seed, hearts: GRISBINO_LIVES });
+  g.rushTimer = BOSS_RUSH_READY_DELAY;
+  progress.bossrush = normalizeBossRushRecord({ ...record, runs: seed });
+  persist();
+  scene.background = skyTexture(def.sky[0], def.sky[1]);
+  scene.fog = new THREE.Fog(def.fog, def.atmosphere.fogNear, def.atmosphere.fogFar);
+  g.levelHemi = def.atmosphere.hemi;
+  hemi.color.setHex(g.levelHemi); hemi.intensity = 0.9; sun.intensity = 1.2; playerLight.intensity = 0;
+  g.world = new World(scene, def, { lowPower: touchDevice });
+  g.world.updateWaveGates(4);
+  g.player = new Player(g.world, {
+    rules: def.rules, hpMax: GRISBINO_LIVES, onHurt: playerHurt, onShield: shieldBlock,
+    boots: progress.boots, bass: progress.kit.bass,
+  });
+  g.player.weapon = BASS_WEAPON;
+  applyCheatMods(g.player, cheats);
+  announceWeapon(BASS_WEAPON);
+  scene.add(g.player.mesh);
+  g.player.reset(g.world.start);
+  cameraRig.options.distance = camDistance;
+  resetCameraBehind();
+  ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
+  ui.show(ui.wavesover, false); ui.show(ui.waves, false);
+  ui.show(ui.bossrush, false); ui.show(ui.bossrushover, false);
+  ui.setRule('Sette boss, cuori che non tornano');
+  ui.show(ui.hud, true); ui.show(hint, true);
+  ui.setBoss(null);
+  ui.toast(BOSS_RUSH_TITLE, 3200);
+  ui.dialog(BOSS_RUSH_TITLE, mutatorSummary(g.rushRun.mutators), 5200);
+  startMusic(def.music);
+  hintTimer = setTimeout(() => ui.show(hint, false), 9000);
+}
+
+/** Il boss della fila entra al centro dell'arena, con i suoi cuori pieni. */
+function spawnRushBoss() {
+  const run = g.rushRun;
+  if (!run) return false;
+  const foe = currentBoss(run);
+  if (!foe) return false;
+  const arena = g.world?.arena;
+  const pos = arena
+    ? new THREE.Vector3(arena.x, arena.y, arena.z)
+    : new THREE.Vector3(g.world?.start?.x || 0, g.world?.start?.y || 0, g.world?.start?.z || 0);
+  const boss = new Boss(g, { kind: foe.kind, name: foe.name, color: foe.color, hp: foe.hp }, pos);
+  // La classe Boss fissa la velocità a 3.4: i mutatori la cambiano qui, senza
+  // toccare il resto del repertorio.
+  boss.speed = foe.speed;
+  g.bosses.push(boss); g.enemies.push(boss); g.boss = boss;
+  g.rushRun = beginBoss(run);
+  if (foe.timeLimit) g.rushRun.timeLimit = foe.timeLimit;
+  g.rushTimer = 0;
+  const status = bossRushStatus(g.rushRun);
+  ui.setBoss(foe.name, 1);
+  ui.dialog(foe.name, `Boss ${status.number} di ${status.total}.${foe.timeLimit ? ` Cronometro: ${foe.timeLimit} secondi.` : ''}`, 3800);
+  ui.toast(`Boss ${status.number} di ${status.total}: ${foe.name}`, 2600);
+  fx.burst(pos.clone().setY(pos.y + 1.5), foe.color, 20, 6);
+  audio.sfx('powerup');
+  return true;
+}
+
+/** Orologio della gabbia: attesa, boss in campo, caduta, respiro, prossimo. */
+function updateBossRush(dt) {
+  const run = g.rushRun;
+  if (!run) return;
+  if (run.phase === 'ready') {
+    g.rushTimer -= dt;
+    if (g.rushTimer <= 0) spawnRushBoss();
+    return;
+  }
+  if (run.phase === 'fight') {
+    g.rushRun = { ...run, bossTime: (run.bossTime || 0) + dt };
+    const foe = currentBoss(g.rushRun);
+    if (foe?.timeLimit && g.rushRun.bossTime >= foe.timeLimit) {
+      g.rushRun = bossTimeout(g.rushRun);
+      finishBossRush('timeout');
+      return;
+    }
+    if (g.bosses.some((boss) => !boss.dead)) return;
+    g.rushRun = registerBossDown(g.rushRun, g.rushRun.bossTime);
+    const points = g.rushRun.lastPoints || 0;
+    // Il mutatore «Secco» toglie la ricarica: le munizioni restano quelle che
+    // erano quando il boss è caduto.
+    if (g.rushRun.refill === false) g.ammo = {};
+    g.rushTimer = BOSS_RUSH_CLEAR_DELAY;
+    ui.setBoss(null);
+    ui.toast(`Boss battuto: +${points} punti.`, 2600);
+    ui.dialog('Boss battuto', `+${points} punti. Punteggio ${g.rushRun.score}. ${g.rushRun.cleared === g.rushRun.total ? 'La gabbia è vuota.' : 'Arriva il prossimo.'}`, 3000);
+    audio.sfx('powerup');
+    return;
+  }
+  if (run.phase === 'cleared') {
+    g.rushTimer -= dt;
+    if (g.rushTimer > 0) return;
+    const moved = nextBoss(g.rushRun);
+    g.rushRun = moved;
+    if (moved.phase === 'over') { finishBossRush('won'); return; }
+    spawnRushBoss();
+  }
+}
+
+/** Fine della gabbia: record, pannello e ritorno al menu. */
+function finishBossRush(reason = 'ko') {
+  if (g.state !== 'play' || g.mode !== 'bossrush') return;
+  g.rushRun = closeBossRush(g.rushRun, reason);
+  const run = g.rushRun;
+  g.state = 'bossrushover';
+  input.reset(); stopMusic(); document.exitPointerLock?.();
+  ui.clearDamage();
+  ui.show(ui.hud, false); ui.show(hint, false);
+  ui.setBoss(null);
+  const record = saveBossRushRecord(run);
+  ui.renderBossRushOver({
+    won: bossRushWon(run),
+    reason: run?.reason || reason,
+    reached: bossRushStatus(run).number,
+    cleared: run?.cleared || 0,
+    score: run?.score || 0,
+    best: record.best,
+    mutators: run?.mutators || [],
+  }, () => { ui.show(ui.bossrushover, false); toMenu(); });
+  ui.show(ui.bossrushover, true);
+  audio.sfx('die');
+}
+
+/** Un fotogramma della gabbia: giocatore, boss di turno e orologio. */
+function stepBossRush(dt) {
+  ui.updateDamage(dt);
+  const player = g.player;
+  if (!player) return;
+  applyCheatMods(player, cheats);
+  g.time += dt;
+  g.world.update(dt, g);
+  if (g.state !== 'play') return;
+  updatePowers(dt);
+  if (g.state !== 'play') return;
+  const events = player.update(dt, input, movementYaw());
+  if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
+  if (events.landed) audio.sfx('land');
+  if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }
+  if (events.slapBlocked) { audio.sfx('clang'); ui.toast('Serve il basso: nella gabbia arriva con i quattro stivali.', 2400); }
+  if (events.slap) weaponStrike();
+  if (g.throwCd > 0) g.throwCd -= dt;
+  if (input.hit('KeyQ')) throwShot();
+  chargeCollisions();
+  if (events.fell) player.respawn();
+  for (const key of ['gems', 'enemies']) {
+    g[key].forEach((entity) => { if (!(cheats.freeze && key === 'enemies')) entity.update?.(dt, g); });
+    g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
+  }
+  settleCrowd();
+  fx.update(dt);
+  if (g.state !== 'play') return;
+  updateBossRush(dt);
+  if (g.state !== 'play') return;
+  announceLifeLost(player);
+  if (player.hp <= 0) { finishBossRush('ko'); return; }
+  if (g.state !== 'play') return;
+  const status = bossRushStatus(g.rushRun);
+  ui.setHud({
+    hp: player.hp, hpMax: player.hpMax, health: player.health, healthMax: player.healthMax,
+    robot: player.robot, stall: player.chargeStall, stallMax: player.stallMax,
+    slices: 0, slicesInfinite: false,
+    powerups: powerupHud(progress, g.activePowers), friends: 0, friendsTotal: 1,
+    level: `Boss ${status.number}/${status.total}`, gemGoal: 0, goalCount: 0,
+  });
+}
+
 function step(dt) {
   ui.updateDamage(dt);
   const player = g.player, def = LEVELS[g.levelIndex], rules = def.rules || {};
@@ -1891,7 +2124,7 @@ addEventListener('keydown', (event) => {
   if (typing) return;
   if (event.code === 'KeyM' && !event.repeat) toggleMute();
   if (event.code === 'Escape' && g.state === 'menu' && ui.mapMode === 'zone' && !event.repeat) {
-    event.preventDefault(); ui.showWorldMap(progress, startLevel, launchMinigame); return;
+    event.preventDefault(); ui.showWorldMap(progress, startLevel, launchMinigame, openBossRushPanel); return;
   }
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
   if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library', 'commands'].includes(g.state)) { closePanel(); return; }
@@ -1934,7 +2167,7 @@ function loop(now) {
   tickShimmer(dt);
   // «Lento» rallenta il mondo, non l'interfaccia: il tempo passa solo per il gioco.
   const tick = dt * cheatTimeScale(cheats);
-  if (g.state === 'play') { (g.mode === 'waves' ? stepWaves : step)(tick); updateCamera(tick); }
+  if (g.state === 'play') { (g.mode === 'waves' ? stepWaves : g.mode === 'bossrush' ? stepBossRush : step)(tick); updateCamera(tick); }
   else if (g.state === 'cinema') updateCinema(dt);
   else if (g.state === 'minigame') minigames.update(dt, input);
   // «Disco» colora le luci esistenti: nessuna geometry in più, solo luce a caso.

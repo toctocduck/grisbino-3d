@@ -13,6 +13,7 @@
 import { normalizeProgress } from './progression.js';
 import { LEVELS, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_START, ARCHIVE_START, findFriend } from './levels.js';
 import { COLLECTIBLES } from './collectibles.js';
+import { normalizeBossRushRecord } from './boss-rush.js';
 
 export const SAVE_EXTENSION = '.grisb';
 export const SAVE_MAGIC = 'GRISBINO SAVE';
@@ -89,6 +90,7 @@ export function canonicalProgress(progress) {
   return {
     version: 3,
     waves: { best: clamp(normalized.waves?.best, 0, MAX_WAVES) },
+    bossrush: normalizeBossRushRecord(normalized.bossrush),
     maxHearts: clamp(normalized.maxHearts || 7, 3, 7),
     boots: clamp(normalized.boots ?? 4, 0, 4),
     kit: { bass: normalized.kit?.bass === true, slices: normalized.kit?.slices === true },

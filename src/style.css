@@ -169,6 +169,11 @@ html.touch-ui #touch-controls .gameboy-key, html.touch-ui #touch-controls .joyst
 .map-region.complete { background: #e8f6df; }
 .map-region.locked { filter: grayscale(.65); opacity: .68; }
 .map-region.locked.selected { opacity: 1; }
+/* La zona extra non è una regione da cinque tappe: cornice dorata e stellina,
+   così non si confonde con le dieci zone della storia. */
+.map-region.bonus { border: 3px dashed var(--y); background: #fff8dc; }
+.map-region.bonus.complete { background: #f3e8b8; }
+.map-region.bonus .map-region-number { background: var(--ink) !important; color: var(--y); }
 .intro-panel { margin-bottom: 12px; background: rgba(255, 244, 214, .78); }
 .intro-lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
 .intro-lesson { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
@@ -814,6 +819,12 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .waves-panel { max-width: 720px; }
 .waves-record { margin: 0 0 8px; color: #ffe14a; font-size: 13px; }
 .waves-help { margin: 0 0 12px; color: #c8c2d8; font-size: 12px; line-height: 1.5; }
+/* La gabbia dei sette: i mutatori pescati si leggono prima di entrare, uno per
+   riga, con il nome in evidenza. */
+.bossrush-mutators { display: grid; gap: 6px; margin: 0 0 16px; padding: 0; }
+.bossrush-mutators-title { margin: 0; color: #ffe14a; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; }
+.bossrush-mutator { margin: 0; padding: 7px 10px; border: 2px solid rgba(255, 225, 74, .35); border-radius: 10px; background: rgba(255, 225, 74, .08); color: #e8e2f4; font-size: 12px; line-height: 1.45; }
+.bossrush-mutator b { color: #ffe14a; }
 .waves-squad {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
   border: 2px solid #3a2a4a; background: rgba(20, 12, 28, 0.7);

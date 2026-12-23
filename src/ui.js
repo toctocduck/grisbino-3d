@@ -1,6 +1,7 @@
 import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVELS, NEW_LEVELS, LEGACY_LEVELS, CHARACTERS } from './levels.js';
 import { natureSummary } from './affinity.js';
 import { WAVES_TITLE, WAVES_SQUAD_MAX, WAVES_ZONES } from './waves.js';
+import { BOSS_RUSH_TITLE, BOSS_RUSH_BOSSES, mutatorSummary, normalizeBossRushRecord } from './boss-rush.js';
 import { commandGroups } from './commands.js';
 import { COLLECTIBLES, collectionSummary } from './collectibles.js';
 import { codexEntry, hiddenCodexEntry } from './codex.js';
@@ -14,7 +15,7 @@ import { sliceLabel, sliceStreakLabel, STREAK_MIN_SHOWN } from './slices.js';
 import { touchUi } from './device.js';
 import {
   MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, ZONE_VIEWBOX,
-  mapRegionState, currentMapRegion, zoneStopPoints, zoneRoutePath,
+  mapRegionState, currentMapRegion, zoneStopPoints, zoneRoutePath, getMapRegion,
 } from './map.js';
 
 const $ = (id) => document.getElementById(id);
@@ -115,13 +116,14 @@ export class UI {
     this.library = $('library'); this.commands = $('commands');
     this.home = $('home'); this.screen = 'home';
     this.waves = $('waves'); this.wavesover = $('wavesover');
+    this.bossrush = $('bossrush'); this.bossrushover = $('bossrushover');
     this.cinema = $('cinema'); this.credits = $('credits');
     this.console = $('cheat-console'); this.consoleLog = $('cheat-log'); this.consoleInput = $('cheat-input');
     this.consoleHistory = []; this.consoleIndex = -1;
     this.viewer = null; this.codexIndex = 0; this.collectionIndex = 0;
     this.bookViewer = null; this.summarizeLibrary = null; this.libraryToken = 0;
     this.collectionButtons = []; this.collectionProgress = null;
-    this.waveSquad = []; this.wavesInfo = null;
+    this.waveSquad = []; this.wavesInfo = null; this.bossRushInfo = null;
     this.cut = null; this.cutIndex = 0;
     this.cinemaScript = null; this.cinemaKey = null;
     this.touchDevice = touchUi;
@@ -570,9 +572,13 @@ export class UI {
     svg.appendChild(svgElement('path', { class: 'map-route archive-route', d: ARCHIVE_ROUTE }));
     world.appendChild(svg);
 
-    MAP_REGIONS.forEach((region, regionIndex) => {
+    // La zona extra non si vede finché non è sbloccata: prima dei titoli di
+    // coda non esiste, quindi non ha senso mostrarne un segnaposto grigio.
+    const regions = MAP_REGIONS.filter((region) => !region.bonus || !mapRegionState(region.id, progress).locked);
+    regions.forEach((region, regionIndex) => {
       const state = mapRegionState(region.id, progress);
       const classes = ['map-region'];
+      if (region.bonus) classes.push('bonus');
       if (region.id === selectedId) classes.push('selected');
       if (region.id === currentId) classes.push('current');
       if (state.locked) classes.push('locked');
@@ -582,6 +588,19 @@ export class UI {
       button.style.left = `${region.x / MAP_VIEWBOX.width * 100}%`;
       button.style.top = `${region.y / MAP_VIEWBOX.height * 100}%`;
       if (region.id === currentId) button.setAttribute('aria-current', 'true');
+      if (region.bonus) {
+        const beaten = Math.max(0, Math.floor(Number(state.completed) || 0));
+        button.setAttribute('aria-label', `${BOSS_RUSH_TITLE}: ${beaten} boss su ${BOSS_RUSH_BOSSES.length} battuti. Apre il pannello della gabbia.`);
+        button.title = region.description;
+        const mark = element('span', 'map-region-number', '★');
+        mark.style.backgroundColor = region.color; mark.setAttribute('aria-hidden', 'true');
+        button.appendChild(mark);
+        button.appendChild(element('span', 'map-region-name', region.shortName));
+        button.appendChild(element('small', '', `${beaten}/${BOSS_RUSH_BOSSES.length} boss · ${state.complete ? 'vinta' : 'extra'}`));
+        button.addEventListener('click', () => onSelect(region.id));
+        world.appendChild(button);
+        return;
+      }
       const name = region.legacy ? 'Archivio delle prime avventure' : LEVEL_BLOCKS.find((block) => block.id === region.id).name;
       const status = state.complete ? 'completata' : state.locked ? 'bloccata' : `${state.available} tappe disponibili`;
       button.setAttribute('aria-label', `Apri la sotto-mappa di ${name}: ${state.completed} tappe completate su 5, ${status}`);
@@ -691,10 +710,12 @@ export class UI {
     return section;
   }
 
-  _selectMapRegion(regionId, progress, onPlay, onMinigame) {
+  _selectMapRegion(regionId, progress, onPlay, onMinigame, onBonus) {
+    // La gabbia non ha sotto-mappa: il clic apre direttamente il suo pannello.
+    if (getMapRegion(regionId).bonus) { onBonus?.(regionId); return; }
     this.selectedRegionId = regionId;
     this.mapMode = 'zone';
-    this.renderMenu(progress, onPlay, onMinigame);
+    this.renderMenu(progress, onPlay, onMinigame, onBonus);
     const buttons = [...this.cards.querySelectorAll('button')];
     const target = buttons.find((button) => button.classList.contains('zone-stop-card') && !button.disabled)
       || buttons.find((button) => button.classList.contains('door-replay'))
@@ -702,9 +723,9 @@ export class UI {
     this._focus(target);
   }
 
-  showWorldMap(progress, onPlay, onMinigame) {
+  showWorldMap(progress, onPlay, onMinigame, onBonus) {
     this.mapMode = 'world';
-    this.renderMenu(progress, onPlay, onMinigame);
+    this.renderMenu(progress, onPlay, onMinigame, onBonus);
     const target = [...this.cards.querySelectorAll('button')]
       .find((button) => button.dataset.region === this.selectedRegionId);
     this._focus(target);
@@ -814,7 +835,7 @@ export class UI {
     return wrap;
   }
 
-  renderMenu(progress, onPlay, onMinigame) {
+  renderMenu(progress, onPlay, onMinigame, onBonus) {
     const currentId = currentMapRegion(progress);
     this.updatePlayButton(progress);
     // Il pulsante delle ondate resta in vista ma spento finché la storia non è
@@ -841,7 +862,7 @@ export class UI {
     if (this.mapMode === 'world') {
       this.cards.appendChild(this._buildIntroPanel(progress, onPlay));
       const world = this._buildWorldMap(progress, selectedId, currentId,
-        (regionId) => this._selectMapRegion(regionId, progress, onPlay, onMinigame));
+        (regionId) => this._selectMapRegion(regionId, progress, onPlay, onMinigame, onBonus));
       layout.appendChild(world.panel); this.cards.appendChild(layout);
       this._centerMapRegion(world.scroller, world.world, MAP_REGIONS.find((region) => region.id === selectedId));
       return;
@@ -849,7 +870,7 @@ export class UI {
 
     const selectedState = mapRegionState(selectedId, progress);
     const detail = this._buildRegionDetail(selectedState, progress, onPlay, onMinigame);
-    detail.querySelector('.region-back').addEventListener('click', () => this.showWorldMap(progress, onPlay, onMinigame));
+    detail.querySelector('.region-back').addEventListener('click', () => this.showWorldMap(progress, onPlay, onMinigame, onBonus));
     layout.appendChild(detail); this.cards.appendChild(layout);
     const currentStop = selectedState.entries.findIndex((entry) => entry.index === selectedState.currentIndex);
     const stopIndex = currentStop >= 0 ? currentStop : selectedState.entries.length - 1;
@@ -1249,6 +1270,79 @@ export class UI {
       if (squad.length) body.appendChild(element('p', 'wavesover-squad', `Squadra: ${squad.join(', ')}`));
     }
     const button = $('btn-wavesover-menu');
+    if (button) button.onclick = () => onMenu?.();
+    return stats;
+  }
+
+  /* ---------- la gabbia dei sette: boss di fila, mutatori pescati ---------- */
+  openBossRush(info = {}) {
+    this.bossRushInfo = {
+      record: normalizeBossRushRecord(info.record),
+      open: info.open === true,
+      onStart: typeof info.onStart === 'function' ? info.onStart : null,
+      mutators: Array.isArray(info.mutators) ? info.mutators : [],
+    };
+    const title = $('bossrush-title');
+    if (title) title.textContent = BOSS_RUSH_TITLE;
+    this.renderBossRush();
+    this.show(this.bossrush, true);
+  }
+
+  renderBossRush() {
+    const info = this.bossRushInfo || {};
+    const record = normalizeBossRushRecord(info.record);
+    const recordEl = $('bossrush-record');
+    if (recordEl) {
+      recordEl.textContent = record.best > 0
+        ? `Record: ${record.best} punti, ${record.cleared}/${BOSS_RUSH_BOSSES.length} boss di fila, ${record.runs} tentativi.`
+        : `Nessun record: sette boss di fila, cuori che non tornano e tre mutatori pescati prima di entrare.`;
+    }
+    const help = $('bossrush-help');
+    if (help) {
+      help.textContent = info.open
+        ? 'Si entra con i cuori che hai: fra un boss e l’altro non tornano né le vite né le munizioni.'
+        : 'La gabbia si apre a partita finita, dopo l’ultima tappa delle dieci zone.';
+    }
+    const list = $('bossrush-mutators');
+    if (list) {
+      list.replaceChildren();
+      list.appendChild(element('p', 'bossrush-mutators-title', 'Mutatori di questa partita'));
+      const mutators = Array.isArray(info.mutators) ? info.mutators : [];
+      for (const mutator of mutators) {
+        const row = element('p', 'bossrush-mutator');
+        row.appendChild(element('b', '', String(mutator.name || '')));
+        row.appendChild(document.createTextNode(` ${mutator.blurb || ''}`));
+        list.appendChild(row);
+      }
+      if (!mutators.length) list.appendChild(element('p', 'bossrush-mutator', mutatorSummary(mutators)));
+    }
+    const start = $('btn-bossrush-start');
+    if (start) {
+      start.disabled = !info.open;
+      start.textContent = info.open ? 'Entra nella gabbia' : 'Si sblocca a partita finita';
+      start.onclick = () => { if (start.disabled) return; info.onStart?.(); };
+    }
+    return { open: info.open === true, mutators: Array.isArray(info.mutators) ? info.mutators.map((m) => m.id) : [] };
+  }
+
+  /** Fine della gabbia: quanti boss, quanto punteggio, quale record. */
+  renderBossRushOver(stats = {}, onMenu) {
+    const won = stats.won === true;
+    const title = $('bossrushover-title');
+    if (title) title.textContent = won ? 'GABBIA SVUOTATA' : 'LA GABBIA TI HA TENUTO';
+    const body = $('bossrushover-body');
+    if (body) {
+      body.replaceChildren();
+      const reached = Math.max(1, Math.floor(Number(stats.reached) || 1));
+      body.appendChild(element('p', 'bossrushover-line', won
+        ? 'Sette boss su sette: la gabbia è vuota.'
+        : `Ti sei fermato al boss ${reached} di ${BOSS_RUSH_BOSSES.length}${stats.reason === 'timeout' ? ', con il cronometro a zero' : ''}.`));
+      body.appendChild(element('p', '', `Boss battuti: ${Math.max(0, Math.floor(Number(stats.cleared) || 0))}/${BOSS_RUSH_BOSSES.length}`));
+      body.appendChild(element('p', '', `Punteggio: ${Math.max(0, Math.floor(Number(stats.score) || 0))}`));
+      body.appendChild(element('p', '', `Record: ${Math.max(0, Math.floor(Number(stats.best) || 0))}`));
+      body.appendChild(element('p', 'bossrushover-mutators', mutatorSummary(stats.mutators)));
+    }
+    const button = $('btn-bossrushover-menu');
     if (button) button.onclick = () => onMenu?.();
     return stats;
   }

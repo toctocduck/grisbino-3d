@@ -6,6 +6,11 @@ import {
   MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, ZONE_VIEWBOX, routePath,
   getMapRegion, regionIdForLevel, mapRegionState, currentMapRegion, zoneStopPoints, zoneRoutePath,
 } from './src/map.js';
+import { BOSS_RUSH_BOSSES } from './src/boss-rush.js';
+import { FINAL_LEVEL } from './src/credits.js';
+
+/** Le regioni da cinque tappe: la zona extra dei boss non ne fa parte. */
+const STAGE_REGIONS = MAP_REGIONS.filter((region) => !region.bonus);
 
 let tests = 0;
 function test(name, callback) { callback(); tests++; console.log(`ok ${tests} - ${name}`); }
@@ -15,12 +20,14 @@ const complete = (progress, index) => {
   progress.best[level.id] = { ...(progress.best[level.id] || {}), done: true };
 };
 
-test('mappa con dieci regioni e Archivio, coordinate uniche nel viewBox', () => {
-  assert.equal(MAP_REGIONS.length, 11);
-  assert.equal(MAP_REGIONS.filter((region) => !region.legacy).length, 10);
+test('mappa con dieci regioni, Archivio e la zona extra, coordinate uniche nel viewBox', () => {
+  assert.equal(MAP_REGIONS.length, 12);
+  assert.equal(MAP_REGIONS.filter((region) => !region.legacy && !region.bonus).length, 10);
   assert.deepEqual(MAP_REGIONS.slice(0, 10).map((region) => region.id), LEVEL_BLOCKS.map((block) => block.id));
-  assert.equal(new Set(MAP_REGIONS.map((region) => region.id)).size, 11);
-  assert.equal(new Set(MAP_REGIONS.map((region) => `${region.x},${region.y}`)).size, 11);
+  assert.equal(MAP_REGIONS.filter((region) => region.bonus).length, 1);
+  assert.equal(MAP_REGIONS[11].id, 'bossrush');
+  assert.equal(new Set(MAP_REGIONS.map((region) => region.id)).size, 12);
+  assert.equal(new Set(MAP_REGIONS.map((region) => `${region.x},${region.y}`)).size, 12);
   for (const region of MAP_REGIONS) {
     assert.ok(region.x >= 0 && region.x <= MAP_VIEWBOX.width, region.id);
     assert.ok(region.y >= 0 && region.y <= MAP_VIEWBOX.height, region.id);
@@ -38,7 +45,7 @@ test('i nomi doppi restano interi nelle etichette della mappa', () => {
 
 test('le regioni coprono le 55 tappe e la zona 0 resta fuori dalla mappa', () => {
   const indexes = [];
-  for (const region of MAP_REGIONS) {
+  for (const region of STAGE_REGIONS) {
     const state = mapRegionState(region.id, empty());
     assert.equal(state.entries.length, 5, region.id);
     indexes.push(...state.entries.map((entry) => entry.index));
@@ -56,7 +63,7 @@ test('i path collegano le regioni nell’ordine e la deviazione porta all’Arch
 });
 
 test('ogni sotto-mappa ha cinque nodi nel viewBox e un path che li collega', () => {
-  for (const region of MAP_REGIONS) {
+  for (const region of STAGE_REGIONS) {
     const points = zoneStopPoints(region.id);
     assert.equal(points.length, 5, region.id);
     assert.equal(new Set(points.map((point) => `${point.x},${point.y}`)).size, 5, region.id);
@@ -180,6 +187,33 @@ test('la navigazione globale e di zona è collegata a pulsanti, focus e stili re
   assert.ok(main.includes("ui.mapMode = 'zone'") && main.includes('ui.showWorldMap'));
   assert.ok(css.includes('.zone-map-scroll') && css.includes('.zone-stop-item') && css.includes('.zone-stop-card'));
   assert.ok(css.includes('.tablet-device .zone-map'));
+});
+
+test('la zona extra non esiste finché la storia non è chiusa', () => {
+  const progress = empty();
+  const locked = mapRegionState('bossrush', progress);
+  assert.equal(locked.bonus, true);
+  assert.equal(locked.locked, true);
+  assert.equal(locked.available, 0);
+  assert.equal(locked.completed, 0);
+  assert.equal(locked.entries.length, 0);
+  assert.equal(locked.total, BOSS_RUSH_BOSSES.length);
+  assert.equal(currentMapRegion(progress), 'band');
+  // I titoli di coda arrivano con l'ultima tappa delle dieci zone: prima di
+  // quella la zona non compare nemmeno nel percorso della mappa.
+  assert.equal(MAP_ROUTE.includes('880 580'), false);
+  progress.best[FINAL_LEVEL.id] = { gems: 0, friends: 0, done: true };
+  const open = mapRegionState('bossrush', progress);
+  assert.equal(open.locked, false);
+  assert.equal(open.available, 1);
+  assert.equal(open.complete, false);
+  progress.bossrush = { best: 5200, cleared: BOSS_RUSH_BOSSES.length, runs: 4 };
+  const won = mapRegionState('bossrush', progress);
+  assert.equal(won.complete, true);
+  assert.equal(won.completed, BOSS_RUSH_BOSSES.length);
+  assert.equal(won.record.best, 5200);
+  // La zona extra non ruba il posto della regione corrente nella mappa.
+  assert.notEqual(currentMapRegion(progress), 'bossrush');
 });
 
 console.log(`\n${tests} test mappa superati.`);

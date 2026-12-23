@@ -1,6 +1,6 @@
 {
   "name": "grisbino-3d",
-  "version": "0.46.2",
+  "version": "0.47.0",
   "private": true,
   "type": "module",
   "description": "Platformer 3D in three.js basato sul Ciclo di Grisbino",
@@ -10,7 +10,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "midi": "node scripts/export-midi.mjs",
-    "test": "node test-core.mjs && node test-input.mjs && node test-camera.mjs && node test-map.mjs && node test-movement.mjs && node test-damage.mjs && node test-retro.mjs && node test-features.mjs && node test-hud.mjs && node test-avatar.mjs && node test-slices.mjs && node test-slice-streak.mjs && node test-powerups.mjs && node test-savefile.mjs && node test-collectibles.mjs && node test-codex.mjs && node test-cutscenes.mjs && node test-panels.mjs && node test-roofs.mjs && node test-labels.mjs && node test-shimmer.mjs && node test-weapons.mjs && node test-arena.mjs && node test-arena-layout.mjs && node test-audio.mjs && node test-music-tempo.mjs && node test-cheats.mjs && node test-friends.mjs && node test-midi.mjs && node test-voices.mjs && node test-kits.mjs && node test-gameover.mjs && node test-zone.mjs && node test-intro.mjs && node test-dream.mjs && node test-chat.mjs && node test-menu.mjs && node test-cinema.mjs && node test-backdrop.mjs && node test-relic-models.mjs && node test-versus.mjs && node test-credits.mjs && node test-affinity.mjs && node test-waves.mjs && node test-book.mjs && node test-props.mjs && node test-mobile.mjs && node test-app-mode.mjs && node test-life.mjs && node test-home.mjs && node test-colliders.mjs && node test-boss-names.mjs && node test-sticky.mjs"
+    "test": "node test-core.mjs && node test-input.mjs && node test-camera.mjs && node test-map.mjs && node test-movement.mjs && node test-damage.mjs && node test-retro.mjs && node test-features.mjs && node test-hud.mjs && node test-avatar.mjs && node test-slices.mjs && node test-slice-streak.mjs && node test-powerups.mjs && node test-savefile.mjs && node test-collectibles.mjs && node test-codex.mjs && node test-cutscenes.mjs && node test-panels.mjs && node test-roofs.mjs && node test-labels.mjs && node test-shimmer.mjs && node test-weapons.mjs && node test-arena.mjs && node test-arena-layout.mjs && node test-audio.mjs && node test-music-tempo.mjs && node test-cheats.mjs && node test-friends.mjs && node test-midi.mjs && node test-voices.mjs && node test-kits.mjs && node test-gameover.mjs && node test-zone.mjs && node test-intro.mjs && node test-dream.mjs && node test-chat.mjs && node test-menu.mjs && node test-cinema.mjs && node test-backdrop.mjs && node test-relic-models.mjs && node test-versus.mjs && node test-credits.mjs && node test-affinity.mjs && node test-waves.mjs && node test-book.mjs && node test-props.mjs && node test-mobile.mjs && node test-app-mode.mjs && node test-life.mjs && node test-home.mjs && node test-colliders.mjs && node test-boss-names.mjs && node test-sticky.mjs && node test-boss-rush.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC o dall'APK Android. Build 0.46.2: la scheda che si apre da telefono dice solo gioco non disponibile su mobile, serve un computer e l'indirizzo da aprire, senza gergo da sviluppatore; dalla pausa si accende la camera agganciata, che resta sempre dietro al personaggio e gira con lui, così anche con una croce direzionale, senza stick destro né mouse, si punta quel che si vuole attaccare; la carica del robot ha l'icona della batteria accanto alla barra e, da spento, la percentuale sale da 0 a 100 come un telefono in carica invece di contare alla rovescia; Grisbino comincia la zona con sette vite e ne recupera una a ogni tappa nuova (chi chiude la tappa 1 con tre comincia la 2 con quattro e la barra piena), mentre Brisé e Paolone hanno sette vite ma una barra da due punti, quindi ogni colpo normale costa mezza vita e un colpo di boss una vita intera; nemici, boss e compagni hanno un collider, non si sovrappongono più fra loro né al giocatore; quando ChatGippitì ricarica non viene più individuato e torna visibile solo a batteria piena e dopo essersi mosso dal punto in cui si era spento; i boss di tappa non si chiamano più «Alpha», ognuno ha il suo nome, da Sergio la Guardia Semplice a Mirella del Reparto Coccodrilli. Restano la modalità app (?app=1) con il pad touch in pagina, levetta analogica e pulsanti SALTO, ATTACCA, TURBO, COLPO, START e SELECT; il tiro a distanza per personaggio, con trenta colpi in tabella e cinque traiettorie; le fette di sbvrropizza come solo punteggio; l'HUD con i contatori separati di fette e colpi; i boss con due punti di danno per attacco, otto repertori e inseguimento a distanza di ingaggio; il contatore graffiti delle fette di fila; l'amplificatore che porta la musica della tappa a 1,5x; le quattro lezioni della zona 0 con il sogno a memoria morbida; le otto strutture delle mappe con i boss. La home ha due porte, il gioco e il tomo." />
+  <meta name="description" content="Platformer 3D in three.js sul Ciclo di Grisbino, da giocare da PC o dall'APK Android. Build 0.47.0: zona extra La Gabbia dei Sette, sette boss di fila con tre mutatori pescati, che compare sulla mappa solo a partita finita; dalla pausa si accende la camera agganciata, che resta sempre dietro al personaggio e gira con lui, così anche con una croce direzionale, senza stick destro né mouse, si punta quel che si vuole attaccare; la carica del robot ha l'icona della batteria accanto alla barra e, da spento, la percentuale sale da 0 a 100 come un telefono in carica invece di contare alla rovescia; Grisbino comincia la zona con sette vite e ne recupera una a ogni tappa nuova (chi chiude la tappa 1 con tre comincia la 2 con quattro e la barra piena), mentre Brisé e Paolone hanno sette vite ma una barra da due punti, quindi ogni colpo normale costa mezza vita e un colpo di boss una vita intera; nemici, boss e compagni hanno un collider, non si sovrappongono più fra loro né al giocatore; quando ChatGippitì ricarica non viene più individuato e torna visibile solo a batteria piena e dopo essersi mosso dal punto in cui si era spento; i boss di tappa non si chiamano più «Alpha», ognuno ha il suo nome, da Sergio la Guardia Semplice a Mirella del Reparto Coccodrilli. Restano la modalità app (?app=1) con il pad touch in pagina, levetta analogica e pulsanti SALTO, ATTACCA, TURBO, COLPO, START e SELECT; il tiro a distanza per personaggio, con trenta colpi in tabella e cinque traiettorie; le fette di sbvrropizza come solo punteggio; l'HUD con i contatori separati di fette e colpi; i boss con due punti di danno per attacco, otto repertori e inseguimento a distanza di ingaggio; il contatore graffiti delle fette di fila; l'amplificatore che porta la musica della tappa a 1,5x; le quattro lezioni della zona 0 con il sogno a memoria morbida; le otto strutture delle mappe con i boss. La home ha due porte, il gioco e il tomo." />
   <meta name="theme-color" content="#111111" />
   <title>T-BOY's GRISBINO - ADVENTURES IN FURRYLAND</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -380,6 +380,32 @@
       <h2 id="wavesover-title" class="gameover-title">SQUADRA A TERRA</h2>
       <div id="wavesover-body"></div>
       <button id="btn-wavesover-menu" type="button">Torna al menu</button>
+    </div>
+  </div>
+
+  <!-- Zona extra: sette boss di fila e tre mutatori pescati prima di entrare.
+       Il pannello esiste sempre, ma la zona sulla mappa compare solo a partita
+       finita: senza i titoli di coda non c'è nessun modo di arrivare qui. -->
+  <div id="bossrush" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bossrush-title">
+    <div class="panel waves-panel bossrush-panel">
+      <header class="panel-head">
+        <h2 id="bossrush-title">La Gabbia dei Sette</h2>
+        <button id="btn-bossrush-close" class="close-x" type="button" aria-label="Chiudi la gabbia dei sette">Chiudi</button>
+      </header>
+      <p id="bossrush-record" class="waves-record"></p>
+      <p id="bossrush-help" class="waves-help"></p>
+      <div id="bossrush-mutators" class="bossrush-mutators" role="list" aria-label="Mutatori di questa partita"></div>
+      <div class="panel-actions">
+        <button id="btn-bossrush-start" type="button">Entra nella gabbia</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bossrushover" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bossrushover-title">
+    <div class="panel small gameover-panel">
+      <h2 id="bossrushover-title" class="gameover-title">LA GABBIA TI HA TENUTO</h2>
+      <div id="bossrushover-body"></div>
+      <button id="btn-bossrushover-menu" type="button">Torna al menu</button>
     </div>
   </div>
 

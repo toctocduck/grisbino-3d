@@ -317,14 +317,14 @@ test('main.js collega la modalità: comando, cambio avatar, fine e ritorno', () 
   assert.ok(main.includes('function startWaves(squadNames = [])'));
   assert.ok(main.includes("g.mode = 'waves'"), 'la partita deve entrare in modalità ondate');
   assert.ok(main.includes('function stepWaves(dt)'));
-  assert.ok(main.includes("g.mode === 'waves' ? stepWaves : step"), 'il loop deve scegliere il passo giusto');
+  assert.ok(main.includes("g.mode === 'waves' ? stepWaves : g.mode === 'bossrush' ? stepBossRush : step"), 'il loop deve scegliere il passo giusto');
   assert.ok(main.includes('function wavesHeroDown()'));
   assert.ok(main.includes('heroDown(run)'), 'il cambio comando passa dalla regola pura');
   assert.ok(main.includes('ui.dialog(`${result.next} prende il comando`'));
   assert.ok(main.includes('function endWaves()'));
   assert.ok(main.includes('progress.waves = { best'));
   assert.ok(main.includes('ui.renderWavesOver('));
-  assert.ok(main.includes("startMusic(g.mode === 'waves' ? WAVE_LEVEL.music"), 'la pausa deve riprendere la musica giusta');
+  assert.ok(main.includes("startMusic(g.mode === 'waves' || g.mode === 'bossrush' ? WAVE_LEVEL.music"), 'la pausa deve riprendere la musica giusta');
 });
 
 test('il pannello delle ondate esiste, si apre dal menu e dice il nome della modalità', () => {

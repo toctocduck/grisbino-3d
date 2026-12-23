@@ -2,6 +2,7 @@ import { LEVELS, LEVEL_BLOCKS, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_START, ARCHI
 import { normalizePowers } from './powerups.js';
 import { COLLECTIBLES } from './collectibles.js';
 import { GRISBINO_LIVES } from './avatar.js';
+import { normalizeBossRushRecord } from './boss-rush.js';
 
 const FRIEND_NAME_ALIASES = new Map([['Sburzia', 'Sbvrzia'], ['Majin Magi', 'Brisé']]);
 const normalizeFriendNames = (names) => [...new Set(names
@@ -61,6 +62,9 @@ export function normalizeProgress(raw) {
     // Record della modalità a ondate: sopravvive al salvataggio, non sblocca
     // nulla da solo (lo sblocco dipende dalle tappe completate).
     waves: { best: clampInt(value.waves?.best, 0, 9999, 0) },
+    // Zona extra: punti, boss in fila e tentativi. Non sblocca nulla da sola,
+    // lo sblocco dipende dall'ultima tappa delle dieci zone.
+    bossrush: normalizeBossRushRecord(value.bossrush),
     collectibles: normalizeCollectibles(value.collectibles),
     best,
     friends: Array.isArray(value.friends) ? normalizeFriendNames(value.friends) : [],
