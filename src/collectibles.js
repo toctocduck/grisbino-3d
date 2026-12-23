@@ -6,7 +6,7 @@ export const COLLECTIBLE_SETS = {
   band: [
     { slug: 'plettro', name: 'Plettro di Alex', desc: 'Plettro consumato da un lato solo. Alex giura che suona meglio così.' },
     { slug: 'flauto', name: 'Flauto stonato di Joe', desc: 'Flauto dolce con un foro otturato dalla cera. Stona in modo riconoscibile.' },
-    { slug: 'scontrino', name: 'Scontrino del Gattone', desc: 'Scontrino illeggibile del bar di Paolone. Cifra totale: una sbvrropizza.' },
+    { slug: 'scontrino', name: 'Scontrino del Gattone', desc: 'Scontrino illeggibile del bar di Paolone. Cifra totale: una sbobbapizza.' },
     { slug: 'corda', name: 'Corda di riserva', desc: 'Corda di basso arrugginita, tenuta in tasca per scaramanzia.' },
   ],
   lodigiani: [
@@ -29,7 +29,7 @@ export const COLLECTIBLE_SETS = {
   ],
   west: [
     { slug: 'distintivo', name: 'Distintivo di Ciriaco', desc: 'Distintivo di sceriffo onorario, trovato sotto un tavolo del saloon.' },
-    { slug: 'bottiglia', name: 'Sbvrrobirra sospetta', desc: 'Bottiglia con qualcosa dentro che non è birra. Il coyote non risponde.' },
+    { slug: 'bottiglia', name: 'Sbobbabirra sospetta', desc: 'Bottiglia con qualcosa dentro che non è birra. Il coyote non risponde.' },
     { slug: 'clacson', name: 'Clacson di Matteo', desc: 'Clacson che suona da solo le prime note della sigla della band.' },
     { slug: 'sogno', name: 'Sogno luminoso', desc: 'Barattolo di sogni di contrabbando. Luccica e scalda le mani.' },
   ],
@@ -47,14 +47,14 @@ export const COLLECTIBLE_SETS = {
   ],
   silicio: [
     { slug: 'antenna', name: 'Antenna 5G portatile', desc: 'Antenna tascabile che prende cinque tacche e nessun senso.' },
-    { slug: 'teglia', name: 'Teglia di Paolone', desc: 'Teglia con tracce di sbvrropizza e di morsi non umani.' },
+    { slug: 'teglia', name: 'Teglia di Paolone', desc: 'Teglia con tracce di sbobbapizza e di morsi non umani.' },
     { slug: 'scaglia', name: 'Scaglia di coccodrillo', desc: 'Scaglia caduta durante una recrudescenza. Ancora tiepida.' },
     { slug: 'lacrima', name: 'Lacrima di coccodrillo', desc: 'Lacrima in provetta, raccolta da Elena per la scientificità.' },
   ],
   carpaneto: [
     { slug: 'campana', name: 'Campanella del monastero', desc: 'Campanella che suona alle ore sbagliate, con convinzione.' },
     { slug: 'monopattino', name: 'Monopattino segreto', desc: 'Arma segreta di Frate Ivan. Freni: nessuno. Fede: molta.' },
-    { slug: 'rosario', name: 'Rosario di sbvrropizza', desc: 'Corona di molliche benedette. Si consuma durante le funzioni lunghe.' },
+    { slug: 'rosario', name: 'Rosario di sbobbapizza', desc: 'Corona di molliche benedette. Si consuma durante le funzioni lunghe.' },
     { slug: 'statua', name: 'Statua di Santa Bonarda', desc: 'Statuetta che veglia e non fa nulla, come da statuto.' },
   ],
   finale: [
@@ -78,7 +78,7 @@ export const COLLECTIBLE_SETS = {
   'legacy-pittolo': [
     { slug: 'guanto', name: 'Guanto di Brisé', desc: 'Guanto del gatto vendicativo. Odore di vendetta e di polvere.' },
     { slug: 'insegna', name: 'Insegna del saloon', desc: 'Insegna del Dream Saloon, staccata durante un trambusto.' },
-    { slug: 'coyote', name: 'Dente di coyote', desc: 'Dente trovato nella sbvrrobirra. Nessuno ha chiesto di chi sia.' },
+    { slug: 'coyote', name: 'Dente di coyote', desc: 'Dente trovato nella sbobbabirra. Nessuno ha chiesto di chi sia.' },
     { slug: 'stella', name: 'Stella da sceriffo', desc: 'Stella di latta di Ciriaco, lucidata con la saliva.' },
   ],
   'legacy-rapanui': [

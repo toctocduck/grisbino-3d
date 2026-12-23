@@ -108,7 +108,7 @@ const SPRITES_RAW = {
     ],
   },
   pizza: {
-    label: 'una fetta di sbvrropizza',
+    label: 'una fetta di sbobbapizza',
     colors: { 1: '#f0c040', 2: '#c87a2a', 3: '#c83232' },
     rows: [
       '....kkkkkkkk....',

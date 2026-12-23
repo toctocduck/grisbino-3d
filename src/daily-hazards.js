@@ -3,7 +3,7 @@
  *
  * La pista generata dalla data non deve essere una passeggiata: ogni giorno ne
  * pesca almeno uno fra vento contrario, ghiaccio scivoloso, muro di fiamme sul
- * bordo e isole che cadono. Il caso peggiore è «troppa sbvrropizza»: vento e/o
+ * bordo e isole che cadono. Il caso peggiore è «troppa sbobbapizza»: vento e/o
  * ghiaccio insieme allo shader psichedelico della conferma di fine livello.
  *
  * Tutto qui dentro è puro e ripetibile: stesso codice della corsa e stesso
@@ -32,7 +32,7 @@ export const HAZARD_NAMES = Object.freeze({
 export const WIND_RANGE = Object.freeze({ min: 1.4, max: 2 });
 /** Ciclo del muro di fiamme, in secondi: acceso tre, spento due. */
 export const FIRE_CYCLE = Object.freeze({ on: 3, off: 2 });
-/** Intensità dello shader psichedelico quando arriva «troppa sbvrropizza». */
+/** Intensità dello shader psichedelico quando arriva «troppa sbobbapizza». */
 export const PSYCHE_RANGE = Object.freeze({ min: 0.4, max: 0.62 });
 /** Quanti ostacoli pesca una corsa: almeno uno, mai tutti e quattro. */
 export const HAZARD_COUNT = Object.freeze({ min: 1, max: 3 });
@@ -49,10 +49,10 @@ export function hazardSeed(code, attempt = 0) {
   return ((hash >>> 0) % 1000000) + 1;
 }
 
-/** Etichetta in lingua: «vento contrario, ghiaccio scivoloso e troppa sbvrropizza». */
+/** Etichetta in lingua: «vento contrario, ghiaccio scivoloso e troppa sbobbapizza». */
 export function hazardLabel(ids = [], psyche = 0) {
   const names = ids.filter((id) => HAZARD_NAMES[id]).map((id) => HAZARD_NAMES[id]);
-  if (psyche > 0) names.push('troppa sbvrropizza');
+  if (psyche > 0) names.push('troppa sbobbapizza');
   if (!names.length) return '';
   if (names.length === 1) return names[0];
   return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
@@ -82,7 +82,7 @@ export function hazardRules(hazards) {
  * Pesca gli ostacoli del giorno. Ordine dei sorteggi fisso, così la stessa
  * coppia (codice, tentativo) dà sempre lo stesso risultato.
  *
- * Regola della combo: «troppa sbvrropizza» non arriva mai da sola, perché è
+ * Regola della combo: «troppa sbobbapizza» non arriva mai da sola, perché è
  * vento e/o ghiaccio più lo shader; se lo shader esce quando in pista non c'è
  * né vento né ghiaccio, uno dei due viene aggiunto.
  */

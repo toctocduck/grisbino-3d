@@ -114,7 +114,7 @@ export class Fx {
   }
 }
 
-/* ---------- fette di sbvrropizza ---------- */
+/* ---------- fette di sbobbapizza ---------- */
 export class Gem {
   constructor(g, pos, value = 1, pop = false) {
     this.value = value; this.mesh = buildGem(value); this.pos = pos.clone(); this.baseY = pos.y; this.t = Math.random() * 6;
