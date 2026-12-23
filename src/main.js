@@ -6,7 +6,7 @@ import { Sound } from './audio.js';
 import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
 import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CHARACTERS, findFriend } from './levels.js';
-import { Boss, Enemy, Fx, Gem, populate, fartAttack, Shot, BootPickup } from './entities.js';
+import { Boss, Enemy, Fx, Gem, populate, populateDaily, fartAttack, Shot, BootPickup } from './entities.js';
 import { AMP_MUSIC_RATE, tempoMusic, musicRateLabel, clampMusicRate } from './music-tempo.js';
 import { addSlices, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
 import { AMMO_MAX, shotFor, spendAmmo, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
@@ -178,7 +178,9 @@ const g = {
   // Zona extra: la fila dei sette boss, il respiro fra un boss e l'altro.
   rushRun: null, rushTimer: 0,
   // Corsa del giorno: la pista, il suo piano validato e il codice della data.
-  dailyCode: '', dailyDef: null, dailyPlan: null, dailyWin: false,
+  dailyCode: '', dailyDef: null, dailyPlan: null, dailyWin: false, dailyHazards: null,
+  // Nella corsa le gemme non si contano: i nemici non ne lasciano.
+  noGemDrops: false,
   activePowers: emptyActive(), shieldNoise: 0, powerHint: null,
   /** Colpi rimasti al personaggio in campo: nome assente vuol dire tetto pieno. */
   ammoOf(name) {
@@ -496,7 +498,8 @@ function clearLevel() {
   // Le ondate hanno anche alleati CPU: vanno tolti dalla scena come il resto.
   for (const ally of g.allies || []) ally.dispose?.(g);
   g.allies = []; g.waveRun = null; g.rushRun = null; g.mode = 'campaign';
-  g.dailyCode = ''; g.dailyDef = null; g.dailyPlan = null; g.dailyWin = false;
+  g.dailyCode = ''; g.dailyDef = null; g.dailyPlan = null; g.dailyWin = false; g.dailyHazards = null;
+  g.noGemDrops = false;
   g.bosses = []; g.boss = null;
   plates.clear();
   g.decor.forEach((object) => scene.remove(object)); g.decor = [];
@@ -1882,6 +1885,20 @@ function dailyIslandCount() {
 }
 
 /**
+ * Regole della corsa: quelle del giorno più la direzione del vento, che soffia
+ * dalla partenza verso il punto di arrivo, cioè contro chi corre.
+ */
+function dailyPlayerRules(def, world) {
+  const rules = { ...(def.rules || {}) };
+  const start = world?.start;
+  const arena = world?.arena;
+  if (Number(rules.wind) > 0 && start && arena) {
+    rules.windDir = Math.atan2(start.x - arena.x, start.z - arena.z);
+  }
+  return rules;
+}
+
+/**
  * Ingresso nella corsa del giorno: pista generata dalla data, validata prima di
  * giocarla, nessun amico, nessun boss, nessuna fetta. Il traguardo è l'arena.
  */
@@ -1892,6 +1909,7 @@ function startDaily() {
   const def = planned.def;
   g.mode = 'daily'; g.state = 'play'; g.levelIndex = -1;
   g.dailyCode = code; g.dailyDef = def; g.dailyPlan = planned; g.dailyWin = false;
+  g.dailyHazards = def.hazards || null; g.noGemDrops = true;
   g.slices = 0; g.goalCount = 0; g.gemTotal = 0; g.gemGoal = 0; g.kills = 0; g.time = 0; g.freedNow = 0;
   g.hints = new Set(); g.noShotT = 0; g.throwCd = 0; g.ammo = {}; sliceStreakReset(g.streak); resetMusicRate();
   g.activePowers = emptyActive(); g.shieldNoise = 0; g.powerHint = null;
@@ -1903,22 +1921,37 @@ function startDaily() {
   g.levelHemi = mood.hemi ?? 0xffffff;
   hemi.color.setHex(g.levelHemi); hemi.intensity = 0.9; sun.intensity = 1.2; playerLight.intensity = 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
+  // Il vento della corsa soffia contro il senso della pista: la direzione si
+  // ricava dalla partenza e dall'arena, non da un asse fisso.
   g.player = new Player(g.world, {
-    rules: def.rules, hpMax: GRISBINO_LIVES, onHurt: playerHurt, onShield: shieldBlock,
+    rules: dailyPlayerRules(def, g.world),
+    hpMax: GRISBINO_LIVES, onHurt: playerHurt, onShield: shieldBlock,
     boots: progress.boots, bass: progress.kit.bass,
   });
+  g.player.weapon = BASS_WEAPON;
   applyCheatMods(g.player, cheats);
   scene.add(g.player.mesh);
   g.player.reset(g.world.start);
+  const firstDaily = g.world.path?.[1];
+  if (firstDaily) {
+    g.player.facing = Math.atan2(firstDaily.x - g.player.p.x, firstDaily.z - g.player.p.z);
+    g.player.mesh.rotation.y = g.player.facing;
+  }
+  // Edifici, trampolini e nemici assortiti: i collider dei prop li aveva già il
+  // mondo, i modelli nascono qui (senza questo passo erano muri invisibili).
+  populateDaily(g, def, mulberry32(def.seed + 7));
   cameraRig.options.distance = camDistance;
   resetCameraBehind();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
   ui.show(ui.waves, false); ui.show(ui.wavesover, false); ui.show(ui.bossrush, false); ui.show(ui.bossrushover, false);
-  ui.setRule('Corsa del giorno: raggiungi l’arena');
+  ui.setRule(def.hazards?.label
+    ? `Corsa del giorno: raggiungi l’arena. Oggi: ${def.hazards.label}`
+    : 'Corsa del giorno: raggiungi l’arena');
   ui.show(ui.hud, true); ui.show(hint, true);
   ui.setBoss(null);
   const fallbackLine = planned.fallback ? ' Pista di riserva: il generatore ha fatto i capricci.' : '';
-  ui.toast(`Corsa del ${dailyLabel(code)}. ${dailyIslandCount()} isole fino all’arena.${fallbackLine}`, 4200);
+  const hazardLine = def.hazards?.label ? ` Ostacoli di oggi: ${def.hazards.label}.` : '';
+  ui.toast(`Corsa del ${dailyLabel(code)}. ${dailyIslandCount()} isole fino all’arena.${hazardLine}${fallbackLine}`, 4200);
   startMusic(def.music);
   hintTimer = setTimeout(() => ui.show(hint, false), 9000);
 }
@@ -1956,7 +1989,10 @@ function finishDaily(win, reason = '') {
   ui.show(ui.done, true);
 }
 
-/** Un fotogramma della corsa: nessun nemico, nessuna fetta, solo la pista. */
+/**
+ * Un fotogramma della corsa: la pista, i suoi ostacoli e i nemici assortiti.
+ * Niente fette, niente amici, niente boss: il traguardo è l'arena.
+ */
 function stepDaily(dt) {
   ui.updateDamage(dt);
   const player = g.player;
@@ -1970,8 +2006,19 @@ function stepDaily(dt) {
   const events = player.update(dt, input, movementYaw());
   if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
   if (events.landed) audio.sfx('land');
+  // I nemici della corsa si abbattono con le armi di sempre: il basso davanti e
+  // il TURBO dietro.
+  if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }
+  if (events.slapBlocked) { audio.sfx('clang'); ui.toast('Serve il basso: nella corsa arriva insieme agli stivali.', 2400); }
+  if (events.slap) weaponStrike();
   if (events.fell) player.respawn();
   if (g.throwCd > 0) g.throwCd -= dt;
+  // Nemici e trampolini: i nemici della corsa sono mostri normali, quindi
+  // seguono, toccano e si abbattono come nelle tappe della storia.
+  for (const key of ['enemies', 'springs']) {
+    g[key].forEach((entity) => entity.update?.(dt, g));
+    g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
+  }
   chargeCollisions();
   fx.update(dt);
   if (g.state !== 'play') return;
@@ -1983,6 +2030,7 @@ function stepDaily(dt) {
     slices: 0, slicesInfinite: false, friendsHidden: true,
     powerups: powerupHud(progress, g.activePowers), friends: 0, friendsTotal: 0,
     level: `Corsa ${dailyTime(g.time)}`, gemGoal: 0, goalCount: 0,
+    wind: events.wind, windEnabled: Boolean(player.rules?.wind),
   });
   ui.setBoss(null);
 }
@@ -2370,8 +2418,12 @@ function loop(now) {
     discoWas = false; hemi.color.setHex(g.levelHemi ?? 0xffffff); sun.color.setHex(0xffffff);
   }
   // Fine livello: lo sfondo va in aberrazione cromatica finché resta la conferma.
+  // Nella corsa del giorno «troppa sbvrropizza» tiene acceso lo stesso shader
+  // per tutta la partita, non solo alla conferma.
   const closing = g.state === 'complete' || g.state === 'failed';
-  psyche += ((closing ? 1 : 0) - psyche) * Math.min(1, dt * 2.4);
+  const dailyPsyche = g.mode === 'daily' && g.state === 'play' ? Number(g.dailyHazards?.psyche) || 0 : 0;
+  const psycheTarget = Math.max(closing ? 1 : 0, dailyPsyche);
+  psyche += (psycheTarget - psyche) * Math.min(1, dt * 2.4);
   if (!closing && psyche < 0.01) psyche = 0;
   psycheTime += dt;
   dreamClock += dt; setDreamTime(dreamClock);

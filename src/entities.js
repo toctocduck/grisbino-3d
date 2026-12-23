@@ -306,7 +306,8 @@ export class Enemy {
     // Le fette sono punteggio, non munizioni: valgono poco e valgono uguale.
     // Prima un boss lasciava 180 fette contro obiettivi da 35-55, cioè tre
     // obiettivi in un colpo solo, e il contatore perdeva ogni significato.
-    const n = this.boss ? 12 : 2 + Math.floor(Math.random() * 2);
+    // Nella corsa del giorno le gemme non si contano: il nemico non ne lascia.
+    const n = g.noGemDrops === true ? 0 : this.boss ? 12 : 2 + Math.floor(Math.random() * 2);
     for (let i = 0; i < n; i++) g.gems.push(new Gem(g, this.pos.clone().setY(this.pos.y + 0.8), this.boss ? 5 : 1, true));
     // Un nemico abbattuto ricarica di un colpo chi lo ha abbattuto.
     g.gainAmmo?.(1);
@@ -988,4 +989,74 @@ export function populate(g, def, rng) {
     g.doors.push(attach(new BonusDoor(g, def.minigame, pos), w.doorSpot.platform));
   }
   g.gemTotal = g.gems.reduce((sum, gem) => sum + gem.value, 0);
+}
+
+/* ---------- popolamento della corsa del giorno ---------- */
+
+/**
+ * Popola la corsa del giorno: prop, trampolini e nemici assortiti, niente
+ * gemme, casse, amici, cimeli, amplificatore, boss né portale, perché il
+ * traguardo è arrivare all'arena.
+ *
+ * I modelli dei prop nascono solo qui: il mondo registra i collider leggendo
+ * `platform.props`, ma la mesh la costruisce questo passaggio con `buildProp`.
+ * Senza questa funzione gli edifici della corsa esistevano come ostacoli
+ * invisibili, cioè muri in mezzo al nulla.
+ *
+ * @returns {{decor:number, enemies:number, springs:number}} quanti pezzi sono nati
+ */
+export function populateDaily(g, def, rng = Math.random) {
+  const w = g.world;
+  const count = { decor: 0, enemies: 0, springs: 0 };
+  for (const p of w.platforms) {
+    for (const pr of p.props || []) {
+      const object = buildProp(pr.kind, rng, pr.scale);
+      object.position.set(pr.x, pr.y, pr.z);
+      object.userData.platform = p;
+      if (pr.landmark) object.userData.landmark = pr.kind;
+      // La rotazione la decide il mondo, così collider e modello restano d'accordo.
+      if (typeof pr.rot === 'number') object.rotation.y = pr.rot * Math.PI / 2;
+      else if (typeof pr.angle === 'number') object.rotation.y = pr.angle;
+      if (pr.solid) object.userData.collider = true;
+      g.scene.add(object);
+      g.decor.push(object);
+      count.decor += 1;
+    }
+  }
+  const freeSpot = (x, y, z, platform, radius) => {
+    if (!platform || typeof w.clearOfProps !== 'function') return { x, z };
+    return w.clearOfProps({ x, y, z }, platform, radius);
+  };
+  for (const spot of w.springSpots || []) {
+    if (!spot) continue;
+    const spring = new Spring(g, new THREE.Vector3(spot.x, spot.y, spot.z));
+    spring.platform = spot.platform;
+    g.springs.push(spring);
+    count.springs += 1;
+  }
+  // Nemici assortiti: la lista ruota, così due isole vicine non hanno mai due
+  // volte lo stesso mostro di fila.
+  const roster = Array.isArray(def.enemyRoster) ? def.enemyRoster.filter((entry) => entry && entry.kind) : [];
+  const density = Math.max(0, Math.min(1, Number(def.enemyDensity) || 0));
+  let serial = 0;
+  for (const p of w.path.slice(2)) {
+    if (!roster.length || p.crumble || rng() > density) continue;
+    const pack = rng() < 0.3 ? 2 : 1;
+    for (let k = 0; k < pack; k++) {
+      const template = roster[serial % roster.length];
+      serial += 1;
+      const spot = freeSpot(
+        p.x + (rng() - 0.5) * p.w * 0.5,
+        p.y,
+        p.z + (rng() - 0.5) * p.d * 0.5,
+        p, 0.6,
+      );
+      if (!spot) continue;
+      const enemy = new Enemy(g, { ...template }, new THREE.Vector3(spot.x, p.y, spot.z));
+      enemy.platform = p;
+      g.enemies.push(enemy);
+      count.enemies += 1;
+    }
+  }
+  return count;
 }

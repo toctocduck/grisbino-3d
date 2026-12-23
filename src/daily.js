@@ -10,8 +10,9 @@
 // per costruzione è sempre percorribile.
 
 import { LEVELS } from './levels.js';
-import { PHYSICS } from './player.js';
+import { PHYSICS, WIND_PEAK } from './player.js';
 import { mulberry32 } from './util.js';
+import { hazardLabel, hazardRules, pickHazards } from './daily-hazards.js';
 
 /** Quanti candidati si provano prima di ripiegare sulla pista di riserva. */
 export const DAILY_ATTEMPTS = 16;
@@ -27,6 +28,26 @@ export const DAILY_DOUBLE_SHARE = 0.34;
 export const DAILY_TIME = { min: 12, max: 180 };
 /** Velocità media ipotizzata per stimare la durata: meno della corsa piena. */
 export const DAILY_PACE = 6.5;
+/**
+ * Nemici della corsa: mostri normali, niente boss, pescati da un mazzo di
+ * archetipi già disegnati in src/models.js. La densità è più bassa di una tappa
+ * della storia e l'esemplare pescato ruota, così la pista è assortita.
+ */
+export const DAILY_ENEMY_POOL = Object.freeze([
+  { kind: 'guard', name: 'Guardia di ronda', color: 0x3e6ab8, speed: 2.5, hp: 1, weak: 'both' },
+  { kind: 'coyote', name: 'Coyote di passaggio', color: 0xb98a5a, speed: 3.2, hp: 1, weak: 'charge' },
+  { kind: 'cultist', name: 'Cultista del 5G', color: 0x6a3a9a, speed: 2.9, hp: 1, weak: 'both' },
+  { kind: 'bigot', name: 'Neo-bigotto', color: 0x6a5a7a, speed: 2.4, hp: 1, weak: 'slap' },
+  { kind: 'croc', name: 'Coccodrillo in gonnella', color: 0x5a9a5a, speed: 2.7, hp: 1, weak: 'both' },
+  { kind: 'drone', name: 'Drone marziano', color: 0xb8bcc8, speed: 3.1, hp: 1, weak: 'charge' },
+  { kind: 'magic', name: 'Creatura del bosco', color: 0x7a4ab8, speed: 2.6, hp: 1, weak: 'both' },
+  { kind: 'detective', name: 'Ombra del covo', color: 0x4a4a5a, speed: 2.8, hp: 1, weak: 'slap' },
+]);
+/** Quanti archetipi diversi scendono in pista in un giorno. */
+export const DAILY_ENEMY_COUNT = Object.freeze({ min: 2, max: 3 });
+/** Quanto spesso un'isola ospita un nemico: meno di una tappa della storia. */
+export const DAILY_ENEMY_DENSITY = 0.55;
+
 /** Costo in secondi di ogni salto (camera, mira, attesa). */
 const HOP_COST = 0.55;
 
@@ -101,6 +122,19 @@ function palettePool() {
  * stesso rng, così la scelta è ripetibile. Nessun amico, nessun boss, nessuna
  * trappola: la corsa è arrivare all'arena.
  */
+/** Mazzo di nemici del giorno: due o tre archetipi, sempre diversi fra loro. */
+export function dailyRoster(code, attempt = 0) {
+  const rng = mulberry32(dailySeed(code, attempt) + 5150);
+  const deck = DAILY_ENEMY_POOL.map((entry) => ({ ...entry }));
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  const span = DAILY_ENEMY_COUNT.max - DAILY_ENEMY_COUNT.min + 1;
+  const wanted = DAILY_ENEMY_COUNT.min + Math.floor(rng() * span);
+  return deck.slice(0, Math.max(1, Math.min(deck.length, wanted)));
+}
+
 export function dailyDef(code, attempt = 0) {
   const seed = dailySeed(code, attempt);
   const rng = mulberry32(seed + 991);
@@ -108,6 +142,9 @@ export function dailyDef(code, attempt = 0) {
   const palette = pool[Math.floor(rng() * pool.length)] || LEVELS[0];
   const span = DAILY_ISLANDS.max - DAILY_ISLANDS.min + 1;
   const islands = DAILY_ISLANDS.min + Math.floor(rng() * span);
+  // Ostacoli e nemici pescano da semi propri: accendere un ostacolo non cambia
+  // la geometria della pista già validata.
+  const hazards = pickHazards(code, attempt);
   return {
     id: `daily-${code}`,
     daily: true,
@@ -127,7 +164,11 @@ export function dailyDef(code, attempt = 0) {
     traps: [],
     music: { ...(palette.music || {}) },
     friends: [],
-    rules: {},
+    hazards,
+    hazardLabel: hazards.label,
+    enemyRoster: dailyRoster(code, attempt),
+    enemyDensity: DAILY_ENEMY_DENSITY,
+    rules: hazardRules(hazards),
   };
 }
 
@@ -156,6 +197,11 @@ export function safeDailyDef(code) {
     traps: [],
     music: { root: 55, bpm: 112, pat: 0 },
     friends: [],
+    // La riserva è il ripiego: nessun ostacolo, nessun nemico, nessuno shader.
+    hazards: null,
+    hazardLabel: '',
+    enemyRoster: [],
+    enemyDensity: 0,
     rules: {},
   };
 }
@@ -221,15 +267,32 @@ export function jumpWindow(dy, physics = PHYSICS, options = {}) {
  * giusto: chiedere il salto singolo a ogni buco rifiuterebbe le tappe vere del
  * gioco, che al doppio salto si affidano solo ogni tanto.
  */
+/**
+ * Margine di sicurezza dei salti quando la pista è ostile. Il ghiaccio toglie
+ * controllo in atterraggio e il muro di fiamme obbliga a cadere al centro
+ * dell'isola invece che sul bordo, quindi il vuoto coperto deve essere più
+ * corto del normale.
+ */
+export function hazardSafety(rules = {}) {
+  let safety = DAILY_SAFETY;
+  if (rules?.ice === true) safety = Math.min(safety, 0.74);
+  if (rules?.fireWall) safety = Math.min(safety, 0.78);
+  return safety;
+}
+
 export function validatePlan(plan, options = {}) {
   const reasons = [];
   const rules = options.rules || {};
+  // Vento contrario: la raffica oscilla, quindi il caso peggiore toglie fino a
+  // WIND_PEAK volte la sua intensità alla velocità di corsa. Il vento laterale
+  // delle tappe della storia non porta `windContrary` e non viene scalato.
+  const wind = rules.windContrary === true ? Math.abs(Number(rules.wind) || 0) : 0;
   const physics = {
-    speed: PHYSICS.speed,
+    speed: Math.max(2.5, PHYSICS.speed - wind * WIND_PEAK),
     jump: PHYSICS.jump * (Number(rules.jumpScale) || 1),
     gravity: PHYSICS.gravity * (Number(rules.gravityScale) || 1),
   };
-  const safety = options.safety ?? DAILY_SAFETY;
+  const safety = options.safety ?? hazardSafety(rules);
   const riseSafety = options.riseSafety ?? DAILY_RISE_SAFETY;
   const timeRange = options.timeRange !== false;
   const chain = [...(plan?.islands || [])];
@@ -241,6 +304,11 @@ export function validatePlan(plan, options = {}) {
   let length = 0;
   let slack = Infinity;
   let forcedDouble = 0;
+  // Controllo di riferimento: fisica piena e margine normale, senza gli
+  // ostacoli del giorno. Serve solo a contare i salti che chiedono il doppio,
+  // cioè a misurare la pista: col vento contro la portata si accorcia e senza
+  // questo riferimento ogni tappa ventosa sembrerebbe tutta doppio salto.
+  const plain = { speed: PHYSICS.speed, jump: physics.jump, gravity: physics.gravity };
   for (let index = 1; index < chain.length; index++) {
     const from = chain[index - 1];
     const to = chain[index];
@@ -248,6 +316,8 @@ export function validatePlan(plan, options = {}) {
     const gap = rectGap(from, to);
     const double = jumpWindow(dy, physics, { doubleJump: true });
     const single = jumpWindow(dy, physics, { doubleJump: false });
+    const plainDouble = jumpWindow(dy, plain, { doubleJump: true });
+    const plainSingle = jumpWindow(dy, plain, { doubleJump: false });
     hops++;
     length += gap + (from.w + to.w) / 4;
     const riseLimit = double.maxHeight * riseSafety;
@@ -261,10 +331,12 @@ export function validatePlan(plan, options = {}) {
       } else {
         reasons.push(`Salto ${index}: vuoto di ${gap.toFixed(2)} m contro una portata utile di ${reachLimit.toFixed(2)} m.`);
       }
-    } else if (!singleCovers) {
-      // Ci vuole il doppio salto: concesso, ma non a ogni buco.
-      forcedDouble++;
     }
+    // Il salto entra nel conto dei «doppi obbligatori» solo se a fisica piena
+    // non basterebbe il salto singolo.
+    const plainCovered = !plainSingle.impossible && dy <= plainDouble.maxHeight * DAILY_RISE_SAFETY
+      && gap <= plainSingle.reach * DAILY_SAFETY;
+    if (!plainCovered) forcedDouble++;
     if (Number.isFinite(reachLimit)) slack = Math.min(slack, reachLimit - gap);
     worst = Math.max(worst, gap);
   }

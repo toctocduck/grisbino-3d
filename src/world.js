@@ -34,6 +34,8 @@ export const TRAP_HAMMER_RADIUS = 0.62;
 export const TRAP_HAMMER_PIVOT_Z = -0.45;
 export const TRAP_BAIT_Z = 0.28;
 export const TRAP_SNAP_ANGLE = 1.3;
+/** Larghezza della fascia di bordo in cui il muro di fiamme fa danno. */
+export const FIRE_BAND = 0.55;
 
 /** Livello procedurale: isole fluttuanti oppure mappa-arena per i boss. */
 export class World {
@@ -48,6 +50,8 @@ export class World {
     this.lifts = [];
     this.traps = [];
     this.weather = null;
+    // Ostacoli della corsa del giorno: ciclo delle fiamme e piattaforme di ghiaccio.
+    this.fireWalls = null;
     this.bossMap = def.bossMap === true;
     // Arena delle ondate: piattaforma unica, cunicoli e cancelli di zona.
     this.waveArena = def.waveArena === true;
@@ -113,6 +117,7 @@ export class World {
     this.waterY = def.water ? lowestY - 2 : null;
     this.killY = lowestY - (def.water ? 4 : 16);
     this.setupPlatformRules(rng);
+    this.setupHazards();
     this.setupTraps(rng);
     // Prima di decorare si sa dove finiranno amplificatore, trampolini, porta,
     // amici, portale e trappole: i prop non devono coprire nessuno di questi.
@@ -609,6 +614,105 @@ export class World {
     return { kind: 'latte', platform, x, y: platform.y, z, r: radius, group, armed: true, timer: 0, anim: 0 };
   }
 
+  /**
+   * Ostacoli del giorno (src/daily-hazards.js): lastre di ghiaccio sulle isole e
+   * muro di fiamme sul bordo, acceso a tempo. Non cambiano la geometria, quindi
+   * il validatore dei salti resta valido.
+   */
+  setupHazards() {
+    const rules = this.def.rules || {};
+    if (rules.ice === true) {
+      for (const p of this.platforms) {
+        p.ice = true;
+        const slab = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.max(0.4, p.w - 0.12), 0.08, Math.max(0.4, p.d - 0.12)),
+          mat(0xcfe8ff, { transparent: true, opacity: 0.62 }),
+        );
+        slab.position.set(p.x, p.y + 0.04, p.z);
+        this.group.add(slab);
+        p.iceSlab = slab;
+      }
+    }
+    if (rules.fireWall) {
+      const on = Math.max(0.5, Number(rules.fireWall.on) || 3);
+      const off = Math.max(0.5, Number(rules.fireWall.off) || 2);
+      this.fireWalls = { on, off, timer: on, active: true, cooldown: 0 };
+      const flame = mat(0xff7a2a, { transparent: true, opacity: 0.78 });
+      for (const p of this.platforms) {
+        if (p.role !== 'path') continue;
+        const ring = new THREE.Group();
+        const h = 0.85, t = 0.2;
+        const sides = [
+          [p.w, t, 0, p.d / 2 - t / 2],
+          [p.w, t, 0, -(p.d / 2 - t / 2)],
+          [t, p.d, p.w / 2 - t / 2, 0],
+          [t, p.d, -(p.w / 2 - t / 2), 0],
+        ];
+        for (const [w, d, dx, dz] of sides) {
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flame);
+          bar.position.set(p.x + dx, p.y + h / 2, p.z + dz);
+          ring.add(bar);
+        }
+        this.group.add(ring);
+        p.fire = ring;
+      }
+    }
+  }
+
+  /** Il punto è sopra una lastra di ghiaccio? */
+  iceAt(x, z, y = 0) {
+    for (const p of this.platforms) {
+      if (p.ice !== true) continue;
+      if (Math.abs(p.y - y) > 0.7) continue;
+      if (Math.abs(x - p.x) > p.w / 2 || Math.abs(z - p.z) > p.d / 2) continue;
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Ciclo del muro di fiamme: acceso `on` secondi, spento `off`. Chi cammina
+   * nella fascia vicino al bordo mentre è acceso prende un colpo e viene
+   * respinto verso il centro; la fascia non tocca la zona centrale dell'isola.
+   */
+  updateFireWalls(dt, g) {
+    const f = this.fireWalls;
+    if (!f) return;
+    f.timer -= dt;
+    if (f.timer <= 0) {
+      f.active = !f.active;
+      f.timer = f.active ? f.on : f.off;
+    }
+    if (f.cooldown > 0) f.cooldown -= dt;
+    for (const p of this.platforms) {
+      if (!p.fire) continue;
+      // Un'isola crollata si porta via anche le sue fiamme: resterebbero sospese
+      // nel vuoto a bruciare niente.
+      const crashed = p.crumble?.state === 'gone';
+      p.fire.visible = f.active && !crashed;
+      if (f.active) p.fire.scale.y = 0.85 + Math.sin(this.time * 24 + p.x) * 0.15;
+    }
+    const pl = g?.player;
+    if (!f.active || !pl?.p || f.cooldown > 0) return;
+    for (const p of this.platforms) {
+      if (p.role !== 'path') continue;
+      if (Math.abs(pl.p.y - p.y) > 1.2) continue;
+      const dx = Math.abs(pl.p.x - p.x), dz = Math.abs(pl.p.z - p.z);
+      if (dx > p.w / 2 || dz > p.d / 2) continue;
+      const edge = Math.min(p.w / 2 - dx, p.d / 2 - dz);
+      if (edge > FIRE_BAND) continue;
+      // Spinta verso il centro: il punto da cui arriva il colpo sta oltre il
+      // giocatore, dalla parte del bordo.
+      const ax = pl.p.x - p.x, az = pl.p.z - p.z;
+      const len = Math.hypot(ax, az) || 1;
+      if (typeof pl.hurt === 'function') pl.hurt(pl.p.x + (ax / len) * 2, pl.p.z + (az / len) * 2);
+      g.audio?.sfx?.('hurt');
+      g.hintOnce?.('Muro di fiamme: aspetta che si spenga.');
+      f.cooldown = 1.4;
+      break;
+    }
+  }
+
   // Fattore di velocita per chi cammina nella chiazza di sbvrrolatte.
   slipScaleAt(x, z, y = 0) {
     let scale = 1;
@@ -924,6 +1028,7 @@ export class World {
       }
     }
     this.updateTraps(dt, g);
+    this.updateFireWalls(dt, g);
     this.updateWeather(dt);
   }
 

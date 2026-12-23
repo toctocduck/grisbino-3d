@@ -8,6 +8,12 @@ const SPEED = 8, JUMP = 11, GRAV = 28, GLIDE_FALL = -2.4;
 // Le costanti vere del movimento, esposte perché altri moduli (la corsa del
 // giorno) possano misurare i salti con la stessa fisica che li esegue.
 export const PHYSICS = Object.freeze({ speed: SPEED, jump: JUMP, gravity: GRAV, glide: GLIDE_FALL });
+// Il vento oscilla fra queste due onde: la somma dei due seni arriva a 1,45,
+// quindi è il fattore che la corsa del giorno usa per misurare i salti col
+// vento contro (src/daily.js). Se cambia questa formula cambia anche quel conto.
+export const WIND_PEAK = 1.45;
+/** Quanta accelerazione resta sul ghiaccio: si scivola invece di girare. */
+export const ICE_ACCEL = 0.16;
 // Distanza dallo stallo oltre la quale un robot ricaricato torna individuabile.
 const UNTARGET_MOVE = 0.9;
 
@@ -258,7 +264,7 @@ export class Player {
 
   /** @returns {{landed:boolean, jumped:string|null, charge:boolean, slap:boolean, fell:boolean}} */
   update(dt, input, camYaw) {
-    const ev = { landed: false, jumped: null, charge: false, slap: false, fell: false, wind: 0 };
+    const ev = { landed: false, jumped: null, charge: false, slap: false, fell: false, wind: 0, ice: false };
     this.t += dt;
     this.chargeCd -= dt; this.slapCd -= dt; this.invuln -= dt; this.coyote -= dt;
     if (this.charging > 0) this.charging -= dt;
@@ -300,8 +306,12 @@ export class Player {
       }
     }
 
-    // Sbvrrolatte: la chiazza rallenta chi ci cammina dentro.
+    // Sbvrrolatte: la chiazza rallenta chi ci cammina dentro. Il ghiaccio non
+    // rallenta la corsa, toglie il controllo: la velocità si avvicina al
+    // bersaglio piano, quindi si arriva lunghi e si sterza tardi.
     const slip = this.world?.slipScaleAt?.(this.p.x, this.p.z, this.p.y) ?? 1;
+    const onIce = this.grounded === true && this.world?.iceAt?.(this.p.x, this.p.z, this.p.y) === true;
+    ev.ice = onIce;
     const speed = SPEED * Math.max(0.2, Number(this.boost?.speed) || 1) * Math.max(0.1, Number(this.cheatSpeed) || 1) * slip;
     let targetX = mx * speed, targetZ = mz * speed;
     if (this.charging > 0) {
@@ -310,10 +320,16 @@ export class Player {
       this.chargeDir += steer;
       targetX = Math.sin(this.chargeDir) * 17; targetZ = Math.cos(this.chargeDir) * 17;
     } else if (this.gliding) { targetX *= 1.35; targetZ *= 1.35; }
-    const wind = (this.rules.wind || 0) * (Math.sin(this.t * 0.9) + 0.45 * Math.sin(this.t * 2.3));
-    targetX += wind * (this.charging > 0 ? 0.35 : 1);
-    ev.wind = wind;
-    const acc = (this.grounded ? 70 : 32) * (this.rules.accelScale ?? 1) * dt;
+    // Vento: una raffica che oscilla. Senza `windDir` spinge lungo X come nelle
+    // tappe della storia; con `windDir` spinge in una direzione scelta (la corsa
+    // del giorno la punta contro il senso della pista).
+    const gust = (this.rules.wind || 0) * (Math.sin(this.t * 0.9) + 0.45 * Math.sin(this.t * 2.3));
+    const windDir = Number(this.rules.windDir);
+    const windShare = this.charging > 0 ? 0.35 : 1;
+    targetX += (Number.isFinite(windDir) ? Math.sin(windDir) : 1) * gust * windShare;
+    targetZ += (Number.isFinite(windDir) ? Math.cos(windDir) : 0) * gust * windShare;
+    ev.wind = gust;
+    const acc = (this.grounded ? 70 : 32) * (this.rules.accelScale ?? 1) * (onIce ? ICE_ACCEL : 1) * dt;
     const k = this.charging > 0 ? 1 : clamp(acc / SPEED, 0, 1);
     this.v.x += (targetX - this.v.x) * k; this.v.z += (targetZ - this.v.z) * k;
 
