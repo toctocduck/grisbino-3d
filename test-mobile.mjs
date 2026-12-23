@@ -59,8 +59,8 @@ await test('la pagina ha la scheda per telefono e il pad touch spento', () => {
   const html = read('./index.html');
   assert.ok(html.includes('id="mobile-gate"'), 'manca la scheda per telefono');
   assert.ok(html.includes('class="overlay hidden"'), 'la scheda deve partire nascosta');
-  assert.ok(html.includes('Questo gioco si gioca dal computer'), 'manca il titolo della scheda');
-  assert.ok(html.includes('Servono uno schermo grande'), 'la scheda deve dire cosa serve');
+  assert.ok(html.includes('Gioco non disponibile su mobile'), 'manca il titolo della scheda');
+  assert.ok(html.includes('Serve un computer'), 'la scheda deve dire cosa serve');
   assert.ok(html.includes('toctocduck.github.io/grisbino-3d'), 'la scheda deve dire dove andare');
   // Lingua da giocatore, non da sviluppatore: la scheda non nomina tecnologie,
   // repository né pacchetti da scaricare a mano.
@@ -70,14 +70,16 @@ await test('la pagina ha la scheda per telefono e il pad touch spento', () => {
   }
   assert.ok(gate.includes('Leggi le introduzioni'), 'un solo invito chiaro');
   // La scheda è un manifesto, non un manuale: marchio, tre righe, due pulsanti.
-  for (const piece of ['gate-mark', 'gate-ribbon', 'mobile-gate-lead', 'gate-facts', 'gate-actions', 'gate-btn']) {
+  for (const piece of ['gate-mark', 'gate-ribbon', 'mobile-gate-lead', 'gate-addr', 'gate-actions', 'gate-btn']) {
     assert.ok(html.includes(piece), `manca il pezzo grafico della scheda: ${piece}`);
   }
   assert.equal(html.includes('mobile-gate-controls'), false, 'i comandi per esteso sono usciti dalla scheda');
   assert.equal(html.includes('mobile-gate-list'), false, 'l’elenco lungo è uscito dalla scheda');
   assert.equal(html.includes('Da Android e iOS il gioco non è utilizzabile'), false, 'il pistolotto è rimasto');
-  // Tre righe di fatti, non di più: chi arriva da telefono legge un poster.
-  assert.equal((html.match(/<li><b>/g) || []).length <= 3, true, 'troppe righe nella scheda');
+  // Niente elenchi: chi arriva da telefono legge un titolo, una riga e un invito.
+  assert.equal(gate.includes('gate-facts'), false, 'la scheda non ha più elenchi di fatti');
+  assert.equal((gate.match(/<li>/g) || []).length, 0, 'la scheda è tornata a fare elenchi');
+  assert.ok(gate.length < 4200, 'la scheda si sta riallungando');
   // Il pad touch resta in pagina per la modalità app (?app=1), ma parte spento:
   // sul sito la classe touch-ui non viene mai messa su <html>.
   assert.ok(html.includes('id="touch-controls"'), 'manca il pad touch della modalità app');
