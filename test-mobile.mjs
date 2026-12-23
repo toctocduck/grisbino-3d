@@ -69,8 +69,12 @@ await test('la pagina ha la scheda per telefono e il pad touch spento', () => {
     assert.equal(gate.includes(jargon), false, `gergo da sviluppatore nella scheda: ${jargon}`);
   }
   assert.ok(gate.includes('Leggi le introduzioni'), 'un solo invito chiaro');
+  // Il messaggio si dice una volta sola: «computer» compare in una riga, non tre.
+  const repeats = (gate.match(/computer/gi) || []).length;
+  assert.equal(repeats, 1, `la scheda ripete la stessa cosa ${repeats} volte`);
+  assert.equal(gate.includes('Solo da computer'), false, 'il nastro ripeteva il messaggio');
   // La scheda è un manifesto, non un manuale: marchio, tre righe, due pulsanti.
-  for (const piece of ['gate-mark', 'gate-ribbon', 'mobile-gate-lead', 'gate-addr', 'gate-actions', 'gate-btn']) {
+  for (const piece of ['gate-mark', 'mobile-gate-lead', 'gate-addr', 'gate-actions', 'gate-btn']) {
     assert.ok(html.includes(piece), `manca il pezzo grafico della scheda: ${piece}`);
   }
   assert.equal(html.includes('mobile-gate-controls'), false, 'i comandi per esteso sono usciti dalla scheda');
@@ -120,7 +124,7 @@ await test('il foglio di stile spegne menu, raccolte e canvas sotto la scheda', 
   assert.ok(css.includes('html.mobile-gate #hud'), 'l’HUD resterebbe visibile');
   assert.ok(css.includes('#mobile-gate .mobile-gate-panel'), 'manca il pannello della scheda');
   assert.ok(css.includes('#mobile-gate .gate-btn'), 'mancano i pulsanti della scheda');
-  assert.ok(css.includes('#mobile-gate .gate-ribbon'), 'manca il nastro della scheda');
+  assert.equal(css.includes('gate-ribbon'), false, 'il nastro che ripeteva il messaggio è rimasto nel CSS');
   assert.ok(css.includes('@keyframes gate-bob'), 'il marchio non respira');
   assert.ok(css.includes('prefers-reduced-motion: no-preference'), 'l’animazione deve spegnersi su richiesta');
   assert.equal(css.includes('.touch-only {'), false, 'la classe touch-only è rimasta nel CSS');
