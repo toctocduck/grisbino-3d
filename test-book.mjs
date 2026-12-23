@@ -7,7 +7,7 @@ import {
   bookEntries, librarySummary, bookEntry, firstUnlockedIndex, packIntoPages, longestFittingPrefix,
   bookCharacterCount,
 } from './src/book.js';
-import { fittingByChars } from './src/book-viewer.js';
+import { fittingByChars, CENSOR_NOTE, CENSOR_LAW, REDACTED_MARK } from './src/book-viewer.js';
 import { LEVEL_BLOCKS } from './src/levels.js';
 import { newGameProgress, normalizeProgress } from './src/progression.js';
 
@@ -212,7 +212,7 @@ test('fittingByChars è un tetto di caratteri con un minimo sensato', () => {
 test('il menu ha il pulsante del libro e il pannello del lettore', () => {
   for (const id of ['btn-library', 'library', 'library-toc', 'library-count', 'btn-library-close',
     'book-left', 'book-left-text', 'book-right', 'book-right-text', 'book-prev', 'book-next',
-    'book-status', 'book-empty', 'book-measure']) {
+    'book-status', 'book-empty', 'book-measure', 'book-censor']) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
   assert.ok(ui.includes('async openLibrary(progress)'));
@@ -355,7 +355,7 @@ const buildLibrary = () => {
   panel.className = 'library-panel';
   for (const id of ['library-toc', 'library-count', 'book-left', 'book-right', 'book-left-text',
     'book-right-text', 'book-left-number', 'book-right-number', 'book-status', 'book-empty',
-    'book-measure', 'book-prev', 'book-next']) {
+    'book-measure', 'book-prev', 'book-next', 'book-censor']) {
     const node = new MockElement('div');
     node.setAttribute('id', id);
     if (id.endsWith('-text') || id === 'book-measure') node.clientHeight = 400;
@@ -459,6 +459,54 @@ test('il punto di lettura si ricorda alla chiusura', () => {
   viewer.open(summary);
   assert.equal(viewer.index, 5);
   assert.equal(viewer.spread, 1);
+});
+
+/* ---------- il timbro della legge di trasparenza ---------- */
+
+test('il tomo dichiara la legge di trasparenza inventata', () => {
+  assert.ok(CENSOR_LAW.includes('legge di trasparenza'));
+  assert.ok(CENSOR_LAW.includes('Jeffrey Grisbin Act I'));
+  assert.ok(CENSOR_NOTE.includes('Redatto in conformità alla'));
+  assert.ok(CENSOR_NOTE.includes('Jeffrey Grisbin Act I'));
+  assert.equal(REDACTED_MARK, '[REDACTED]');
+  // Il timbro è nel pannello e ha una regola di stile: se manca l'uno o l'altra
+  // resta un paragrafo vuoto o una scritta senza cornice.
+  assert.ok(html.includes('id="book-censor"'));
+  assert.ok(css.includes('.book-censor-note'));
+  assert.ok(css.includes('.book-censored'));
+  // La barra nera è alta come nel metro: senza la doppia regola l'impaginazione
+  // conterebbe un'altezza e ne mostrerebbe un'altra.
+  assert.ok(css.includes('.book-page-text .book-censored'));
+  assert.ok(css.includes('.book-measure .book-censored'));
+});
+
+test('il timbro si legge nel lettore e i marcatori diventano barre nere', () => {
+  const root = buildLibrary();
+  const viewer = new BookViewer();
+  viewer.mount({ root });
+  viewer.reducedMotion = true;
+  viewer.open(librarySummary(withDone(zoneIds('band'))));
+  assert.equal(nodes.get('book-censor').textContent, CENSOR_NOTE);
+  // Il capitolo XV è il primo con i paragrafi segnati: si cerca la barra in
+  // tutte le sue facciate, e il testo del marcatore resta dentro il nodo.
+  viewer.goTo(14);
+  const marked = [];
+  for (let spread = 0; spread < viewer.spreads; spread++) {
+    viewer.spread = spread;
+    viewer.render();
+    for (const id of ['book-left-text', 'book-right-text']) {
+      for (const child of nodes.get(id).children) {
+        if (child.classList.contains('book-censored')) marked.push(child);
+      }
+    }
+  }
+  viewer.spread = 0;
+  viewer.render();
+  assert.equal(marked.length, 2, `barre nel XV: ${marked.length}`);
+  for (const node of marked) {
+    assert.equal(node.textContent, REDACTED_MARK);
+    assert.equal(node.title, CENSOR_NOTE);
+  }
 });
 
 console.log(`\n${passed} test sul libro (capitoli, sblocchi, impaginazione, lettore) superati`);

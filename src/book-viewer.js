@@ -9,6 +9,12 @@
 import { packIntoPages, firstUnlockedIndex } from './book.js';
 
 const FLIP_MS = 320;
+// Il timbro legale che accompagna il libro. La legge è inventata, il marcatore
+// no: nel testo ci sono davvero i paragrafi [REDACTED] messi sopra i passaggi
+// giudicati non adatti. Lo stesso testo vale da tooltip sui paragrafi oscurati.
+export const CENSOR_LAW = 'legge di trasparenza «Jeffrey Grisbin Act I»';
+export const CENSOR_NOTE = `Redatto in conformità alla ${CENSOR_LAW}`;
+export const REDACTED_MARK = '[REDACTED]';
 // Senza una misura vera (pannello appena aperto, ambiente di test) una pagina
 // vale questo numero di caratteri: meglio una stima che un libro vuoto.
 const FALLBACK_CHARS = 1100;
@@ -53,6 +59,8 @@ export class BookViewer {
     this.status = this.root.querySelector('#book-status');
     this.empty = this.root.querySelector('#book-empty');
     this.measureEl = this.root.querySelector('#book-measure');
+    this.censorEl = this.root.querySelector('#book-censor');
+    if (this.censorEl) this.censorEl.textContent = CENSOR_NOTE;
     this.root.querySelector('#book-prev')?.addEventListener('click', () => this.previousPage());
     this.root.querySelector('#book-next')?.addEventListener('click', () => this.nextPage());
     for (const page of [this.leftPage, this.rightPage]) {
@@ -207,13 +215,21 @@ export class BookViewer {
     return result;
   }
 
+  /** Un paragrafo reso: i marcatori diventano barre nere con il timbro. */
+  paragraphNode(text) {
+    const redacted = text === REDACTED_MARK;
+    const node = element('p', redacted ? 'book-censored' : '', text);
+    if (redacted) node.title = CENSOR_NOTE;
+    return node;
+  }
+
   /** Una pagina entra se il testo, reso, non supera l'altezza utile. */
   fits(paragraphs) {
     const box = this.measureEl;
     if (!box) return fittingByChars(paragraphs, FALLBACK_CHARS);
     const height = box.clientHeight;
     if (!height || height < 40) return fittingByChars(paragraphs, FALLBACK_CHARS);
-    box.replaceChildren(...paragraphs.map((text) => element('p', '', text)));
+    box.replaceChildren(...paragraphs.map((text) => this.paragraphNode(text)));
     return box.scrollHeight <= height + 1;
   }
 
@@ -268,7 +284,7 @@ export class BookViewer {
       if (numberEl) numberEl.textContent = '';
       return;
     }
-    for (const paragraph of page) textEl.appendChild(element('p', '', paragraph));
+    for (const paragraph of page) textEl.appendChild(this.paragraphNode(paragraph));
     if (numberEl) numberEl.textContent = String(pageNumber);
   }
 
