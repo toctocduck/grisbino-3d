@@ -669,6 +669,8 @@ La seconda: sei paragrafi del libro giudicati non adatti a chi gioca (due nel XV
 
 Alla stessa famiglia di interventi appartiene la sindaca di Gossolombolo, che dalla 0.52.6 si chiama SindaKa e non più Taraskatia: il nome cambia nelle schede delle tappe, nei boss di fila, nelle battute del libro e nel cimelio del manifesto, con la grafia SindaKa usata anche a inizio frase.
 
+Nel lettore, sotto le due facciate, sta un timbro: `Redatto in conformità alla legge di trasparenza «Jeffrey Grisbin Act I»`. Il testo viene da `CENSOR_NOTE` in `src/book-viewer.js`, una sola costante usata anche come tooltip dei paragrafi oscurati, e il pannello lo riempie al montaggio, quindi la frase non è duplicata nell’HTML. I paragrafi `[REDACTED]` prendono la classe `book-censored` e si vedono come una barra nera con la scritta in chiaro. La regola CSS vale sia per `.book-page-text` sia per `.book-measure`: se cambia l’altezza della barra deve cambiare anche nel metro invisibile, altrimenti l’impaginazione conta un’altezza e ne mostra un’altra. Con `prefers-reduced-motion` e sul telefono il timbro resta identico, cambia solo la larghezza delle facciate.
+
 ## Collezionabili
 
 Ogni livello nasconde tre cimeli (quattro nell'Archivio), per un totale di 60, elencati in `src/collectibles.js`: quattro per regione più quattro per ciascun livello dell'Archivio. La rotazione degli indici garantisce che le cinque tappe di una regione coprano tutti e quattro i cimeli. Sono entità `Relic` in `src/entities.js`, con modello su piedistallo, anello a terra e raccolta a contatto; la classe è distinta dalle fette, che restano gialle e piatte.
