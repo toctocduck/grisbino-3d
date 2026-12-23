@@ -27,7 +27,7 @@ Fonte: *Il Ciclo di Grisbino* (T-Boy & ChatGippitì 2.0, Petites Maisons Books).
 | Rapa Nui e il 5G | il culto di Rapa Nui e Joe | Rapa Joe, super-cultista |
 | Marte | la colonia e la fuga nello spazio | Il Magnate di Marte |
 
-La **sbvrropizza** del bar di Paolone il Gattone è la valuta del gioco.
+La **sbobbapizza** del bar di Paolone il Gattone è la valuta del gioco.
 
 ## Scelte
 

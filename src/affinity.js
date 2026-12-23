@@ -68,7 +68,7 @@ export const FRIEND_NATURES = {
   Jacopo: 'bosco',
   Alexa: 'bosco',
   Matteo: 'forza',
-  Sbvrzia: 'bosco',
+  Sbobburza: 'bosco',
   Arlecchino: 'forza',
   Sandrone: 'forza',
   Stefano: 'indagine',

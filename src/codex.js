@@ -34,7 +34,7 @@ export const FRIEND_LORE = {
   ivan: {
     world: 'Carpaneto Shinken',
     instrument: 'voce e campane',
-    lore: 'Frate Ivan è il monaco della scuola di Carpaneto, maestro della Via e della pausa. Nel libro insegna una disciplina che comprende il combattimento, la pazienza e il pranzo. I neo-bigotti occupano il monastero e lo rinchiudono nel convento annesso alla magione dei Lodigiani. Il suo monopattino è considerato un\'arma segreta solo da lui; la formula di saluto è "pax et sbvrropizza".',
+    lore: 'Frate Ivan è il monaco della scuola di Carpaneto, maestro della Via e della pausa. Nel libro insegna una disciplina che comprende il combattimento, la pazienza e il pranzo. I neo-bigotti occupano il monastero e lo rinchiudono nel convento annesso alla magione dei Lodigiani. Il suo monopattino è considerato un\'arma segreta solo da lui; la formula di saluto è "pax et sbobbapizza".',
   },
   brise: {
     world: 'Pittolo e Rapa Nui',
@@ -54,7 +54,7 @@ export const FRIEND_LORE = {
   paolone: {
     world: 'Borgotrebbia',
     instrument: 'forno e basso di riserva',
-    lore: 'Paolone il Gattone gestisce il bar di Borgotrebbia e inventa la sbvrropizza, la valuta commestibile del gioco. Nel libro è l\'oste filosofo: ascolta tutti, sfama tutti, non chiude mai in orario. La sua specialità è un hamburger gigantesco che la banda dei Gattone vuole rubare. Quando lo liberi, la prima preoccupazione è il locale, non la propria incolumità.',
+    lore: 'Paolone il Gattone gestisce il bar di Borgotrebbia e inventa la sbobbapizza, la valuta commestibile del gioco. Nel libro è l\'oste filosofo: ascolta tutti, sfama tutti, non chiude mai in orario. La sua specialità è un hamburger gigantesco che la banda dei Gattone vuole rubare. Quando lo liberi, la prima preoccupazione è il locale, non la propria incolumità.',
   },
   giorgio: {
     world: 'Magione dei Lodigiani',
@@ -74,7 +74,7 @@ export const FRIEND_LORE = {
   balthazar: {
     world: 'Bosco dei sogni',
     instrument: 'organo a canne',
-    lore: 'Balthazar è la strega del bosco, collezionista di fette di sbvrropizza e di lanterne. Nel libro nasconde le cose per il gusto di vederle ritrovate, e considera il furto una forma di educazione. Ha sparso le fette nel Bosco dei sogni per attirare Grisbino lungo il sentiero giusto. Liberata, offre colazione a base di cose non identificate.',
+    lore: 'Balthazar è la strega del bosco, collezionista di fette di sbobbapizza e di lanterne. Nel libro nasconde le cose per il gusto di vederle ritrovate, e considera il furto una forma di educazione. Ha sparso le fette nel Bosco dei sogni per attirare Grisbino lungo il sentiero giusto. Liberata, offre colazione a base di cose non identificate.',
   },
   susina: {
     world: 'Bosco dei sogni e Natale',
@@ -101,10 +101,10 @@ export const FRIEND_LORE = {
     instrument: 'clacson intonato',
     lore: 'Matteo è il camioncino parlante, corriere della banda e campione di bolle d\'aria. Nel libro trasporta carichi che nessuno ha ordinato e li consegna comunque. A Pittolo porta sogni luminosi attraverso il deserto, con il tempo che stringe. Tra i suoi difetti professionali: le bolle fanno rumore e lui non se ne cura.',
   },
-  sbvrzia: {
+  sbobburza: {
     world: 'Pittolo',
     instrument: 'fisarmonica',
-    lore: 'Sbvrzia è la speziale di Pittolo, chimica del borgo e depositaria della ricetta della sbvrropizza. Nel libro mescola rimedi, veleni e condimenti senza etichettare i contenitori. Il coyote versa qualcosa nella sbvrrobirra del Dream Saloon e il locale si ribalta. La sua ricetta resta segreta; il suo consiglio medico è sempre lo stesso: pizza.',
+    lore: 'Sbobburza è la speziale di Pittolo, chimica del borgo e depositaria della ricetta della sbobbapizza. Nel libro mescola rimedi, veleni e condimenti senza etichettare i contenitori. Il coyote versa qualcosa nella sbobbabirra del Dream Saloon e il locale si ribalta. La sua ricetta resta segreta; il suo consiglio medico è sempre lo stesso: pizza.',
   },
   arlecchino: {
     world: 'Torneo delle Quattro Ganasce',

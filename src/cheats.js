@@ -184,7 +184,7 @@ export const CHEAT_COMMANDS = Object.freeze([
     },
   },
   {
-    id: 'sbvrropizza', aliases: ['fette', 'munizioni', 'infinite', 'ammo'], usage: 'sbvrropizza', family: 'conti',
+    id: 'sbobbapizza', aliases: ['fette', 'munizioni', 'infinite', 'ammo'], usage: 'sbobbapizza', family: 'conti',
     summary: 'munizioni infinite: i colpi dei personaggi non si consumano (interruttore)',
     run: (ctx) => {
       ctx.state.infiniteAmmo = !ctx.state.infiniteAmmo;
@@ -224,11 +224,11 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'frateivan', aliases: ['miracolo', 'heal', 'cura'], usage: 'frateivan', family: 'conti',
-    summary: 'pax et sbvrropizza: barra piena, trenta fette e colpi ricaricati, subito',
+    summary: 'pax et sbobbapizza: barra piena, trenta fette e colpi ricaricati, subito',
     run: (ctx) => {
       if (!ctx.actions?.refill) return fail('Serve un livello in corso: Frate Ivan non benedice il menu.');
       ctx.actions.refill();
-      return ok(`Pax et sbvrropizza: Frate Ivan benedice la barra della salute (${ctx.player ? `${ctx.player.health}/${ctx.player.healthMax}` : 'piena'}), trenta fette di punteggio e i colpi pieni; le vite restano quelle.`);
+      return ok(`Pax et sbobbapizza: Frate Ivan benedice la barra della salute (${ctx.player ? `${ctx.player.health}/${ctx.player.healthMax}` : 'piena'}), trenta fette di punteggio e i colpi pieni; le vite restano quelle.`);
     },
   },
   {
@@ -315,7 +315,7 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'grandine', aliases: ['pioggia', 'rain', 'fettevolanti'], usage: 'grandine [numero]', family: 'mondo',
-    summary: 'grandine di sbvrropizza: fette che cadono dall’alto (default 24)',
+    summary: 'grandine di sbobbapizza: fette che cadono dall’alto (default 24)',
     run: (ctx, args) => {
       if (!ctx.actions?.rainSlices) return fail('Serve un livello in corso: la grandine deve cadere su qualcosa.');
       const amount = Math.max(1, Math.min(80, Math.floor(Number(args[0])) || 24));
