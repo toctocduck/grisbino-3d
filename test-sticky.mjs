@@ -231,7 +231,10 @@ test('il pannello della pausa ha una casella sotto i pulsanti, non un pulsante i
   assert.ok(html.includes('<input id="btn-pause-camera" type="checkbox">'), 'è una casella');
   assert.ok(html.includes('id="pause-camera-row"'), 'la riga intera si nasconde');
   assert.ok(html.includes('for="btn-pause-camera"'), 'l’etichetta spunta la casella');
-  assert.ok(html.includes('togli la spunta per sganciarla'), 'dice come si sgancia');
+  assert.ok(html.includes('Togli la spunta per la camera libera'), 'dice come si sgancia');
+  // Il motivo per cui esiste la modalità va detto dove si accende: senza
+  // «frecce e croce del controller» la casella sembra un capriccio.
+  assert.ok(html.includes('Camera agganciata, per frecce e croce del controller'), 'dice a chi serve');
   const gridStart = html.indexOf('class="pause-buttons"');
   const rowStart = html.indexOf('id="pause-camera-row"');
   assert.ok(gridStart > 0 && rowStart > gridStart, 'la casella viene dopo la griglia');
@@ -240,6 +243,7 @@ test('il pannello della pausa ha una casella sotto i pulsanti, non un pulsante i
   assert.equal(grid.split('<button').length - 1, 5, 'i pulsanti restano cinque');
   const css = read('./src/style.css');
   assert.ok(css.includes('.pause-check input'), 'la casella è dimensionata');
+  assert.ok(css.includes('.pause-check-note'), 'la spiegazione ha una regola sua, non eredita il maiuscolo');
   assert.ok(css.includes('accent-color: var(--y)'), 'accesa col giallo');
   assert.equal(css.includes('.pause-buttons button[aria-pressed'), false, 'la vecchia regola non serve più');
 });

@@ -7,7 +7,7 @@ export const COMMANDS = {
     { keys: ['WASD'], text: 'muoviti sulle isole' },
     { keys: ['Mouse'], text: 'visuale libera a 360°' },
     { keys: ['Frecce'], text: 'inclina la camera' },
-    { keys: ['C'], text: 'in pausa: camera agganciata, sempre dietro al personaggio' },
+    { keys: ['C'], text: 'in pausa: camera agganciata, la modalità per frecce e croce del controller' },
     { keys: ['Spazio'], text: 'salta, doppio salto, planata tenendo premuto' },
     { keys: ['Shift'], text: 'TURBO degli stivali con puzzetta posteriore' },
     { keys: ['E', 'Click'], text: "Colpo di basso, o l'arma dell'amico in campo" },
