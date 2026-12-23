@@ -25,7 +25,7 @@ export const BOOK_CHAPTERS = [
       "Il secondo membro della band fu Ciriaco, un lumachino dal guscio lucente che era anche il re dei sogni nella foresta. Ciriaco era un virtuoso del pianoforte e del zufolino, e le sue melodie trasportavano chiunque le ascoltasse in un mondo di magia e meraviglia.",
       "Infine, Grisbino reclutò Tom, un paladino coraggioso noto per la sua abilità nel proteggere le donzelle prosperose della città. Tom era un esperto di percussioni, e con le sue clave e i suoi timpani, aggiungeva un tocco di ritmo e energia alla musica della band.",
       "Insieme, Grisbino, Alex, Ciriaco e Tom formarono la band più straordinaria che la città avesse mai visto. Ogni sera, si esibivano in piazza, incantando il pubblico con le loro melodie magiche e i loro ritmi travolgenti.",
-      "E mentre la musica della band di Grisbino riempiva l'aria, l'amore per la Sbvrropizza cresceva nei cuori di tutti i cittadini, portando gioia e felicità a ogni angolo della città incantata.",
+      "E mentre la musica della band di Grisbino riempiva l'aria, l'amore per la Sbobbapizza cresceva nei cuori di tutti i cittadini, portando gioia e felicità a ogni angolo della città incantata.",
     ],
   },
   {
@@ -248,9 +248,11 @@ export const BOOK_CHAPTERS = [
       "La strega scosse la testa. \"Assolutamente no. Siamo troppo forti e determinati per lasciarci sconfiggere da qualche malvagio stregone o strega.\"",
       "Insieme, Marie Antoine e la strega si sedettero al tavolo della cucina e iniziarono a pianificare il loro prossimo incantesimo. La giornata si presentava lunga e impegnativa, ma erano pronti a qualsiasi sfida.",
       "Marie Antoine e la strega si guardavano negli occhi, i loro sguardi si incrociavano come due lame affilate che cercavano il modo di conficcarsi nella carne dell'altro. La tensione era palpabile, si poteva tagliare con un coltello.",
+      "[REDACTED]",
       "Poi, senza dire una parola, la strega afferrò Marie Antoine per il bavero della camicia e lo trascinò verso la doccia. Lì, sotto il getto caldo dell'acqua, i due si lasciarono andare ai loro istinti più primordiali, come due animali selvaggi che si univano in un amplesso selvaggio.",
       "Le loro corpi si muovevano in perfetta sincronia, scivolando sulla schiuma del sapone come due danzatori che eseguivano una coreografia perfetta.",
       "Le mani della strega si muovevano sulla pelle di Marie Antoine come se stesse suonando uno strumento, facendolo gemere di piacere.",
+      "[REDACTED]",
       "E poi, proprio nel momento di massimo godimento, si sentì un battito di ali. Un papero aveva deciso di fare una sosta nella loro doccia, interrompendo il loro amplesso e mandando Marie Antoine e la strega in preda a una furia cieca. Ma nonostante la loro irritazione, non potevano negare che quell'interruzione fosse stata anche un po' divertente.",
     ],
   },
@@ -527,6 +529,7 @@ export const BOOK_CHAPTERS = [
     paragraphs: [
       "Joe e Susina erano finalmente sposati e passavano la loro prima notte di nozze in una romantica camera d'albergo. Susina era estremamente felice di aver finalmente sposato l'amore della sua vita, e Joe era altrettanto felice di aver sposato la donna che amava.",
       "Mentre si coccolavano a letto, Susina notò qualcosa di strano nel corpo di Joe. Non riusciva a capire esattamente cosa fosse, ma era qualcosa di nuovo per lei.",
+      "[REDACTED]",
       "\"Cosa c'è qui?\", chiese Susina, tastando l'organo riproduttivo di Joe.",
       "\"Oh, è solo il mio cavatappi\", rispose lui con un sorriso. Susina era stupita. Non aveva mai visto nulla del genere prima d'ora. Era come se il corpo di Joe fosse stato progettato per essere un flauto dolce ambulante.",
       "\"È strano\", disse Susina. \"Non sapevo che i paperi avessero questo tipo di organo riproduttivo\".",
@@ -960,6 +963,7 @@ export const BOOK_CHAPTERS = [
     numeral: "LXXI",
     title: "Passione felina",
     paragraphs: [
+      "[REDACTED]",
       "Grisbino e Rosa erano diventati inseparabili da quando si erano incontrati nella taverna del Gatto con gli Stivali. La loro passione era così intensa che non riuscivano a trattenersi nemmeno in casa, dove distruggevano ogni mobile con i loro amplessi felini.",
       "Quella notte, Grisbino si era lasciato trasportare dall'amore per Rosa e aveva dimenticato la bottiglia di latte che aveva lasciato sulla tavola.",
       "Quando si svegliò, la bottiglia era vuota e il tavolo era coperto di latte.",
@@ -973,6 +977,7 @@ export const BOOK_CHAPTERS = [
     numeral: "LXXII",
     title: "Sedie di design",
     paragraphs: [
+      "[REDACTED]",
       "Grisbino era disperato. Da quando lui e Rosa avevano iniziato la loro relazione appassionata, avevano distrutto tutte le sedie della casa con i loro amplessi felini. Ora si ritrovavano senza un posto dove sedersi e non sapevano come risolvere il problema.",
       "\"Non preoccuparti\", gli aveva detto Rosa. \"Conosco il designer di sedie perfetto per noi. Si chiama Sandrone e ha delle guanciotte cicciotte. Lui saprà sicuramente aiutarci\".",
       "Grisbino era scettico, ma decise di dargli una chance. Così, insieme a Rosa, si recò nel negozio di Sandrone.",
@@ -1733,11 +1738,11 @@ export const BOOK_CHAPTERS = [
     numeral: "CXXIII",
     title: "La Meloni a Gossolombolo",
     paragraphs: [
-      "La giornata era calda e soleggiata quando la Meloni, Luca, Alex, il procione Gennarino, Grisbino e gli amici si incontrarono alla stazione di Gossolombolo per prendere il treno diretto a Predappiopoli. Era la prima volta che tutti loro visitavano la città, nota per il suo famoso raduno annuale del Club dei Collezionisti del Ventennio, e non vedevano l'ora di esplorare e provare la vera sbvrropizza napvlitana.",
+      "La giornata era calda e soleggiata quando la Meloni, Luca, Alex, il procione Gennarino, Grisbino e gli amici si incontrarono alla stazione di Gossolombolo per prendere il treno diretto a Predappiopoli. Era la prima volta che tutti loro visitavano la città, nota per il suo famoso raduno annuale del Club dei Collezionisti del Ventennio, e non vedevano l'ora di esplorare e provare la vera sbobbapizza napvlitana.",
       "Durante il viaggio in treno, la Meloni raccontò a tutti storie e aneddoti del Ventennio, che tutti ascoltavano con grande interesse. Arrivati a Predappiopoli, furono accolti dal sindaco, un simpatico signore con uno stemma fascista sulla giacca, che li accompagnò alla pizzeria locale.",
-      "La pizzeria era una piccola trattoria in stile anni '30, con un forno a legna e una lunga tavolata dove si poteva gustare la sbvrropizza napvlitana. I commensali ordinarono una grande pizza fumante, condita con pomodorini, mozzarella di bufala, origano e una spolverata di polvere di corno, un ingrediente segreto che dava alla pizza un sapore unico.",
+      "La pizzeria era una piccola trattoria in stile anni '30, con un forno a legna e una lunga tavolata dove si poteva gustare la sbobbapizza napvlitana. I commensali ordinarono una grande pizza fumante, condita con pomodorini, mozzarella di bufala, origano e una spolverata di polvere di corno, un ingrediente segreto che dava alla pizza un sapore unico.",
       "Mentre mangiavano, Grisbino e Luca chiacchieravano con gli altri collezionisti del club, scambiando aneddoti e raccontando storie divertenti. Alex invece, si divertiva a osservare gli oggetti d'epoca esposti nella pizzeria, come quadri, bandiere e medaglie del Ventennio.",
-      "La serata fu molto divertente e si concluse con un brindisi al C.C.V. e alla sbvrropizza napvlitana. E poi tutti a fare la fazzolettata davanti al golfo di Napvle!",
+      "La serata fu molto divertente e si concluse con un brindisi al C.C.V. e alla sbobbapizza napvlitana. E poi tutti a fare la fazzolettata davanti al golfo di Napvle!",
     ],
   },
   {
@@ -1761,7 +1766,7 @@ export const BOOK_CHAPTERS = [
       "Alex, nonostante le proteste della Meloni, difende il suo amore sostenendo che il vecchio bvsto è un vero dvro, un uomo forte e coraggioso che rappresenta i valori del passato. La Meloni, disperata, cerca di fargli cambiare idea, ma Alex è deciso a rimanere fedele al suo amore.",
       "La situazione diventa sempre più surreale quando la Meloni scopre che il vecchio bvsto in realtà è un attore che sta interpretando il ruolo di un bvsto del Dvce in un film surreale ambientato negli anni '30. Alex, imbarazzato e confuso, capisce di essersi innamorato di un'immagine e non di una vera persona.",
       "La Meloni, comprensiva e amorevole, lo aiuta a superare la sua confusione e a tornare alla normalità.",
-      "La Meloni, al posto dei meloni, ha due maroni, ma questo non la ferma dal divertirsi con gli amici e dal gustare la vera sbvrropizza napvlitana - non c’entra niente, ma è sempre bene ricordarlo.",
+      "La Meloni, al posto dei meloni, ha due maroni, ma questo non la ferma dal divertirsi con gli amici e dal gustare la vera sbobbapizza napvlitana - non c’entra niente, ma è sempre bene ricordarlo.",
     ],
   },
   {
@@ -1770,6 +1775,7 @@ export const BOOK_CHAPTERS = [
     paragraphs: [
       "Era il compleanno di Luca e i suoi amici, Grisbino, Caciotta, il procione Gennarino e Joe, avevano deciso di fargli un regalo speciale: un viaggio in una città del passato, dove potesse vivere un giorno come un vero fascista del Ventennio. Tutti erano eccitati all'idea di sorprendere Luca, ma le cose non andarono come previsto.",
       "Innanzitutto, Grisbino aveva dimenticato di prenotare il viaggio e all'ultimo momento aveva dovuto optare per un tour in un parco tematico a tema storico, che non era esattamente quello che avevano in mente.",
+      "[REDACTED]",
       "Inoltre, Joe aveva portato per sbaglio un'escort transessuale cocainomane, che aveva causato scompiglio tra i visitatori del parco.",
       "Ma le cose peggiorarono quando, durante una rappresentazione di una battaglia storica, Luca venne accidentalmente colpito da una freccia e fu costretto a passare il resto della giornata in ospedale. E per colmo di sfortuna, quando tornarono a casa, scoprirono che la torta di compleanno era andata a fuoco e che la casa era stata distrutta da un incendio.",
       "Luca, nonostante tutto, non si lasciò scoraggiare e, con un sorriso sulle labbra, ringraziò i suoi amici per l'inaspettato regalo. E anche se non era esattamente come avevano previsto, aveva comunque trascorso un giorno indimenticabile con loro, pieno di risate, disavventure e divertimento assurdo.",
@@ -1872,7 +1878,7 @@ export const BOOK_CHAPTERS = [
     paragraphs: [
       "Luca, Salvatore il pizzaiolo e Sburza la speziale si preparano per il loro viaggio verso Marte, accompagnati dal fedele Jacopo. Durante il volo, Luca si sente come un re, con la sua Svper ScvreBadile e l'albero rampicante gigante nel posteriore che lo rendono invincibile.",
       "Giunti su Marte, iniziano subito gli scavi archeologici alla ricerca di antiche rovine e tesori nascosti. Luca è in grado di percepire la presenza di oggetti preziosi grazie al potere del Dvce, e insieme a Jacopo scoprono un'antica città marziana.",
-      "Nel frattempo, Sburza apre la sua bottega dello speziale, dove prepara rimedi naturali a base di erbe e spezie per curare i malanni degli abitanti della colonia. Salvatore, invece, apre un negozio di sburropizza napulitana, dove prepara la vera sbvrropizza napvlitana utilizzando ingredienti importati dalla Terra.",
+      "Nel frattempo, Sburza apre la sua bottega dello speziale, dove prepara rimedi naturali a base di erbe e spezie per curare i malanni degli abitanti della colonia. Salvatore, invece, apre un negozio di sburropizza napulitana, dove prepara la vera sbobbapizza napvlitana utilizzando ingredienti importati dalla Terra.",
       "Con il passare del tempo, la colonia inizia a prosperare e diventa sempre più popolosa, attirando sempre più gente ricca. Luca, con il suo carisma e il suo potere del Dvce, diventa il leader indiscusso di Marte, e stabilisce una dittatura che regna con mano ferma ma giusta.",
       "Ma non tutti sono contenti della sua ascesa al potere, e alcuni ribelli cercano di sfidare il suo dominio. Luca, però, non si lascia intimidire e utilizza la sua Svper ScvreBadile e l'albero rampicante gigante per sconfiggere i suoi nemici, consolidando ancora di più il suo potere.",
       "La colonia di Marte diventa un luogo di pace e prosperità, grazie al pugno di ferro e all’autarchia che Luca riesce ad imporre.",
@@ -1895,8 +1901,8 @@ export const BOOK_CHAPTERS = [
     paragraphs: [
       "Nessuno lo ricorda, ma i fascisti del Ventennio partirono per colonizzare il pianeta rosso a bordo di un vecchissimo modello di razzo pvpazzo lanciato da Predappiopoli nel 1929.",
       "Dopo aver finalmente raggiunto Marte dopo vari secoli, scoprono che la colonia è già stata fondata e governata da Luca. Inizialmente i fascisti sono entusiasti di aver finalmente trovato un posto dove loro possono essere liberi di esprimere le loro ideologie, ma presto si accorgono che Luca ha usato l'iconografia del Dvce senza avere i diritti di copyright. I fascisti si sentono traditi e ingannati e decidono di intentare una causa legale contro Luca.",
-      "La diatriba legale si protrae per mesi, con le parti che si accusano a vicenda di plagio e furto d'identità. I giudici marziani sono in difficoltà, poiché non hanno mai visto un caso simile prima. Alla fine, dopo aver ascoltato le prove e le testimonianze, decidono di risolvere la questione in modo \"italiano\": organizzano una grande sbvrropizzata a cui partecipano tutti i coloni, fascisti e non.",
-      "Durante la cena, i fascisti e Luca si scoprono a condividere molte cose in comune, tra cui la passione per la sbvrropizza e la politica. Iniziano a scherzare e a divertirsi insieme, e presto si rendono conto che non hanno bisogno di litigare per delle questioni di copyright. Alla fine della serata, tutti brindano alla pace e all'amicizia, e i fascisti decidono di unirsi alla colonia di Luca, dando vita a una nuova comunità di amici.",
+      "La diatriba legale si protrae per mesi, con le parti che si accusano a vicenda di plagio e furto d'identità. I giudici marziani sono in difficoltà, poiché non hanno mai visto un caso simile prima. Alla fine, dopo aver ascoltato le prove e le testimonianze, decidono di risolvere la questione in modo \"italiano\": organizzano una grande sbobbapizzata a cui partecipano tutti i coloni, fascisti e non.",
+      "Durante la cena, i fascisti e Luca si scoprono a condividere molte cose in comune, tra cui la passione per la sbobbapizza e la politica. Iniziano a scherzare e a divertirsi insieme, e presto si rendono conto che non hanno bisogno di litigare per delle questioni di copyright. Alla fine della serata, tutti brindano alla pace e all'amicizia, e i fascisti decidono di unirsi alla colonia di Luca, dando vita a una nuova comunità di amici.",
     ],
   },
   {
@@ -1906,8 +1912,8 @@ export const BOOK_CHAPTERS = [
       "Utilizzando le tecnologie contemporanee, i fascisti del Ventennio si collegano alle reti terrestri e scoprono con sgomento che sulla Terra il fascismo è fallito e che il Dvce è stato appeso. Sono tutti inconsolabili e non sanno come fare per continuare a vivere senza il loro leader e la loro causa. Luca, che è diventato il governatore di Marte, vede la loro tristezza e decide di fare qualcosa per farli sentire meglio.",
       "Inizia quindi a cercare delle soluzioni per farli divertire e passare una bella giornata. Alla fine, decide di affittare alcuni gonfiabili perché i fascisti possano giocare e divertirsi in assenza di gravità. Gli ex-fascisti si divertono un mondo, saltando e volando nell'aria tra i gonfiabili.",
       "La scena diventa divertente e surreale, con i fascisti che volano in aria come bambini mentre giocano con i gonfiabili. Luca, Salvatore e Sburza si uniscono al divertimento, facendo gare di volo e gare di gonfiabili.",
-      "Ma non tutto è divertimento e allegria, i fascisti iniziano a sentire la mancanza del loro passato e della loro causa, il loro sconforto cresce ogni giorno di più. Luca capisce che non c'è nulla di meglio che unirsi a loro e condividere la loro tristezza, e così decide di organizzare una grande sbvrropizzata per tutti, dove tutti possono condividere i loro ricordi e le loro emozioni.",
-      "La scena si conclude con una grande sbvrropizzata in cui tutti, fascisti, Luca, Salvatore e Sburza, condividono un pasto e si divertono insieme, accettando il passato e guardando verso il futuro con speranza.",
+      "Ma non tutto è divertimento e allegria, i fascisti iniziano a sentire la mancanza del loro passato e della loro causa, il loro sconforto cresce ogni giorno di più. Luca capisce che non c'è nulla di meglio che unirsi a loro e condividere la loro tristezza, e così decide di organizzare una grande sbobbapizzata per tutti, dove tutti possono condividere i loro ricordi e le loro emozioni.",
+      "La scena si conclude con una grande sbobbapizzata in cui tutti, fascisti, Luca, Salvatore e Sburza, condividono un pasto e si divertono insieme, accettando il passato e guardando verso il futuro con speranza.",
     ],
   },
   {
@@ -1917,7 +1923,7 @@ export const BOOK_CHAPTERS = [
       "Luca si trova in una riunione con i suoi consiglieri, discutendo su come utilizzare i fondi del PNRR per la loro colonia su Marte. Tutti sono entusiasti di costruire nuove infrastrutture, migliorare i sistemi di sostentamento e ampliare le attività economiche. Ma all'improvviso, entra Taraskatia, l'ex nemica di Luca, accompagnata da un gruppo di milizie antifasciste.",
       "Taraskatia rivela che ha utilizzato i fondi del PNRR per comprare panchine arcobaleno e monopattini elettrici per tutti i dipendenti comunali di categoria D, come segno di inclusività e di lotta contro il fascismo. Luca è sconvolto e cerca di farle cambiare idea, ma Taraskatia gli risponde che i soldi sono già stati spesi e che non c'è più nulla da fare.",
       "Luca è disperato, ma poi incontra Joe la papera, che gli offre un'idea per risolvere la situazione. Joe gli propone di utilizzare la sua conoscenza delle arti marziali per creare un'attrazione turistica su Marte, organizzando un torneo di lotta tra cyborg. La vittoria del torneo garantirebbe un premio in denaro, che potrebbe essere utilizzato per finanziare le loro esigenze.",
-      "Luca accetta l'idea e insieme a Joe organizzano il torneo, chiamato \"Il Gioco di Geppo\", in onore dell'ex nemico. Il torneo diventa un successo, attirando migliaia di spettatori da tutta la galassia e raccogliendo fondi sufficienti per finanziare la colonia. Taraskatia, vedendo il successo del torneo, si sente in colpa per aver remato contro, e offre a tutti una bella fettona di Sbvrropizza spaziale per fare ammenda.",
+      "Luca accetta l'idea e insieme a Joe organizzano il torneo, chiamato \"Il Gioco di Geppo\", in onore dell'ex nemico. Il torneo diventa un successo, attirando migliaia di spettatori da tutta la galassia e raccogliendo fondi sufficienti per finanziare la colonia. Taraskatia, vedendo il successo del torneo, si sente in colpa per aver remato contro, e offre a tutti una bella fettona di Sbobbapizza spaziale per fare ammenda.",
     ],
   },
   {
@@ -1991,18 +1997,18 @@ export const BOOK_CHAPTERS = [
   },
   {
     numeral: "CXLV",
-    title: "Sbvrropizzus",
+    title: "Sbobbapizzus",
     paragraphs: [
       "Era un giorno come tanti altri a Gossolombolo, il regno di Grisbino, il gatto con gli stivali. Il sole splendeva alto nel cielo, mentre le strade erano animate dalle risate e dai racconti degli abitanti. Ma quel giorno, un evento inaspettato avrebbe sconvolto la tranquillità del regno.",
-      "Una misteriosa figura si avvicinò a Grisbino, presentandosi come il professor Sburrius, un eccentrico inventore di macchine straordinarie. Il professor Sburrius parlò di un'antica leggenda che narrava dell'esistenza di un'arma potente chiamata \"Sbvrropizzus\", capace di trasformare ogni desiderio in realtà.",
-      "Affascinato dalla prospettiva di un'avventura epica, Grisbino radunò i suoi fedeli amici: Rosa, la coraggiosa gatta con il fiocco rosso, Lucinda, la principessa dal cuore generoso, e tutti gli altri personaggi stravaganti della saga. Insieme, si misero in viaggio verso la montagna di Sbvrropizza, dove si diceva si nascondesse l'arma leggendaria.",
+      "Una misteriosa figura si avvicinò a Grisbino, presentandosi come il professor Sburrius, un eccentrico inventore di macchine straordinarie. Il professor Sburrius parlò di un'antica leggenda che narrava dell'esistenza di un'arma potente chiamata \"Sbobbapizzus\", capace di trasformare ogni desiderio in realtà.",
+      "Affascinato dalla prospettiva di un'avventura epica, Grisbino radunò i suoi fedeli amici: Rosa, la coraggiosa gatta con il fiocco rosso, Lucinda, la principessa dal cuore generoso, e tutti gli altri personaggi stravaganti della saga. Insieme, si misero in viaggio verso la montagna di Sbobbapizza, dove si diceva si nascondesse l'arma leggendaria.",
       "Durante il loro cammino, affrontarono pericolosi labirinti, sconfiggendo mostri e superando prove intricate. Il professor Sburrius li guidava con la sua saggezza e le sue invenzioni stravaganti, offrendo consigli e soluzioni creative.",
-      "Ma non erano gli unici interessati a Sbvrropizzus. Il malvagio gatto Maggiovardo, con i suoi sgherri gattoidi, era sulle loro tracce. Maggiovardo desiderava il potere di Sbvrropizzus per dominare su Gossolombolo e sottomettere tutti i suoi abitanti.",
-      "Il gruppo affrontò sfide sempre più difficili, ma la loro determinazione e l'amicizia li resero invincibili. Attraversarono paludi infestate da coccodrilli sburrati, foreste incantate e valli misteriose, sempre più vicini alla montagna di Sbvrropizza.",
-      "Finalmente, raggiunsero il tempio nascosto al culmine della montagna. Ma proprio quando sembrava che il loro obiettivo fosse a portata di mano, Maggiovardo li sorprese, svelando un terribile segreto: l'arma leggendaria di Sbvrropizzus non esisteva. Era solo una trappola per attirare Grisbino e i suoi amici in una trappola mortale.",
+      "Ma non erano gli unici interessati a Sbobbapizzus. Il malvagio gatto Maggiovardo, con i suoi sgherri gattoidi, era sulle loro tracce. Maggiovardo desiderava il potere di Sbobbapizzus per dominare su Gossolombolo e sottomettere tutti i suoi abitanti.",
+      "Il gruppo affrontò sfide sempre più difficili, ma la loro determinazione e l'amicizia li resero invincibili. Attraversarono paludi infestate da coccodrilli sburrati, foreste incantate e valli misteriose, sempre più vicini alla montagna di Sbobbapizza.",
+      "Finalmente, raggiunsero il tempio nascosto al culmine della montagna. Ma proprio quando sembrava che il loro obiettivo fosse a portata di mano, Maggiovardo li sorprese, svelando un terribile segreto: l'arma leggendaria di Sbobbapizzus non esisteva. Era solo una trappola per attirare Grisbino e i suoi amici in una trappola mortale.",
       "Ma il vero potere di Grisbino e dei suoi amici risiedeva nell'amicizia e nel coraggio. Uniti, affrontarono Maggiovardo e i suoi scagnozzi in una battaglia epica. La forza dell'amicizia e dell'amore per Gossolombolo sconfisse il male e riportò la pace nel regno.",
       "Grisbino e i suoi amici tornarono trionfanti a Gossolombolo, accolto da una folla di abitanti festanti. Il loro coraggio e la loro avventura si tramandarono di generazione in generazione, diventando una leggenda che ricordava il valore dell'amicizia, la forza del cuore e il potere di affrontare le sfide più grandi.",
-      "E così, Gossolombolo continuò a prosperare, mentre Grisbino e i suoi amici erano pronti per nuove avventure e nuove sfide che li aspettavano nell'infinita immaginazione di chiunque si immergesse nel mondo incantato di \"Sbvrropizzus\".",
+      "E così, Gossolombolo continuò a prosperare, mentre Grisbino e i suoi amici erano pronti per nuove avventure e nuove sfide che li aspettavano nell'infinita immaginazione di chiunque si immergesse nel mondo incantato di \"Sbobbapizzus\".",
     ],
   },
   {
