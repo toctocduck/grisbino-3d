@@ -252,7 +252,7 @@ export const OST_GROUPS = [
   {
     id: 'remix',
     label: 'Remix del tema del mago',
-    note: 'Cinque riletture dello stesso tema, una per genere: reggaeton, epic metal, tech trance, drum and bass e chiptune. Le note sono quelle di «Marie Antoine\'s Theme», chitarra baritona compresa: ogni versione tiene il riff dell\'intro, il suo banco e la sua griglia ritmica.',
+    note: 'Cinque riletture dello stesso tema, una per genere: reggaeton, power metal, tech trance, drum and bass e chiptune. Le note sono quelle di «Marie Antoine\'s Theme», chitarra baritona compresa: ogni versione tiene il riff dell\'intro, il suo banco e la sua griglia ritmica.',
     tracks: maRemixTracks(),
   },
   introGroup(),

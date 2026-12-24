@@ -8,12 +8,18 @@
 // conserva il riff per intero, con i suoi tempi e le sue altezze.
 //
 // La differenza fra i cinque non è il tempo: è la griglia ritmica. Ogni genere
-// ha il suo vocabolario di colpi (il dembow tre-tre-due del reggaeton, i
-// sedicesimi stoppati del metal, il 303 in tre contro quattro del tech trance,
-// il due passi del drum and bass, l'arpeggio di sedicesimi del chiptune) e le
-// altezze del riff si stendono su quella griglia con `castRiff`. Il disegno
-// melodico resta quello del mago, il ritmo no: è questo che separa un remix da
-// una versione rallentata.
+// ha il suo vocabolario di colpi (il dembow tre-tre-due del reggaeton, il
+// gallop del power metal, il 303 in sedicesimi con gli accenti ogni tre del tech
+// trance, il due passi col tappeto di charleston del drum and bass, l'arpeggio
+// di sedicesimi del chiptune) e le altezze del riff si stendono su quella
+// griglia con `castRiff`. Il disegno melodico resta quello del mago, il ritmo
+// no: è questo che separa un remix da una versione rallentata.
+//
+// Il tempo non è una decorazione: il metal suonava sedicesimi continui a 150
+// BPM, cioè una corsa, ed è stato riportato al gallop di un power metal a 132.
+// Quando la griglia è più fitta del riff, le ripetizioni alternano l'ottava con
+// `bounceOctave`: l'altezza non cambia, cambia il registro, e una battuta di
+// pedale non diventa un tremolo.
 //
 // Anche il banco campionato cambia con il genere (`reggaeton`, `metal`,
 // `acido`, `passi`, `digitale`): tamburi diversi, filtri diversi, e un basso
@@ -62,16 +68,16 @@ export const MA_REMIXES = Object.freeze([
   }),
   Object.freeze({
     id: 'ma-metal',
-    style: 'epic metal',
-    name: "Marie Antoine's Theme · epic metal",
-    bpm: 150,
+    style: 'power metal',
+    name: "Marie Antoine's Theme · power metal",
+    bpm: 132,
     kit: 'metal',
     timbres: Object.freeze({
       bass: Object.freeze({ wave: 'sine', cutoff: 190, decay: 0.55 }),
       top: Object.freeze({ wave: 'sawtooth', cutoff: 2600, decay: 0.16, q: 4, env: 2.6, drive: 0.65 }),
       lead: Object.freeze({ wave: 'sawtooth', drive: 0.45 }),
     }),
-    note: 'chitarra baritona satura in sedicesimi stoppati, doppia cassa, rullante su due e quattro, melodia un\u0027ottava sotto.',
+    note: 'gallop di chitarra e doppia cassa, rullante su due e quattro, ride in ottavi, melodia un\u0027ottava sotto.',
   }),
   Object.freeze({
     id: 'ma-trance',
@@ -232,6 +238,26 @@ export function castRiff(riff = [], onsets = []) {
   });
 }
 
+/**
+ * Quando la chitarra tiene un pedale (le battute della sezione b hanno due note
+ * per battuta) il riff steso su una griglia fitta diventa una nota sola
+ * ripetuta. Qui le ripetizioni alternano l'ottava: l'altezza non cambia, cambia
+ * il registro, ed è quello che fanno il 303 e il basso del drum and bass invece
+ * di restare fermi.
+ */
+export function bounceOctave(line = []) {
+  let previous = null;
+  let repeats = 0;
+  return line.map((note) => {
+    if (previous !== null && note.midi === previous) repeats += 1;
+    else repeats = 0;
+    previous = note.midi;
+    // Due note basse, due alte: alternare a ogni sedicesimo sarebbe un tremolo.
+    const up = Math.floor(repeats / 2) % 2 === 1;
+    return up ? { ...note, midi: note.midi + 12 } : note;
+  });
+}
+
 /** I sedicesimi di mezza battuta: sedici colpi, uguali per tutti i generi. */
 const SIXTEENTHS = Array.from({ length: 16 }, (_, step) => Number((step * 0.25).toFixed(4)));
 
@@ -270,18 +296,22 @@ function dembow(bar, section, push) {
 }
 
 /**
- * Doppia cassa in sedicesimi con gli accenti sui quarti, rullante su due e
- * quattro, ride che tiene la corsa. Negli stacchi la cassa si dirada: è il
- * momento in cui la chitarra resta sola.
+ * Power metal: doppia cassa in ottavi con il gallop sui tempi pari (ottavo più
+ * due sedicesimi), rullante su due e quattro, ride in ottavi. Sedicesimi
+ * continui a 132 BPM non sono power metal, sono una corsa: il gallop dà il
+ * passo e lascia respirare la chitarra. Negli stacchi la cassa si dirada.
  */
 function metalDrums(bar, section, push) {
   const base = bar * MA_BEATS_PER_BAR;
   const breakdown = section === 'break';
   for (const offset of [0, MA_HALF]) {
-    const steps = breakdown ? [0, 1, 2, 4, 5, 6] : SIXTEENTHS;
-    for (const at of steps) {
-      const accent = at % 1 === 0 ? 1 : at % 0.5 === 0 ? 0.84 : 0.66;
-      push('drums', DRUM.kick, base + offset + at, 0.07, accent);
+    for (let beat = 0; beat < 4; beat += 1) {
+      const at = offset + beat;
+      push('drums', DRUM.kick, base + at, 0.07, beat % 2 === 0 ? 1 : 0.86);
+      if (breakdown || beat % 2 === 1) continue;
+      // Gallop: l'ottavo più i due sedicesimi che lo chiudono.
+      push('drums', DRUM.kick, base + at + 0.5, 0.06, 0.72);
+      push('drums', DRUM.kick, base + at + 0.75, 0.06, 0.64);
     }
     push('drums', DRUM.snare, base + offset + 1, 0.08, 1);
     push('drums', DRUM.snare, base + offset + 3, 0.08, 1);
@@ -318,16 +348,34 @@ function tranceDrums(bar, section, push) {
   if (section === 'c' && bar % 4 === 2) push('drums', DRUM.ride, base + 7.5, 0.1, 0.5);
 }
 
-/** Due passi e rolling: la batteria viene dai groove del drum and bass. */
+/**
+ * Due passi e rolling: la cassa e il rullante vengono dai groove del drum and
+ * bass, i piatti li scrive questo arrangiamento. Prima no, e il remix zoppicava:
+ * i groove hanno un piatto ogni tanto, quindi mancava il tappeto di sedicesimi
+ * che nel genere è metà del ritmo. Un due passi senza charleston non è un due
+ * passi, è una marcia.
+ */
 function dnbDrums(bar, section, push) {
   const base = bar * MA_BEATS_PER_BAR;
-  const name = section === 'break' ? 'break' : section === 'b' || section === 'c' ? 'rolling' : 'twoStep';
+  const breakdown = section === 'break';
+  const intro = section === 'intro';
+  const name = breakdown ? 'break' : section === 'b' || section === 'c' ? 'rolling' : 'twoStep';
   for (const offset of [0, MA_HALF]) {
     const index = bar * 2 + (offset ? 1 : 0);
     for (const hit of dnbHits(name, index)) {
+      // I piatti del groove si scartano: il tappeto lo scrive il giro sotto.
+      if (hit.drum === 'hatClosed' || hit.drum === 'hatOpen' || hit.drum === 'ride') continue;
       push('drums', DRUM[hit.drum] ?? DRUM.snare, base + offset + hit.step * 0.25, 0.08, hit.velocity);
     }
+    // Tappeto di sedicesimi, accentato sui quarti: è la firma del genere.
+    for (const [slotIndex, at] of SIXTEENTHS.entries()) {
+      const accent = slotIndex % 4 === 0 ? 0.4 : slotIndex % 2 === 0 ? 0.28 : 0.18;
+      push('drums', DRUM.hatClosed, base + offset + at, 0.04, accent);
+    }
+    // Aperto in levare sull'ultimo quarto: chiude la mezza battuta.
+    push('drums', DRUM.hatOpen, base + offset + 3.5, 0.08, breakdown ? 0.22 : 0.34);
   }
+  if (!intro && !breakdown && bar % 4 === 2) push('drums', DRUM.ride, base + MA_BEATS_PER_BAR - 0.5, 0.1, 0.4);
 }
 
 /** Cassa e rullante da console a 8 bit: pochi colpi, tutti secchi. */
@@ -395,14 +443,19 @@ function metalTones(bar, section, slot, push) {
       push('bass-top', root, base + offset, 1.8, 0.85);
       push('bass-top', root + 7, base + offset + 0.02, 1.7, 0.6);
     } else {
-      const line = castRiff(riff, SIXTEENTHS.map((at) => offset + at));
+      // Gallop: ottavo più due sedicesimi per ogni movimento.
+      const gallop = [];
+      for (let beat = 0; beat < 4; beat += 1) {
+        gallop.push(offset + beat, offset + beat + 0.5, offset + beat + 0.75);
+      }
+      const line = bounceOctave(castRiff(riff, gallop));
       for (const [index, note] of line.entries()) {
-        const accent = index === 0 ? 1 : index % 4 === 0 ? 0.86 : 0.68;
+        const onBeat = index % 3 === 0;
+        const accent = onBeat ? 1 : index % 3 === 1 ? 0.78 : 0.64;
         // Stop di palmo: nota corta, attacco duro, nessuna coda.
-        push('bass-top', note.midi, base + note.at, 0.12, accent);
-        // La quinta sul primo sedicesimo del quarto: la campana che tiene il
-        // pezzo quando il riff respira.
-        if (index === 0) push('bass-top', note.midi + 7, base + note.at, 0.14, 0.55);
+        push('bass-top', note.midi, base + note.at, 0.14, accent);
+        // La quinta sui movimenti: è la power chord, non una seconda voce.
+        if (onBeat) push('bass-top', note.midi + 7, base + note.at, 0.16, 0.58);
       }
     }
     push('bass', sub, base + offset, 1.6, 0.85);
@@ -420,9 +473,11 @@ function metalTones(bar, section, slot, push) {
 }
 
 /**
- * Tech trance: il 303 suona il riff in tre contro quattro. Tre note su quattro
- * battiti, due volte per battuta (0, 4/3, 8/3 e 4, 16/3, 20/3) contro la cassa
- * che batte ogni quarto: il policrono si sente perché la griglia non coincide.
+ * Tech trance: il 303 corre in sedicesimi, con l'accento ogni tre sedicesimi.
+ * La griglia è quella del genere (sedici note per quattro battiti), il
+ * policrono lo fanno gli accenti: tre contro quattro sul sedicesimo, quindi il
+ * basso non ricade mai due volte sullo stesso punto della cassa. Prima il giro era di
+ * tre note per battuta, cioè più lento degli ottavi: fermo, non acido.
  */
 function tranceTones(bar, section, slot, push) {
   const base = bar * MA_BEATS_PER_BAR;
@@ -430,13 +485,14 @@ function tranceTones(bar, section, slot, push) {
   const breakdown = section === 'break';
   const onsets = [];
   for (const offset of [0, MA_HALF]) {
-    for (const third of [0, 4 / 3, 8 / 3]) onsets.push(Number((offset + third).toFixed(4)));
+    for (const at of SIXTEENTHS) onsets.push(Number((offset + at).toFixed(4)));
   }
-  const line = castRiff(riff, breakdown ? onsets.slice(0, 3) : onsets);
+  const line = bounceOctave(castRiff(riff, breakdown ? onsets.slice(0, 8) : onsets));
   for (const [index, note] of line.entries()) {
-    const accent = index % 3 === 0 ? 1 : 0.7;
-    const octave = section === 'c' && index % 3 === 2 ? 12 : 0;
-    push('bass-top', note.midi + octave, base + note.at, 0.3, accent);
+    const accent = index % 3 === 0 ? 1 : index % 3 === 1 ? 0.74 : 0.6;
+    const octave = section === 'c' && index % 6 === 3 ? 12 : 0;
+    // Sedicesimo stoppato: la coda del 303 si sente nel filtro, non nel sustain.
+    push('bass-top', note.midi + octave, base + note.at, 0.18, accent);
   }
   push('bass', sub, base, 2.2, 0.92);
   push('bass', sub, base + MA_HALF, 2.2, 0.92);
@@ -460,18 +516,22 @@ function tranceTones(bar, section, slot, push) {
 function dnbTones(bar, section, slot, push) {
   const base = bar * MA_BEATS_PER_BAR;
   const { riff, sub, chord, melody } = slot;
-  const gallop = [0, 0.75, 1.5, 2.5, 3.25];
+  // Il sub tiene le teste, il galoppo riempie i sedicesimi tra un colpo e
+  // l'altro: la cassa cade su 0 e 2,5, quindi il basso suona anche su 2, che
+  // prima restava vuoto e faceva inciampare il giro.
+  const gallop = [0, 0.75, 1.5, 2, 2.5, 3.25, 3.75];
   for (const offset of [0, MA_HALF]) {
-    const line = castRiff(riff, gallop.map((at) => offset + at));
-    push('bass', sub, base + offset, 1.5, 0.95);
+    const line = bounceOctave(castRiff(riff, gallop.map((at) => offset + at)));
+    push('bass', sub, base + offset, 1.25, 0.95);
+    push('bass', sub, base + offset + 2, 0.9, 0.82);
     for (const [index, note] of line.entries()) {
-      if (index === 0) continue;
-      push('bass-top', note.midi, base + note.at, 0.22, index === 1 ? 0.85 : 0.68);
+      const accent = index === 0 ? 0.92 : index === 3 ? 0.84 : 0.7;
+      push('bass-top', note.midi, base + note.at, 0.2, accent);
     }
   }
   for (const offset of [0, MA_HALF]) {
-    for (const at of [0.5, 2.5]) {
-      for (const note of chord) push('keys', note, base + offset + at, 0.14, 0.44);
+    for (const at of [0.5, 1.5]) {
+      for (const note of chord) push('keys', note, base + offset + at, 0.12, 0.44);
     }
   }
   if (section === 'intro') return;
