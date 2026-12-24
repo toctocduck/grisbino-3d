@@ -471,6 +471,12 @@ await test('il muro è un file del sito, generato dalla Action del repository', 
   assert.ok(workflow.includes('issues: read'), 'la Action non ha il permesso di leggere le issue');
   assert.ok(workflow.includes('node scripts/build-guestbook.mjs'), 'la Action non lancia lo script');
   assert.ok(workflow.includes('git diff --quiet -- public/guestbook.json'), 'la Action committa anche quando il muro non cambia');
+  // Un commit fatto con il GITHUB_TOKEN non innesca pages.yml: senza il deploy
+  // dentro questa Action il sito resterebbe con il muro vecchio.
+  assert.ok(workflow.includes('actions/upload-pages-artifact@v3'), 'la Action non ripubblica il sito');
+  assert.ok(workflow.includes('actions/deploy-pages@v4'), 'la Action non manda online il muro nuovo');
+  assert.ok(workflow.includes('pages: write') && workflow.includes('id-token: write'), 'la Action non ha i permessi per pubblicare');
+  assert.ok(workflow.includes('group: pages'), 'due deploy diversi possono sovrapporsi');
   assert.equal(workflow.includes('pull_request_target'), false, 'la Action si mette in ascolto delle pull request');
 });
 
