@@ -473,7 +473,7 @@ export class World {
   }
 
   setupPlatformRules(rng) {
-    // Nelle mappe-arena il percorso e' corto: niente crolli o onde sull'ingresso.
+    // Nelle mappe-arena il percorso è corto: niente crolli o onde sull'ingresso.
     if (this.bossMap) return;
     const rules = this.def.rules || {};
     const hosts = this.actorHosts();

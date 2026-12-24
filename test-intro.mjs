@@ -282,7 +282,7 @@ test('i quattro livelli si costruiscono davvero e restano facili', () => {
     // La prima lezione non ha guardiano: senza TURBO nessuno potrebbe batterlo.
     assert.equal(g.bosses.length, def.rules.skipBoss ? 0 : 1, `${def.id}: guardiano del portale inatteso`);
     if (!def.rules.noEnemies) assert.equal(def.enemy.weak, 'charge', `${def.id}: guardie non sensibili al TURBO`);
-    // Lo stivale e' sempre sull'ultimo tratto, cioe' dopo le guardie e prima
+    // Lo stivale è sempre sull'ultimo tratto, cioè dopo le guardie e prima
     // dell'arena: il TURBO serve a battere il guardiano, quindi arriva prima.
     assert.equal(spawnSlotOf(def, world), world.path.length - 1, `${def.id}: stivale non sull'ultimo tratto`);
     assert.ok(g.crates.length >= 1, `${def.id}: nessuna cassa da aprire`);
