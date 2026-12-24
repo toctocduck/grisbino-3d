@@ -27,13 +27,27 @@ Le due schermate condividono lo stato `menu` di `g.state`: `showHome()` e `toMen
 
 ## Icona dell'audio nelle schermate ferme
 
-La musica del menu suona anche quando si legge o si sceglie una tappa, e si spegne da un pulsante con la cassa e le onde in tre punti: l'angolo in alto a destra della home, la testata dell'hub accanto a `Home`, e la testata del tomo fra il collegamento alle introduzioni e `Chiudi`. Tutti e tre portano `data-audio-toggle` e si comportano allo stesso modo, compreso il tomo, dove il pulsante resta fermo mentre si sfogliano le pagine. Il tasto `M` fa la stessa cosa da tastiera.
+La musica del menu suona anche quando si legge o si sceglie una tappa, e si spegne da un pulsante con la cassa e le onde in tre punti: la barra in alto a destra della home, dove sta accanto al player della musica, la testata dell'hub accanto a `Home`, e la testata del tomo fra il collegamento alle introduzioni e `Chiudi`. Tutti e tre portano `data-audio-toggle` e si comportano allo stesso modo, compreso il tomo, dove il pulsante resta fermo mentre si sfogliano le pagine. Il tasto `M` fa la stessa cosa da tastiera.
 
 Il disegno non è nell'HTML: `ui.mountAudioToggles()` crea l'SVG una volta per pulsante al primo avvio, con la cassa, le due onde e la croce già dentro, e non lo ricostruisce più. Lo stato non vive nel pulsante: `ui.setAudioMuted(muted)` legge `audio.muted` e lo riflette su tutti insieme (home, hub, tomo e pannello OST), con la classe `is-muted` per il disegno, `aria-pressed` e un'etichetta che dice cosa succede premendo («Audio attivo, premi per spegnere»). Il clic chiama `ui.onAudio`, che in `main.js` è la stessa `toggleMute()` del tasto `M`: tastiera, pulsanti e pad touch (`SELECT`, che manda `KeyM`) non possono divergere, perché la verità è una sola. `test-audio-toggle.mjs` monta i pulsanti su un DOM finto, controlla il disegno, il clic, le due etichette, l'ordine nell'HTML e le regole CSS.
 
 Nel CSS le onde e la croce ci sono sempre e si spengono a vicenda: `.audio-toggle:not(.is-muted) .audio-slash` nasconde la croce quand'è acceso, `.audio-toggle.is-muted .audio-wave` nasconde le onde quand'è spento. Spento il fondo diventa scuro, così lo stato si legge anche da lontano. Il pulsante è 44 pixel per lato, con `focus-visible` per la tastiera; sul telefono sparisce da home e hub, che lì non esistono, e resta nel tomo e nel pannello OST, dove è l'unico modo di zittire una traccia senza chiudere il pannello.
 
 Non c'è un pulsante fisso sopra al gioco: in partita e in pausa il telecomando è la tastiera, e un riquadro cliccabile sopra il canvas toglierebbe il puntatore dal gioco. Limite noto: la scelta non viene scritta da nessuna parte, quindi ricaricando la pagina l'audio torna acceso.
+
+## Player della home
+
+La home ha un player compatto nella barra in alto, accanto all'icona dell'audio: play e stop sullo stesso pulsante, avanti, una barra che si clicca e si trascina, i due orologi e, sotto, il titolo che scorre. Suona le due tracce del menu, il tema e il suo remix, non l'intero catalogo: la coda è la stessa del pannello OST, ma con due sole tracce e il giro sempre acceso, perché il tema della home non ha una fine. Il modulo è `src/home-player.js`: `createHomePlayer` costruisce un `createOstPlayer` con `MENU_TRACKS` (le due righe del gruppo «Home e menu», esportate da `src/ost.js`) e `HOME_PLAYER_MODE = 'single'`. Il resto è la macchina dell'OST, tempo compreso, quindi non esistono due code che possono divergere: `toggle()` ferma se suona e altrimenti fa partire la traccia corrente, senza il terzo stato «in pausa»; `next()` gira fra le due in tondo, e da fermo fa partire la prima invece della seconda.
+
+`homePlayerView()` prepara quello che la UI deve disegnare: titolo, nome della traccia dopo (per l'etichetta «Traccia successiva: …»), rapporto, i due orologi in mm:ss e la durata di un giro di scorrimento. Quella durata non sta nel CSS: `homeMarqueeSeconds(text)` la ricava dalla lunghezza del titolo fra sei e ventidue secondi, perché «Tema della home» e «Tema della home · remix drum and bass» non possono scorrere alla stessa velocità, e `ui.setHomePlayer` la scrive come `--home-marquee`, solo quando cambia.
+
+Il titolo sta in due copie identiche dentro `#home-title-marquee`, che scorre con `@keyframes home-player-scroll` da 0 a -50%: a metà del nastro la seconda copia è esattamente dove era la prima, quindi il giro non ha cucitura. La copia di servizio è `aria-hidden`. Con `prefers-reduced-motion` l'animazione si spegne, la seconda copia sparisce e il titolo resta fermo: chi chiede meno movimento non deve inseguire un testo che gli sfila sotto.
+
+La barra usa la stessa `ui.mountSeekBar(id, key, handler)` dell'OST: clic, trascinamento e cattura del puntatore danno un rapporto 0..1 (`ostSeekRatio`), le frecce spostano di cinque punti, Home ed End vanno agli estremi, e il rapporto diventa secondi dentro `createOstPlayer.seekRatio`, che chiama `audioBridge.seekMusic` e sposta il trasporto di Tone senza ricostruire il banco. Da ferma dichiara `aria-disabled` e ignora i clic, perché non c'è niente da spostare. Il montaggio è una volta sola, con il segno in `dataset`: i nodi della home si accendono e si spengono, gli ascoltatori restano uno per comando.
+
+Chi decide cosa suona è `main.js`: `playMenuTrack(track)` scrive la richiesta nel bridge (`menuMusic` o `menuRemix`) e non carica Tone, che arriva dal clic, cioè da un gesto utente. Il remix ha il suo interruttore (`wantRemix` in `audio-bridge.js`): senza, una richiesta arrivata mentre il motore si caricava andava persa e la barra diceva «suona» mentre non suonava niente. Il cursore avanza solo quando `audioBridge.isPlayingMusic()` è vero: prima del primo gesto il contesto è sospeso e una barra che corre da sola è una bugia che si vede. `clearScreens()` ferma il player quando si esce dalla home, e il pannello OST lo ferma prima di prendere il comando: due trasporti convinti di suonare sono uno di troppo. Sul telefono la barra non c'è, perché la home non c'è.
+
+`test-home-player.mjs` prova la coda e i comandi sul modulo, il montaggio su un DOM finto (un clic per volta, anche dopo un secondo montaggio), la barra che sposta e le frecce, il titolo che scorre più lento quando è lungo, la veste della home nell'HTML e le regole CSS.
 
 ## Palco dei menu: shader e scena 3D
 
@@ -924,6 +938,7 @@ src/
   ost.js           catalogo dell'OST: tracce per zona, ricerca per titolo o sigla, come si suona una riga
   ost-visualizer.js schermo PSX del pannello OST: barre dallo spettro, cime, scansione, cornice
   ost-player.js    coda dell'OST: un giro per traccia, cinque modi di loop, barra e tempi
+  home-player.js   player compatto della home: due tracce in tondo, play/stop, avanti, titolo che scorre
   ma-remixes.js    cinque riletture del tema del mago: riff baritono, griglia per genere, batteria per genere
   marte-remix.js   «Rosso Marte»: il tema di Grisbino in thrash, due passate, banco thrash
   finale-epic.js   «La gara di bob»: lo stesso tema in assedio, timpani e coro, banco battaglia
@@ -998,6 +1013,7 @@ test-marte.mjs    test di «Rosso Marte»: forma in due passate, riff all ottava
 test-finale-epic.mjs  test dell assedio finale: ventiquattro battute, forma, timpani e coro prima del tema, marcia, doppia cassa, stacco, coda, riga dell OST, banco battaglia
 test-ost-player.mjs test del player OST: un giro senza dissolvenza, loop singolo senza fine, sequenza e coda che non si pianta, shuffle, pausa, barra, cursore che sposta il giro
 test-ost-panel.mjs test del pannello OST su un DOM finto: settantanove righe, clic, riga accesa, trasporto e modi
+test-home-player.mjs test del player della home: due tracce in tondo, play/stop, avanti ciclico, barra che sposta, titolo che scorre, montaggio su un DOM finto
 test-ost-visualizer.mjs test dello schermo PSX: barre, cime che scendono, scansione, palette e geometria
 test-life.mjs     test di vite e barra: tre colpi per cuore, barra vuota con le vite in piedi, cadute e cure
 test-noir-zone.mjs test della zona 7: eroe Stefano, Grisbino in gabbia solo nella prima tappa, cutscene, scenetta e resoconto
