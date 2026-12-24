@@ -25,7 +25,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 /* ---------- finto Tone.js: registra le chiamate, non suona ---------- */
 
 function makeFakeTone(sampleRate = 44100) {
-  const log = { synths: [], samplers: [], players: [], filters: [], voices: [], buffers: [], created: [], analysers: [], started: 0 };
+  const log = { synths: [], synthsCreated: [], distortions: [], samplers: [], players: [], filters: [], voices: [], buffers: [], created: [], analysers: [], started: 0 };
 
   class FakeNode {
     constructor() {
@@ -43,10 +43,18 @@ function makeFakeTone(sampleRate = 44100) {
     constructor(options = {}) {
       super();
       this.oscillator = { type: options?.oscillator?.type ?? 'sine' };
-      this.filter = { frequency: { value: options?.filter?.frequency ?? 800 } };
+      this.filter = {
+        frequency: { value: options?.filter?.frequency ?? 800 },
+        Q: { value: options?.filter?.Q ?? 1 },
+      };
       this.envelope = { decay: { value: options?.envelope?.decay ?? 0.1 } };
+      this.filterEnvelope = { octaves: { value: options?.filterEnvelope?.octaves ?? 1 } };
+      log.synthsCreated.push(this);
     }
     triggerAttackRelease(...args) { log.synths.push(args); }
+  }
+  class FakeDistortion extends FakeNode {
+    constructor(options = {}) { super(); this.options = options; log.distortions.push(this); }
   }
   class FakeSampler extends FakeNode {
     constructor(options = {}) { super(); log.created.push(this); this.options = options; }
@@ -123,6 +131,7 @@ function makeFakeTone(sampleRate = 44100) {
     MembraneSynth: FakeSynth,
     NoiseSynth: FakeSynth,
     MonoSynth: FakeSynth,
+    Distortion: FakeDistortion,
     Synth: FakeSynth,
     PolySynth: FakePolySynth,
     Sampler: FakeSampler,
@@ -349,6 +358,47 @@ await test('il motore costruisce la catena e suona la home in loop', async () =>
   assert.ok(log.synths.length + log.players.length + log.samplers.length > before, 'nessun trigger');
   assert.ok(log.players.length > 0, 'la batteria usa i campioni');
   assert.ok(log.samplers.length > 0, 'i pad usano il campionatore');
+});
+
+await test('i timbri del banco arrivano al motore: onda, risonanza, inviluppo e saturazione', async () => {
+  const { Tone, log } = makeFakeTone();
+  const engine = createAudioEngine({ Tone });
+  await engine.initAudio();
+  const track = {
+    bpm: 138,
+    duration: 4,
+    events: [
+      { instrument: 'bass', midi: 28, time: 0, duration: 0.2, velocity: 0.9 },
+      { instrument: 'bass-top', midi: 52, time: 0, duration: 0.2, velocity: 0.8 },
+      { instrument: 'lead', midi: 67, time: 0.5, duration: 0.2, velocity: 0.7 },
+    ],
+  };
+  // Il banco acido chiede un 303: dente di sega, risonanza alta, saturazione.
+  engine.playChartLevel(track, {
+    kit: 'acido',
+    timbres: { top: { wave: 'sawtooth', cutoff: 760, q: 13, env: 3.4, drive: 0.35 }, lead: { wave: 'sawtooth', drive: 0.2 } },
+  });
+  const guitar = log.synthsCreated.find((synth) => synth.oscillator.type === 'sawtooth');
+  assert.ok(guitar, 'la voce della chitarra non ha preso l onda del timbro');
+  assert.equal(guitar.filter.frequency.value, 760, 'il filtro non è quello del 303');
+  assert.equal(guitar.filter.Q.value, 13, 'la risonanza non arriva al filtro');
+  assert.equal(guitar.filterEnvelope.octaves.value, 3.4, 'l inviluppo del filtro non arriva');
+  assert.equal(log.distortions.length, 2, 'mancano i due saturatori, basso e melodia');
+  assert.ok(Math.abs(log.distortions[0].wet.value - 0.35) < 1e-6, 'la saturazione del basso non è quella chiesta');
+  assert.ok(Math.abs(log.distortions[1].wet.value - 0.2) < 1e-6, 'la saturazione della melodia non è quella chiesta');
+});
+
+await test('un Tone senza Distortion non ferma il motore: le voci vanno dritte al bus', async () => {
+  const { Tone, log } = makeFakeTone();
+  delete Tone.Distortion;
+  const engine = createAudioEngine({ Tone });
+  await engine.initAudio();
+  assert.equal(log.distortions.length, 0);
+  const info = engine.playChartLevel(
+    { bpm: 120, duration: 2, events: [{ instrument: 'bass-top', midi: 52, time: 0, duration: 0.2, velocity: 0.8 }] },
+    { kit: 'metal', timbres: { top: { drive: 0.65 } } },
+  );
+  assert.equal(info.events, 1);
 });
 
 await test('il tema del mago suona il basso e il suo raddoppio su due voci distinte', async () => {

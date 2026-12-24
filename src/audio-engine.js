@@ -142,13 +142,22 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
   hatFilter.connect(drumBus);
 
   // --- basso, pad/tastiera, melodia ---------------------------------------
+  // Saturazione del bus di basso: a zero è trasparente e nessun kit la alza.
+  // La chiedono il metallo (chitarra baritona) e il 303 (squelch). Se il Tone in
+  // uso non ha Distortion, le due voci si collegano dritte al bus.
+  const bassDrive = typeof Tone.Distortion === 'function'
+    ? new Tone.Distortion({ distortion: 0.7, oversample: '2x', wet: 0 })
+    : null;
+  if (bassDrive) bassDrive.connect(bassBus);
+  const bassOut = bassDrive || bassBus;
+
   const subBass = new Tone.MonoSynth({
     oscillator: { type: 'triangle' },
     filter: { type: 'lowpass', frequency: 320, Q: 1 },
     filterEnvelope: { attack: 0.01, decay: 0.2, sustain: 0.4, release: 0.4, baseFrequency: 90, octaves: 2.2 },
     envelope: { attack: 0.008, decay: 0.25, sustain: 0.7, release: 0.3 },
   });
-  subBass.connect(bassBus);
+  subBass.connect(bassOut);
 
   // La seconda voce del basso: suona solo il raddoppio all'ottava che il brano
   // chiede (`bass-top` in midi-charts.js), quindi sta sopra il filtro del sub e
@@ -161,7 +170,7 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     filterEnvelope: { attack: 0.004, decay: 0.16, sustain: 0.35, release: 0.2, baseFrequency: 420, octaves: 1.4 },
     envelope: { attack: 0.006, decay: 0.18, sustain: 0.55, release: 0.22 },
   });
-  bassTop.connect(bassBus);
+  bassTop.connect(bassOut);
 
   const keysReverb = new Tone.Reverb({ decay: 2.6, preDelay: 0.02, wet: 0.3 });
   keysReverb.connect(keysBus);
@@ -196,11 +205,15 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
 
   const leadDelay = new Tone.PingPongDelay({ delayTime: '8n.', feedback: 0.22, wet: 0.18 });
   leadDelay.connect(leadBus);
+  const leadDrive = typeof Tone.Distortion === 'function'
+    ? new Tone.Distortion({ distortion: 0.5, oversample: '2x', wet: 0 })
+    : null;
   const leadSynth = new Tone.Synth({
     oscillator: { type: 'triangle' },
     envelope: { attack: 0.01, decay: 0.3, sustain: 0.35, release: 0.6 },
   });
-  leadSynth.connect(leadDelay);
+  leadSynth.connect(leadDrive || leadDelay);
+  if (leadDrive) leadDrive.connect(leadDelay);
 
   // --- effetti sonori campionati ------------------------------------------
   const sfxPlayers = {};
@@ -234,16 +247,41 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
 
   const now = () => (typeof Tone.now === 'function' ? Tone.now() : Number(transport.seconds ?? 0));
 
+  /** Il valore di un parametro Tone, se il nodo e il parametro esistono. */
+  function setValue(param, value) {
+    if (!param || typeof param !== 'object') return;
+    if (value === undefined || value === null || !Number.isFinite(Number(value))) return;
+    param.value = Number(value);
+  }
+
+  /** Applica una voce del kit a un MonoSynth: onda, filtro, risonanza, inviluppi. */
+  function applyVoice(synth, spec) {
+    if (!synth || !spec) return;
+    const osc = synth.oscillator;
+    if (osc && typeof osc === 'object' && spec.wave) osc.type = spec.wave;
+    setValue(synth.filter?.frequency, spec.cutoff);
+    setValue(synth.filter?.Q, spec.q);
+    setValue(synth.envelope?.decay, spec.decay);
+    setValue(synth.filterEnvelope?.octaves, spec.env);
+  }
+
+  /** Quanta saturazione manda il bus: 0 è trasparente, 1 tutto distorto. */
+  function setDrive(node, amount) {
+    if (!node || amount === undefined || amount === null || !Number.isFinite(Number(amount))) return;
+    const wet = Math.min(1, Math.max(0, Number(amount)));
+    if (node.wet && typeof node.wet === 'object') node.wet.value = wet;
+  }
+
   /** Cambia forma d'onda e filtro dei synth melodici, se il motore li espone. */
   function applyKitTimbres(next) {
-    const bassOsc = subBass?.oscillator;
-    if (bassOsc && typeof bassOsc === 'object') bassOsc.type = next.bass.wave;
-    const bassFilter = subBass?.filter?.frequency;
-    if (bassFilter && typeof bassFilter === 'object') bassFilter.value = next.bass.cutoff;
-    const bassEnv = subBass?.envelope?.decay;
-    if (bassEnv && typeof bassEnv === 'object') bassEnv.value = next.bass.decay;
+    if (!next) return;
+    applyVoice(subBass, next.bass);
+    applyVoice(bassTop, next.top);
     const leadOsc = leadSynth?.oscillator;
-    if (leadOsc && typeof leadOsc === 'object') leadOsc.type = next.lead.wave;
+    if (leadOsc && typeof leadOsc === 'object' && next.lead?.wave) leadOsc.type = next.lead.wave;
+    // Sub e chitarra passano dallo stesso saturatore: vale il più alto dei due.
+    setDrive(bassDrive, Math.max(Number(next.bass?.drive ?? 0), Number(next.top?.drive ?? 0)));
+    setDrive(leadDrive, next.lead?.drive ?? 0);
   }
 
   /**
@@ -399,6 +437,7 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
         applyKitTimbres({
           ...kit,
           bass: { ...kit.bass, ...(timbres.bass || {}) },
+          top: { ...kit.top, ...(timbres.top || {}) },
           lead: { ...kit.lead, ...(timbres.lead || {}) },
         });
       }
@@ -541,7 +580,7 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
       stopMusic();
       const nodes = [
         master, masterFilter, compressor, analyser, drumBus, bassBus, keysBus, leadBus, sfxBus,
-        kickSynth, snareSynth, hatSynth, hatFilter, subBass, bassTop, retroKeys, keysFilter,
+        kickSynth, snareSynth, hatSynth, hatFilter, subBass, bassTop, bassDrive, leadDrive, retroKeys, keysFilter,
         keysReverb, padSampler, leadSynth, leadDelay, damageNoise,
         ...drumPlayers.values(), ...Object.values(sfxPlayers),
       ];

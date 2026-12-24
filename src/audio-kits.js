@@ -17,8 +17,13 @@ const BASE = {
   clap: { decay: 0.11 },
   ride: { decay: 0.26, base: 520 },
   pad: { bright: 0.55, duration: 1.7 },
-  bass: { wave: 'triangle', cutoff: 320, decay: 0.25 },
-  lead: { wave: 'triangle' },
+  // Il basso ha due voci: `bass` è il sub, `top` è la parte che si sente
+  // davvero sulle casse piccole (la chitarra baritona, il 303, il pluck).
+  // `q` è la risonanza del filtro, `env` quante ottave apre l'inviluppo,
+  // `drive` quanto satura il bus: a zero il kit suona come prima.
+  bass: { wave: 'triangle', cutoff: 320, decay: 0.25, q: 1, env: 2.2, drive: 0 },
+  top: { wave: 'sawtooth', cutoff: 1100, decay: 0.18, q: 1.2, env: 1.4, drive: 0 },
+  lead: { wave: 'triangle', drive: 0 },
 };
 
 const kit = (id, zone, name, mood, overrides) => ({
@@ -35,6 +40,7 @@ const kit = (id, zone, name, mood, overrides) => ({
   ride: { ...BASE.ride, ...(overrides.ride || {}) },
   pad: { ...BASE.pad, ...(overrides.pad || {}) },
   bass: { ...BASE.bass, ...(overrides.bass || {}) },
+  top: { ...BASE.top, ...(overrides.top || {}) },
   lead: { ...BASE.lead, ...(overrides.lead || {}) },
 });
 
@@ -135,9 +141,67 @@ export const KITS = {
     bass: { wave: 'sine', cutoff: 210, decay: 0.8 },
     lead: { wave: 'sawtooth' },
   }),
+  // I quattro banchi dei remix del tema del mago. Non sono zone del gioco:
+  // vivono qui perché il banco campionato è la metà del carattere di un genere,
+  // e un remix suonato con i tamburi della zona non è quel genere.
+  reggaeton: kit('reggaeton', 'remix', 'Dembow e rim', 'secco e ballabile: rim in levare, basso corto, niente coda', {
+    kick: { start: 138, end: 46, decay: 0.26, click: 0.42 },
+    snare: { tone: 296, decay: 0.08, noiseMix: 0.86 },
+    ghost: { tone: 322, decay: 0.05, noiseMix: 0.95 },
+    hat: { decay: 0.022, cutoff: 9200 },
+    openHat: { decay: 0.12, cutoff: 9000 },
+    clap: { decay: 0.09 },
+    ride: { decay: 0.22, base: 640 },
+    pad: { bright: 0.66, duration: 1.2 },
+    bass: { wave: 'sine', cutoff: 240, decay: 0.2, q: 2, env: 1.6 },
+    top: { wave: 'square', cutoff: 900, decay: 0.12, q: 3, env: 1.2 },
+    lead: { wave: 'triangle', drive: 0.1 },
+  }),
+  metal: kit('metal', 'remix', 'Metallo e doppia cassa', 'chitarra baritona satura, cassa in sedicesimi, coda lunga', {
+    kick: { start: 130, end: 34, decay: 0.38, click: 0.66 },
+    snare: { tone: 186, decay: 0.26, noiseMix: 0.55 },
+    ghost: { tone: 204, decay: 0.06, noiseMix: 0.8 },
+    hat: { decay: 0.03, cutoff: 8600 },
+    openHat: { decay: 0.2, cutoff: 8200 },
+    clap: { decay: 0.12 },
+    ride: { decay: 0.46, base: 560 },
+    pad: { bright: 0.6, duration: 2.4 },
+    bass: { wave: 'sine', cutoff: 190, decay: 0.6, q: 1, env: 1.2 },
+    top: { wave: 'sawtooth', cutoff: 2600, decay: 0.16, q: 4, env: 2.6, drive: 0.65 },
+    lead: { wave: 'sawtooth', drive: 0.45 },
+  }),
+  acido: kit('acido', 'remix', 'Acido e 303', 'squelch risonante, cassa dritta, clap sul due e sul quattro', {
+    kick: { start: 148, end: 42, decay: 0.3, click: 0.5 },
+    snare: { tone: 242, decay: 0.11, noiseMix: 0.9 },
+    ghost: { tone: 262, decay: 0.05, noiseMix: 0.95 },
+    hat: { decay: 0.016, cutoff: 10200 },
+    openHat: { decay: 0.1, cutoff: 9800 },
+    clap: { decay: 0.13 },
+    ride: { decay: 0.24, base: 780 },
+    pad: { bright: 0.5, duration: 1.6 },
+    bass: { wave: 'sine', cutoff: 210, decay: 0.35, q: 1, env: 1.2 },
+    top: { wave: 'sawtooth', cutoff: 760, decay: 0.14, q: 13, env: 3.4, drive: 0.35 },
+    lead: { wave: 'sawtooth', drive: 0.15 },
+  }),
+  passi: kit('passi', 'remix', 'Due passi e sub', 'cassa secca, rullante in levare, sub lungo e galoppo', {
+    kick: { start: 132, end: 40, decay: 0.3, click: 0.48 },
+    snare: { tone: 208, decay: 0.13, noiseMix: 0.82 },
+    ghost: { tone: 232, decay: 0.06, noiseMix: 0.9 },
+    hat: { decay: 0.024, cutoff: 9600 },
+    openHat: { decay: 0.14, cutoff: 9000 },
+    clap: { decay: 0.08 },
+    ride: { decay: 0.3, base: 700 },
+    pad: { bright: 0.42, duration: 1.8 },
+    bass: { wave: 'sine', cutoff: 180, decay: 0.7, q: 1, env: 1.2 },
+    top: { wave: 'square', cutoff: 620, decay: 0.13, q: 6, env: 1.8, drive: 0.25 },
+    lead: { wave: 'triangle', drive: 0 },
+  }),
 };
 
 export const DEFAULT_KIT = 'paese';
+
+/** I banchi che non appartengono a una zona: li usano solo i remix dell OST. */
+export const REMIX_KITS = ['reggaeton', 'metal', 'acido', 'passi'];
 
 /** Zona → kit. Le cinque tappe legacy riusano il kit della zona che le somiglia. */
 export const ZONE_KITS = {

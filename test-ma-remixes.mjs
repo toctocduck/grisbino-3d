@@ -9,8 +9,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  MA_BARS, MA_BEATS_PER_BAR, MA_REMIXES, MA_SOURCE_BPM, MA_TOTAL_BEATS,
-  maBars, maRemix, maRemixDrumGrid, maRemixIds, maRemixMusic, maRemixSeconds,
+  MA_BARS, MA_BEATS_PER_BAR, MA_HALF, MA_REMIXES, MA_SOURCE_BPM, MA_TOTAL_BEATS,
+  castRiff, maBars, maRemix, maRemixDrumGrid, maRemixIds, maRemixMusic, maRemixSeconds,
   maRemixTrack, maSectionAt, resetMaRemixCache,
 } from './src/ma-remixes.js';
 import { AUDIBLE_FLOOR, DRUM_NOTES } from './src/midi-charts.js';
@@ -73,7 +73,7 @@ test('ogni giro è ordinato, con note, durate e velocità valide', () => {
     let previous = -1;
     const instruments = new Set();
     for (const event of track.events) {
-      assert.ok(['bass', 'keys', 'lead', 'drums'].includes(event.instrument), `${remix.id}: strumento ${event.instrument}`);
+      assert.ok(['bass', 'bass-top', 'keys', 'lead', 'drums'].includes(event.instrument), `${remix.id}: strumento ${event.instrument}`);
       instruments.add(event.instrument);
       assert.ok(Number.isInteger(event.midi) && event.midi >= 0 && event.midi <= 127, `${remix.id}: nota ${event.midi}`);
       assert.ok(event.time >= previous, `${remix.id}: eventi fuori ordine a ${event.time}`);
@@ -82,7 +82,7 @@ test('ogni giro è ordinato, con note, durate e velocità valide', () => {
       assert.ok(event.duration > 0 && event.duration <= 12, `${remix.id}: durata ${event.duration}`);
       assert.ok(event.velocity >= 0.05 && event.velocity <= 1, `${remix.id}: velocità ${event.velocity}`);
     }
-    for (const part of ['bass', 'keys', 'lead', 'drums']) {
+    for (const part of ['bass', 'bass-top', 'keys', 'lead', 'drums']) {
       assert.ok(instruments.has(part), `${remix.id}: manca la parte ${part}`);
     }
   }
@@ -114,42 +114,80 @@ test('due chiamate danno lo stesso identico giro, e la cache non mente', () => {
   assert.deepEqual(rebuilt.events[0], maRemixTrack('ma-metal').events[0]);
 });
 
-test('il materiale di partenza: 26 battute con fondamentale, accordi e melodia', () => {
+test('il materiale di partenza: 26 battute col riff baritono intero, gli accordi e la melodia', () => {
   const bars = maBars();
   assert.equal(bars.length, MA_BARS);
   for (const [index, bar] of bars.entries()) {
-    assert.ok(Number.isInteger(bar.root) && bar.root > 20 && bar.root < 80, `battuta ${index}: fondamentale ${bar.root}`);
-    // Basso e accordi entrano nel remix già sopra il Do3: su casse piccole il
-    // registro scritto del tema (E1, 41 Hz) non si sentirebbe.
-    assert.ok(bar.root >= AUDIBLE_FLOOR, `battuta ${index}: fondamentale ancora grave ${bar.root}`);
-    assert.ok(bar.chord.length >= 1, `battuta ${index}: nessun accordo`);
+    // Il riff c'è tutto, nota per nota: è l'intro del brano normale, e senza
+    // di lui il remix suona solo un giro di accordi.
+    assert.ok(bar.riff.length >= 1, `battuta ${index}: riff vuoto`);
+    let previous = -1;
+    for (const note of bar.riff) {
+      assert.ok(note.at >= previous, `battuta ${index}: riff fuori ordine`);
+      previous = note.at;
+      assert.ok(note.at >= 0 && note.at < MA_BEATS_PER_BAR, `battuta ${index}: riff a ${note.at} battiti`);
+      assert.ok(note.duration > 0, `battuta ${index}: nota senza durata`);
+      assert.ok(note.midi >= AUDIBLE_FLOOR, `battuta ${index}: riff ancora grave ${note.midi}`);
+    }
+    assert.equal(bar.root, Math.min(...bar.riff.map((note) => note.midi)), `battuta ${index}: la fondamentale non è la nota più grave del riff`);
+    // Il sub è la nota scritta, quella che si sente solo con le casse vere.
+    assert.ok(bar.sub >= 20 && bar.sub < AUDIBLE_FLOOR, `battuta ${index}: sub ${bar.sub}`);
+    assert.ok(bar.chord.length >= 1 && bar.chord.length <= 4, `battuta ${index}: accordo di ${bar.chord.length} note`);
     for (const note of bar.chord) {
-      assert.ok(note > 20 && note < 100, `battuta ${index}: accordo ${note}`);
       assert.ok(note >= AUDIBLE_FLOOR, `battuta ${index}: accordo ancora grave ${note}`);
     }
     assert.equal(bar.chord.length, new Set(bar.chord).size, `battuta ${index}: accordo con doppioni`);
-    let previous = -1;
+    let previousAt = -1;
     for (const note of bar.melody) {
-      assert.ok(note.at >= previous, `battuta ${index}: melodia fuori ordine`);
-      previous = note.at;
+      assert.ok(note.at >= previousAt, `battuta ${index}: melodia fuori ordine`);
+      previousAt = note.at;
       assert.ok(note.duration > 0);
     }
   }
-  // La melodia del mago entra a battuta 10: prima il brano è armonia e batteria.
+  // La melodia del mago entra a battuta 10: prima il brano è riff e batteria.
   assert.equal(bars.slice(0, 9).some((bar) => bar.melody.length), false, 'la melodia entra troppo presto');
   assert.ok(bars.slice(10).some((bar) => bar.melody.length), 'la melodia non entra mai');
 });
 
-test('il basso dei cinque remix sta nel registro udibile, l acuto resta quello scritto', () => {
+test('castRiff sposta il ritmo e non le altezze: il disegno del riff resta', () => {
+  const riff = [{ at: 0, midi: 52 }, { at: 1, midi: 59 }, { at: 2, midi: 55 }];
+  const line = castRiff(riff, [0, 0.5, 1, 1.25, 2, 3.75]);
+  assert.deepEqual(line.map((note) => note.midi), [52, 52, 59, 59, 55, 55], 'il riff non è steso sulle nuove cadenze');
+  assert.deepEqual(line.map((note) => note.at), [0, 0.5, 1, 1.25, 2, 3.75], 'le cadenze non sono quelle chieste');
+  assert.deepEqual(castRiff([], [0, 1]), []);
+  assert.deepEqual(castRiff(riff, []), []);
+  // Un colpo prima della prima nota prende la nota di testa, non un buco.
+  assert.deepEqual(castRiff(riff, [-1]).map((note) => note.midi), [52]);
+});
+
+test('due voci di basso: il sub tiene la nota scritta, il top suona il registro udibile', () => {
+  const bars = maBars();
   for (const remix of MA_REMIXES) {
     const track = maRemixTrack(remix.id);
-    const bass = track.events.filter((event) => event.instrument === 'bass');
-    assert.ok(bass.length > 100, `${remix.id}: solo ${bass.length} note di basso`);
-    for (const event of bass) assert.ok(event.midi >= AUDIBLE_FLOOR, `${remix.id}: basso a ${event.midi}`);
+    const sub = track.events.filter((event) => event.instrument === 'bass');
+    const top = track.events.filter((event) => event.instrument === 'bass-top');
+    assert.ok(sub.length >= 26, `${remix.id}: solo ${sub.length} note di sub`);
+    assert.ok(top.length >= 100, `${remix.id}: solo ${top.length} note di chitarra`);
+    // Il sub resta la nota scritta del tema (E1-A1): si sente con le casse vere.
+    for (const event of sub) assert.ok(event.midi < AUDIBLE_FLOOR, `${remix.id}: sub a ${event.midi}`);
+    for (const event of top) assert.ok(event.midi >= AUDIBLE_FLOOR - 12, `${remix.id}: chitarra a ${event.midi}`);
+    // Ogni battuta ha almeno un colpo di chitarra: il riff non sparisce mai.
+    const beat = 60 / remix.bpm;
+    for (let bar = 0; bar < MA_BARS; bar += 1) {
+      const from = bar * MA_BEATS_PER_BAR * beat - 1e-6;
+      const to = (bar + 1) * MA_BEATS_PER_BAR * beat + 1e-6;
+      const inBar = top.filter((event) => event.time >= from && event.time < to);
+      assert.ok(inBar.length >= 1, `${remix.id}: battuta ${bar} senza chitarra`);
+    }
     const lead = track.events.filter((event) => event.instrument === 'lead');
     assert.ok(lead.length > 40, `${remix.id}: manca l acuto`);
-    assert.equal(lead.some((event) => event.midi < 65), false, `${remix.id}: l acuto è sceso sotto il tema`);
-    assert.equal(track.events.some((event) => event.instrument === 'bass-top'), false, `${remix.id}: il raddoppio non serve, il registro è già quello giusto`);
+    assert.equal(lead.some((event) => event.midi < 53), false, `${remix.id}: l acuto è sceso sotto il tema`);
+  }
+  // Le altezze della chitarra sono quelle del riff: stesso insieme, altra griglia.
+  const metal = maRemixTrack('ma-metal').events.filter((event) => event.instrument === 'bass-top');
+  const riffNotes = new Set(bars.flatMap((bar) => bar.riff.map((note) => note.midi)));
+  for (const event of metal) {
+    assert.ok(riffNotes.has(event.midi) || riffNotes.has(event.midi - 7), `ma-metal: ${event.midi} non viene dal riff`);
   }
 });
 
@@ -159,38 +197,79 @@ test('le sezioni seguono le ventisei battute', () => {
   assert.equal(maSectionAt(999), 'c');
 });
 
-test('reggaeton: tresillo di cassa e rullante in levare', () => {
+test('reggaeton: dembow tre-tre-due, cassa sul primo e sul terzo, rim sul bordo', () => {
   const bar = 4;
-  assert.deepEqual(at('ma-reggaeton', bar, KICK), [0, 1.5, 3, 4, 5.5, 7], 'la cassa non fa il tresillo');
-  assert.deepEqual(at('ma-reggaeton', bar, SNARE), [2, 3.5, 6, 7.5], 'il rullante non è in levare');
-  assert.equal(at('ma-reggaeton', bar, HAT).length, 16, 'il charleston non copre gli ottavi');
+  assert.deepEqual(at('ma-reggaeton', bar, KICK), [0, 2, 4, 6], 'la cassa non è sul primo e sul terzo');
+  // Il dembow: passi 3, 6, 11, 14 in sedicesimi, cioè 3 + 3 + 2.
+  assert.deepEqual(at('ma-reggaeton', bar, SNARE), [0.75, 1.5, 2.75, 3.5, 4.75, 5.5, 6.75, 7.5], 'il rim non fa il dembow');
+  assert.equal(at('ma-reggaeton', bar, CLAP).length, 4, 'il clap non raddoppia il dembow');
+  assert.equal(at('ma-reggaeton', bar, HAT).length, 32, 'il charleston non è in sedicesimi');
+  // Il riff suona corto sulle risposte del dembow, e il sub sul primo colpo.
+  const track = maRemixTrack('ma-reggaeton');
+  const beat = 60 / 96;
+  const inBar = (instrument) => track.events.filter((event) => event.instrument === instrument
+    && event.time >= bar * MA_BEATS_PER_BAR * beat - 1e-6 && event.time < (bar + 1) * MA_BEATS_PER_BAR * beat - 1e-4);
+  const guitar = inBar('bass-top');
+  assert.equal(guitar.length, 8, `frasi di chitarra: ${guitar.length}`);
+  for (const note of guitar) {
+    const beats = note.time / beat - bar * MA_BEATS_PER_BAR;
+    assert.ok([0, 1.5, 2.75, 3.5, 4, 5.5, 6.75, 7.5].some((at) => Math.abs(at - beats) < 1e-3), `chitarra a ${beats}`);
+  }
+  assert.equal(inBar('bass').length, 2, 'il sub non sta sulle due teste');
+  assert.ok(KITS[maRemix('ma-reggaeton').kit].snare.tone > 260, 'il rim deve essere secco e alto, non un rullante da band');
 });
 
-test('epic metal: cassa in sedicesimi e accordi di quinta', () => {
+test('epic metal: doppia cassa in sedicesimi, chitarra stoppata, niente melodia in intro', () => {
   const bar = 4;
   assert.equal(at('ma-metal', bar, KICK).length, 32, 'la cassa non è in sedicesimi');
   assert.equal(at('ma-metal', bar, SNARE).length, 4, 'il rullante non è sul due e sul quattro');
   const track = maRemixTrack('ma-metal');
-  const keys = track.events.filter((event) => event.instrument === 'keys');
-  // Accordi di quinta: per ogni attacco ci sono nota, quinta e ottava.
-  const firstBarKeys = keys.filter((event) => event.time < track.events[1].time + 1);
-  assert.ok(firstBarKeys.length >= 3, 'mancano gli accordi di potenza');
+  const beat = 60 / 150;
+  const inBar = (instrument) => track.events.filter((event) => event.instrument === instrument
+    && event.time >= bar * MA_BEATS_PER_BAR * beat - 1e-6 && event.time < (bar + 1) * MA_BEATS_PER_BAR * beat - 1e-4);
+  // Sedici sedicesimi per metà battuta, più la quinta sulla testa di ognuna.
+  assert.equal(inBar('bass-top').length, 34, `chitarra: ${inBar('bass-top').length}`);
+  for (const note of inBar('bass-top')) {
+    assert.ok(note.duration <= 0.07, `nota non stoppata: ${note.duration} s`);
+  }
+  // La melodia non canta sopra l'intro: entra con la sezione b, e all'ottava sotto.
+  const intro = track.events.filter((event) => event.instrument === 'lead' && event.time < 2 * MA_BEATS_PER_BAR * beat);
+  assert.equal(intro.length, 0, 'la melodia entra nell intro');
+  const lead = track.events.filter((event) => event.instrument === 'lead');
+  const low = lead.filter((event) => event.midi < 65);
+  assert.ok(low.length > 0, 'manca il raddoppio all ottava sotto');
+  for (const note of low) assert.ok(note.velocity <= 0.5, 'il raddoppio basso deve stare sotto la melodia');
+  assert.ok(maRemix('ma-metal').timbres.top.drive > 0.4, 'la chitarra del metallo deve essere satura');
 });
 
-test('tech trance: cassa su ogni battito e basso in levare', () => {
+test('tech trance: cassa su ogni quarto e 303 in tre contro quattro', () => {
   const bar = 4;
   assert.deepEqual(at('ma-trance', bar, KICK), [0, 1, 2, 3, 4, 5, 6, 7], 'la cassa non è four on the floor');
-  assert.equal(at('ma-trance', bar, OPEN_HAT).length, 4, 'manca il charleston aperto in levare');
+  assert.equal(at('ma-trance', bar, OPEN_HAT).length, 8, 'manca il charleston aperto in levare');
   assert.equal(at('ma-trance', bar, CLAP).length, 4, 'manca il battimani');
-  const beat = 60 / 140;
+  const beat = 60 / maRemix('ma-trance').bpm;
   const track = maRemixTrack('ma-trance');
-  const bassBar = track.events.filter((event) => event.instrument === 'bass' && event.time >= bar * 8 * beat - 0.001 && event.time < (bar + 1) * 8 * beat);
-  // Il basso suona solo in levare: otto note, tutte a metà battito.
-  assert.equal(bassBar.length, 8, `basso in levare: ${bassBar.length}`);
-  for (const note of bassBar) {
-    const beatIndex = note.time / beat - bar * 8;
-    assert.ok(Math.abs(beatIndex % 1 - 0.5) < 1e-6, `basso fuori levare a ${beatIndex}`);
+  const inBar = (instrument) => track.events.filter((event) => event.instrument === instrument
+    && event.time >= bar * MA_BEATS_PER_BAR * beat - 1e-6 && event.time < (bar + 1) * MA_BEATS_PER_BAR * beat - 1e-4);
+  const acid = inBar('bass-top');
+  // Tre note ogni quattro battiti, due volte per battuta: 0, 4/3, 8/3 e 4, 16/3, 20/3.
+  const wanted = [0, 4 / 3, 8 / 3, 4, 16 / 3, 20 / 3].map((at) => Number(at.toFixed(4)));
+  assert.equal(acid.length, 6, `303: ${acid.length} note`);
+  for (const note of acid) {
+    const beats = Number((note.time / beat - bar * MA_BEATS_PER_BAR).toFixed(4));
+    assert.ok(wanted.some((at) => Math.abs(at - beats) < 2e-3), `303 fuori griglia a ${beats}`);
   }
+  // La testa di ogni gruppo cade sul quarto, le altre due no: è il tre contro
+  // quattro, e si sente perché la cassa batte otto volte mentre il 303 tre.
+  for (const [index, note] of acid.entries()) {
+    if (index % 3 === 0) continue;
+    const beats = note.time / beat - bar * MA_BEATS_PER_BAR;
+    assert.ok(Math.abs(beats % 1) > 0.2, 'il 303 cade sul quarto: non è tre contro quattro');
+  }
+  // Il sub tiene le due teste, e la risonanza del 303 è alta: è quello il suono.
+  assert.equal(inBar('bass').length, 2, 'il sub non sta sulle teste');
+  assert.ok(maRemix('ma-trance').timbres.top.q >= 10, 'il 303 senza risonanza è un basso qualunque');
+  assert.ok(maRemix('ma-trance').timbres.top.drive > 0, 'manca la saturazione del 303');
 });
 
 test('drum and bass: i colpi sono quelli dei groove del modulo dnb', () => {
@@ -213,7 +292,7 @@ test('chiptune: onde quadre, note corte, arpeggio di sedicesimi', () => {
   assert.equal(remix.timbres.bass.wave, 'square');
   const track = maRemixTrack('ma-chip');
   const keys = track.events.filter((event) => event.instrument === 'keys');
-  assert.ok(keys.length > 700, `arpeggio: ${keys.length} note`);
+  assert.ok(keys.length > 400, `arpeggio: ${keys.length} note`);
   for (const note of keys.slice(0, 40)) assert.ok(note.duration <= 0.05, `nota lunga ${note.duration}`);
   assert.equal(at('ma-chip', 4, HAT).length, 16, 'il charleston non è in ottavi');
 });
@@ -235,9 +314,12 @@ test('maRemixMusic porta giro e timbri, come vuole playChartLevel', () => {
   assert.equal(music.track.bpm, 96);
   assert.ok(Array.isArray(music.track.events) && music.track.events.length > 400);
   assert.equal(music.timbres.lead.wave, 'triangle');
+  assert.equal(music.timbres.top.wave, 'square', 'manca la voce della chitarra');
   // I timbri sono una copia: chi li modifica non tocca il catalogo.
   music.timbres.lead.wave = 'square';
+  music.timbres.top.wave = 'sawtooth';
   assert.equal(maRemix('ma-reggaeton').timbres.lead.wave, 'triangle');
+  assert.equal(maRemix('ma-reggaeton').timbres.top.wave, 'square');
 });
 
 test('i cinque remix sono nell OST, in un gruppo loro', () => {

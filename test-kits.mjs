@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { KITS, KIT_LIST, DEFAULT_KIT, ZONE_KITS, kitFor } from './src/audio-kits.js';
+import { KITS, KIT_LIST, DEFAULT_KIT, REMIX_KITS, ZONE_KITS, kitFor } from './src/audio-kits.js';
 import { buildSampleBank } from './src/audio-samples.js';
 import { LEVELS, NEW_LEVELS, LEVEL_BLOCKS } from './src/levels.js';
 
@@ -17,8 +17,8 @@ const test = async (name, fn) => {
 const WAVES = new Set(['sine', 'square', 'triangle', 'sawtooth']);
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-await test('dieci kit, identificativi unici e tutti dotati di zona e carattere', () => {
-  assert.equal(KIT_LIST.length, 10);
+await test('quattordici kit, identificativi unici e tutti dotati di zona e carattere', () => {
+  assert.equal(KIT_LIST.length, 14);
   const ids = new Set();
   for (const kit of KIT_LIST) {
     assert.ok(kit.id && !ids.has(kit.id), `id duplicato: ${kit.id}`);
@@ -56,6 +56,12 @@ await test('i parametri dei tamburi sono fisici: il pitch scende, le code durano
     assert.ok(WAVES.has(kit.lead.wave), `${kit.id}: onda di melodia ${kit.lead.wave}`);
     assert.ok(kit.bass.cutoff > 80 && kit.bass.cutoff < 900, `${kit.id}: filtro di basso fuori banda`);
     assert.ok(kit.bass.decay > 0.05 && kit.bass.decay <= 1, `${kit.id}: coda di basso assurda`);
+    // La voce che si sente sulle casse piccole: onda, filtro, risonanza, saturazione.
+    assert.ok(WAVES.has(kit.top.wave), `${kit.id}: onda della chitarra ${kit.top.wave}`);
+    assert.ok(kit.top.cutoff > 300 && kit.top.cutoff < 4000, `${kit.id}: filtro della chitarra fuori banda`);
+    assert.ok(kit.top.q >= 0.5 && kit.top.q <= 20, `${kit.id}: risonanza ${kit.top.q}`);
+    assert.ok(kit.top.drive >= 0 && kit.top.drive <= 1, `${kit.id}: saturazione ${kit.top.drive}`);
+    assert.ok(kit.lead.drive >= 0 && kit.lead.drive <= 1, `${kit.id}: saturazione della melodia ${kit.lead.drive}`);
   }
 });
 
@@ -67,10 +73,13 @@ await test('ogni zona del gioco punta a un kit esistente', () => {
   for (const block of LEVEL_BLOCKS) {
     assert.ok(ZONE_KITS[block.id], `${block.id}: zona senza kit`);
   }
-  // Ogni kit è usato da almeno una zona: niente kit orfani.
+  // Ogni kit di zona è usato da almeno una zona: niente kit orfani. I quattro
+  // banchi dei remix vivono fuori dalle zone, e il loro posto è dichiarato.
   const used = new Set(Object.values(ZONE_KITS));
-  for (const kit of KIT_LIST) assert.ok(used.has(kit.id), `${kit.id}: kit mai usato da una zona`);
-  assert.equal(new Set(Object.values(ZONE_KITS)).size, KIT_LIST.length);
+  const zoneKits = KIT_LIST.filter((kit) => kit.zone !== 'remix');
+  for (const kit of zoneKits) assert.ok(used.has(kit.id), `${kit.id}: kit mai usato da una zona`);
+  assert.equal(new Set(Object.values(ZONE_KITS)).size, zoneKits.length);
+  assert.deepEqual(KIT_LIST.filter((kit) => kit.zone === 'remix').map((kit) => kit.id), REMIX_KITS);
 });
 
 await test('kitFor accetta id, zona e oggetto, e non inventa kit', () => {
