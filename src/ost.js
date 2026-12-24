@@ -21,12 +21,17 @@ import {
   MA_CHART_BARS, MA_CHART_BEATS_PER_BAR, MA_CHART_BPM, MA_CHART_LENGTH,
   MIDI_CHART_BARS, MIDI_CHART_BEATS_PER_BAR, MIDI_CHART_BPM, MIDI_CHART_LENGTH,
 } from './midi-charts.js';
+import { OPENING_TUNE, TRACK_TITLES } from './track-names.js';
 
-/** I nomi dei brani scritti, con la zona in cui nascono. */
+/**
+ * I titoli dei brani scritti, con la zona in cui nascono. I nomi stanno in
+ * `track-names.js` perché devono essere gli stessi nei titoli di coda: due
+ * elenchi separati divergono sempre.
+ */
 export const CHART_TITLES = {
-  gto: { name: 'gto', sub: 'zona 1 · prima versione' },
-  gt: { name: 'gt', sub: 'zona 1 · seconda versione' },
-  ma: { name: 'ma', sub: 'tema di Marie Antoine' },
+  gto: { name: TRACK_TITLES.gto, sub: 'zona 1 · la prima versione del tema di Grisbino' },
+  gt: { name: TRACK_TITLES.gt, sub: 'zona 1 · la seconda versione del tema di Grisbino' },
+  ma: { name: TRACK_TITLES.ma, sub: 'il tema del mago, suona dove c’è Marie Antoine' },
 };
 
 /** Metadati dei brani scritti: niente eventi, solo quello che serve alla card. */
@@ -93,7 +98,7 @@ function levelTrack(level) {
       seconds: music.chart === 'zone0' ? ZONE0_LENGTH : (CHART_FACTS[music.chart]?.seconds ?? 0),
       levelId: level.id,
       where: spec
-        ? `brano di apertura · variazione ${variant + 1}/${ZONE0_VARIANTS.length} · ${ZONE0_BARS} battute in ${ZONE0_BEATS_PER_BAR}/4 · ${ZONE0_BPM} BPM · kit ${kitName(kit)}`
+        ? `${OPENING_TUNE} · variazione ${variant + 1}/${ZONE0_VARIANTS.length} · ${ZONE0_BARS} battute in ${ZONE0_BEATS_PER_BAR}/4 · ${ZONE0_BPM} BPM · kit ${kitName(kit)}`
         : chartWhere(music.chart, kitName(kit)),
     };
   }
@@ -110,13 +115,13 @@ function levelTrack(level) {
   };
 }
 
-/** Le cinque variazioni del brano di apertura, con le tappe in cui suonano. */
+/** Le cinque variazioni di «Jingle Balls», con le tappe in cui suonano. */
 function zone0Tracks() {
   return ZONE0_VARIANTS.map((spec, index) => {
     const used = LEVELS.filter((level) => level.music?.chart === 'zone0' && (level.music.variant ?? 0) === index);
     return {
       id: `zone0-${index}`,
-      name: `Brano di apertura · variazione ${index + 1}`,
+      name: `${OPENING_TUNE} · variazione ${index + 1}`,
       kind: 'chart',
       chart: 'zone0',
       variant: index,
@@ -132,6 +137,7 @@ function writtenTracks() {
   return Object.keys(CHART_TITLES).map((slug) => ({
     id: `chart-${slug}`,
     name: chartName(slug),
+    code: slug,
     kind: 'chart',
     chart: slug,
     variant: 0,
@@ -172,7 +178,7 @@ const zoneGroups = () => LEVEL_BLOCKS.map((block, index) => ({
 const introGroup = () => ({
   id: 'zona-0',
   label: `Zona 0 · ${INTRO_BLOCK.name}`,
-  note: 'Le quattro lezioni suonano il brano di apertura con le prime quattro variazioni: qui ogni riga è la tappa, e le variazioni per intero stanno sotto «Brani scritti».',
+  note: 'Le quattro lezioni suonano «Jingle Balls» con le prime quattro variazioni: qui ogni riga è la tappa, e le variazioni per intero stanno sotto «Brani scritti».',
   tracks: LEVELS.slice(0, INTRO_LEVEL_COUNT).map(levelTrack),
 });
 
@@ -208,15 +214,19 @@ export function ostCount() { return OST_TRACKS.length; }
 
 /**
  * Una traccia dal titolo: serve alla ricerca e alla console dei codici.
- * Prima il nome esatto, poi il nome a metà, poi il dettaglio: così «marie»
- * trova il tema del mago anche se il brano si chiama solo «ma».
+ * Prima il nome esatto, poi il nome a metà, poi il dettaglio con la sigla del
+ * file: così «marie» trova il tema del mago e «gto» trova la sua traccia,
+ * adesso che il titolo mostrato è quello vero e non la sigla.
  */
 export function ostTrackByName(text = '') {
   const needle = String(text).trim().toLowerCase();
   if (!needle) return null;
   const nameOf = (track) => track.name.toLowerCase();
-  const detailOf = (track) => `${track.name} ${track.where}`.toLowerCase();
+  const detailOf = (track) => `${track.name} ${track.code || ''} ${track.where}`.toLowerCase();
   return OST_TRACKS.find((track) => nameOf(track) === needle)
+    // La sigla esatta viene prima delle somiglianze: «gt» deve trovare la sua
+    // traccia e non finire dentro «gto».
+    || OST_TRACKS.find((track) => (track.code || '').toLowerCase() === needle)
     || OST_TRACKS.find((track) => nameOf(track).includes(needle))
     || OST_TRACKS.find((track) => detailOf(track).includes(needle))
     || null;
