@@ -132,7 +132,7 @@ await test('il sito carica il doorman, non direttamente il gioco', () => {
   assert.equal(mobile.includes('paintOst'), false, 'la pagina da telefono disegna ancora il visualizer');
   assert.equal(mobile.includes('OST_VIS_BARS'), false, 'la pagina da telefono chiede ancora lo spettro');
   assert.equal(mobile.includes('ost-visualizer'), false, 'la pagina da telefono importa il visualizer');
-  assert.match(mobile, /openOst\(\{[\s\S]{0,400}?\}, \{ visualizer: false \}\)/, 'il pannello da telefono deve aprire senza visualizer');
+  assert.match(mobile, /openOst\(\{[\s\S]{0,700}?\}, \{ visualizer: false \}\)/, 'il pannello da telefono deve aprire senza visualizer');
   assert.ok(mobile.includes('readableProgress'), 'i capitoli devono essere tutti leggibili');
 });
 

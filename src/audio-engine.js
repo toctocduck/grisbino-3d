@@ -508,6 +508,25 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
       return this.setVolume(isMuted ? 0 : 0.85);
     },
 
+    /**
+     * Sposta il trasporto a un secondo dentro il giro corrente. La usa il
+     * cursore della barra dell'OST: gli eventi già schedati dopo quella
+     * posizione suonano da lì, senza ricostruire il banco né riavviare la
+     * traccia da capo.
+     */
+    seekMusic(seconds) {
+      const wanted = Number(seconds);
+      if (!Number.isFinite(wanted) || wanted < 0) return false;
+      const end = Number(transport.loopEnd) || 0;
+      // Il giro si chiude sull'ultimo istante utile: a fine loop il trasporto
+      // ripartirebbe da zero e il cursore farebbe un salto all'indietro.
+      const target = end > 0 ? Math.min(Math.max(0, wanted), Math.max(0, end - 0.05)) : wanted;
+      if (transport.seconds !== undefined) transport.seconds = target;
+      else if (transport.position !== undefined) transport.position = target;
+      else return false;
+      return target;
+    },
+
     /** Pausa del solo trasporto musicale: il pannello OST la usa sul play. */
     pauseMusic() {
       if (!state.playing) return false;

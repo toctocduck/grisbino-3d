@@ -109,6 +109,7 @@ const ostPlayer = createOstPlayer({
     playOstTrack(track).then((ok) => { if (!ok) ostPlayer.stop(); });
   },
   onStop: () => stopOstTrack(),
+  onSeek: (track, seconds) => { audioBridge.seekMusic(seconds); },
   onPause: () => { audioBridge.pauseMusic(); },
   onResume: () => { audioBridge.resumeMusic(); },
 });
@@ -153,6 +154,8 @@ function openOst() {
     onNext: () => { ostPlayer.next(); },
     onPrev: () => { ostPlayer.back(); },
     onMode: (id) => { ostPlayer.setMode(id); ui.setOstMode(id); },
+    // La barra è il cursore: la UI manda il rapporto, il player il secondo.
+    onSeek: (ratio) => { ostPlayer.seekRatio(ratio); },
   }, { visualizer: false });
   ui.setOstMode(ostPlayer.state.mode);
   ui.setOstNote(audioBridge.isReady()

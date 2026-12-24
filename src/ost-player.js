@@ -1,4 +1,4 @@
-// Il player del pannello OST: coda, ripetizioni e modalità.
+// Il player del pannello OST: coda, ripetizioni, spostamento e modalità.
 //
 // Sta fuori dalla UI e fuori dal motore audio: riceve il tempo dall'esterno
 // (`tick`) e chiama callback per suonare e fermare. Così la logica si prova in
@@ -100,6 +100,20 @@ export function ostPassSeconds(track) {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
 }
 
+/**
+ * Il rapporto 0..1 di un clic o di un trascinamento sulla barra: il clic arriva
+ * in pixel, la barra dice dove comincia e quanto è larga. Fuori dai bordi il
+ * valore si ferma a 0 o a 1, e un rettangolo senza larghezza vale 0 invece di
+ * dividere per zero.
+ */
+export function ostSeekRatio(clientX, left, width) {
+  const x = Number(clientX);
+  const start = Number(left) || 0;
+  const span = Number(width);
+  if (!Number.isFinite(x) || !Number.isFinite(span) || span <= 0) return 0;
+  return Math.min(1, Math.max(0, (x - start) / span));
+}
+
 /** mm:ss, per i due tempi della barra. */
 export function ostClock(seconds) {
   const total = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -117,6 +131,7 @@ export function createOstPlayer(options = {}) {
     tracks = OST_TRACKS,
     onPlay = null,
     onStop = null,
+    onSeek = null,
     onPass = null,
     onPause = null,
     onResume = null,
@@ -195,6 +210,39 @@ export function createOstPlayer(options = {}) {
     return play(target < 0 ? 0 : target);
   }
 
+  /**
+   * Sposta la riproduzione al secondo chiesto, dentro il giro corrente. Non
+   * tocca la modalità e non cambia il conteggio dei giri: è un salto, non una
+   * nuova traccia. Fermo (o senza durata) non c'è niente da spostare.
+   */
+  function seek(seconds) {
+    const track = trackAt(state.index);
+    if (!track || !state.playing) return state;
+    const span = ostPassSeconds(track);
+    const duration = span || (state.mode === 'single' ? 0 : OST_FALLBACK_PASS);
+    if (!duration) return state;
+    const wanted = Number(seconds);
+    if (!Number.isFinite(wanted)) return state;
+    // L'ultimo istante del giro non si tocca: a durata piena il loop passerebbe
+    // subito alla traccia dopo, e chi trascina fino in fondo si troverebbe il
+    // cursore riportato indietro senza averlo chiesto.
+    const target = Math.min(duration - 0.05, Math.max(0, wanted));
+    state.elapsed = Math.max(0, target);
+    onSeek?.(track, state.elapsed, state);
+    return state;
+  }
+
+  /** Lo stesso salto, ma dal rapporto della barra (0 = inizio, 1 = fondo). */
+  function seekRatio(ratio) {
+    const track = trackAt(state.index);
+    if (!track || !state.playing) return state;
+    const span = ostPassSeconds(track);
+    const duration = span || (state.mode === 'single' ? 0 : OST_FALLBACK_PASS);
+    if (!duration) return state;
+    const value = Math.min(1, Math.max(0, Number(ratio) || 0));
+    return seek(value * duration);
+  }
+
   function setMode(id) {
     state.mode = ostMode(id).id;
     return state.mode;
@@ -270,6 +318,8 @@ export function createOstPlayer(options = {}) {
     resume,
     toggle,
     select,
+    seek,
+    seekRatio,
     next: () => skip(1),
     back: () => skip(-1),
     setMode,

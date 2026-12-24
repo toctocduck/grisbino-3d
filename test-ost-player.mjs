@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import {
   OST_MODES, OST_MODE_DEFAULT, OST_PASSES, OST_FALLBACK_PASS,
-  ostMode, ostNextIndex, ostPrevIndex, ostPassSeconds, ostClock, createOstPlayer,
+  ostMode, ostNextIndex, ostPrevIndex, ostPassSeconds, ostClock, ostSeekRatio, createOstPlayer,
 } from './src/ost-player.js';
 import { OST_TRACKS } from './src/ost.js';
 
@@ -36,6 +36,7 @@ function harness(mode = OST_MODE_DEFAULT, options = {}) {
     onPlay: (track) => calls.push(['play', track.id]),
     onStop: () => calls.push(['stop']),
     onPass: (track, pass) => calls.push(['pass', track.id, pass]),
+    onSeek: (track, seconds) => calls.push(['seek', track.id, seconds]),
     onPause: () => calls.push(['pause']),
     onResume: () => calls.push(['resume']),
   });
@@ -259,6 +260,58 @@ test('la barra: rapporto fra 0 e 1, durata dichiarata, un giro solo', () => {
   bare.tick(OST_FALLBACK_PASS);
   assert.equal(bare.progress().duration, OST_FALLBACK_PASS);
   assert.deepEqual(bareCalls.at(-1), ['stop']);
+});
+
+test('la barra si sposta: un clic dà un secondo, le frecce danno un rapporto', () => {
+  const { player, calls } = harness('once');
+  player.play(0);
+  player.tick(4);
+  player.seek(2.5);
+  assert.equal(player.state.elapsed, 2.5, 'il salto non ha cambiato il tempo');
+  assert.deepEqual(calls.at(-1), ['seek', 'a', 2.5], 'il motore non sa dove andare');
+  // Il rapporto della barra: metà di dieci secondi sono cinque.
+  player.seekRatio(0.5);
+  assert.equal(player.state.elapsed, 5);
+  assert.deepEqual(calls.at(-1), ['seek', 'a', 5]);
+  // Oltre i bordi si ferma, e l'ultimo istante del giro non si tocca.
+  player.seekRatio(3);
+  assert.ok(player.state.elapsed <= 10, 'il cursore è uscito dal giro');
+  assert.ok(player.state.elapsed > 9.9, 'la fine del giro non è raggiungibile');
+  player.seekRatio(-2);
+  assert.equal(player.state.elapsed, 0);
+  player.seek(999);
+  assert.ok(player.state.elapsed < 10, 'a durata piena il loop salterebbe alla traccia dopo');
+  // Il salto non cambia la traccia, il giro né la modalità.
+  assert.equal(player.state.index, 0);
+  assert.equal(player.state.pass, 1);
+  assert.equal(player.state.mode, 'once');
+  assert.equal(player.state.playing, true, 'spostarsi non deve fermare la riproduzione');
+});
+
+test('senza traccia in riproduzione il cursore non fa niente', () => {
+  const { player, calls } = harness('once');
+  const before = calls.length;
+  player.seek(5);
+  player.seekRatio(0.5);
+  assert.equal(player.state.elapsed, 0);
+  assert.equal(calls.length, before, 'fermo il player non deve chiamare il motore');
+  // In pausa invece si sposta: il trasporto è solo fermo, non finito.
+  player.play(0);
+  player.pause();
+  player.seek(3);
+  assert.equal(player.state.elapsed, 3);
+  assert.equal(calls.at(-1)[0], 'seek');
+});
+
+test('il rapporto del clic sulla barra sta fra 0 e 1', () => {
+  assert.equal(ostSeekRatio(0, 0, 200), 0);
+  assert.equal(ostSeekRatio(100, 0, 200), 0.5);
+  assert.equal(ostSeekRatio(200, 0, 200), 1);
+  assert.equal(ostSeekRatio(250, 0, 200), 1, 'oltre il bordo destro');
+  assert.equal(ostSeekRatio(-10, 0, 200), 0, 'oltre il bordo sinistro');
+  assert.equal(ostSeekRatio(150, 100, 200), 0.25, 'barra che comincia a metà schermo');
+  assert.equal(ostSeekRatio(50, 0, 0), 0, 'una barra senza larghezza non divide per zero');
+  assert.equal(ostSeekRatio('boh', 0, 200), 0);
 });
 
 test('catalogo vuoto e indici sballati non rompono il player', () => {

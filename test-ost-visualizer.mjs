@@ -189,6 +189,10 @@ test('lo schermo e il pannello esistono in index.html, con lo spettro vero', () 
   assert.match(html, /id="ost-body"/, 'manca l elenco delle tracce');
   assert.match(html, /id="btn-ost-stop"[^>]*disabled/, 'il pulsante Ferma deve partire spento');
   assert.match(html, /id="btn-ost-close"/, 'manca la chiusura');
+  // La barra è un cursore vero, non una barra di sola lettura.
+  assert.match(html, /id="ost-progress" role="slider" tabindex="0"/, 'la barra non si può spostare');
+  assert.match(html, /id="ost-progress-thumb"/, 'manca il cursore da trascinare');
+  assert.match(html, /aria-valuetext="0:00"/, 'il cursore non dice a che punto è');
   assert.ok(html.includes('data-audio-toggle'), 'manca l icona dell audio nel pannello');
 });
 
@@ -207,6 +211,9 @@ test('il CSS tiene i pixel grossi e le due colonne', () => {
   assert.match(css, /\.ost-layout \{[^}]*grid-template-columns/, 'manca il layout a colonne');
   assert.match(css, /\.ost-row\.playing/, 'la riga in riproduzione non ha uno stile suo');
   assert.match(css, /@media \(max-width: 860px\)[\s\S]*\.ost-layout \{ grid-template-columns: 1fr; \}/, 'manca la resa sul telefono');
+  assert.match(css, /\.ost-progress \{[^}]*cursor: pointer/, 'la barra non si presenta come cliccabile');
+  assert.match(css, /\.ost-progress \{[^}]*touch-action: none/, 'sul telefono il trascinamento farebbe scorrere la pagina');
+  assert.match(css, /\.ost-progress-thumb \{[^}]*border-radius: 50%/, 'manca il cursore tondo');
 });
 
 console.log(`\n${passed} test del visualizer passati`);

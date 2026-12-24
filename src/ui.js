@@ -16,7 +16,7 @@ import { touchUi } from './device.js';
 import { dailyCode, dailyLabel, dailyTime, dailyRecordFor } from './daily.js';
 import { OST_GROUPS, OST_TRACKS, ostTrack } from './ost.js';
 import { createOstVisualizer } from './ost-visualizer.js';
-import { OST_MODES, OST_MODE_DEFAULT, ostClock, ostMode } from './ost-player.js';
+import { OST_MODES, OST_MODE_DEFAULT, ostClock, ostMode, ostSeekRatio } from './ost-player.js';
 import {
   MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, ZONE_VIEWBOX,
   mapRegionState, currentMapRegion, zoneStopPoints, zoneRoutePath, getMapRegion,
@@ -1366,14 +1366,27 @@ export class UI {
     const passes = Math.max(1, Math.trunc(Number(data.passes) || 1));
 
     const fill = $('ost-progress-fill');
-    if (fill && this.ostProgressRatio !== ratio) {
-      this.ostProgressRatio = ratio;
-      fill.style.width = `${(ratio * 100).toFixed(2)}%`;
+    const thumb = $('ost-progress-thumb');
+    if (fill || thumb) {
+      // Il cursore e il riempimento dicono la stessa cosa: uno lo si guarda,
+      // l'altro si trascina.
+      if (this.ostProgressRatio !== ratio) {
+        this.ostProgressRatio = ratio;
+        const position = `${(ratio * 100).toFixed(2)}%`;
+        if (fill) fill.style.width = position;
+        if (thumb) thumb.style.left = position;
+      }
     }
     const bar = $('ost-progress');
     if (bar) {
       const percent = String(Math.round(ratio * 100));
       if (bar.getAttribute('aria-valuenow') !== percent) bar.setAttribute('aria-valuenow', percent);
+      const spoken = ostClock(elapsed);
+      if (bar.getAttribute('aria-valuetext') !== spoken) bar.setAttribute('aria-valuetext', spoken);
+      // Fermo non c'è niente da spostare: il cursore resta, il clic no.
+      if (bar.getAttribute('aria-disabled') !== String(!playing)) {
+        bar.setAttribute('aria-disabled', String(!playing));
+      }
     }
     const time = $('ost-time');
     if (time) {
@@ -1408,6 +1421,7 @@ export class UI {
 
   openOst(handlers = {}, options = {}) {
     this.renderOst(handlers);
+    this.mountOstSeek(handlers.onSeek);
     this.show(this.ost, true);
     // Il telefono apre lo stesso pannello senza lo schermo dello spettro: lì
     // ogni pixel in meno è spazio per l'elenco, e il canvas non si costruisce
@@ -1416,6 +1430,55 @@ export class UI {
     this.setOstPlaying(null);
     this.ostProgressRatio = null;
     this.setOstProgress({ mode: this.ostModeId });
+  }
+
+  /**
+   * La barra è anche il cursore della riproduzione. Un clic o un trascinamento
+   * danno un rapporto 0..1, le frecce spostano di cinque punti, Home e End
+   * vanno agli estremi: la UI non tocca il tempo del player né il trasporto di
+   * Tone, manda il rapporto a chi suona e si limita a mostrare il risultato al
+   * fotogramma dopo. Gli ascoltatori si montano una volta sola: il pannello si
+   * apre e si chiude, il nodo della barra resta lo stesso.
+   */
+  mountOstSeek(handler = null) {
+    if (typeof handler === 'function') this.ostSeekHandler = handler;
+    const bar = $('ost-progress');
+    if (!bar || bar.dataset?.ostSeek === 'yes') return bar;
+    if (bar.dataset) bar.dataset.ostSeek = 'yes';
+    const emit = (event) => {
+      const rect = bar.getBoundingClientRect?.();
+      this.ostSeekHandler?.(ostSeekRatio(event?.clientX, rect?.left, rect?.width));
+    };
+    bar.addEventListener?.('pointerdown', (event) => {
+      if (bar.getAttribute?.('aria-disabled') === 'true') return;
+      this.ostSeeking = true;
+      // La cattura tiene il trascinamento attaccato alla barra anche quando il
+      // dito o il mouse escono dai suoi bordi.
+      try { bar.setPointerCapture?.(event.pointerId); } catch { /* niente cattura */ }
+      event.preventDefault?.();
+      emit(event);
+    });
+    bar.addEventListener?.('pointermove', (event) => { if (this.ostSeeking) emit(event); });
+    bar.addEventListener?.('pointerup', (event) => {
+      if (!this.ostSeeking) return;
+      this.ostSeeking = false;
+      emit(event);
+    });
+    bar.addEventListener?.('pointercancel', () => { this.ostSeeking = false; });
+    bar.addEventListener?.('keydown', (event) => {
+      if (bar.getAttribute?.('aria-disabled') === 'true') return;
+      const current = Number(this.ostProgressRatio) || 0;
+      const step = 0.05;
+      const map = {
+        ArrowRight: current + step, ArrowUp: current + step,
+        ArrowLeft: current - step, ArrowDown: current - step,
+        Home: 0, End: 1,
+      };
+      if (!(event.key in map)) return;
+      event.preventDefault?.();
+      this.ostSeekHandler?.(Math.min(1, Math.max(0, map[event.key])));
+    });
+    return bar;
   }
 
   /**

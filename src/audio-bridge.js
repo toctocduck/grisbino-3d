@@ -175,6 +175,16 @@ export const audioBridge = {
     this.engine?.stopMusic?.();
   },
 
+  /**
+   * Sposta la riproduzione corrente a un secondo: la barra dell'OST è anche un
+   * cursore. Non cambia la traccia, quindi non tocca il banco né i timbri.
+   */
+  seekMusic(seconds) {
+    if (!this.isReady()) return false;
+    const value = this.engine?.seekMusic?.(seconds);
+    return Number.isFinite(value) ? value : false;
+  },
+
   /** Pausa e ripresa del solo trasporto musicale, per il pulsante play. */
   pauseMusic() {
     if (!this.isReady()) return false;

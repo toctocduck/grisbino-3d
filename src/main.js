@@ -221,6 +221,7 @@ const ostPlayer = createOstPlayer({
     playOstTrack(track).then((ok) => { if (!ok) ostPlayer.stop(); });
   },
   onStop: () => stopOstTrack(),
+  onSeek: (track, seconds) => { audioBridge.seekMusic(seconds); },
   onPause: () => { audioBridge.pauseMusic(); },
   onResume: () => { audioBridge.resumeMusic(); },
 });
@@ -1249,10 +1250,12 @@ function openPanel(name, back = null) {
       onNext: () => { ostPlayer.next(); },
       onPrev: () => { ostPlayer.back(); },
       onMode: (id) => { ostPlayer.setMode(id); ui.setOstMode(id); },
+      // La barra è il cursore: la UI manda il rapporto, il player il secondo.
+      onSeek: (ratio) => { ostPlayer.seekRatio(ratio); },
     });
     ui.setOstMode(ostPlayer.state.mode);
     ui.setOstNote(audioBridge.isReady()
-      ? 'Lo schermo disegna lo spettro della traccia scelta. Ogni riga è quello che il gioco suona in quella tappa.'
+      ? 'Lo schermo disegna lo spettro della traccia scelta, la barra si trascina per spostarsi. Ogni riga è quello che il gioco suona in quella tappa.'
       : 'Il banco retro sta caricando: le tracce partono quando è pronto.');
   }
   else if (name === 'bossrush') {

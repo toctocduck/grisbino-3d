@@ -1482,8 +1482,20 @@ html.mobile-gate #menu .audio-toggle { display: none; }
 .ost-icon-pause { display: none; }
 .ost-btn-main[data-state="playing"] .ost-icon-play { display: none; }
 .ost-btn-main[data-state="playing"] .ost-icon-pause { display: block; }
-.ost-progress { position: relative; height: 10px; background: #fffdf0; border: 3px solid var(--ink); }
+.ost-progress {
+  position: relative; height: 10px; background: #fffdf0; border: 3px solid var(--ink);
+  cursor: pointer; touch-action: none;
+}
+.ost-progress:focus-visible { outline: 3px solid var(--r); outline-offset: 2px; }
 .ost-progress-fill { display: block; width: 0; height: 100%; background: var(--y); transition: width .12s linear; }
+/* Il cursore: si può cliccare, trascinare o spostare con le frecce. Sta sopra
+   il riempimento e non riceve clic, che li prende la barra intera. */
+.ost-progress-thumb {
+  position: absolute; top: 50%; left: 0; width: 14px; height: 14px;
+  margin: -7px 0 0 0; transform: translateX(-50%);
+  border: 3px solid var(--ink); border-radius: 50%; background: var(--paper);
+  pointer-events: none;
+}
 .ost-times {
   display: flex; justify-content: space-between; gap: 6px;
   font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: #57d6e8;

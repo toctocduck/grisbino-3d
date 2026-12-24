@@ -37,6 +37,8 @@ class MockElement {
   setAttribute(name, value) { this.attributes.set(name, String(value)); if (name === 'class') this.className = String(value); }
   getAttribute(name) { return this.attributes.get(name) ?? null; }
   matches(selector) { return selector.startsWith('.') ? this.classList.contains(selector.slice(1)) : this.tagName.toLowerCase() === selector.toLowerCase(); }
+  getBoundingClientRect() { return this.rect || { left: 0, width: 0, top: 0, height: 0 }; }
+  fire(type, event = {}) { return this.listeners?.get(type)?.(event); }
   addEventListener(type, handler) { if (!this.listeners) this.listeners = new Map(); this.listeners.set(type, handler); }
   click() { this.listeners?.get('click')?.(); }
   blur() { this.blurred = true; }
@@ -156,6 +158,47 @@ test('openOst con visualizer false non costruisce lo schermo dello spettro', () 
   ui.openOst({ onPlay: () => {} });
   assert.equal(built, 1, 'il desktop ha perso lo schermo dello spettro');
   ui.ensureOstVisualizer = real;
+});
+
+test('la barra è un cursore: clic, trascinamento e frecce spostano la traccia', () => {
+  const seeks = [];
+  const bar = document.getElementById('ost-progress');
+  bar.rect = { left: 100, width: 200, top: 0, height: 10 };
+  ui.openOst({ onPlay: () => {}, onSeek: (ratio) => seeks.push(ratio) }, { visualizer: false });
+  // Da fermo il cursore non risponde: non c'è niente da spostare.
+  ui.setOstProgress({ ratio: 0, playing: false, mode: 'once' });
+  bar.fire('pointerdown', { clientX: 200, pointerId: 1, preventDefault() {} });
+  assert.deepEqual(seeks, [], 'da fermo il clic non deve spostare la traccia');
+  // Con la traccia in riproduzione il clic a metà barra vale metà traccia.
+  ui.setOstProgress({ ratio: 0.2, elapsed: 2, duration: 10, playing: true, pass: 1, passes: 1, mode: 'once' });
+  assert.equal(bar.getAttribute('aria-disabled'), 'false');
+  bar.fire('pointerdown', { clientX: 200, pointerId: 1, preventDefault() {} });
+  assert.deepEqual(seeks, [0.5]);
+  bar.fire('pointermove', { clientX: 300 });
+  assert.equal(seeks.at(-1), 1, 'il trascinamento deve seguire il dito');
+  bar.fire('pointerup', { clientX: 150 });
+  assert.equal(seeks.length, 3);
+  assert.equal(seeks.at(-1), 0.25, 'il rilascio chiude sul punto esatto');
+  // Rilasciato il tasto, il movimento non sposta più.
+  bar.fire('pointermove', { clientX: 120 });
+  assert.equal(seeks.length, 3, 'il trascinamento è rimasto attaccato');
+  // Tastiera: cinque punti per freccia, gli estremi su Home ed End.
+  ui.setOstProgress({ ratio: 0.4, elapsed: 4, duration: 10, playing: true, pass: 1, passes: 1, mode: 'once' });
+  bar.fire('keydown', { key: 'ArrowRight', preventDefault() {} });
+  assert.equal(seeks.at(-1), 0.45);
+  bar.fire('keydown', { key: 'Home', preventDefault() {} });
+  assert.equal(seeks.at(-1), 0);
+  bar.fire('keydown', { key: 'End', preventDefault() {} });
+  assert.equal(seeks.at(-1), 1);
+  bar.fire('keydown', { key: 'a', preventDefault() {} });
+  assert.equal(seeks.at(-1), 1, 'un tasto qualsiasi non deve spostare');
+});
+
+test('il cursore segue il rapporto e lo legge anche chi usa un lettore di schermo', () => {
+  ui.setOstProgress({ ratio: 0.5, elapsed: 5, duration: 10, playing: true, pass: 1, passes: 1, mode: 'once' });
+  assert.equal(document.getElementById('ost-progress-thumb').style.left, '50.00%');
+  assert.equal(document.getElementById('ost-progress').getAttribute('aria-valuenow'), '50');
+  assert.equal(document.getElementById('ost-progress').getAttribute('aria-valuetext'), '0:05');
 });
 
 test('la riga di stato sotto i comandi si può scrivere e svuotare', () => {
