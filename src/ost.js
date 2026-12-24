@@ -23,6 +23,7 @@ import {
 } from './midi-charts.js';
 import { OPENING_TUNE, TRACK_TITLES } from './track-names.js';
 import { DNB_BPM } from './dnb.js';
+import { MA_BARS, MA_REMIXES, maRemixSeconds } from './ma-remixes.js';
 
 /**
  * I titoli dei brani scritti, con la zona in cui nascono. I nomi stanno in
@@ -162,6 +163,26 @@ function writtenTracks() {
   }));
 }
 
+/**
+ * Le cinque riletture del tema del mago. Il descrittore non costruisce gli
+ * eventi: chiede solo tempo, durata e timbri, e il giro nasce quando qualcuno
+ * preme la riga. Il peso dell'elenco resta quindi di poche centinaia di byte.
+ */
+function maRemixTracks() {
+  return MA_REMIXES.map((remix) => ({
+    id: remix.id,
+    name: remix.name,
+    code: remix.id,
+    kind: 'chart',
+    chart: remix.id,
+    variant: 0,
+    kit: kitFor(remix.kit).id,
+    bpm: remix.bpm,
+    seconds: maRemixSeconds(remix.id),
+    where: `${remix.style} · ${remix.note} · ${MA_BARS} battute in 8/4 · ${remix.bpm} BPM · ${ostSeconds(maRemixSeconds(remix.id))} · kit ${kitName(remix.kit)}`,
+  }));
+}
+
 const homeTrack = () => ({
   id: 'home',
   name: 'Tema della home',
@@ -222,6 +243,12 @@ export const OST_GROUPS = [
     label: 'Brani scritti',
     note: 'I brani trascritti per intero, uno per uno. Il tema della home non è qui: ha un gruppo suo.',
     tracks: [...zone0Tracks(), ...writtenTracks()],
+  },
+  {
+    id: 'remix',
+    label: 'Remix del tema del mago',
+    note: 'Cinque riletture dello stesso tema, una per genere: reggaeton, epic metal, tech trance, drum and bass e chiptune. Le note sono quelle di «Marie Antoine\'s Theme», cambiano tempo, batteria e articolazione.',
+    tracks: maRemixTracks(),
   },
   introGroup(),
   ...zoneGroups(),

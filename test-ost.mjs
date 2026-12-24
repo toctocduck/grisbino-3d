@@ -58,8 +58,14 @@ test('ogni riga di tappa rispecchia i dati del livello', () => {
 test('le righe dei brani scritti mostrano il titolo, non la sigla del file', () => {
   // La sigla serve alla ricerca e al MIDI, non a chi legge il pannello: al suo
   // posto va il titolo del brano, come nei titoli di coda.
-  const charts = OST_TRACKS.filter((track) => track.kind === 'chart');
+  // I remix del tema del mago sono brani scritti anche loro, ma hanno un nome
+  // loro: qui si controllano i tre MIDI e le variazioni di apertura.
+  const charts = OST_TRACKS.filter((track) => track.kind === 'chart' && !track.chart.startsWith('ma-'));
   assert.ok(charts.length >= 4, `brani scritti in elenco: ${charts.length}`);
+  for (const track of OST_TRACKS.filter((entry) => entry.chart?.startsWith('ma-'))) {
+    assert.ok(track.name.startsWith("Marie Antoine's Theme"), `${track.id}: nome senza il tema del mago`);
+    assert.equal(/brano scritto/i.test(track.where), false, `${track.id}: resta la formula «brano scritto»`);
+  }
   for (const track of charts) {
     const title = track.chart === 'zone0' ? OPENING_TUNE : CHART_TITLES[track.chart].name;
     // Il titolo sta nel nome della riga o nel dettaglio, mai solo la sigla.
@@ -88,13 +94,14 @@ test('le tracce hanno id unici, nome, dettaglio e kit esistenti', () => {
   assert.equal(ostCount(), OST_TRACKS.length);
 });
 
-test('i gruppi sono quattordici: brani, home, zona 0, dieci zone e legacy', () => {
-  assert.equal(OST_GROUPS.length, 14, `gruppi: ${OST_GROUPS.length}`);
-  assert.deepEqual(OST_GROUPS.slice(0, 2).map((group) => group.id), ['menu', 'scritti']);
-  assert.equal(OST_GROUPS[2].id, 'zona-0');
-  assert.equal(OST_GROUPS[2].label, `Zona 0 · ${INTRO_BLOCK.name}`);
+test('i gruppi sono quindici: home, brani, remix, zona 0, dieci zone e legacy', () => {
+  assert.equal(OST_GROUPS.length, 15, `gruppi: ${OST_GROUPS.length}`);
+  assert.deepEqual(OST_GROUPS.slice(0, 3).map((group) => group.id), ['menu', 'scritti', 'remix']);
+  const introIndex = OST_GROUPS.findIndex((group) => group.id === 'zona-0');
+  assert.equal(introIndex, 3);
+  assert.equal(OST_GROUPS[introIndex].label, `Zona 0 · ${INTRO_BLOCK.name}`);
   for (let i = 0; i < LEVEL_BLOCKS.length; i += 1) {
-    const group = OST_GROUPS[3 + i];
+    const group = OST_GROUPS[introIndex + 1 + i];
     assert.equal(group.id, `zona-${i + 1}`);
     assert.ok(group.label.includes(LEVEL_BLOCKS[i].name), `zona ${i + 1}: nome del blocco assente`);
     assert.equal(group.tracks.length, LEVEL_BLOCKS[i].levels.length, `zona ${i + 1}: tappe mancanti`);

@@ -9,6 +9,7 @@ import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CH
 import { Boss, Enemy, Fx, Gem, populate, populateDaily, fartAttack, Shot, BootPickup } from './entities.js';
 import { zone0Music } from './zone0-chart.js';
 import { midiChartMusic } from './midi-charts.js';
+import { maRemixMusic } from './ma-remixes.js';
 import { ostPlaySpec, OST_TRACKS } from './ost.js';
 import { createOstPlayer } from './ost-player.js';
 import { OST_VIS_BARS } from './ost-visualizer.js';
@@ -175,7 +176,12 @@ async function playOstTrack(track) {
     audio.stopMusic();
     audioBridge.menuRemix(true);
   } else if (spec.kind === 'chart') {
-    const charted = spec.chart === 'zone0' ? zone0Music(spec.variant ?? 0) : midiChartMusic(spec.chart);
+    // Tre famiglie di brani: il giro di apertura, i remix del tema del mago e
+    // i MIDI trascritti. I remix si provano prima degli altri perché il loro id
+    // non esiste in `midi-charts.js`.
+    const charted = spec.chart === 'zone0'
+      ? zone0Music(spec.variant ?? 0)
+      : (maRemixMusic(spec.chart) || midiChartMusic(spec.chart));
     if (!charted) return false;
     audio.stopMusic();
     audioBridge.playChartLevel(charted.track, { kit: spec.kit, timbres: charted.timbres });
