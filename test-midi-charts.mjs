@@ -1,10 +1,12 @@
-// I due brani MIDI della zona 1: "gto" e "gt". Uno apre la zona 1, entrambi
-// possono capitare a caso negli altri livelli, sempre con il kit della zona.
+// I tre brani MIDI scritti da Tommaso: "gto" e "gt" per la zona 1, "ma" per il
+// mago. Tutti e tre suonano con il banco di sample della zona in cui capitano.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   MIDI_CHART_BPM, MIDI_CHART_BARS, MIDI_CHART_BEATS_PER_BAR, MIDI_CHART_LENGTH,
-  MIDI_CHARTS, CHART_ROLL_PERCENT, ZONE1_CHART, DRUM_FOLD, DRUM_NOTES,
+  MA_CHART_BPM, MA_CHART_BARS, MA_CHART_BEATS_PER_BAR, MA_CHART_LENGTH,
+  MIDI_CHARTS, CHART_SLUGS, CHART_ROLL_PERCENT, ZONE1_CHART, MARIE_CHART, MARIE_NAME,
+  DRUM_FOLD, DRUM_NOTES,
   midiChart, midiChartMusic, midiChartEvents, chartRoll, levelMusicChart, setChartSeed, chartSeed,
 } from './src/midi-charts.js';
 import { LEVELS, NEW_LEVELS, INTRO_LEVELS, LEVEL_BLOCKS } from './src/levels.js';
@@ -22,8 +24,11 @@ function test(name, callback) {
 /** I 45 livelli delle nove zone che non sono la zona 0: sono quelli sorteggiati. */
 const POOL = NEW_LEVELS.filter((level) => level.blockIndex >= 1);
 assert.equal(POOL.length, 45);
+/** Il tema del mago è fisso, quindi resta fuori dal sorteggio: due livelli. */
+const MARIE_LEVELS = POOL.filter((level) => level.friends.some((friend) => friend.name === MARIE_NAME));
+const POOL_ROLL = POOL.filter((level) => !MARIE_LEVELS.includes(level));
 
-test('gto e gt sono i due file MIDI: 1549 e 1601 note, 17 battute in 8/4 a 90 BPM', () => {
+test('gto e gt sono i due file MIDI della zona 1: 1549 e 1601 note, 17 battute in 8/4 a 90 BPM', () => {
   const gto = midiChart('gto');
   const gt = midiChart('gt');
   assert.equal(gto.events.length, 1549);
@@ -44,6 +49,26 @@ test('gto e gt sono i due file MIDI: 1549 e 1601 note, 17 battute in 8/4 a 90 BP
   assert.equal(typeof midiChartEvents('gt').length, 'number');
 });
 
+test('ma è il tema del mago: 1112 note, 26 battute in 8/4 a 123 BPM, 101,463 secondi', () => {
+  const ma = midiChart(MARIE_CHART);
+  assert.equal(ma.name, 'ma');
+  assert.equal(ma.events.length, 1112);
+  assert.equal(ma.bpm, MA_CHART_BPM);
+  assert.equal(ma.bpm, 123);
+  assert.equal(ma.bars, MA_CHART_BARS);
+  assert.equal(ma.bars, 26);
+  assert.equal(ma.beatsPerBar, MA_CHART_BEATS_PER_BAR);
+  assert.equal(ma.beatsPerBar, 8);
+  assert.equal(ma.length, MA_CHART_LENGTH);
+  assert.equal(ma.length, 101.463);
+  assert.equal(ma.events[0].time, 0, 'il pezzo parte subito con il riff di basso');
+  const last = ma.events.at(-1);
+  assert.ok(Math.abs(last.time + last.duration - MA_CHART_LENGTH) < 0.002, 'l’ultima nota chiude esatta sul giro');
+  // Il riff di basso è il canale 0 del file, non il 3 come nei brani di zona 1.
+  const first = ma.events.slice(0, 3).map((event) => event.instrument);
+  assert.deepEqual(first, ['bass', 'drums', 'drums']);
+});
+
 test('uno slug sconosciuto non inventa un brano', () => {
   assert.equal(midiChart('nope'), null);
   assert.equal(midiChartMusic('nope'), null);
@@ -51,7 +76,8 @@ test('uno slug sconosciuto non inventa un brano', () => {
 });
 
 test('le parti sono i quattro strumenti del motore', () => {
-  for (const slug of MIDI_CHARTS) {
+  assert.deepEqual([...CHART_SLUGS].sort(), ['gt', 'gto', 'ma']);
+  for (const slug of CHART_SLUGS) {
     const used = new Set(midiChartEvents(slug).map((event) => event.instrument));
     assert.deepEqual([...used].sort(), ['bass', 'drums', 'keys', 'lead']);
   }
@@ -60,40 +86,49 @@ test('le parti sono i quattro strumenti del motore', () => {
 test('i tamburi stanno dentro il banco del gioco, non nei ripieghi dei synth', () => {
   const folded = new Set(Object.keys(DRUM_FOLD).map(Number));
   assert.deepEqual([...DRUM_NOTES].sort((a, b) => a - b), [36, 38, 39, 40, 42, 44, 46, 51]);
-  for (const slug of MIDI_CHARTS) {
+  for (const slug of CHART_SLUGS) {
     const drums = midiChartEvents(slug).filter((event) => event.instrument === 'drums').map((event) => event.midi);
     for (const note of new Set(drums)) {
       assert.ok(DRUM_NOTES.includes(note), `tamburo ${note} fuori banco in ${slug}`);
       assert.ok(!folded.has(note) || DRUM_FOLD[note] === note, 'nessuna nota resta smontata');
     }
-    // Cassa, rullante e charleston chiuso ci sono in entrambi i brani.
+    // Cassa, rullante e charleston chiuso ci sono in tutti e tre i brani.
     for (const note of [36, 38, 42]) assert.ok(drums.includes(note), `${slug} senza il tamburo ${note}`);
   }
+  // Il tema del mago usa il crash 1 (49), che il banco non ha: finisce sul ride.
+  assert.equal(DRUM_FOLD[49], 51);
+  const ma = midiChartEvents(MARIE_CHART).filter((event) => event.instrument === 'drums').map((event) => event.midi);
+  assert.ok(ma.includes(51), 'il crash arriva al pubblico come ride');
+  assert.equal(ma.includes(49), false);
 });
 
 test('gli eventi sono ordinati, con nota, durata e velocità sensate', () => {
-  for (const slug of MIDI_CHARTS) {
-    const events = midiChartEvents(slug);
+  for (const slug of CHART_SLUGS) {
+    const chart = midiChart(slug);
+    const events = chart.events;
     for (let i = 1; i < events.length; i++) assert.ok(events[i - 1].time <= events[i].time, `${slug} in ordine`);
     for (const event of events) {
-      assert.ok(event.midi >= 30 && event.midi <= 90, `nota ${event.midi} in ${slug}`);
-      // La nota più lunga è un pad di sette quarti: 3,5 secondi.
+      // Il tema del mago scende a E1 (28) per il riff di basso, i due brani
+      // della zona 1 si fermano a 33: il limite basso vale per tutti e tre.
+      assert.ok(event.midi >= 20 && event.midi <= 90, `nota ${event.midi} in ${slug}`);
+      // La nota più lunga è un appoggio di una battuta intera: 3,9 secondi.
       assert.ok(event.duration >= 0.05 && event.duration <= 4.5, `durata ${event.duration} in ${slug}`);
       assert.ok(event.velocity > 0 && event.velocity <= 0.8, `velocità ${event.velocity} in ${slug}`);
-      assert.ok(event.time >= 0 && event.time < MIDI_CHART_LENGTH, `tempo ${event.time} in ${slug}`);
+      assert.ok(event.time >= 0 && event.time < chart.length, `tempo ${event.time} in ${slug}`);
     }
   }
 });
 
-test('nessun timbro imposto: il brano suona con il banco di sample della zona', () => {
-  for (const slug of MIDI_CHARTS) {
+test('nessun timbro imposto: ogni brano suona con il banco di sample della zona', () => {
+  for (const slug of CHART_SLUGS) {
     const music = midiChartMusic(slug);
     assert.equal(music.timbres, null, 'niente onde scritte a mano');
     assert.deepEqual(Object.keys(music.track).sort(), ['bpm', 'duration', 'events']);
-    assert.equal(music.track.bpm, 90);
-    assert.equal(music.track.duration, MIDI_CHART_LENGTH);
+    assert.equal(music.track.bpm, midiChart(slug).bpm);
+    assert.equal(music.track.duration, midiChart(slug).length);
   }
-  const drawn = NEW_LEVELS.filter((level) => MIDI_CHARTS.includes(level.music.chart));
+  assert.equal(midiChartMusic('ma').track.bpm, 123);
+  const drawn = NEW_LEVELS.filter((level) => CHART_SLUGS.includes(level.music.chart));
   for (const level of drawn) {
     const block = LEVEL_BLOCKS[level.blockIndex];
     assert.equal(level.music.kit, kitFor(block.id).id, 'kit della zona del livello');
@@ -116,30 +151,56 @@ test('il primo livello della zona 1 è gto, il resto del blocco resta sul brano 
   }
 });
 
+test('il tema del mago suona fisso nei due livelli in cui compare Marie Antoine', () => {
+  assert.equal(MARIE_CHART, 'ma');
+  assert.deepEqual(MARIE_LEVELS.map((level) => level.id), ['natale-1', 'sogni-2']);
+  for (const level of MARIE_LEVELS) {
+    assert.equal(level.music.chart, 'ma', `${level.id} suona il tema del mago`);
+    assert.equal(level.music.timbres, undefined);
+    // Il timbro resta quello della zona: campanelle a Natale, bosco nei sogni.
+    assert.equal(level.music.kit, level.id === 'natale-1' ? 'campanelle' : 'onirico');
+    for (const seed of [0, 1, 42, 999]) {
+      assert.deepEqual(levelMusicChart({ id: level.id, blockIndex: level.blockIndex, friends: level.friends }, seed), { chart: 'ma' });
+    }
+  }
+  // Fuori da quei due livelli Marie Antoine non porta il suo tema: la zona 0,
+  // dove insegna, e la zona 1 restano sul brano di apertura.
+  for (const level of INTRO_LEVELS) assert.notEqual(level.music.chart, 'ma', `${level.id} resta in zona 0`);
+  for (const level of NEW_LEVELS.filter((item) => item.blockIndex === 0)) {
+    assert.notEqual(level.music.chart, 'ma', `${level.id} resta in zona 1`);
+  }
+  // La regola guarda i nomi degli amici, non gli id: un livello nuovo che mette
+  // in scena il mago se lo porta dietro senza toccare la tabella.
+  assert.deepEqual(levelMusicChart({ id: 'livello-nuovo', blockIndex: 5, friends: [{ name: MARIE_NAME }] }, 7), { chart: 'ma' });
+  assert.notEqual(levelMusicChart({ id: 'livello-nuovo', blockIndex: 5, friends: [{ name: 'Alex' }] }, 7).chart, 'ma');
+});
+
 test('il sorteggio vale cinque su cento per ciascuno, e uno solo per livello', () => {
   const seeds = 400;
-  const counts = { gto: 0, gt: 0, nessuno: 0 };
+  const counts = { gto: 0, gt: 0, ma: 0, nessuno: 0 };
   for (let seed = 0; seed < seeds; seed++) {
-    for (const level of POOL) {
+    for (const level of POOL_ROLL) {
       const picked = levelMusicChart(level, seed);
       if (picked.chart === 'gto') counts.gto++;
       else if (picked.chart === 'gt') counts.gt++;
       else { assert.equal(picked.chart, undefined, `${level.id} senza brano`); counts.nessuno++; }
-      assert.ok(!('variant' in picked) || picked.chart === 'zone0', 'i due MIDI non hanno varianti');
+      assert.notEqual(picked.chart, 'ma', 'il tema del mago non si sorteggia');
+      assert.ok(!('variant' in picked) || picked.chart === 'zone0', 'i tre MIDI non hanno varianti');
     }
   }
-  const rolls = seeds * POOL.length;
-  assert.equal(rolls, 400 * 45, 'quarantacinque livelli sorteggiati');
+  const rolls = seeds * POOL_ROLL.length;
+  assert.equal(rolls, 400 * 43, 'quarantatré livelli sorteggiati, due sono del mago');
   for (const slug of MIDI_CHARTS) {
     const share = (counts[slug] / rolls) * 100;
     assert.ok(share > CHART_ROLL_PERCENT - 0.6 && share < CHART_ROLL_PERCENT + 0.6,
       `${slug} al ${share.toFixed(2)} per cento, atteso ${CHART_ROLL_PERCENT}`);
   }
+  assert.equal(counts.ma, 0);
   assert.ok(counts.nessuno > rolls * 0.88, 'quasi tutti i livelli restano sulla griglia procedurale');
 });
 
 test('lo stesso seme dà lo stesso risultato, e il seme di sessione è uno solo', () => {
-  const level = POOL[7];
+  const level = POOL_ROLL[7];
   assert.deepEqual(levelMusicChart(level, 5), levelMusicChart(level, 5));
   assert.equal(chartRoll(level.id, 5), chartRoll(level.id, 5));
   assert.ok(chartRoll(level.id, 5) >= 0 && chartRoll(level.id, 5) < 100);
@@ -152,7 +213,7 @@ test('lo stesso seme dà lo stesso risultato, e il seme di sessione è uno solo'
   assert.equal(chartSeed(), previous);
 });
 
-test('la zona 0 e l’Archivio non pescano mai i due brani', () => {
+test('la zona 0 e l’Archivio non pescano mai i tre brani', () => {
   for (let seed = 0; seed < 50; seed++) {
     for (const level of INTRO_LEVELS) {
       assert.deepEqual(levelMusicChart({ id: level.id, blockIndex: -1, levelInBlock: level.levelInBlock }, seed),
@@ -170,11 +231,11 @@ test('startMusic accetta qualunque slug del brano e non impone timbri', () => {
   assert.ok(main.includes("import { midiChartMusic } from './midi-charts.js';"));
   assert.ok(main.includes('if (track?.chart) {'), 'un solo ingresso per i brani scritti');
   assert.ok(main.includes("track.chart === 'zone0'"), 'zona 0 dalla sua variazione');
-  assert.ok(main.includes('midiChartMusic(track.chart)'), 'i due MIDI dal loro slug');
+  assert.ok(main.includes('midiChartMusic(track.chart)'), 'i tre MIDI dal loro slug');
   assert.ok(main.includes('timbres: charted.timbres'), 'i timbri passano solo se ci sono');
   assert.ok(!main.includes('MIDI_CHARTS['), 'nessun brano cablato a mano in main.js');
   const engine = read('./src/audio-engine.js');
   assert.ok(engine.includes('if (timbres) {'), 'senza timbri il banco resta quello della zona');
 });
 
-console.log(`\n${passed} test sui due brani della zona 1 superati.`);
+console.log(`\n${passed} test sui tre brani scritti superati.`);

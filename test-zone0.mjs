@@ -138,16 +138,19 @@ test('il brano resta nei quattro livelli del primo blocco dopo l’apertura', ()
   }
 });
 
-test('gli altri livelli pescano soltanto i due brani della zona 1', () => {
-  const allowed = new Set(['gto', 'gt']);
+test('gli altri livelli pescano soltanto i brani scritti', () => {
+  const allowed = new Set(['gto', 'gt', 'ma']);
   const drawn = NEW_LEVELS.filter((level) => level.music.chart && level.music.chart !== 'zone0');
   for (const level of drawn) {
-    assert.ok(allowed.has(level.music.chart), `${level.id} pesca solo gto o gt`);
-    assert.equal(level.music.variant, undefined, 'i due MIDI non hanno variazioni');
+    assert.ok(allowed.has(level.music.chart), `${level.id} pesca solo un brano scritto`);
+    assert.equal(level.music.variant, undefined, 'i brani scritti non hanno variazioni');
     if (level.id !== 'band-1') assert.ok(level.blockIndex >= 1, 'la zona 0 non li pesca');
   }
-  // Il sorteggio è al cinque per cento: la maggior parte dei livelli resta senza.
-  assert.ok(drawn.length <= NEW_LEVELS.length * 0.2, 'pochi livelli, non tutti');
+  // Il tema del mago è fisso (due livelli), il resto si sorteggia al cinque per
+  // cento: la maggior parte dei livelli resta senza brano.
+  assert.deepEqual(drawn.filter((level) => level.music.chart === 'ma').map((level) => level.id), ['natale-1', 'sogni-2']);
+  const rolled = drawn.filter((level) => level.music.chart !== 'ma');
+  assert.ok(rolled.length <= NEW_LEVELS.length * 0.2, 'pochi livelli sorteggiati, non tutti');
 });
 
 test('il motore e il bridge sanno suonare un giro già calcolato', () => {

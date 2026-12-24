@@ -393,7 +393,9 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
       // 1; il primo livello della zona 1 suona "gto" e le altre zone possono
       // pescare "gto" o "gt" (midi-charts.js). Il banco di sample è sempre
       // quello della zona, quindi nessun brano porta con sé timbri forestieri.
-      ...levelMusicChart({ id, blockIndex, levelInBlock: levelIndex + 1 }),
+      // `friends` decide il tema del mago: i livelli in cui Marie Antoine è
+      // l'amico da liberare suonano "ma" invece del sorteggio (midi-charts.js).
+      ...levelMusicChart({ id, blockIndex, levelInBlock: levelIndex + 1, friends }),
     },
   };
 }));
