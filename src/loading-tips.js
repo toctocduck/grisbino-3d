@@ -94,8 +94,8 @@ export const LOADING_TIPS = [
   },
   {
     id: 'caduta',
-    title: 'Cadere non ti uccide',
-    line: 'Cadere nel vuoto non toglie vite: torni al checkpoint.',
+    title: 'Cadere costa una vita',
+    line: 'Cadere nel vuoto toglie una vita e ti rimette al checkpoint. Se era l’ultima entra il compagno successivo, e senza compagni la partita finisce.',
     tags: ['movement', 'meta'],
   },
   {

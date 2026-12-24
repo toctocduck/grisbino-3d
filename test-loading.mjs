@@ -232,6 +232,14 @@ test('nessun consiglio racconta balle sul latte o sulle trappole', () => {
     const text = `${tip.title} ${tip.line}`.toLowerCase();
     for (const bad of BANNED) assert.ok(!text.includes(bad), `${tip.id} contiene «${bad}»`);
   }
+  // La caduta costa una vita davvero: il consiglio lo dice, e la vecchia
+  // formuletta «non toglie vite» non deve tornare.
+  const caduta = tips.LOADING_TIPS.find((tip) => tip.id === 'caduta');
+  assert.ok(caduta, 'manca il consiglio sulla caduta');
+  assert.ok(caduta.line.includes('toglie una vita'), 'la caduta costa una vita');
+  assert.ok(caduta.line.includes('checkpoint'), 'e riporta al checkpoint');
+  assert.ok(caduta.line.includes('compagno'), 'se era l’ultima entra il compagno');
+  assert.equal(/non toglie vite/.test(caduta.line), false, 'la vecchia bugia è tornata');
   const latte = tips.LOADING_TIPS.find((tip) => tip.id === 'latte');
   assert.ok(latte, 'manca il consiglio sul latte');
   assert.ok(latte.line.includes('sbobbalatte'), 'il consiglio sul latte non nomina la chiazza');

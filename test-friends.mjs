@@ -251,6 +251,27 @@ test('gli umani hanno cappelli, barbe e attrezzi riconoscibili', () => {
   assert.equal(arlecchino.filter(isTorus).length, 2, 'maschera sugli occhi');
 });
 
+test('Povia ha i capelli lunghi, la camicia bianca aperta e il cappello di stagnola', () => {
+  const parts = meshesOf(buildFriend('Povia', 0xd9a43a));
+  const brown = 0x6b4526;
+  // Calotta in cima e ciocche che scendono sotto la testa: non un taglio corto.
+  const long = parts.filter((mesh) => isBox(mesh) && colorOf(mesh) === brown && mesh.position.y < 1.2);
+  assert.equal(long.length, 3, 'nuca e due ciocche lunghe');
+  assert.ok(long.some((mesh) => geometryOf(mesh).height >= 0.5), 'le ciocche arrivano alle spalle');
+  // Camicia bianca su torso e maniche, aperta sul petto.
+  const shirt = parts.filter((mesh) => colorOf(mesh) === 0xf2efe6);
+  assert.ok(shirt.length >= 3, 'camicia bianca su torso, maniche e lembi');
+  assert.ok(shirt.some((mesh) => isBox(mesh) && near(rotZ(mesh), 0.12)), 'lembo aperto di lato');
+  const chest = parts.filter((mesh) => isBox(mesh) && colorOf(mesh) === 0xf0c9a0 && mesh.position.z > 0.15);
+  assert.equal(chest.length, 1, 'petto scoperto fra i due lembi');
+  // Carta stagnola: un cono chiaro appoggiato in testa, non una coppola.
+  const foil = parts.filter((mesh) => isCone(mesh) && colorOf(mesh) === 0xcdd0d6);
+  assert.equal(foil.length, 1, 'cono di stagnola');
+  assert.ok(foil[0].position.y > 1.4, 'il cono sta sulla testa');
+  assert.equal(parts.filter((mesh) => isCyl(mesh) && colorOf(mesh) === 0x3a3a44).length, 0, 'niente coppola in panno');
+  assert.equal(parts.filter((mesh) => colorOf(mesh) === 0xc84a3a).length, 0, 'niente sciarpa rossa');
+});
+
 test('ogni amico resta in piedi e ogni avatar si costruisce senza errori', () => {
   for (const character of Object.values(CHARACTERS)) {
     const body = buildFriend(character.name, character.color);
