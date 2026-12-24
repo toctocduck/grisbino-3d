@@ -26,6 +26,7 @@ import { DNB_BPM } from './dnb.js';
 import { PATTERN_LOOPS, patternPassSeconds } from './audio-arranger.js';
 import { MA_BARS, MA_REMIXES, maRemixSeconds } from './ma-remixes.js';
 import { MARTE_FACTS, ROSSO_MARTE } from './marte-remix.js';
+import { EPIC_BATTLE, EPIC_FACTS } from './finale-epic.js';
 
 /**
  * I titoli dei brani scritti, con la zona in cui nascono. I nomi stanno in
@@ -72,14 +73,20 @@ export function ostSeconds(seconds = 0) {
   return `${value.toFixed(1).replace('.', ',')} s`;
 }
 
-const chartName = (slug) => (slug === ROSSO_MARTE.id ? ROSSO_MARTE.name : (CHART_TITLES[slug]?.name || slug));
-
 /**
- * Misure di un brano suonabile: i tre MIDI trascritti stanno in `CHART_FACTS`,
- * il thrash di «Rosso Marte» porta le sue da `marte-remix.js`. Così una tappa
- * che suona un remix si descrive con le stesse parole delle altre.
+ * I brani suonati in gioco che non stanno in `midi-charts.js`: ognuno porta il
+ * suo titolo e le sue misure, così la tappa che li suona si descrive con le
+ * stesse parole delle altre senza che il catalogo li costruisca all'avvio.
  */
-const chartFactsOf = (slug) => (slug === ROSSO_MARTE.id ? MARTE_FACTS : (CHART_FACTS[slug] || null));
+const BATTLE_CHARTS = {
+  [ROSSO_MARTE.id]: { name: ROSSO_MARTE.name, facts: MARTE_FACTS },
+  [EPIC_BATTLE.id]: { name: EPIC_BATTLE.name, facts: EPIC_FACTS },
+};
+
+const chartName = (slug) => BATTLE_CHARTS[slug]?.name || CHART_TITLES[slug]?.name || slug;
+
+/** Misure di un brano suonabile: i tre MIDI trascritti e i due brani di tappa. */
+const chartFactsOf = (slug) => BATTLE_CHARTS[slug]?.facts || CHART_FACTS[slug] || null;
 const kitName = (kit) => KITS[kitFor(kit).id]?.name || kitFor(kit).id;
 
 /**

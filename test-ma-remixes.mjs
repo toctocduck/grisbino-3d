@@ -381,7 +381,7 @@ test('il catalogo resta coerente: 74 tracce in 15 gruppi, remix dopo i brani scr
 
 test('il gioco prova i remix prima dei MIDI, e il pannello non cambia', () => {
   const main = read('./src/main.js');
-  assert.match(main, /maRemixMusic\(spec\.chart\) \|\| marteMusic\(spec\.chart\) \|\| midiChartMusic\(spec\.chart\)/, 'main.js non conosce i remix');
+  assert.match(main, /maRemixMusic\(spec\.chart\) \|\| marteMusic\(spec\.chart\) \|\| epicMusic\(spec\.chart\) \|\| midiChartMusic\(spec\.chart\)/, 'main.js non conosce i remix');
   assert.match(main, /import \{ maRemixMusic \} from '\.\/ma-remixes\.js'/, 'manca l import');
   const ost = read('./src/ost.js');
   assert.match(ost, /from '\.\/ma-remixes\.js'/, 'il catalogo non importa i remix');

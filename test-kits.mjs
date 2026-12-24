@@ -18,7 +18,7 @@ const WAVES = new Set(['sine', 'square', 'triangle', 'sawtooth']);
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 await test('quattordici kit, identificativi unici e tutti dotati di zona e carattere', () => {
-  assert.equal(KIT_LIST.length, 15);
+  assert.equal(KIT_LIST.length, 16);
   const ids = new Set();
   for (const kit of KIT_LIST) {
     assert.ok(kit.id && !ids.has(kit.id), `id duplicato: ${kit.id}`);
@@ -103,7 +103,7 @@ await test('tutti i cinquantanove livelli hanno un kit valido nella musica', () 
   const byId = Object.fromEntries(LEVELS.map((level) => [level.id, level]));
   assert.equal(byId['sogni-1'].music.kit, 'onirico');
   assert.equal(byId['west-3'].music.kit, 'saloon');
-  assert.equal(byId['finale-5'].music.kit, 'epico');
+  assert.equal(byId['finale-5'].music.kit, 'battaglia');
   assert.equal(byId['intro-1'].music.kit, 'paese');
   assert.equal(byId.gossolombolo.music.kit, 'paese');
   assert.equal(byId.carpaneto.music.kit, 'agreste');
@@ -111,13 +111,14 @@ await test('tutti i cinquantanove livelli hanno un kit valido nella musica', () 
   assert.equal(byId.rapanui.music.kit, 'digitale');
   assert.equal(byId.marte.music.kit, 'epico');
   // Un blocco intero condivide il kit: è la zona a cambiare, non il livello.
-  // L'eccezione è «Rosso Marte», che suona il tema di Grisbino in thrash e
-  // quindi porta il banco del brano: due banchi nella zona finale, non uno.
+  // Le eccezioni stanno nella zona finale, dove ogni scontro con un brano suo
+  // porta il banco del brano: «Rosso Marte» in thrash, la corsa di bob in
+  // assedio. Tre banchi, non uno.
   for (const block of LEVEL_BLOCKS) {
     const kits = new Set(block.levels.map((level) => level.music.kit));
-    const expected = block.id === 'finale' ? 2 : 1;
+    const expected = block.id === 'finale' ? 3 : 1;
     assert.equal(kits.size, expected, `${block.id}: kit diversi dentro la stessa zona`);
-    if (block.id === 'finale') assert.deepEqual([...kits].sort(), ['epico', 'thrash']);
+    if (block.id === 'finale') assert.deepEqual([...kits].sort(), ['battaglia', 'epico', 'thrash']);
   }
   assert.ok(NEW_LEVELS.every((level) => level.music.kit));
 });

@@ -11,6 +11,7 @@ import { zone0Music } from './zone0-chart.js';
 import { midiChartMusic } from './midi-charts.js';
 import { maRemixMusic } from './ma-remixes.js';
 import { marteMusic } from './marte-remix.js';
+import { epicMusic } from './finale-epic.js';
 import { ostPlaySpec, OST_TRACKS } from './ost.js';
 import { createOstPlayer } from './ost-player.js';
 import { OST_VIS_BARS } from './ost-visualizer.js';
@@ -133,7 +134,7 @@ function startMusic(track) {
     // (che non è un MIDI e non è in `midi-charts.js`) e i MIDI trascritti.
     const charted = track.chart === 'zone0'
       ? zone0Music(track.variant ?? 0)
-      : (marteMusic(track.chart) || midiChartMusic(track.chart));
+      : (marteMusic(track.chart) || epicMusic(track.chart) || midiChartMusic(track.chart));
     if (charted && audioBridge.playChartLevel(charted.track, { kit: track.kit, timbres: charted.timbres })) {
       audio.stopMusic();
       return;
@@ -184,7 +185,7 @@ async function playOstTrack(track) {
     // non esiste in `midi-charts.js`.
     const charted = spec.chart === 'zone0'
       ? zone0Music(spec.variant ?? 0)
-      : (maRemixMusic(spec.chart) || marteMusic(spec.chart) || midiChartMusic(spec.chart));
+      : (maRemixMusic(spec.chart) || marteMusic(spec.chart) || epicMusic(spec.chart) || midiChartMusic(spec.chart));
     if (!charted) return false;
     audio.stopMusic();
     audioBridge.playChartLevel(charted.track, { kit: spec.kit, timbres: charted.timbres });

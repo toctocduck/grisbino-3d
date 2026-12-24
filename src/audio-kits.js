@@ -211,12 +211,28 @@ export const KITS = {
     top: { wave: 'sawtooth', cutoff: 3100, decay: 0.11, q: 4, env: 2.8, drive: 0.85 },
     lead: { wave: 'sawtooth', drive: 0.55 },
   }),
+  // Il banco dell'assalto finale: timpani al posto della cassa secca, rullante
+  // con la coda lunga da marcia, pad ampio da coro. Serve a un brano solo, ma il
+  // carattere del brano è metà banco.
+  battaglia: kit('battaglia', 'remix', 'Timpani e coro', 'profondo e largo: timpani, rullante da marcia, pad da coro', {
+    kick: { start: 82, end: 30, decay: 0.7, click: 0.2 },
+    snare: { tone: 168, decay: 0.32, noiseMix: 0.7 },
+    ghost: { tone: 186, decay: 0.08, noiseMix: 0.8 },
+    hat: { decay: 0.05, cutoff: 7600 },
+    openHat: { decay: 0.22, cutoff: 7200 },
+    clap: { decay: 0.12 },
+    ride: { decay: 0.6, base: 640 },
+    pad: { bright: 0.92, duration: 3.4 },
+    bass: { wave: 'sine', cutoff: 170, decay: 0.9, q: 1, env: 1.2 },
+    top: { wave: 'sawtooth', cutoff: 1600, decay: 0.3, q: 2, env: 2, drive: 0.45 },
+    lead: { wave: 'sawtooth', drive: 0.35 },
+  }),
 };
 
 export const DEFAULT_KIT = 'paese';
 
 /** I banchi che non appartengono a una zona: li usano solo i remix dell OST. */
-export const REMIX_KITS = ['reggaeton', 'metal', 'acido', 'passi', 'thrash'];
+export const REMIX_KITS = ['reggaeton', 'metal', 'acido', 'passi', 'thrash', 'battaglia'];
 
 /** Zona → kit. Le cinque tappe legacy riusano il kit della zona che le somiglia. */
 export const ZONE_KITS = {

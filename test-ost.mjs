@@ -16,6 +16,7 @@ import { DNB_BPM } from './src/dnb.js';
 import { PATTERN_LOOPS, PATTERN_STEPS, PATTERN_STEP_BEATS } from './src/audio-arranger.js';
 import { OPENING_TUNE } from './src/track-names.js';
 import { ROSSO_MARTE } from './src/marte-remix.js';
+import { EPIC_BATTLE } from './src/finale-epic.js';
 import {
   CHART_TITLES, HOME_THEME, OST_GROUPS, OST_TRACKS, ostCount, ostKeyName,
   ostPlaySpec, ostSeconds, ostTrack, ostTrackByName,
@@ -62,18 +63,28 @@ test('le righe dei brani scritti mostrano il titolo, non la sigla del file', () 
   // posto va il titolo del brano, come nei titoli di coda.
   // I remix del tema del mago sono brani scritti anche loro, ma hanno un nome
   // loro: qui si controllano i tre MIDI e le variazioni di apertura.
-  const charts = OST_TRACKS.filter((track) => track.kind === 'chart' && !track.chart.startsWith('ma-') && track.chart !== ROSSO_MARTE.id);
+  // I due brani di tappa non vengono dai MIDI: «Rosso Marte» (thrash) e «La
+  // gara di bob» (assedio finale) portano il nome della tappa e il titolo del
+  // tema nel dettaglio, quindi si controllano a parte.
+  const battle = [ROSSO_MARTE, EPIC_BATTLE];
+  const charts = OST_TRACKS.filter((track) => track.kind === 'chart' && !track.chart.startsWith('ma-')
+    && !battle.some((entry) => entry.id === track.chart));
   assert.ok(charts.length >= 4, `brani scritti in elenco: ${charts.length}`);
   for (const track of OST_TRACKS.filter((entry) => entry.chart?.startsWith('ma-'))) {
     assert.ok(track.name.startsWith("Marie Antoine's Theme"), `${track.id}: nome senza il tema del mago`);
     assert.equal(/brano scritto/i.test(track.where), false, `${track.id}: resta la formula «brano scritto»`);
   }
-  // Il thrash di «Rosso Marte» ha il nome della tappa e il titolo del tema nel
-  // dettaglio: si controlla a parte, come i remix del mago.
-  for (const track of OST_TRACKS.filter((entry) => entry.chart === ROSSO_MARTE.id)) {
-    assert.equal(track.name, 'Rosso Marte');
-    assert.ok(track.where.includes(ROSSO_MARTE.name), `${track.id}: manca il titolo del tema`);
-    assert.equal(/brano scritto/i.test(track.where), false, `${track.id}: resta la formula «brano scritto»`);
+  // I due brani di tappa hanno il nome della tappa e il titolo del tema nel
+  // dettaglio: si controllano a parte, come i remix del mago.
+  const battleNames = { [ROSSO_MARTE.id]: 'Rosso Marte', [EPIC_BATTLE.id]: 'La gara di bob' };
+  for (const spec of battle) {
+    const rows = OST_TRACKS.filter((entry) => entry.chart === spec.id);
+    assert.equal(rows.length, 1, `${spec.id}: una sola tappa suona il brano`);
+    for (const track of rows) {
+      assert.equal(track.name, battleNames[spec.id]);
+      assert.ok(track.where.includes(spec.name), `${track.id}: manca il titolo del tema`);
+      assert.equal(/brano scritto/i.test(track.where), false, `${track.id}: resta la formula «brano scritto»`);
+    }
   }
   for (const track of charts) {
     const title = track.chart === 'zone0' ? OPENING_TUNE : CHART_TITLES[track.chart].name;
@@ -348,7 +359,9 @@ test('ogni traccia dichiara quanto dura, griglie comprese', () => {
     assert.ok(Number(track.seconds) > 0, `${track.id}: durata mancante`);
   }
   const patterns = OST_TRACKS.filter((track) => track.kind === 'pattern');
-  assert.ok(patterns.length > 40, `griglie in elenco: ${patterns.length}`);
+  // Le griglie procedurali restano la maggioranza delle tracce: sono le tappe
+  // senza brano scritto. «La gara di bob» non è più una griglia, suona l assedio.
+  assert.ok(patterns.length >= 40, `griglie in elenco: ${patterns.length}`);
   for (const track of patterns) {
     const expected = (PATTERN_LOOPS * PATTERN_STEPS * PATTERN_STEP_BEATS * 60) / track.bpm;
     assert.ok(Math.abs(track.seconds - expected) < 0.001, `${track.id}: ${track.seconds} contro ${expected}`);

@@ -278,7 +278,10 @@ const BLOCK_DEFS = [
       { name: 'Il gioco di ChatGippitì', sub: 'ChatGippitì e il ghiaccio della colonia', chapter: 'CXXX', friend: 'chat', weak: 'charge', landmarks: ['colony'], sky: [0x8ac8ff, 0xffffff], fog: 0xe8f4ff, grass: 0xd8f0ff, earth: 0x7a8a9a, props: ['rock', 'tree'], intro: 'ChatGippitì è prigioniero nella colonia. Sul ghiaccio ogni frenata è più lunga.' },
       { name: 'La sfida della Super ScvreBadile', sub: 'Luca e la Super ScvreBadile', chapter: 'CXXXI', friend: 'luca', weak: 'slap', landmarks: ['shovel', 'colony'], sky: [0x8ac8ff, 0xffffff], fog: 0xe8f4ff, grass: 0xd8f0ff, earth: 0x7a8a9a, props: ['rock', 'tree'], intro: 'Luca impugna la Super ScvreBadile nella colonia. Attraversa il ghiaccio e liberalo.' },
       { name: 'Sopra le acque del Benaco', sub: 'Eustachio, Rosa e l’Aurora', chapter: 'CXLIII', friend: 'eustachio', friend2: 'rosa', landmarks: ['boat'], water: 0x5aa7d8, sky: [0x5aa7d8, 0xd8f3ff], fog: 0xbfe8ff, grass: 0x5a9a6a, earth: 0x4a5a6a, props: ['rock', 'tree'], intro: 'Eustachio e Rosa sono sull’Aurora, sopra le acque del Benaco. Liberali sul ghiaccio.' },
-      { name: 'La gara di bob', sub: 'Lucinda, ChatGippitì e il bob', chapter: 'CXLVI', friend: 'lucinda', friend2: 'chat', landmarks: ['bob', 'rocket'], sky: [0x8ac8ff, 0xffffff], fog: 0xe8f4ff, grass: 0xd8f0ff, earth: 0x7a8a9a, props: ['rock', 'tree'], intro: 'L’AntiRazzoPupazzo ha ghiacciato la pista del bob. Sconfiggilo e libera Lucinda e ChatGippitì.' },
+      // L'ultima tappa della campagna è lo scontro finale, e suona il tema di
+      // Grisbino in versione epica (src/finale-epic.js): quattro battute di
+      // assalto, il tema, la coda. Il blocco resta per la musica di riserva.
+      { name: 'La gara di bob', sub: 'Lucinda, ChatGippitì e il bob', chapter: 'CXLVI', friend: 'lucinda', friend2: 'chat', landmarks: ['bob', 'rocket'], sky: [0x8ac8ff, 0xffffff], fog: 0xe8f4ff, grass: 0xd8f0ff, earth: 0x7a8a9a, props: ['rock', 'tree'], music: { root: 45, bpm: 96, pat: 2, kit: 'battaglia', chart: 'gt-epico' }, intro: 'L’AntiRazzoPupazzo ha ghiacciato la pista del bob. Sconfiggilo e libera Lucinda e ChatGippitì.' },
     ],
   },
 ]

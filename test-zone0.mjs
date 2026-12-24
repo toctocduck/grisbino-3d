@@ -9,6 +9,7 @@ import {
 } from './src/zone0-chart.js';
 import { LEVELS, NEW_LEVELS, INTRO_LEVELS, LEVEL_BLOCKS } from './src/levels.js';
 import { ROSSO_MARTE } from './src/marte-remix.js';
+import { EPIC_BATTLE } from './src/finale-epic.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -140,7 +141,7 @@ test('il brano resta nei quattro livelli del primo blocco dopo l’apertura', ()
 });
 
 test('gli altri livelli pescano soltanto i brani scritti', () => {
-  const allowed = new Set(['gto', 'gt', 'ma', ROSSO_MARTE.id]);
+  const allowed = new Set(['gto', 'gt', 'ma', ROSSO_MARTE.id, EPIC_BATTLE.id]);
   const drawn = NEW_LEVELS.filter((level) => level.music.chart && level.music.chart !== 'zone0');
   for (const level of drawn) {
     assert.ok(allowed.has(level.music.chart), `${level.id} pesca solo un brano scritto`);
@@ -155,7 +156,13 @@ test('gli altri livelli pescano soltanto i brani scritti', () => {
   const marte = drawn.filter((level) => level.music.chart === ROSSO_MARTE.id);
   assert.deepEqual(marte.map((level) => level.id), ['finale-1'], 'il thrash sta su Rosso Marte');
   assert.equal(marte[0].music.kit, 'thrash');
-  const rolled = drawn.filter((level) => level.music.chart !== 'ma' && level.music.chart !== ROSSO_MARTE.id);
+  // L'assedio finale chiude la campagna sullo stesso tema, e anche lui è una
+  // scelta, non un sorteggio (src/finale-epic.js).
+  const epic = drawn.filter((level) => level.music.chart === EPIC_BATTLE.id);
+  assert.deepEqual(epic.map((level) => level.id), ['finale-5'], 'l\'assedio sta sull\'ultima tappa');
+  assert.equal(epic[0].music.kit, 'battaglia');
+  const fixed = new Set(['ma', ROSSO_MARTE.id, EPIC_BATTLE.id]);
+  const rolled = drawn.filter((level) => !fixed.has(level.music.chart));
   assert.ok(rolled.length <= NEW_LEVELS.length * 0.2, 'pochi livelli sorteggiati, non tutti');
 });
 
