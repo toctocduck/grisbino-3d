@@ -128,10 +128,11 @@ test('acceso: torna com’era, senza restare bloccato su spento', () => {
   ui.setAudioMuted(false);
 });
 
-test('l’HTML ha le tre icone, una per schermata, e nessuna dentro un altro pulsante', () => {
+test('l’HTML ha quattro icone, una per schermata, e nessuna dentro un altro pulsante', () => {
   const html = read('./index.html');
-  assert.equal((html.match(/data-audio-toggle/g) || []).length, 3);
-  assert.equal((html.match(/class="audio-toggle"/g) || []).length, 3);
+  // Home, hub, tomo e OST: ogni schermata in cui si sente la musica ha la sua.
+  assert.equal((html.match(/data-audio-toggle/g) || []).length, 4);
+  assert.equal((html.match(/class="audio-toggle"/g) || []).length, 4);
   assert.equal((html.match(/aria-pressed="false"/g) || []).length >= 3, true, 'partono dichiarate accese');
   // Home: dentro la sezione, dopo le due porte.
   const home = html.slice(html.indexOf('<section id="home"'), html.indexOf('<div id="menu"'));
@@ -146,6 +147,11 @@ test('l’HTML ha le tre icone, una per schermata, e nessuna dentro un altro pul
   assert.ok(library.includes('data-audio-toggle'));
   assert.ok(library.indexOf('data-audio-toggle') < library.indexOf('btn-library-close'), 'prima di Chiudi');
   assert.ok(library.indexOf('library-intro-link') < library.indexOf('data-audio-toggle'), 'dopo il collegamento alle introduzioni');
+  // OST: nella testata del pannello, prima della chiusura, così si spegne
+  // l'audio mentre una traccia suona.
+  const ost = html.slice(html.indexOf('<div id="ost"'), html.indexOf('<div id="saves"'));
+  assert.ok(ost.includes('data-audio-toggle'), 'manca l icona dell audio nell OST');
+  assert.ok(ost.indexOf('data-audio-toggle') < ost.indexOf('btn-ost-close'), 'nell OST l icona va prima di Chiudi');
   // Mai annidato in un altro pulsante: <button> dentro <button> è HTML rotto.
   assert.ok(!/<button[^>]*>[^<]*<button/.test(html), 'nessun pulsante dentro un pulsante');
 });

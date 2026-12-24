@@ -1414,3 +1414,52 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
    schermate in cui la musica del menu si sente. Sulla scheda dei telefoni il
    gioco non parte e l'icona si nasconde come tutto il resto. */
 html.mobile-gate .audio-toggle { display: none; }
+
+/* ---------- OST: elenco delle tracce e schermo del visualizer ----------
+   Il pannello ha due colonne come la raccolta: a sinistra lo schermo PSX con
+   lo spettro, l'ora in riproduzione e i comandi, a destra l'elenco per zona.
+   Lo schermo è un canvas 320x180 ingrandito con i pixel grossi: nessun filtro
+   e nessuna sfumatura, come un'uscita video di fine anni Novanta. */
+.ost-panel { width: min(1080px, 96vw); }
+.ost-layout { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.ost-screen {
+  display: flex; flex-direction: column; gap: 8px;
+  border: 3px solid var(--ink); background: #0b0710; padding: 8px;
+  box-shadow: 4px 4px 0 rgba(24, 16, 24, .35);
+}
+.ost-vis-wrap { position: relative; border: 2px solid #2f5aa8; background: #0b0710; overflow: hidden; }
+#ost-vis { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0b0710; image-rendering: pixelated; }
+.ost-vis-tag { position: absolute; top: 4px; left: 7px; font-size: 9px; letter-spacing: 1.5px; color: #57d6e8; opacity: .72; }
+.ost-now { display: flex; flex-direction: column; gap: 2px; color: #fff8dc; }
+.ost-now-label { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: #57d6e8; }
+.ost-now b { font-size: 14px; }
+.ost-now small { font-size: 10px; line-height: 1.45; color: #b9c4e0; }
+.ost-controls { display: flex; flex-direction: column; gap: 6px; }
+.ost-stop { min-height: 40px; font-weight: 800; background: var(--y); text-align: center; }
+.ost-stop:disabled { opacity: .45; cursor: default; }
+.ost-stop:disabled:hover { transform: none; background: var(--y); }
+.ost-note { margin: 0; min-height: 2.8em; font-size: 10px; line-height: 1.5; color: #b9c4e0; }
+.ost-body { max-height: 66vh; overflow: auto; border: 3px solid var(--ink); background: #fffdf0; padding: 4px 8px 8px; }
+.ost-group { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2px dashed rgba(24, 16, 24, .3); }
+.ost-group:last-child { border-bottom: 0; }
+.ost-group h3 { margin: 8px 0 4px; font-size: 13px; }
+.ost-group-note { margin: 0 0 6px; font-size: 10px; line-height: 1.45; opacity: .78; }
+.ost-list { display: grid; gap: 4px; }
+.ost-row {
+  display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 6px; align-items: start;
+  width: 100%; padding: 5px 6px; border: 2px solid var(--ink);
+  background: #efe9d8; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.ost-row.playing { background: var(--y); }
+.ost-row:focus-visible { outline: 3px solid var(--r); outline-offset: 1px; }
+.ost-caret { margin-top: 2px; font-size: 10px; color: #8a5a3a; }
+.ost-row.playing .ost-caret { color: var(--ink); }
+.ost-row-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ost-row-text b { font-size: 12px; }
+.ost-row-text small { font-size: 10px; line-height: 1.4; opacity: .8; }
+/* Sotto gli 860px la colonna dello schermo scende sopra l'elenco. */
+@media (max-width: 860px) {
+  .ost-layout { grid-template-columns: 1fr; }
+  .ost-body { max-height: 46vh; }
+  .ost-vis-wrap { max-width: 100%; }
+}

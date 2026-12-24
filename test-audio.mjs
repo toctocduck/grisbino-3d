@@ -24,7 +24,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 /* ---------- finto Tone.js: registra le chiamate, non suona ---------- */
 
 function makeFakeTone(sampleRate = 44100) {
-  const log = { synths: [], samplers: [], players: [], filters: [], voices: [], buffers: [], created: [], started: 0 };
+  const log = { synths: [], samplers: [], players: [], filters: [], voices: [], buffers: [], created: [], analysers: [], started: 0 };
 
   class FakeNode {
     constructor() {
@@ -69,6 +69,16 @@ function makeFakeTone(sampleRate = 44100) {
   class FakeGain extends FakeNode {
     constructor(value = 1) { super(); this.gain.value = value; }
   }
+  // Presa dello spettro: restituisce quello che il test le mette dentro.
+  class FakeAnalyser extends FakeNode {
+    constructor(options = {}) {
+      super();
+      this.options = options;
+      this.value = [];
+      log.analysers.push(this);
+    }
+    getValue() { return this.value; }
+  }
 
   const transport = {
     bpm: { value: 120 },
@@ -106,6 +116,7 @@ function makeFakeTone(sampleRate = 44100) {
     Gain: FakeGain,
     Filter: FakeFilter,
     Compressor: FakeNode,
+    Analyser: FakeAnalyser,
     Reverb: FakeNode,
     PingPongDelay: FakeNode,
     MembraneSynth: FakeSynth,
@@ -361,6 +372,43 @@ await test('il cambio di traccia cancella gli eventi precedenti', async () => {
   assert.equal(engine.isPlayingMusic(), false);
 });
 
+await test('lo spettro per il visualizer è normalizzato e non tocca il suono', async () => {
+  const { Tone, log } = makeFakeTone();
+  const engine = createAudioEngine({ Tone });
+  assert.equal(log.analysers.length, 1, 'manca la presa dell analyser');
+  const analyser = log.analysers[0];
+  assert.equal(analyser.options.type, 'fft');
+  assert.equal(analyser.options.size, 64);
+  assert.equal(analyser.disposed, 0);
+
+  // FFT finta: la continua si salta, il fondo -70 dB vale 0, 0 dB vale 1, i
+  // valori rotti non fanno NaN.
+  analyser.value = [-100, -70, -35, 0, -10, NaN, -140, -70];
+  const spectrum = engine.getSpectrum(4);
+  assert.equal(spectrum.length, 4);
+  assert.ok(Math.abs(spectrum[0] - 0.5) < 1e-6, `prima barra: ${spectrum[0]}`);
+  assert.equal(spectrum[1], 1);
+  assert.equal(spectrum[2], 0);
+  assert.equal(spectrum[3], 0);
+  for (const value of spectrum) assert.ok(Number.isFinite(value) && value >= 0 && value <= 1);
+
+  // Spettro vuoto o rotto: null, così il visualizer sa che non c'è segnale.
+  analyser.value = [];
+  assert.equal(engine.getSpectrum(4), null);
+
+  // Senza Tone.Analyser il motore resta valido e lo spettro è null.
+  const plain = makeFakeTone();
+  delete plain.Tone.Analyser;
+  const bare = createAudioEngine({ Tone: plain.Tone });
+  assert.equal(plain.log.analysers.length, 0);
+  assert.equal(bare.getSpectrum(8), null);
+  assert.equal(bare.isPlayingMusic(), false);
+
+  // Il dispose libera anche la presa, altrimenti resta agganciata al master.
+  engine.dispose();
+  assert.ok(analyser.disposed >= 1, 'analyser non rilasciato');
+});
+
 await test('il cambio di zona ricarica tamburi e pad una volta per kit', async () => {
   const { Tone, log, transport } = makeFakeTone();
   const engine = createAudioEngine({ Tone });
@@ -480,6 +528,7 @@ await test('un bridge pronto riprende il contesto e avvia la musica voluta', () 
     isPlayingMusic() { return this.playing; },
     playSfx(type) { calls.push(`sfx:${type}`); return true; },
     setMuted(value) { calls.push(`muted:${value}`); },
+    getSpectrum(size) { calls.push(`spectrum:${size}`); return new Float32Array(size).fill(0.25); },
   };
   audioBridge.status = 'ready';
   audioBridge.engine = fakeEngine;
@@ -497,8 +546,15 @@ await test('un bridge pronto riprende il contesto e avvia la musica voluta', () 
   assert.deepEqual(calls, ['sfx:collect']);
   audioBridge.menuMusic(false);
   assert.equal(calls.includes('stop'), true);
+  // Lo spettro passa dal ponte e arriva già normalizzato; senza motore è null.
+  calls.length = 0;
+  const spectrum = audioBridge.spectrum(6);
+  assert.equal(spectrum.length, 6);
+  assert.equal(spectrum[0], 0.25);
+  assert.deepEqual(calls, ['spectrum:6']);
   audioBridge.status = 'idle';
   audioBridge.engine = null;
+  assert.equal(audioBridge.spectrum(6), null, 'senza motore lo spettro deve essere null');
 });
 
 /* ---------- vincoli di sorgente ---------- */
