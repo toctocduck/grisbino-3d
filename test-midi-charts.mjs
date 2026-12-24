@@ -6,7 +6,7 @@ import {
   MIDI_CHART_BPM, MIDI_CHART_BARS, MIDI_CHART_BEATS_PER_BAR, MIDI_CHART_LENGTH,
   MA_CHART_BPM, MA_CHART_BARS, MA_CHART_BEATS_PER_BAR, MA_CHART_LENGTH,
   MIDI_CHARTS, CHART_SLUGS, CHART_ROLL_PERCENT, ZONE1_CHART, MARIE_CHART, MARIE_NAME,
-  DRUM_FOLD, DRUM_NOTES,
+  DRUM_FOLD, DRUM_NOTES, AUDIBLE_FLOOR, LIFTED_CHARTS, MA_LIFTS, liftToAudible, liftRegister,
   midiChart, midiChartMusic, midiChartEvents, chartRoll, levelMusicChart, setChartSeed, chartSeed,
 } from './src/midi-charts.js';
 import { LEVELS, NEW_LEVELS, INTRO_LEVELS, LEVEL_BLOCKS } from './src/levels.js';
@@ -224,6 +224,68 @@ test('la zona 0 e l’Archivio non pescano mai i tre brani', () => {
   for (const level of LEVELS.filter((item) => item.legacy)) {
     assert.equal(level.music.chart, undefined, `${level.id} resta com’era`);
   }
+});
+
+test('il tema del mago suona anche il raddoppio udibile: 1352 eventi, parti gravi sopra il Do3', () => {
+  const ma = midiChart(MARIE_CHART);
+  // Le note scritte restano quelle del file: il raddoppio è un livello in più.
+  assert.equal(ma.events.length, 1112, 'le note scritte non cambiano');
+  assert.equal(ma.audible.length, 1352, '136 bassi e 104 tastiere raddoppiati, più i 1112 scritti');
+  const written = new Map();
+  for (const event of ma.events) {
+    const key = `${event.time}:${event.instrument}:${event.midi}`;
+    written.set(key, (written.get(key) ?? 0) + 1);
+  }
+  for (const event of ma.audible) {
+    const key = `${event.time}:${event.instrument}:${event.midi}`;
+    if (!written.has(key)) continue;
+    written.set(key, written.get(key) - 1);
+  }
+  assert.equal([...written.values()].filter((count) => count > 0).length, 0, 'nessuna nota scritta è sparita');
+
+  const top = ma.audible.filter((event) => event.instrument === 'bass-top');
+  assert.equal(top.length, 136, 'una voce di raddoppio per ogni nota di basso');
+  const bass = ma.events.filter((event) => event.instrument === 'bass');
+  assert.equal(bass.length, 136);
+  for (const [index, event] of top.entries()) {
+    assert.equal(event.time, bass[index].time, 'il raddoppio parte con la sua nota');
+    assert.equal(event.midi, liftToAudible(bass[index].midi), 'il raddoppio sale di ottave intere');
+    assert.ok(event.midi >= AUDIBLE_FLOOR, `raddoppio ancora grave: ${event.midi}`);
+    assert.ok(Math.abs(event.velocity - bass[index].velocity * 0.62) < 0.001, 'volume del raddoppio');
+  }
+  const keys = ma.audible.filter((event) => event.instrument === 'keys');
+  assert.equal(keys.length, 124 + 104, 'le 104 tastiere sotto il Do3 hanno il raddoppio');
+  const doubled = keys.filter((event) => event.midi >= AUDIBLE_FLOOR);
+  assert.ok(doubled.length >= 104, `tastiere udibili: ${doubled.length}`);
+  // I tamburi erano l'unica parte che si sentiva: non si toccano.
+  const drumLine = (list) => list
+    .filter((event) => event.instrument === 'drums')
+    .map((event) => `${event.time}:${event.midi}:${event.velocity}`)
+    .sort();
+  assert.deepEqual(drumLine(ma.audible), drumLine(ma.events), 'la batteria resta identica');
+});
+
+test('il raddoppio vale solo per il tema del mago: gto e gt restano come sono scritti', () => {
+  assert.equal(AUDIBLE_FLOOR, 48);
+  assert.deepEqual(LIFTED_CHARTS, ['ma']);
+  assert.equal(MA_LIFTS.length, 2);
+  assert.equal(liftToAudible(28), 52, 'E1 sale di due ottave fino al Do3');
+  assert.equal(liftToAudible(36), 48, 'C2 sale di una ottava esatta');
+  assert.equal(liftToAudible(47), 59, 'sotto il Do3 di un semitono');
+  assert.equal(liftToAudible(48), 48, 'chi è già sopra il Do3 non si sposta');
+  assert.equal(liftToAudible(64), 64);
+  for (const slug of ['gto', 'gt']) {
+    const chart = midiChart(slug);
+    assert.deepEqual(chart.audible, chart.events, `${slug}: nessun raddoppio`);
+    assert.equal(chart.audible.some((event) => event.instrument === 'bass-top'), false, `${slug}: resta senza bass-top`);
+  }
+  // Il raddoppio è una funzione pura: non tocca l'elenco che riceve.
+  const source = midiChartEvents(MARIE_CHART);
+  const copy = JSON.stringify(source);
+  liftRegister(source);
+  assert.equal(JSON.stringify(source), copy, 'liftRegister non modifica gli eventi in ingresso');
+  assert.equal(midiChartMusic(MARIE_CHART).track.events.length, 1352, 'la musica del livello è quella udibile');
+  assert.equal(midiChartMusic('gto').track.events.length, 1549);
 });
 
 test('startMusic accetta qualunque slug del brano e non impone timbri', () => {

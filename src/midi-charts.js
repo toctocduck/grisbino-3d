@@ -672,10 +672,76 @@ export const DRUM_FOLD = {
 /** Solo i tamburi che il banco sa suonare davvero. */
 export const DRUM_NOTES = [36, 38, 39, 40, 42, 44, 46, 51];
 
+/*
+ * Il registro del tema del mago è il problema del tema del mago.
+ *
+ * Il brano è scritto due ottave sotto gli altri due: il riff di basso sta su
+ * E1 e B1 (MIDI 28-36, da 41 a 65 Hz) e le due tastiere fra C1 e E4, con 104
+ * note su 124 sotto il Do3. Su casse di portatile e di telefono, che sotto i
+ * 150 Hz non riproducono quasi nulla, di tutta la partitura resta udibile solo
+ * la batteria, che ha energia a larga banda: la cassa dà un colpo, il rullante e
+ * il charleston stanno in alto. Non è un errore di missaggio, è la conseguenza
+ * di una scrittura grave.
+ *
+ * Il brano non si riscrive: si raddoppia. Ogni nota armonica sotto il Do3
+ * (MIDI 48, 130,81 Hz) suona anche salendo di ottave intere finché non entra
+ * nella banda udibile, mentre l'originale resta al suo posto per chi ha casse
+ * vere. Il basso raddoppia su una voce sua, `bass-top`, perché il suo synth è
+ * monofonico: due note insieme si ruberebbero il posto e il pezzo perderebbe o
+ * il grave o il raddoppio. Le tastiere no, sono polifoniche, e il raddoppio
+ * entra nella stessa voce.
+ *
+ * Vale solo per i brani in LIFTED_CHARTS: `gto` e `gt` hanno il basso fra 73 e
+ * 130 Hz e si sentono già, quindi restano come sono scritti.
+ */
+
+/** Il limite sotto il quale un pad o un basso sparisce su casse piccole: Do3. */
+export const AUDIBLE_FLOOR = 48;
+
+/** I brani che suonano anche il raddoppio udibile: solo il tema del mago. */
+export const LIFTED_CHARTS = ['ma'];
+
+/** Come raddoppia ogni parte grave: da quale voce, su quale, con che volume. */
+export const MA_LIFTS = Object.freeze([
+  Object.freeze({ from: 'bass', to: 'bass-top', gain: 0.62 }),
+  Object.freeze({ from: 'keys', to: 'keys', gain: 0.46 }),
+]);
+
+/** La stessa nota portata su di ottave intere finché non passa AUDIBLE_FLOOR. */
+export function liftToAudible(midi, floor = AUDIBLE_FLOOR) {
+  let note = Math.round(Number(midi) || 0);
+  while (note < floor) note += 12;
+  return Math.min(127, note);
+}
+
+/**
+ * Aggiunge il raddoppio udibile agli eventi di un brano. Gli originali restano,
+ * i raddoppi si infilano nello stesso ordine di tempo, e i tamburi non si
+ * toccano: la batteria era già l'unica parte che si sentiva.
+ */
+export function liftRegister(events = [], rules = MA_LIFTS, floor = AUDIBLE_FLOOR) {
+  const out = [];
+  for (const event of events) {
+    out.push(event);
+    if (event.instrument === 'drums') continue;
+    const rule = rules.find((entry) => entry.from === event.instrument);
+    if (!rule || event.midi >= floor) continue;
+    out.push({
+      ...event,
+      instrument: rule.to,
+      midi: liftToAudible(event.midi, floor),
+      velocity: Number((event.velocity * rule.gain).toFixed(3)),
+    });
+  }
+  out.sort((a, b) => a.time - b.time || a.midi - b.midi || a.instrument.localeCompare(b.instrument));
+  return out;
+}
+
 /**
  * Eventi di un brano, pronti per il motore: nome dello strumento, nota, tempo e
  * durata in secondi. Gli eventi escono in ordine di tempo, come li vuole
- * scheduleTrack.
+ * scheduleTrack. Sono le note scritte, senza raddoppio: chi suona usa
+ * `midiChart().audible`.
  */
 export function midiChartEvents(slug = ZONE1_CHART) {
   const spec = CHARTS[slug];
@@ -699,26 +765,31 @@ export function midiChartEvents(slug = ZONE1_CHART) {
 export function midiChart(slug = ZONE1_CHART) {
   const spec = CHARTS[slug];
   if (!spec) return null;
+  const events = midiChartEvents(slug);
   return {
     name: slug,
     bpm: spec.bpm,
     bars: spec.bars,
     beatsPerBar: spec.beatsPerBar,
     length: spec.length,
-    events: midiChartEvents(slug),
+    events,
+    // Quello che il motore suona: per il tema del mago è `events` più il
+    // raddoppio all'ottava delle parti gravi, per gli altri è lo stesso elenco.
+    audible: LIFTED_CHARTS.includes(slug) ? liftRegister(events) : events,
   };
 }
 
 /**
  * Quello che serve a startMusic: il giro e nessun timbro. `timbres: null` vuol
- * dire che il banco della zona resta com'è, senza sovrascritture.
+ * dire che il banco della zona resta com'è, senza sovrascritture. Gli eventi
+ * sono quelli udibili, raddoppio compreso.
  */
 export function midiChartMusic(slug = ZONE1_CHART) {
   const chart = midiChart(slug);
   if (!chart) return null;
   return {
     name: chart.name,
-    track: { bpm: chart.bpm, duration: chart.length, events: chart.events },
+    track: { bpm: chart.bpm, duration: chart.length, events: chart.audible },
     timbres: null,
   };
 }

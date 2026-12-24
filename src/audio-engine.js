@@ -150,6 +150,19 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
   });
   subBass.connect(bassBus);
 
+  // La seconda voce del basso: suona solo il raddoppio all'ottava che il brano
+  // chiede (`bass-top` in midi-charts.js), quindi sta sopra il filtro del sub e
+  // si sente anche su casse piccole. Ha un synth suo perché subBass è
+  // monofonico: sulla stessa voce le due note si ruberebbero il posto.
+  const bassTop = new Tone.MonoSynth({
+    oscillator: { type: 'sawtooth' },
+    volume: -5,
+    filter: { type: 'lowpass', frequency: 1100, Q: 1.2 },
+    filterEnvelope: { attack: 0.004, decay: 0.16, sustain: 0.35, release: 0.2, baseFrequency: 420, octaves: 1.4 },
+    envelope: { attack: 0.006, decay: 0.18, sustain: 0.55, release: 0.22 },
+  });
+  bassTop.connect(bassBus);
+
   const keysReverb = new Tone.Reverb({ decay: 2.6, preDelay: 0.02, wet: 0.3 });
   keysReverb.connect(keysBus);
   const keysFilter = new Tone.Filter({ type: 'lowpass', frequency: 3200, Q: 0.6 });
@@ -273,6 +286,10 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     const duration = Math.max(0.05, event.duration ?? 0.3);
     if (instrument === 'bass') {
       subBass.triggerAttackRelease(hz(event.midi), duration, time, velocity);
+      return;
+    }
+    if (instrument === 'bass-top') {
+      bassTop.triggerAttackRelease(hz(event.midi), duration, time, velocity);
       return;
     }
     if (instrument === 'keys') {
@@ -524,7 +541,7 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
       stopMusic();
       const nodes = [
         master, masterFilter, compressor, analyser, drumBus, bassBus, keysBus, leadBus, sfxBus,
-        kickSynth, snareSynth, hatSynth, hatFilter, subBass, retroKeys, keysFilter,
+        kickSynth, snareSynth, hatSynth, hatFilter, subBass, bassTop, retroKeys, keysFilter,
         keysReverb, padSampler, leadSynth, leadDelay, damageNoise,
         ...drumPlayers.values(), ...Object.values(sfxPlayers),
       ];

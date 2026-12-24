@@ -11,6 +11,7 @@ import {
 } from './src/audio-arranger.js';
 import { BOOM_BAP_BPM, BOOM_BAP_SWING, DRUM_GLYPHS, GROOVES, GROOVE_DRUMS, boomBapHits } from './src/boom-bap.js';
 import { createAudioEngine } from './src/audio-engine.js';
+import { midiChartMusic } from './src/midi-charts.js';
 import { audioBridge } from './src/audio-bridge.js';
 
 let passed = 0;
@@ -348,6 +349,29 @@ await test('il motore costruisce la catena e suona la home in loop', async () =>
   assert.ok(log.synths.length + log.players.length + log.samplers.length > before, 'nessun trigger');
   assert.ok(log.players.length > 0, 'la batteria usa i campioni');
   assert.ok(log.samplers.length > 0, 'i pad usano il campionatore');
+});
+
+await test('il tema del mago suona il basso e il suo raddoppio su due voci distinte', async () => {
+  const { Tone, log, transport } = makeFakeTone();
+  const engine = createAudioEngine({ Tone });
+  await engine.initAudio();
+  const { track } = midiChartMusic('ma');
+  engine.playChartLevel(track, {});
+  const bassMidi = track.events.find((event) => event.instrument === 'bass').midi;
+  const topMidi = track.events.find((event) => event.instrument === 'bass-top').midi;
+  assert.ok(bassMidi < 40, `il basso scritto resta grave: ${bassMidi}`);
+  assert.ok(topMidi >= 48 && topMidi > bassMidi, `il raddoppio sta sopra: ${topMidi}`);
+  const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+  // Il primo istante del giro: devono partire tutte e due le voci, sulla stessa
+  // nota scritta e sulla sua ottava.
+  log.synths.length = 0;
+  for (const entry of transport.events.filter((event) => event.time <= 0.02)) {
+    entry.callback(entry.time ?? 0);
+  }
+  const frequencies = new Set(log.synths.map((args) => Math.round(args[0] * 100) / 100));
+  assert.ok(frequencies.has(Math.round(hz(bassMidi) * 100) / 100), `manca il sub a ${hz(bassMidi).toFixed(1)} Hz`);
+  assert.ok(frequencies.has(Math.round(hz(topMidi) * 100) / 100), `manca il raddoppio a ${hz(topMidi).toFixed(1)} Hz`);
+  assert.equal(engine.getState().playing, true);
 });
 
 await test('il remix drum and bass esiste, è a 174 e dura la metà', async () => {

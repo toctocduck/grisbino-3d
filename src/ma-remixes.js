@@ -17,7 +17,7 @@
 // battiti, come per gli altri brani del gioco.
 
 import {
-  MA_CHART_BARS, MA_CHART_BEATS_PER_BAR, MA_CHART_BPM, midiChartEvents,
+  MA_CHART_BARS, MA_CHART_BEATS_PER_BAR, MA_CHART_BPM, liftToAudible, midiChartEvents,
 } from './midi-charts.js';
 import { DRUM_MAP } from './audio-samples.js';
 import { dnbHits } from './dnb.js';
@@ -120,6 +120,12 @@ let analysis = null;
  * Il brano ridotto a battute: per ognuna la fondamentale del basso, gli accordi
  * delle tastiere e le note dell'acuto con il loro inizio in battiti. Così i
  * remix lavorano su una griglia musicale e non su millisecondi sparsi.
+ *
+ * Basso e accordi passano da `liftToAudible`, quindi entrano nel remix già nel
+ * registro in cui si sentono. Il tema è scritto su E1 e sulle ottave basse delle
+ * tastiere, dove un remix elettronico non ha niente da suonare: su casse piccole
+ * resterebbe solo la batteria, come nel brano originale. L'acuto invece sta già
+ * fra 349 e 784 Hz e resta com'è scritto.
  */
 export function maBars() {
   if (analysis) return analysis;
@@ -134,17 +140,19 @@ export function maBars() {
     if (event.instrument === 'bass') {
       // La fondamentale è la nota più grave della battuta, non l'ultima: il
       // brano alterna passaggi e ritorni, e il grave resta il centro.
-      if (slot.root === null || event.midi < slot.root) slot.root = event.midi;
+      const note = liftToAudible(event.midi);
+      if (slot.root === null || note < slot.root) slot.root = note;
     } else if (event.instrument === 'keys') {
-      if (!slot.chord.includes(event.midi)) slot.chord.push(event.midi);
+      const note = liftToAudible(event.midi);
+      if (!slot.chord.includes(note)) slot.chord.push(note);
     } else if (event.instrument === 'lead') {
       slot.melody.push({ at, midi: event.midi, duration, velocity: event.velocity });
     }
   }
   // Una battuta senza basso o senza accordi prende il valore della precedente,
   // così non si apre un buco armonico di un battito.
-  let root = 45;
-  let chord = [45, 52, 57];
+  let root = liftToAudible(45);
+  let chord = [...new Set([45, 52, 57].map((note) => liftToAudible(note)))].sort((a, b) => a - b);
   for (const slot of bars) {
     if (slot.root === null) slot.root = root;
     else root = slot.root;

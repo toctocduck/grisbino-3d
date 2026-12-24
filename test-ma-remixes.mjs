@@ -13,7 +13,7 @@ import {
   maBars, maRemix, maRemixDrumGrid, maRemixIds, maRemixMusic, maRemixSeconds,
   maRemixTrack, maSectionAt, resetMaRemixCache,
 } from './src/ma-remixes.js';
-import { DRUM_NOTES } from './src/midi-charts.js';
+import { AUDIBLE_FLOOR, DRUM_NOTES } from './src/midi-charts.js';
 import { KITS } from './src/audio-kits.js';
 import { OST_GROUPS, OST_TRACKS, ostPlaySpec } from './src/ost.js';
 
@@ -119,8 +119,14 @@ test('il materiale di partenza: 26 battute con fondamentale, accordi e melodia',
   assert.equal(bars.length, MA_BARS);
   for (const [index, bar] of bars.entries()) {
     assert.ok(Number.isInteger(bar.root) && bar.root > 20 && bar.root < 80, `battuta ${index}: fondamentale ${bar.root}`);
+    // Basso e accordi entrano nel remix già sopra il Do3: su casse piccole il
+    // registro scritto del tema (E1, 41 Hz) non si sentirebbe.
+    assert.ok(bar.root >= AUDIBLE_FLOOR, `battuta ${index}: fondamentale ancora grave ${bar.root}`);
     assert.ok(bar.chord.length >= 1, `battuta ${index}: nessun accordo`);
-    for (const note of bar.chord) assert.ok(note > 20 && note < 100, `battuta ${index}: accordo ${note}`);
+    for (const note of bar.chord) {
+      assert.ok(note > 20 && note < 100, `battuta ${index}: accordo ${note}`);
+      assert.ok(note >= AUDIBLE_FLOOR, `battuta ${index}: accordo ancora grave ${note}`);
+    }
     assert.equal(bar.chord.length, new Set(bar.chord).size, `battuta ${index}: accordo con doppioni`);
     let previous = -1;
     for (const note of bar.melody) {
@@ -132,6 +138,19 @@ test('il materiale di partenza: 26 battute con fondamentale, accordi e melodia',
   // La melodia del mago entra a battuta 10: prima il brano è armonia e batteria.
   assert.equal(bars.slice(0, 9).some((bar) => bar.melody.length), false, 'la melodia entra troppo presto');
   assert.ok(bars.slice(10).some((bar) => bar.melody.length), 'la melodia non entra mai');
+});
+
+test('il basso dei cinque remix sta nel registro udibile, l acuto resta quello scritto', () => {
+  for (const remix of MA_REMIXES) {
+    const track = maRemixTrack(remix.id);
+    const bass = track.events.filter((event) => event.instrument === 'bass');
+    assert.ok(bass.length > 100, `${remix.id}: solo ${bass.length} note di basso`);
+    for (const event of bass) assert.ok(event.midi >= AUDIBLE_FLOOR, `${remix.id}: basso a ${event.midi}`);
+    const lead = track.events.filter((event) => event.instrument === 'lead');
+    assert.ok(lead.length > 40, `${remix.id}: manca l acuto`);
+    assert.equal(lead.some((event) => event.midi < 65), false, `${remix.id}: l acuto è sceso sotto il tema`);
+    assert.equal(track.events.some((event) => event.instrument === 'bass-top'), false, `${remix.id}: il raddoppio non serve, il registro è già quello giusto`);
+  }
 });
 
 test('le sezioni seguono le ventisei battute', () => {
