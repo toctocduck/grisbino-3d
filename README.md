@@ -80,7 +80,11 @@ Il catalogo non è un elenco scritto a mano: `src/ost.js` lo ricava da `LEVELS`,
 
 Le tracce non sono file: si suonano con gli stessi motori del gioco. Il tema della home passa da `audioBridge.menuMusic(true)` e il suo remix da `audioBridge.menuRemix(true)`, i brani trascritti da `audioBridge.playChartLevel()` con il loro kit e i loro timbri, le griglie da `audioBridge.playPatternLevel()`. Se il banco retro non è caricato il pannello lo scrive sotto il pulsante invece di far credere che la traccia sia rotta: senza Tone.js non parte niente, e il gioco continua con la musica di riserva.
 
-Il peso è quello di tre moduli e nient'altro: `src/ost.js` sono 11,1 kB di sorgente (3,9 kB compressi), `src/ost-visualizer.js` 8,5 kB (3,1 kB compressi) e `src/dnb.js` 4,6 kB (1,9 kB compressi), mentre i brani erano già nel bundle da prima (`src/midi-charts.js` 88,6 kB e `src/zone0-chart.js` 26,9 kB, perché il gioco li suona in partita). Il catalogo importa solo costanti: non costruisce i quattromila eventi dei brani all'avvio, cosa che servirebbe a un pannello che forse nessuno apre. Aperto il pannello, il costo per fotogramma è una lettura da 64 bin e un paio di cento rettangoli su un canvas da 320×180; chiuso, il visualizer non viene nemmeno chiamato.
+I comandi sotto l'elenco sono un trasporto a simboli: indietro, play e pausa sullo stesso pulsante, stop e avanti, tutti in `.ost-transport` con `aria-label` e `title` in italiano. Il play mostra il triangolo quando è fermo e due barre quando suona: le due icone stanno nello stesso pulsante e il CSS spegne quella che non serve in base a `data-state`, quindi cambiare stato non ricostruisce niente. Sotto stanno la barra `#ost-progress` (`role="progressbar"`, `aria-valuenow` in percentuale), i due tempi ai lati (`#ost-time` e `#ost-total`, in `m:ss`) e in mezzo il giro in corso: «Ripetizione 1 di 2», «Giro 7, senza fine» in loop singolo, «In pausa», «Fermo».
+
+Sotto la barra ci sono i cinque modi di ripetizione, un gruppo di pulsanti con `aria-pressed` dove ne resta premuto uno solo. La regola è la stessa per tutti tranne uno: una traccia suona due giri pieni e poi sfuma in 1,6 secondi, e il loop senza fine esiste solo in «Loop singolo», che è l'unico caso in cui il giro non finisce mai e non c'è dissolvenza. «Una volta» si ferma dopo la sfumatura, «In sequenza» passa alla traccia dopo e si ferma in fondo alla lista, «Loop sequenza» in fondo riparte dalla prima, «Shuffle» salta a una traccia a caso diversa dalla corrente. Avanti e indietro sono comandi manuali: usano l'ordine della lista con il giro completo, e in shuffle tirano a caso. La logica sta in `src/ost-player.js` (`createOstPlayer`, `ostNextIndex`, `ostPrevIndex`, `ostClock`), fuori dalla UI e fuori dal motore audio: il tempo glielo porta il loop del gioco con `tick(dt)` solo mentre il pannello è aperto, quindi non c'è nessun timer da spegnere alla chiusura. La dissolvenza agisce sul master del banco retro (`audioBridge.fadeOut(1.6)`) e `fadeBack` lo riporta al volume scelto prima della traccia successiva, altrimenti la coda del pannello si porterebbe dietro il silenzio; la pausa usa `Transport.pause` e `Transport.start` di Tone.js. La barra conta i giri del player e non legge il trasporto di Tone: se il motore arrotonda una durata, il tempo mostrato resta quello dichiarato dal catalogo.
+
+Il peso è quello di quattro moduli e nient'altro: `src/ost.js` sono 11,1 kB di sorgente (3,9 kB compressi), `src/ost-player.js` 9,2 kB (3,0 kB compressi), `src/ost-visualizer.js` 8,5 kB (3,1 kB compressi) e `src/dnb.js` 4,6 kB (1,9 kB compressi), mentre i brani erano già nel bundle da prima (`src/midi-charts.js` 88,6 kB e `src/zone0-chart.js` 26,9 kB, perché il gioco li suona in partita). Il catalogo importa solo costanti: non costruisce i quattromila eventi dei brani all'avvio, cosa che servirebbe a un pannello che forse nessuno apre. Aperto il pannello, il costo per fotogramma è una lettura da 64 bin e un paio di cento rettangoli su un canvas da 320×180; chiuso, il visualizer non viene nemmeno chiamato.
 
 ## Statistiche nella home
 
@@ -881,6 +885,7 @@ src/
   track-names.js   i quattro titoli dei brani, letti dall'OST e dai titoli di coda
   ost.js           catalogo dell'OST: tracce per zona, ricerca per titolo o sigla, come si suona una riga
   ost-visualizer.js schermo PSX del pannello OST: barre dallo spettro, cime, scansione, cornice
+  ost-player.js    coda dell'OST: ripetizioni, dissolvenza, cinque modi di loop, barra e tempi
   midi-export.js   scrittura del tema della home in Standard MIDI File tipo 1
   audio-engine.js  banco Tone.js: batteria campionata, sub, tastiera FM, lead, filtro master
   audio-bridge.js  caricamento da CDN, gestione del fallback, musica di menu e muffling
@@ -945,7 +950,8 @@ test-voices.mjs   test dei versi: specie, generi, registri e sintesi su un conte
 test-book.mjs     test del libro: capitoli, sblocchi, impaginazione e lettore su un DOM finto
 test-props.mjs    test dei collider dei prop, delle zone riservate e del piazzamento su tutti i livelli
 test-mobile.mjs   test del blocco da telefono: riconoscimento dei sistemi, pagina informativa e doorman
-test-ost-panel.mjs test del pannello OST su un DOM finto: sessantanove righe, clic, riga accesa, Ferma
+test-ost-player.mjs test del player OST: due giri e dissolvenza, loop singolo senza fine, sequenza, shuffle, pausa, barra
+test-ost-panel.mjs test del pannello OST su un DOM finto: sessantanove righe, clic, riga accesa, trasporto e modi
 test-ost-visualizer.mjs test dello schermo PSX: barre, cime che scendono, scansione, palette e geometria
 test-life.mjs     test di vite e barra: tre colpi per cuore, barra vuota con le vite in piedi, cadute e cure
 ```
