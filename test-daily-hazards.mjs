@@ -227,7 +227,12 @@ test('il muro di fiamme si accende tre secondi e si spegne due', () => {
   assert.equal(world.fireWalls.active, true, 'il primo giro parte acceso');
   const rings = world.platforms.filter((platform) => platform.fire);
   assert.ok(rings.length >= 2, `solo ${rings.length} isole con le fiamme`);
-  assert.equal(rings[0].fire.children.length, 4, 'il bordo non è chiuso sui quattro lati');
+  // Le fiamme sono lingue appuntite sui quattro lati, non quattro travi: il
+  // conto vero delle lingue lo fa test-fire-wall, qui basta che il bordo sia
+  // coperto e che il disegno non sia più il gruppo delle quattro scatole.
+  const tongues = rings[0].fire.userData.tongues;
+  assert.ok(tongues.length >= 8, `solo ${tongues.length} lingue di fuoco sul bordo`);
+  assert.equal(rings[0].fire.geometry.attributes.position.count, tongues.length * 12);
   const g = fakeGame();
   world.update(2.9, g);
   assert.equal(world.fireWalls.active, true);

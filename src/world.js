@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from './util.js';
 import { mat } from './models.js';
+import { FIRE_LOOK, buildFireGeometryData, flameTongues, updateFirePositions } from './fire-wall.js';
 import { ARENA_DRESSING, buildArenaPlan, layoutIdFor } from './arena-layout.js';
 import {
   EDGE_PAD_DECOR, EDGE_PAD_SOLID, DECOR_GAP, DECOR_RING_PAD, SOLID_GAP,
@@ -658,24 +659,39 @@ export class World {
       const on = Math.max(0.5, Number(rules.fireWall.on) || 3);
       const off = Math.max(0.5, Number(rules.fireWall.off) || 2);
       this.fireWalls = { on, off, timer: on, active: true, cooldown: 0 };
-      const flame = mat(0xff7a2a, { transparent: true, opacity: 0.78 });
+      // Un materiale solo per tutte le isole: additivo, quindi le lingue che si
+      // incrociano si sommano e il centro della fiamma brucia più chiaro dei
+      // bordi, che è quello che fa un fuoco vero. La trasparenza si muove una
+      // volta sola invece di una per lingua.
+      this.fireMaterial = new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: FIRE_LOOK.opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        fog: false,
+      });
+      let seed = 1;
       for (const p of this.platforms) {
         if (p.role !== 'path') continue;
-        const ring = new THREE.Group();
-        const h = 0.85, t = 0.2;
-        const sides = [
-          [p.w, t, 0, p.d / 2 - t / 2],
-          [p.w, t, 0, -(p.d / 2 - t / 2)],
-          [t, p.d, p.w / 2 - t / 2, 0],
-          [t, p.d, -(p.w / 2 - t / 2), 0],
-        ];
-        for (const [w, d, dx, dz] of sides) {
-          const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flame);
-          bar.position.set(p.x + dx, p.y + h / 2, p.z + dz);
-          ring.add(bar);
-        }
-        this.group.add(ring);
-        p.fire = ring;
+        const tongues = flameTongues(p, { seed: seed * 1009 });
+        seed += 1;
+        const { positions, colors } = buildFireGeometryData(tongues);
+        const geometry = new THREE.BufferGeometry();
+        const attribute = new THREE.BufferAttribute(positions, 3);
+        geometry.setAttribute('position', attribute);
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        const mesh = new THREE.Mesh(geometry, this.fireMaterial);
+        // Le punte si allungano dopo che three ha misurato la geometria, e la
+        // sfera che racchiude i vertici resterebbe quella di partenza: con le
+        // isole che hanno le fiamme in una tappa sola, il taglio della
+        // telecamera non vale un ricalcolo per fotogramma.
+        mesh.frustumCulled = false;
+        mesh.renderOrder = 4;
+        this.group.add(mesh);
+        p.fire = mesh;
+        p.fire.userData = { tongues, positions, attribute };
       }
     }
   }
@@ -705,13 +721,20 @@ export class World {
       f.timer = f.active ? f.on : f.off;
     }
     if (f.cooldown > 0) f.cooldown -= dt;
+    if (this.fireMaterial) this.fireMaterial.opacity = FIRE_LOOK.opacity * (0.86 + 0.14 * Math.sin(this.time * 19));
     for (const p of this.platforms) {
       if (!p.fire) continue;
       // Un'isola crollata si porta via anche le sue fiamme: resterebbero sospese
       // nel vuoto a bruciare niente.
       const crashed = p.crumble?.state === 'gone';
-      p.fire.visible = f.active && !crashed;
-      if (f.active) p.fire.scale.y = 0.85 + Math.sin(this.time * 24 + p.x) * 0.15;
+      const visible = f.active && !crashed;
+      p.fire.visible = visible;
+      if (!visible) continue;
+      // Ogni lingua ha la sua fase, quindi il bordo non sale e scende tutto
+      // insieme: le posizioni si riscrivono per le sole isole accese.
+      const { tongues, positions, attribute } = p.fire.userData;
+      updateFirePositions(positions, tongues, this.time);
+      attribute.needsUpdate = true;
     }
     const pl = g?.player;
     if (!f.active || !pl?.p || f.cooldown > 0) return;
