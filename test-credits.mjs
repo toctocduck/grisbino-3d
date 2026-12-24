@@ -116,7 +116,9 @@ test('i titoli dei brani sono gli stessi nell OST e nei crediti', () => {
   // Il brano di apertura si chiama come la traccia del catalogo.
   assert.ok(ostTrack('zone0-0').name.startsWith(OPENING_TUNE));
   // La musica ha un autore, e sono i crediti a dirlo.
-  assert.ok(all.includes('Musica originale, arrangiamenti e brani scritti: Tommaso Croce'), 'manca il credito del compositore');
+  assert.ok(all.includes('Musica, arrangiamenti e composizione: Tommaso Croce'), 'manca il credito del compositore');
+  // Nessuna riga rimanda alla sigla del file: sotto gli occhi va il titolo.
+  assert.equal(/brano scritto|sigla/i.test(all), false, 'nei crediti resta il gergo della sigla');
   assert.ok(all.includes('brani originali di Tommaso Croce'), 'manca il credito del tema della home');
   // Il frammento citato in «Grisbino’s Theme/Olson» ha un autore, e non è del progetto.
   assert.ok(all.includes('Boards of Canada') && all.includes('Warp Records'), 'manca l’attribuzione di Olson');

@@ -46,8 +46,8 @@ export const CREDITS = {
     {
       title: 'Musica e suoni',
       lines: [
-        'Musica originale, arrangiamenti e brani scritti: Tommaso Croce.',
-        `Brani scritti del gioco: «${OPENING_TUNE}» (apertura, lezioni e tappe che lo usano), «${TRACK_TITLES.gto}» e «${TRACK_TITLES.gt}» (zona 1), «${TRACK_TITLES.ma}» (le tappe del mago).`,
+        'Musica, arrangiamenti e composizione: Tommaso Croce.',
+        `I brani con una partitura: «${OPENING_TUNE}» (apertura, lezioni e tappe che lo usano), «${TRACK_TITLES.gto}» e «${TRACK_TITLES.gt}» (le due versioni del tema nella zona 1), «${TRACK_TITLES.ma}» (le tappe del mago).`,
         'Il frammento di «Olson» in «Grisbino’s Theme/Olson» è un omaggio ai Boards of Canada (Michael e Marcus Eoin Sandison, Warp Records), risuonato a mano: nessun audio del disco originale.',
         'Il tema della home e il suo remix drum and bass sono brani originali di Tommaso Croce.',
         'Tutta la musica è sintetizzata in WebAudio e Tone.js: nessuna traccia registrata, nessun campione di terzi.',

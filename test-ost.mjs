@@ -13,6 +13,7 @@ import { KITS, kitFor } from './src/audio-kits.js';
 import { ZONE0_BPM, ZONE0_LENGTH, ZONE0_VARIANTS } from './src/zone0-chart.js';
 import { MA_CHART_LENGTH, MIDI_CHART_LENGTH } from './src/midi-charts.js';
 import { DNB_BPM } from './src/dnb.js';
+import { OPENING_TUNE } from './src/track-names.js';
 import {
   CHART_TITLES, HOME_THEME, OST_GROUPS, OST_TRACKS, ostCount, ostKeyName,
   ostPlaySpec, ostSeconds, ostTrack, ostTrackByName,
@@ -52,6 +53,24 @@ test('ogni riga di tappa rispecchia i dati del livello', () => {
       assert.equal(track.music.pat, music.pat ?? 0);
     }
   }
+});
+
+test('le righe dei brani scritti mostrano il titolo, non la sigla del file', () => {
+  // La sigla serve alla ricerca e al MIDI, non a chi legge il pannello: al suo
+  // posto va il titolo del brano, come nei titoli di coda.
+  const charts = OST_TRACKS.filter((track) => track.kind === 'chart');
+  assert.ok(charts.length >= 4, `brani scritti in elenco: ${charts.length}`);
+  for (const track of charts) {
+    const title = track.chart === 'zone0' ? OPENING_TUNE : CHART_TITLES[track.chart].name;
+    // Il titolo sta nel nome della riga o nel dettaglio, mai solo la sigla.
+    assert.ok(`${track.name} ${track.where}`.includes(title), `${track.id}: manca il titolo «${title}»: ${track.name} / ${track.where}`);
+    assert.equal(/brano scritto/i.test(track.where), false, `${track.id}: resta la formula «brano scritto»`);
+  }
+  // Una tappa della zona 1 dice il titolo, non «gto».
+  const zone1 = OST_TRACKS.find((track) => track.levelId && track.chart === 'gto');
+  assert.ok(zone1, 'nessuna tappa suona il primo tema di Grisbino');
+  assert.ok(zone1.where.startsWith(`«${CHART_TITLES.gto.name}»`), `zona 1: ${zone1.where}`);
+  assert.equal(/(^|[^a-z])gto([^a-z]|$)/i.test(zone1.where), false, `zona 1: sigla nella riga: ${zone1.where}`);
 });
 
 test('le tracce hanno id unici, nome, dettaglio e kit esistenti', () => {
@@ -160,7 +179,7 @@ test('i brani hanno il titolo vero, e la sigla del file resta cercabile', () => 
   assert.equal(ostTrackByName('jingle balls').id, 'zone0-0');
   // Le righe delle lezioni citano il brano di apertura con il titolo vero.
   const lesson = OST_TRACKS.find((track) => track.levelId === LEVELS[0].id);
-  assert.ok(lesson.where.startsWith('Jingle Balls'), `prima lezione: ${lesson.where}`);
+  assert.ok(lesson.where.startsWith(`«${OPENING_TUNE}»`), `prima lezione: ${lesson.where}`);
 });
 
 test('il tema della home è una traccia sua, in boom bap a 88 BPM', () => {

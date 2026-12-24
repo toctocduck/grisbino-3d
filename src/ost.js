@@ -72,10 +72,16 @@ export function ostSeconds(seconds = 0) {
 const chartName = (slug) => CHART_TITLES[slug]?.name || slug;
 const kitName = (kit) => KITS[kitFor(kit).id]?.name || kitFor(kit).id;
 
+/**
+ * Il dettaglio di una tappa che suona un brano scritto: si apre con il titolo
+ * del brano, non con la sigla del file. «gto» è il nome di un MIDI, non una
+ * traccia, e nessuno deve leggerlo al posto di «Grisbino's Theme/Olson».
+ */
 function chartWhere(slug, kit) {
+  const title = chartName(slug);
   const facts = CHART_FACTS[slug];
-  if (!facts) return `brano scritto ${slug} · kit ${kit}`;
-  return `brano scritto ${slug} · ${facts.bars} battute in ${facts.beatsPerBar}/4 · ${facts.bpm} BPM · ${ostSeconds(facts.seconds)} · kit ${kit}`;
+  if (!facts) return `«${title}» · kit ${kit}`;
+  return `«${title}» · ${facts.bars} battute in ${facts.beatsPerBar}/4 · ${facts.bpm} BPM · ${ostSeconds(facts.seconds)} · kit ${kit}`;
 }
 
 function patternWhere(music) {
@@ -106,7 +112,7 @@ function levelTrack(level) {
       seconds: music.chart === 'zone0' ? ZONE0_LENGTH : (CHART_FACTS[music.chart]?.seconds ?? 0),
       levelId: level.id,
       where: spec
-        ? `${OPENING_TUNE} · variazione ${variant + 1}/${ZONE0_VARIANTS.length} · ${ZONE0_BARS} battute in ${ZONE0_BEATS_PER_BAR}/4 · ${ZONE0_BPM} BPM · kit ${kitName(kit)}`
+        ? `«${OPENING_TUNE}» · variazione ${variant + 1}/${ZONE0_VARIANTS.length} · ${ZONE0_BARS} battute in ${ZONE0_BEATS_PER_BAR}/4 · ${ZONE0_BPM} BPM · kit ${kitName(kit)}`
         : chartWhere(music.chart, kitName(kit)),
     };
   }
