@@ -229,11 +229,10 @@ test('i nomi del cartello VS sono leggibili: non una didascalia da 12px', () => 
   assert.ok(phone && Number(phone[1]) >= 14, 'sul telefono i nomi tornano microscopici');
 });
 
-test('la pagina dichiara la build: il deploy si verifica senza aprire il gioco', () => {
+test('l HTML non porta stili inline dei pixel: il rendering sta nel CSS', () => {
   const html = read('./index.html');
-  const pkg = JSON.parse(read('./package.json'));
-  const version = pkg.version.replace(/\./g, '\\.');
-  assert.match(html, new RegExp(`<meta name="description" content="[^"]*Build ${version}`), `description senza la build ${pkg.version}`);
+  // La versione non si controlla più qui: sta in public/build.txt, perché la
+  // description è il testo della card dei link e non deve invecchiare.
   assert.ok(html.includes('image-rendering') === false, 'il rendering dei pixel sta nel CSS, non nell HTML');
 });
 
