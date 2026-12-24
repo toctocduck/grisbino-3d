@@ -313,6 +313,13 @@ export const OST_GROUPS = [
 /** Tutte le tracce in fila, comode per contare e per cercare per id. */
 export const OST_TRACKS = OST_GROUPS.flatMap((group) => group.tracks.map((track) => ({ ...track, group: group.id, groupLabel: group.label })));
 
+/**
+ * Le due tracce della home, in ordine di ascolto: il tema e il suo remix. Il
+ * player compatto della barra in alto le prende da qui, così il menu e il
+ * pannello OST non possono suonare due cose diverse con lo stesso nome.
+ */
+export const MENU_TRACKS = OST_TRACKS.filter((track) => track.group === 'menu');
+
 /** Una traccia per id, o null. */
 export function ostTrack(id = '') {
   return OST_TRACKS.find((track) => track.id === id) || null;

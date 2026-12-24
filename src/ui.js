@@ -138,6 +138,8 @@ export class UI {
     this.ostButtons = new Map(); this.ostVis = null; this.ostPlayingId = null;
     this.ostHandlers = {};
     this.home = $('home'); this.screen = 'home';
+    this.homeHandlers = {}; this.homePlayerId = null;
+    this.seekHandlers = {}; this.seekRatios = {}; this.seeking = {};
     this.waves = $('waves'); this.wavesover = $('wavesover');
     this.bossrush = $('bossrush'); this.bossrushover = $('bossrushover');
     this.cinema = $('cinema'); this.credits = $('credits');
@@ -1370,8 +1372,8 @@ export class UI {
     if (fill || thumb) {
       // Il cursore e il riempimento dicono la stessa cosa: uno lo si guarda,
       // l'altro si trascina.
-      if (this.ostProgressRatio !== ratio) {
-        this.ostProgressRatio = ratio;
+      if (this.seekRatios.Ost !== ratio) {
+        this.seekRatios.Ost = ratio;
         const position = `${(ratio * 100).toFixed(2)}%`;
         if (fill) fill.style.width = position;
         if (thumb) thumb.style.left = position;
@@ -1428,46 +1430,48 @@ export class UI {
     // nemmeno.
     if (options.visualizer !== false) this.ensureOstVisualizer();
     this.setOstPlaying(null);
-    this.ostProgressRatio = null;
+    this.seekRatios.Ost = null;
     this.setOstProgress({ mode: this.ostModeId });
   }
 
   /**
-   * La barra è anche il cursore della riproduzione. Un clic o un trascinamento
-   * danno un rapporto 0..1, le frecce spostano di cinque punti, Home e End
-   * vanno agli estremi: la UI non tocca il tempo del player né il trasporto di
-   * Tone, manda il rapporto a chi suona e si limita a mostrare il risultato al
-   * fotogramma dopo. Gli ascoltatori si montano una volta sola: il pannello si
-   * apre e si chiude, il nodo della barra resta lo stesso.
+   * Una barra che è anche cursore: clic, trascinamento e frecce danno un
+   * rapporto 0..1, e chi suona lo trasforma in secondi. La UI non tocca il
+   * tempo del player né il trasporto di Tone: manda il rapporto a chi suona e
+   * si limita a mostrare il risultato al fotogramma dopo. Gli ascoltatori si
+   * montano una volta sola, perché il nodo resta lo stesso fra un'apertura e
+   * l'altra; il segno del montaggio sta in `dataset`, così due barre (OST e
+   * home) usano lo stesso codice senza pestarsi i piedi.
    */
-  mountOstSeek(handler = null) {
-    if (typeof handler === 'function') this.ostSeekHandler = handler;
-    const bar = $('ost-progress');
-    if (!bar || bar.dataset?.ostSeek === 'yes') return bar;
-    if (bar.dataset) bar.dataset.ostSeek = 'yes';
+  mountSeekBar(id, key, handler = null) {
+    if (typeof handler === 'function') this.seekHandlers[key] = handler;
+    const bar = $(id);
+    const flag = `seek${key}`;
+    if (!bar || bar.dataset?.[flag] === 'yes') return bar;
+    if (bar.dataset) bar.dataset[flag] = 'yes';
     const emit = (event) => {
       const rect = bar.getBoundingClientRect?.();
-      this.ostSeekHandler?.(ostSeekRatio(event?.clientX, rect?.left, rect?.width));
+      this.seekHandlers[key]?.(ostSeekRatio(event?.clientX, rect?.left, rect?.width));
     };
     bar.addEventListener?.('pointerdown', (event) => {
       if (bar.getAttribute?.('aria-disabled') === 'true') return;
-      this.ostSeeking = true;
+      this.seeking[key] = true;
       // La cattura tiene il trascinamento attaccato alla barra anche quando il
       // dito o il mouse escono dai suoi bordi.
       try { bar.setPointerCapture?.(event.pointerId); } catch { /* niente cattura */ }
       event.preventDefault?.();
       emit(event);
     });
-    bar.addEventListener?.('pointermove', (event) => { if (this.ostSeeking) emit(event); });
+    bar.addEventListener?.('pointermove', (event) => { if (this.seeking[key]) emit(event); });
     bar.addEventListener?.('pointerup', (event) => {
-      if (!this.ostSeeking) return;
-      this.ostSeeking = false;
+      if (!this.seeking[key]) return;
+      this.seeking[key] = false;
       emit(event);
     });
-    bar.addEventListener?.('pointercancel', () => { this.ostSeeking = false; });
+    bar.addEventListener?.('pointercancel', () => { this.seeking[key] = false; });
     bar.addEventListener?.('keydown', (event) => {
       if (bar.getAttribute?.('aria-disabled') === 'true') return;
-      const current = Number(this.ostProgressRatio) || 0;
+      const current = Number(this.seekRatios[key]) || 0;
       const step = 0.05;
       const map = {
         ArrowRight: current + step, ArrowUp: current + step,
@@ -1476,9 +1480,130 @@ export class UI {
       };
       if (!(event.key in map)) return;
       event.preventDefault?.();
-      this.ostSeekHandler?.(Math.min(1, Math.max(0, map[event.key])));
+      this.seekHandlers[key]?.(Math.min(1, Math.max(0, map[event.key])));
     });
     return bar;
+  }
+
+  /** La barra dell'OST: `ostSeekHandler` resta il nome del gestore. */
+  mountOstSeek(handler = null) {
+    if (typeof handler === 'function') this.ostSeekHandler = handler;
+    return this.mountSeekBar('ost-progress', 'Ost', this.ostSeekHandler);
+  }
+
+  /** La barra della home: stesso codice, nodo e gestore diversi. */
+  mountHomeSeek(handler = null) {
+    return this.mountSeekBar('home-progress', 'Home', handler);
+  }
+
+  /* ---------- player compatto della home ---------- */
+  /**
+   * Il trasporto della home: play/stop, avanti, barra e titolo che scorre. La
+   * logica sta in `src/home-player.js`; qui si agganciano i nodi una volta
+   * sola e si scrive quello che il gioco manda a ogni fotogramma. I tre
+   * gestori sono le tre azioni: avvia o ferma, traccia dopo, sposta.
+   */
+  mountHomePlayer(handlers = {}) {
+    this.homeHandlers = { ...this.homeHandlers, ...handlers };
+    const play = $('btn-home-play');
+    if (play && play.dataset?.homeMounted !== 'yes') {
+      if (play.dataset) play.dataset.homeMounted = 'yes';
+      play.addEventListener?.('click', () => { play.blur?.(); this.homeHandlers?.onToggle?.(); });
+    }
+    const next = $('btn-home-next');
+    if (next && next.dataset?.homeMounted !== 'yes') {
+      if (next.dataset) next.dataset.homeMounted = 'yes';
+      next.addEventListener?.('click', () => { next.blur?.(); this.homeHandlers?.onNext?.(); });
+    }
+    this.mountHomeSeek(handlers.onSeek);
+    return this.homeHandlers;
+  }
+
+  /**
+   * Titolo, etichette e stato del pulsante. Il titolo si scrive in due copie
+   * perché lo scorrimento è continuo: quando la prima esce a sinistra la
+   * seconda è già al suo posto, e il giro non si vede. La durata del giro la
+   * decide `homeMarqueeSeconds`, non il CSS: un titolo lungo scorre più lento.
+   */
+  setHomePlayer(info = {}) {
+    const data = info || {};
+    const title = String(data.title || 'Nessun brano');
+    for (const id of ['home-title-a', 'home-title-b']) {
+      const node = $(id);
+      if (node && node.textContent !== title) node.textContent = title;
+    }
+    const marquee = $('home-title-marquee');
+    if (marquee?.style) {
+      const value = `${(Number(data.marqueeSeconds) || 12).toFixed(1)}s`;
+      // Il loop passa qui a ogni fotogramma: si scrive solo quando la durata
+      // cambia, che vuol dire solo quando cambia la traccia.
+      const previous = typeof marquee.style.getPropertyValue === 'function'
+        ? marquee.style.getPropertyValue('--home-marquee') : marquee.style['--home-marquee'];
+      if (previous !== value) {
+        if (typeof marquee.style.setProperty === 'function') marquee.style.setProperty('--home-marquee', value);
+        else marquee.style['--home-marquee'] = value;
+      }
+    }
+    const playing = Boolean(data.playing);
+    const state = playing ? 'playing' : 'idle';
+    const host = $('home-player');
+    if (host?.dataset && host.dataset.state !== state) host.dataset.state = state;
+    const play = $('btn-home-play');
+    if (play) {
+      if (play.dataset && play.dataset.state !== state) play.dataset.state = state;
+      const label = playing ? `Ferma ${title}` : `Riproduci ${title}`;
+      if (play.getAttribute?.('aria-label') !== label) {
+        play.setAttribute('aria-label', label);
+        play.title = label;
+      }
+    }
+    const next = $('btn-home-next');
+    if (next) {
+      const label = data.nextTitle ? `Traccia successiva: ${data.nextTitle}` : 'Traccia successiva';
+      if (next.getAttribute?.('aria-label') !== label) {
+        next.setAttribute('aria-label', label);
+        next.title = label;
+      }
+    }
+    this.homePlayerId = data.id || null;
+    return data;
+  }
+
+  /**
+   * Barra, cursore e due orologi della home. Scrive solo quando un valore
+   * cambia: il loop la chiama a ogni fotogramma, la home resta ferma a lungo.
+   * Fermo il cursore non si sposta (`aria-disabled`), perché il player non ha
+   * niente da spostare e il clic non deve fingere.
+   */
+  setHomePlayerProgress(info = {}) {
+    const data = info || {};
+    const ratio = Math.min(1, Math.max(0, Number(data.ratio) || 0));
+    this.seekRatios.Home = ratio;
+    const position = `${(ratio * 100).toFixed(2)}%`;
+    const fill = $('home-progress-fill');
+    if (fill?.style && fill.style.width !== position) fill.style.width = position;
+    const thumb = $('home-progress-thumb');
+    if (thumb?.style && thumb.style.left !== position) thumb.style.left = position;
+    const bar = $('home-progress');
+    if (bar) {
+      const percent = String(Math.round(ratio * 100));
+      if (bar.getAttribute?.('aria-valuenow') !== percent) bar.setAttribute('aria-valuenow', percent);
+      const spoken = ostClock(data.elapsed);
+      if (bar.getAttribute?.('aria-valuetext') !== spoken) bar.setAttribute('aria-valuetext', spoken);
+      const disabled = String(!data.playing);
+      if (bar.getAttribute?.('aria-disabled') !== disabled) bar.setAttribute('aria-disabled', disabled);
+    }
+    const time = $('home-time');
+    if (time) {
+      const label = ostClock(data.elapsed);
+      if (time.textContent !== label) time.textContent = label;
+    }
+    const total = $('home-total');
+    if (total) {
+      const label = ostClock(data.duration);
+      if (total.textContent !== label) total.textContent = label;
+    }
+    return data;
   }
 
   /**

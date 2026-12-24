@@ -1414,8 +1414,85 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
 .audio-toggle:not(.is-muted) .audio-slash { display: none; }
 .audio-toggle.is-muted .audio-wave { display: none; }
 
-/* Home: angolo in alto a destra, sopra le due porte e fuori dal loro clic. */
-#home .audio-toggle { position: absolute; top: max(14px, 2.2vw); right: max(14px, 2.2vw); z-index: 3; }
+/* Home: la barra in alto a destra, sopra le due porte e fuori dal loro clic.
+   Tiene insieme il player della musica e l'icona dell'audio, uno accanto
+   all'altra: il player cresce verso sinistra, l'icona resta all'angolo. */
+#home .home-top {
+  position: absolute; top: max(14px, 2.2vw); right: max(14px, 2.2vw);
+  z-index: 3; display: flex; align-items: flex-start; gap: 10px;
+}
+#home .home-top .audio-toggle { position: static; }
+
+/* ---------- player compatto della home ----------
+   Suona le due tracce del menu: play/stop, avanti, barra che si trascina e il
+   titolo che scorre sotto. Il nodo e i gestori li mette src/ui.js, il disegno è
+   qui. Il titolo sta in due copie: la seconda entra mentre la prima esce, così
+   il giro non ha cucitura. */
+.home-player {
+  width: min(340px, 54vw); padding: 8px 10px 7px;
+  border: 3px solid var(--ink); border-radius: 12px;
+  background: rgba(12, 9, 18, .84); box-shadow: 0 4px 0 var(--ink);
+  color: var(--paper); font-family: "Silkscreen", "Courier New", monospace;
+}
+.home-player-row { display: flex; align-items: center; gap: 8px; }
+.home-player-btn {
+  display: grid; place-items: center; width: 32px; height: 32px;
+  min-width: 32px; min-height: 32px; padding: 5px;
+  border: 2px solid var(--ink); border-radius: 8px;
+  background: var(--paper); box-shadow: 0 2px 0 var(--ink);
+  cursor: pointer; line-height: 0;
+}
+.home-player-btn:hover { background: var(--y); }
+.home-player-btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); }
+.home-player-btn:focus-visible { outline: 3px solid #44ddff; outline-offset: 2px; }
+.hp-icon { display: block; width: 100%; height: 100%; fill: var(--ink); }
+/* Play e stop sono lo stesso pulsante: il CSS mostra quello che serve. */
+.home-player-main[data-state="idle"] .hp-icon-stop { display: none; }
+.home-player-main[data-state="playing"] .hp-icon-play { display: none; }
+
+.home-player-bar {
+  position: relative; flex: 1 1 auto; min-width: 54px; height: 14px;
+  border: 2px solid var(--ink); border-radius: 7px;
+  background: #2a2130; cursor: pointer;
+}
+.home-player-bar:focus-visible { outline: 3px solid #44ddff; outline-offset: 2px; }
+.home-player-bar[aria-disabled="true"] { cursor: default; opacity: .72; }
+.home-player-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0;
+  border-radius: 5px; background: var(--y);
+}
+.home-player-thumb {
+  position: absolute; top: 50%; left: 0; width: 8px; height: 8px;
+  margin: -4px 0 0 -4px; border: 2px solid var(--ink); border-radius: 50%;
+  background: var(--paper);
+}
+.home-player-bar[aria-disabled="true"] .home-player-thumb { display: none; }
+.home-player-clock { font-size: 10px; letter-spacing: .5px; white-space: nowrap; opacity: .92; }
+.home-player-sep { padding: 0 3px; opacity: .55; }
+
+.home-player-title {
+  position: relative; height: 16px; margin-top: 7px; overflow: hidden;
+  font-size: 11px; line-height: 16px; letter-spacing: .5px;
+  color: var(--y); white-space: nowrap;
+}
+.home-player-marquee {
+  display: inline-flex; will-change: transform;
+  animation: home-player-scroll var(--home-marquee, 12s) linear infinite;
+}
+.home-player-copy { padding-right: 2.6rem; }
+/* Metà del nastro è una copia esatta: a -50% il titolo è tornato al suo posto. */
+@keyframes home-player-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-player-marquee { animation: none; }
+  .home-player-copy[aria-hidden="true"] { display: none; }
+}
+@media (max-width: 900px) {
+  .home-player { width: min(300px, 64vw); }
+  .home-player-clock { display: none; }
+}
 
 /* Crediti: una label, non un'altra porta. Sta sotto le due porte nella home e
    fra i collegamenti dell'hub, e apre lo stesso pannello dei titoli di coda. */
@@ -1447,6 +1524,9 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
    spegnere la traccia senza chiudere il pannello. */
 html.mobile-gate #home .audio-toggle,
 html.mobile-gate #menu .audio-toggle { display: none; }
+/* Con la home nascosta sparisce anche la sua barra: il player non è un comando
+   del telefono, dove la musica del menu non parte nemmeno. */
+html.mobile-gate #home .home-top { display: none; }
 
 /* ---------- OST: elenco delle tracce e schermo del visualizer ----------
    Il pannello ha due colonne come la raccolta: a sinistra lo schermo PSX con

@@ -32,6 +32,9 @@ export const audioBridge = {
   status: 'idle', // idle | loading | ready | failed
   muted: false,
   wantMenu: false,
+  // Il remix della home ha un interruttore suo: senza, una richiesta arrivata
+  // mentre Tone si carica andrebbe persa al primo gesto.
+  wantRemix: false,
   pending: null,
   loading: null,
   /** Callback opzionale: avvisa quando il motore prende in carico una traccia. */
@@ -66,6 +69,8 @@ export const audioBridge = {
         } else if (pending?.kind === 'level' && pending.music) {
           this.engine.playPatternLevel?.(pending.music);
           this.onEngineReady?.(pending);
+        } else if (this.wantRemix) {
+          this.engine.playMenuRemix?.();
         } else if (this.wantMenu) {
           this.engine.playMenuMusic?.();
         }
@@ -86,6 +91,15 @@ export const audioBridge = {
   },
 
   /**
+   * True se il banco retro sta suonando davvero. Il player della home lo usa
+   * per far avanzare il cursore solo quando c'è musica: prima del primo gesto
+   * il contesto è sospeso e una barra che corre da sola mentirebbe.
+   */
+  isPlayingMusic() {
+    return Boolean(this.isReady() && this.engine?.isPlayingMusic?.());
+  },
+
+  /**
    * Da chiamare a ogni gesto utente: sblocca il contesto e, se la musica
    * desiderata non sta suonando (primo avvio o autoplay bloccato), la avvia.
    */
@@ -100,6 +114,8 @@ export const audioBridge = {
     } else if (pending?.kind === 'level' && pending.music) {
       this.engine.playPatternLevel?.(pending.music);
       this.onEngineReady?.(pending);
+    } else if (this.wantRemix) {
+      this.engine.playMenuRemix?.();
     } else if (this.wantMenu) {
       this.engine.playMenuMusic?.();
     }
@@ -112,7 +128,8 @@ export const audioBridge = {
    */
   menuMusic(on) {
     this.wantMenu = Boolean(on);
-    if (!on) this.pending = null;
+    if (on) this.wantRemix = false;
+    else { this.pending = null; this.wantRemix = false; }
     if (!this.isReady()) return false;
     if (on) this.engine.playMenuMusic?.();
     else this.engine.stopMusic?.();
@@ -125,6 +142,7 @@ export const audioBridge = {
    */
   menuRemix(on = true) {
     this.wantMenu = false;
+    this.wantRemix = Boolean(on);
     if (!this.isReady()) return false;
     if (on) this.engine.playMenuRemix?.();
     else this.engine.stopMusic?.();

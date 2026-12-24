@@ -15,6 +15,7 @@ import { epicMusic } from './finale-epic.js';
 import { noirMusic } from './noir-jazz.js';
 import { ostPlaySpec, OST_TRACKS } from './ost.js';
 import { createOstPlayer } from './ost-player.js';
+import { createHomePlayer } from './home-player.js';
 import { OST_VIS_BARS } from './ost-visualizer.js';
 import { addSlices, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
 import { AMMO_MAX, shotFor, spendAmmo, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
@@ -227,12 +228,45 @@ const ostPlayer = createOstPlayer({
   onPause: () => { audioBridge.pauseMusic(); },
   onResume: () => { audioBridge.resumeMusic(); },
 });
+
+/* ---------- player della home: due tracce, sempre in tondo ---------- */
+/**
+ * Fa suonare una delle due tracce del menu. Non carica Tone: la richiesta
+ * resta scritta nel bridge (`wantMenu` / `wantRemix`) e parte al primo gesto
+ * utente, che è l'unico momento in cui il browser lascia partire l'audio.
+ * Così la home non scarica il motore retro a pagina ferma.
+ */
+function playMenuTrack(track) {
+  if (!track) return false;
+  audio.stopMusic();
+  audioBridge.menuMusic(false);
+  return track.kind === 'remix' ? audioBridge.menuRemix(true) : audioBridge.menuMusic(true);
+}
+
+/**
+ * Il trasporto compatto della barra in alto: play e stop, avanti ciclico,
+ * barra che sposta dentro il giro. La coda e il tempo stanno in
+ * `src/home-player.js`; qui si collegano il bridge audio e la UI.
+ */
+const homePlayer = createHomePlayer({
+  onPlay: (track) => { playMenuTrack(track); },
+  onStop: () => { audioBridge.menuMusic(false); audioBridge.menuRemix(false); },
+  onSeek: (track, seconds) => { audioBridge.seekMusic(seconds); },
+});
+
 ui.onPower = (id) => tryActivatePower(id);
 // Le icone dell'audio in home, hub e tomo non hanno uno stato proprio:
 // chiamano la stessa funzione del tasto M, e il motore audio dice com'è
 // messo. Così i tre pulsanti e la tastiera non possono divergere.
 ui.onAudio = () => toggleMute();
 ui.mountAudioToggles();
+// I tre comandi della home passano dal player: il clic è anche un gesto
+// utente, quindi è il posto giusto per accendere il motore audio.
+ui.mountHomePlayer({
+  onToggle: () => { primeAudio(); homePlayer.toggle(); },
+  onNext: () => { primeAudio(); homePlayer.next(); },
+  onSeek: (ratio) => { homePlayer.seekRatio(ratio); },
+});
 ui.setAudioMuted(audio.muted);
 
 if (touchDevice) {
@@ -994,6 +1028,9 @@ function clearScreens() {
   clearTimeout(hintTimer);
   if (minigames.active) minigames.stop();
   g.state = 'menu'; input.reset(); stopMusic(); document.exitPointerLock?.();
+  // Uscendo dalla home il suo trasporto si ferma con lei: chi vuole la musica
+  // del menu la richiede per nome, come fanno l'hub e il tomo.
+  homePlayer.stop();
   ui.clearDamage();
   ui.show(ui.hud, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
   ui.show(ui.gameover, false); ui.show(ui.wavesover, false); ui.show(ui.waves, false);
@@ -1008,7 +1045,13 @@ function showHome() {
   clearScreens();
   ui.show(ui.menu, false); ui.show(ui.home, true);
   ui.setScreen('home');
-  audioBridge.menuMusic(true);
+  // La musica della home la decide il suo player: parte dal tema, e la barra
+  // in alto è la stessa cosa che si sente. Il titolo si scrive subito, senza
+  // aspettare il primo fotogramma: la pagina ferma non deve dire «Nessun
+  // brano» mentre il tema sta partendo.
+  homePlayer.play(0);
+  ui.setHomePlayer(homePlayer.view());
+  ui.setHomePlayerProgress(homePlayer.view());
 }
 
 /** Hub del gioco: l'elenco verticale con mappa, raccolte e salvataggi. */
@@ -1271,6 +1314,9 @@ function openPanel(name, back = null) {
     stopMusic();
     audioBridge.menuMusic(false);
     ostPlayer.stop();
+    // Il pannello ha il suo trasporto: il player della home non deve restare
+    // convinto di suonare mentre l'OST fa altro.
+    homePlayer.stop();
     ui.openOst({
       onPlay: (track) => { ostPlayer.play(ostIndexOf(track)); },
       onToggle: () => { ostPlayer.toggle(); },
@@ -2626,6 +2672,15 @@ function loop(now) {
   // durante il play, e prima del fondale: se il fondale sbaglia qualcosa il
   // modello gira lo stesso.
   ui.updatePanelModel(dt);
+  // Il player della home vive solo sulla home: altrove non consuma niente.
+  // Il cursore avanza solo se il banco retro suona davvero, perché prima del
+  // primo gesto il contesto è sospeso e la barra non deve fingere.
+  if (g.state === 'menu' && ui.screen === 'home') {
+    if (audioBridge.isPlayingMusic()) homePlayer.tick(dt);
+    const view = homePlayer.view();
+    ui.setHomePlayerProgress(view);
+    ui.setHomePlayer(view);
+  }
   // Lo schermo dell'OST si disegna solo quando l'OST è aperto: chiuso, il
   // visualizer non costa nemmeno un fotogramma.
   if (g.state === 'ost') {

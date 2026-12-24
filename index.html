@@ -140,10 +140,39 @@
     <!-- I crediti si leggono anche senza arrivare in fondo: la label sotto le
          porte apre lo stesso pannello dei titoli di coda. -->
     <p class="home-credits"><button id="btn-credits-home" class="credits-link" type="button">Titoli di coda e crediti</button></p>
-    <!-- Audio acceso o spento: la musica del menu e del tomo si spegne da qui,
-         senza tornare al gioco. Il disegno dell'icona lo mette ui.js, così il
-         pulsante è lo stesso qui, nell'hub e nel tomo. -->
-    <button class="audio-toggle" type="button" data-audio-toggle aria-pressed="false" aria-label="Audio attivo, premi per spegnere" title="Audio attivo, premi per spegnere"></button>
+    <!-- La barra in alto della home: il player compatto della musica e l'icona
+         dell'audio, uno accanto all'altra. Il player suona le due tracce del
+         menu, il tema e il suo remix: play/stop, avanti, barra che si trascina
+         e, sotto, il titolo che scorre in due copie continue. La logica sta in
+         src/home-player.js, i gestori li monta src/ui.js. -->
+    <div class="home-top">
+      <div id="home-player" class="home-player" role="group" aria-label="Musica della home" data-home-player="yes" data-state="idle">
+        <div class="home-player-row">
+          <button id="btn-home-play" class="home-player-btn home-player-main" type="button" aria-label="Riproduci il tema della home" title="Riproduci" data-state="idle">
+            <svg class="hp-icon hp-icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3l8 5-8 5z" /></svg>
+            <svg class="hp-icon hp-icon-stop" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4h8v8H4z" /></svg>
+          </button>
+          <button id="btn-home-next" class="home-player-btn" type="button" aria-label="Traccia successiva" title="Traccia successiva">
+            <svg class="hp-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M9.8 3H12v10H9.8z" /><path d="M3 3v10l6.4-5z" /></svg>
+          </button>
+          <div class="home-player-bar" id="home-progress" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0:00" aria-disabled="true" aria-label="Posizione del brano: trascina il cursore o usa le frecce">
+            <span class="home-player-fill" id="home-progress-fill"></span>
+            <span class="home-player-thumb" id="home-progress-thumb" aria-hidden="true"></span>
+          </div>
+          <span class="home-player-clock"><span id="home-time">0:00</span><span class="home-player-sep" aria-hidden="true">/</span><span id="home-total">0:00</span></span>
+        </div>
+        <div class="home-player-title" id="home-title">
+          <span class="home-player-marquee" id="home-title-marquee">
+            <span class="home-player-copy" id="home-title-a">Tema della home</span>
+            <span class="home-player-copy" id="home-title-b" aria-hidden="true">Tema della home</span>
+          </span>
+        </div>
+      </div>
+      <!-- Audio acceso o spento: la musica del menu e del tomo si spegne da qui,
+           senza tornare al gioco. Il disegno dell'icona lo mette ui.js, così il
+           pulsante è lo stesso qui, nell'hub e nel tomo. -->
+      <button class="audio-toggle" type="button" data-audio-toggle aria-pressed="false" aria-label="Audio attivo, premi per spegnere" title="Audio attivo, premi per spegnere"></button>
+    </div>
   </section>
 
   <div id="menu" class="overlay hub hidden">

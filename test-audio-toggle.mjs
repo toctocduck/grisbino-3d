@@ -173,7 +173,10 @@ test('il CSS distingue acceso e spento e nasconde la croce quand’è acceso', (
   assert.ok(css.includes('.audio-toggle:not(.is-muted) .audio-slash { display: none; }'), 'acceso: niente croce');
   assert.ok(css.includes('.audio-toggle.is-muted .audio-wave { display: none; }'), 'spento: niente onde');
   assert.ok(css.includes('.audio-toggle.is-muted {'), 'spento: fondo scuro');
-  assert.ok(css.includes('#home .audio-toggle { position: absolute;'), 'sulla home sta nell’angolo');
+  // Sulla home l'icona non è più sola nell'angolo: divide la barra in alto con
+  // il player della musica, e l'ancora è il contenitore.
+  assert.ok(css.includes('#home .home-top {\n  position: absolute;'), 'sulla home la barra in alto sta nell’angolo');
+  assert.ok(css.includes('#home .home-top .audio-toggle { position: static; }'), 'dentro la barra l’icona non si sposta da sola');
   assert.ok(css.includes('.hub-hero .audio-toggle'), 'nell’hub sta nella testata');
   assert.ok(css.includes('.collection-head .audio-toggle'), 'nel tomo sta nella testata del libro');
   // Sul telefono restano il tomo e l'OST: lì l'icona serve, perché è l'unico
