@@ -18,7 +18,7 @@ const WAVES = new Set(['sine', 'square', 'triangle', 'sawtooth']);
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 await test('quattordici kit, identificativi unici e tutti dotati di zona e carattere', () => {
-  assert.equal(KIT_LIST.length, 14);
+  assert.equal(KIT_LIST.length, 15);
   const ids = new Set();
   for (const kit of KIT_LIST) {
     assert.ok(kit.id && !ids.has(kit.id), `id duplicato: ${kit.id}`);
@@ -111,9 +111,13 @@ await test('tutti i cinquantanove livelli hanno un kit valido nella musica', () 
   assert.equal(byId.rapanui.music.kit, 'digitale');
   assert.equal(byId.marte.music.kit, 'epico');
   // Un blocco intero condivide il kit: è la zona a cambiare, non il livello.
+  // L'eccezione è «Rosso Marte», che suona il tema di Grisbino in thrash e
+  // quindi porta il banco del brano: due banchi nella zona finale, non uno.
   for (const block of LEVEL_BLOCKS) {
     const kits = new Set(block.levels.map((level) => level.music.kit));
-    assert.equal(kits.size, 1, `${block.id}: kit diversi dentro la stessa zona`);
+    const expected = block.id === 'finale' ? 2 : 1;
+    assert.equal(kits.size, expected, `${block.id}: kit diversi dentro la stessa zona`);
+    if (block.id === 'finale') assert.deepEqual([...kits].sort(), ['epico', 'thrash']);
   }
   assert.ok(NEW_LEVELS.every((level) => level.music.kit));
 });

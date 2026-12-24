@@ -17,6 +17,7 @@ import { createOstPlayer } from './ost-player.js';
 import { zone0Music } from './zone0-chart.js';
 import { midiChartMusic } from './midi-charts.js';
 import { maRemixMusic } from './ma-remixes.js';
+import { marteMusic } from './marte-remix.js';
 
 /** Il pannello della scheda: resta in pagina, si spegne quando ne apre uno. */
 const gateEl = () => document.getElementById('mobile-gate');
@@ -82,7 +83,7 @@ async function playOstTrack(track) {
   } else if (spec.kind === 'chart') {
     const charted = spec.chart === 'zone0'
       ? zone0Music(spec.variant ?? 0)
-      : (maRemixMusic(spec.chart) || midiChartMusic(spec.chart));
+      : (maRemixMusic(spec.chart) || marteMusic(spec.chart) || midiChartMusic(spec.chart));
     if (!charted) return false;
     audioBridge.playChartLevel(charted.track, { kit: spec.kit, timbres: charted.timbres });
   } else {

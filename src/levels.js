@@ -271,7 +271,10 @@ const BLOCK_DEFS = [
     boss: { kind: 'magnate', name: 'L’AntiRazzoPupazzo', color: 0x8a5aff, hp: 14 }, music: { root: 46, bpm: 136, pat: 2 },
     atmosphere: { weather: 'neve', hemi: 0xffd2b4, fogNear: 20, fogFar: 86 }, traps: ['topo', 'latte'],
     levels: [
-      { name: 'Rosso Marte', sub: 'Alex e il razzo pupazzo', chapter: 'CXXVIII', friend: 'alex', landmarks: ['rocket', 'colony'], intro: 'Alex parte per Marte sul razzo pupazzo. La bassa gravità cambia i salti.' },
+      // La prima tappa di Marte non suona la griglia della zona: suona il tema
+      // di Grisbino in thrash («Rosso Marte», src/marte-remix.js). Il blocco
+      // resta {root, bpm, pat} per la musica di riserva, se Tone non arriva.
+      { name: 'Rosso Marte', sub: 'Alex e il razzo pupazzo', chapter: 'CXXVIII', friend: 'alex', landmarks: ['rocket', 'colony'], music: { root: 45, bpm: 184, pat: 2, kit: 'thrash', chart: 'gt-marte' }, intro: 'Alex parte per Marte sul razzo pupazzo. La bassa gravità cambia i salti.' },
       { name: 'Il gioco di ChatGippitì', sub: 'ChatGippitì e il ghiaccio della colonia', chapter: 'CXXX', friend: 'chat', weak: 'charge', landmarks: ['colony'], sky: [0x8ac8ff, 0xffffff], fog: 0xe8f4ff, grass: 0xd8f0ff, earth: 0x7a8a9a, props: ['rock', 'tree'], intro: 'ChatGippitì è prigioniero nella colonia. Sul ghiaccio ogni frenata è più lunga.' },
       { name: 'La sfida della Super ScvreBadile', sub: 'Luca e la Super ScvreBadile', chapter: 'CXXXI', friend: 'luca', weak: 'slap', landmarks: ['shovel', 'colony'], sky: [0x8ac8ff, 0xffffff], fog: 0xe8f4ff, grass: 0xd8f0ff, earth: 0x7a8a9a, props: ['rock', 'tree'], intro: 'Luca impugna la Super ScvreBadile nella colonia. Attraversa il ghiaccio e liberalo.' },
       { name: 'Sopra le acque del Benaco', sub: 'Eustachio, Rosa e l’Aurora', chapter: 'CXLIII', friend: 'eustachio', friend2: 'rosa', landmarks: ['boat'], water: 0x5aa7d8, sky: [0x5aa7d8, 0xd8f3ff], fog: 0xbfe8ff, grass: 0x5a9a6a, earth: 0x4a5a6a, props: ['rock', 'tree'], intro: 'Eustachio e Rosa sono sull’Aurora, sopra le acque del Benaco. Liberali sul ghiaccio.' },
@@ -396,6 +399,10 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
       // `friends` decide il tema del mago: i livelli in cui Marie Antoine è
       // l'amico da liberare suonano "ma" invece del sorteggio (midi-charts.js).
       ...levelMusicChart({ id, blockIndex, levelInBlock: levelIndex + 1, friends }),
+      // Una tappa può portare un brano suo, che vince sul sorteggio: «Rosso
+      // Marte» suona il tema di Grisbino in thrash (src/marte-remix.js), non la
+      // griglia della zona. Il blocco resta per la musica di riserva.
+      ...(level.music?.chart ? level.music : {}),
     },
   };
 }));

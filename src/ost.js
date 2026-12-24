@@ -25,6 +25,7 @@ import { OPENING_TUNE, TRACK_TITLES } from './track-names.js';
 import { DNB_BPM } from './dnb.js';
 import { PATTERN_LOOPS, patternPassSeconds } from './audio-arranger.js';
 import { MA_BARS, MA_REMIXES, maRemixSeconds } from './ma-remixes.js';
+import { MARTE_FACTS, ROSSO_MARTE } from './marte-remix.js';
 
 /**
  * I titoli dei brani scritti, con la zona in cui nascono. I nomi stanno in
@@ -71,7 +72,14 @@ export function ostSeconds(seconds = 0) {
   return `${value.toFixed(1).replace('.', ',')} s`;
 }
 
-const chartName = (slug) => CHART_TITLES[slug]?.name || slug;
+const chartName = (slug) => (slug === ROSSO_MARTE.id ? ROSSO_MARTE.name : (CHART_TITLES[slug]?.name || slug));
+
+/**
+ * Misure di un brano suonabile: i tre MIDI trascritti stanno in `CHART_FACTS`,
+ * il thrash di «Rosso Marte» porta le sue da `marte-remix.js`. Così una tappa
+ * che suona un remix si descrive con le stesse parole delle altre.
+ */
+const chartFactsOf = (slug) => (slug === ROSSO_MARTE.id ? MARTE_FACTS : (CHART_FACTS[slug] || null));
 const kitName = (kit) => KITS[kitFor(kit).id]?.name || kitFor(kit).id;
 
 /**
@@ -81,7 +89,7 @@ const kitName = (kit) => KITS[kitFor(kit).id]?.name || kitFor(kit).id;
  */
 function chartWhere(slug, kit) {
   const title = chartName(slug);
-  const facts = CHART_FACTS[slug];
+  const facts = chartFactsOf(slug);
   if (!facts) return `«${title}» · kit ${kit}`;
   return `«${title}» · ${facts.bars} battute in ${facts.beatsPerBar}/4 · ${facts.bpm} BPM · ${ostSeconds(facts.seconds)} · kit ${kit}`;
 }
@@ -110,8 +118,8 @@ function levelTrack(level) {
       chart: music.chart,
       variant,
       kit,
-      bpm: music.chart === 'zone0' ? ZONE0_BPM : (CHART_FACTS[music.chart]?.bpm ?? 0),
-      seconds: music.chart === 'zone0' ? ZONE0_LENGTH : (CHART_FACTS[music.chart]?.seconds ?? 0),
+      bpm: music.chart === 'zone0' ? ZONE0_BPM : (chartFactsOf(music.chart)?.bpm ?? 0),
+      seconds: music.chart === 'zone0' ? ZONE0_LENGTH : (chartFactsOf(music.chart)?.seconds ?? 0),
       levelId: level.id,
       where: spec
         ? `«${OPENING_TUNE}» · variazione ${variant + 1}/${ZONE0_VARIANTS.length} · ${ZONE0_BARS} battute in ${ZONE0_BEATS_PER_BAR}/4 · ${ZONE0_BPM} BPM · kit ${kitName(kit)}`

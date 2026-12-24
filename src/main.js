@@ -10,6 +10,7 @@ import { Boss, Enemy, Fx, Gem, populate, populateDaily, fartAttack, Shot, BootPi
 import { zone0Music } from './zone0-chart.js';
 import { midiChartMusic } from './midi-charts.js';
 import { maRemixMusic } from './ma-remixes.js';
+import { marteMusic } from './marte-remix.js';
 import { ostPlaySpec, OST_TRACKS } from './ost.js';
 import { createOstPlayer } from './ost-player.js';
 import { OST_VIS_BARS } from './ost-visualizer.js';
@@ -128,9 +129,11 @@ function startMusic(track) {
   // serve il giro calcolato. Quello di zona 0 porta i timbri della variazione
   // del livello, i due MIDI della zona 1 no: suonano con il banco della zona.
   if (track?.chart) {
+    // Tre famiglie di brani: il giro di apertura, il thrash di «Rosso Marte»
+    // (che non è un MIDI e non è in `midi-charts.js`) e i MIDI trascritti.
     const charted = track.chart === 'zone0'
       ? zone0Music(track.variant ?? 0)
-      : midiChartMusic(track.chart);
+      : (marteMusic(track.chart) || midiChartMusic(track.chart));
     if (charted && audioBridge.playChartLevel(charted.track, { kit: track.kit, timbres: charted.timbres })) {
       audio.stopMusic();
       return;
@@ -181,7 +184,7 @@ async function playOstTrack(track) {
     // non esiste in `midi-charts.js`.
     const charted = spec.chart === 'zone0'
       ? zone0Music(spec.variant ?? 0)
-      : (maRemixMusic(spec.chart) || midiChartMusic(spec.chart));
+      : (maRemixMusic(spec.chart) || marteMusic(spec.chart) || midiChartMusic(spec.chart));
     if (!charted) return false;
     audio.stopMusic();
     audioBridge.playChartLevel(charted.track, { kit: spec.kit, timbres: charted.timbres });

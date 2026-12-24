@@ -196,12 +196,27 @@ export const KITS = {
     top: { wave: 'square', cutoff: 620, decay: 0.13, q: 6, env: 1.8, drive: 0.25 },
     lead: { wave: 'triangle', drive: 0 },
   }),
+  // Il banco di «Rosso Marte»: il thrash vuole un rullante in faccia e niente
+  // coda, perché i sedicesimi di chitarra riempiono già tutto lo spettro.
+  thrash: kit('thrash', 'remix', 'Thrash e doppia cassa', 'cassa secca, rullante in faccia, chitarra satura e nessuna coda', {
+    kick: { start: 142, end: 40, decay: 0.24, click: 0.78 },
+    snare: { tone: 196, decay: 0.13, noiseMix: 0.78 },
+    ghost: { tone: 216, decay: 0.055, noiseMix: 0.86 },
+    hat: { decay: 0.022, cutoff: 9400 },
+    openHat: { decay: 0.12, cutoff: 9000 },
+    clap: { decay: 0.08 },
+    ride: { decay: 0.3, base: 820 },
+    pad: { bright: 0.5, duration: 1.4 },
+    bass: { wave: 'sine', cutoff: 200, decay: 0.45, q: 1, env: 1.2 },
+    top: { wave: 'sawtooth', cutoff: 3100, decay: 0.11, q: 4, env: 2.8, drive: 0.85 },
+    lead: { wave: 'sawtooth', drive: 0.55 },
+  }),
 };
 
 export const DEFAULT_KIT = 'paese';
 
 /** I banchi che non appartengono a una zona: li usano solo i remix dell OST. */
-export const REMIX_KITS = ['reggaeton', 'metal', 'acido', 'passi'];
+export const REMIX_KITS = ['reggaeton', 'metal', 'acido', 'passi', 'thrash'];
 
 /** Zona → kit. Le cinque tappe legacy riusano il kit della zona che le somiglia. */
 export const ZONE_KITS = {

@@ -15,6 +15,7 @@ import { MA_CHART_LENGTH, MIDI_CHART_LENGTH } from './src/midi-charts.js';
 import { DNB_BPM } from './src/dnb.js';
 import { PATTERN_LOOPS, PATTERN_STEPS, PATTERN_STEP_BEATS } from './src/audio-arranger.js';
 import { OPENING_TUNE } from './src/track-names.js';
+import { ROSSO_MARTE } from './src/marte-remix.js';
 import {
   CHART_TITLES, HOME_THEME, OST_GROUPS, OST_TRACKS, ostCount, ostKeyName,
   ostPlaySpec, ostSeconds, ostTrack, ostTrackByName,
@@ -61,10 +62,17 @@ test('le righe dei brani scritti mostrano il titolo, non la sigla del file', () 
   // posto va il titolo del brano, come nei titoli di coda.
   // I remix del tema del mago sono brani scritti anche loro, ma hanno un nome
   // loro: qui si controllano i tre MIDI e le variazioni di apertura.
-  const charts = OST_TRACKS.filter((track) => track.kind === 'chart' && !track.chart.startsWith('ma-'));
+  const charts = OST_TRACKS.filter((track) => track.kind === 'chart' && !track.chart.startsWith('ma-') && track.chart !== ROSSO_MARTE.id);
   assert.ok(charts.length >= 4, `brani scritti in elenco: ${charts.length}`);
   for (const track of OST_TRACKS.filter((entry) => entry.chart?.startsWith('ma-'))) {
     assert.ok(track.name.startsWith("Marie Antoine's Theme"), `${track.id}: nome senza il tema del mago`);
+    assert.equal(/brano scritto/i.test(track.where), false, `${track.id}: resta la formula «brano scritto»`);
+  }
+  // Il thrash di «Rosso Marte» ha il nome della tappa e il titolo del tema nel
+  // dettaglio: si controlla a parte, come i remix del mago.
+  for (const track of OST_TRACKS.filter((entry) => entry.chart === ROSSO_MARTE.id)) {
+    assert.equal(track.name, 'Rosso Marte');
+    assert.ok(track.where.includes(ROSSO_MARTE.name), `${track.id}: manca il titolo del tema`);
     assert.equal(/brano scritto/i.test(track.where), false, `${track.id}: resta la formula «brano scritto»`);
   }
   for (const track of charts) {
