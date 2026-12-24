@@ -1,1 +1,13 @@
-{"updatedAt":null,"source":"https://github.com/toctocduck/grisbino-3d/issues","count":0,"entries":[]}
+{
+  "updatedAt": "2026-12-24T17:10:24.045Z",
+  "source": "https://github.com/toctocduck/grisbino-3d/issues?q=is%3Aissue%20in%3Atitle%20%22Guestbook%3A%22",
+  "count": 1,
+  "entries": [
+    {
+      "nickname": "T-Boy",
+      "message": "Ciao a tutti! Lasciate un saluto e ditemi come vi sembra il gioco!",
+      "at": "2026-12-24T17:10:03Z",
+      "url": "https://github.com/toctocduck/grisbino-3d/issues/8"
+    }
+  ]
+}
