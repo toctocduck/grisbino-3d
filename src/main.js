@@ -9,6 +9,8 @@ import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CH
 import { Boss, Enemy, Fx, Gem, populate, populateDaily, fartAttack, Shot, BootPickup } from './entities.js';
 import { zone0Music } from './zone0-chart.js';
 import { midiChartMusic } from './midi-charts.js';
+import { ostPlaySpec } from './ost.js';
+import { OST_VIS_BARS } from './ost-visualizer.js';
 import { addSlices, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
 import { AMMO_MAX, shotFor, spendAmmo, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
 import { voiceFor } from './voices.js';
@@ -135,6 +137,57 @@ function startMusic(track) {
   audio.startMusic(track);
 }
 function stopMusic() { audio.stopMusic(); audioBridge.stopMusic(); }
+
+/* ---------- OST del pannello: le stesse tracce, una per volta ---------- */
+/**
+ * Lo spettro per lo schermo dell'OST: prima il banco retro (che è quello che
+ * suona le tracce), poi il sintetizzatore di riserva. Null se nessuno dei due
+ * ha un analyser, e allora il visualizer disegna il segnale assente.
+ */
+const ostSpectrum = () => audioBridge.spectrum(OST_VIS_BARS) || audio.spectrum(OST_VIS_BARS) || null;
+
+/**
+ * Fa suonare una traccia del catalogo. Le tre strade sono quelle del gioco:
+ * tema della home, brano trascritto, griglia procedurale. Se il motore retro
+ * non è pronto lo si carica; se non arriva, il pannello lo dice invece di far
+ * credere che la traccia sia rotta.
+ */
+async function playOstTrack(track) {
+  const spec = ostPlaySpec(track);
+  if (!spec) return false;
+  primeAudio();
+  if (!audioBridge.isReady()) await audioBridge.warmUp();
+  if (!audioBridge.isReady()) {
+    ui.setOstPlaying(null);
+    ui.setOstNote('Il banco retro non è disponibile: senza Tone.js le tracce dell\'OST non partono. Il gioco resta giocabile con la musica di riserva.');
+    return false;
+  }
+  ui.setOstNote('');
+  // Il tema della home vuole il suo interruttore: menuMusic(true) è la stessa
+  // via della home, quindi OST e menu non possono divergere.
+  audioBridge.menuMusic(false);
+  if (spec.kind === 'home') {
+    audio.stopMusic();
+    audioBridge.menuMusic(true);
+  } else if (spec.kind === 'chart') {
+    const charted = spec.chart === 'zone0' ? zone0Music(spec.variant ?? 0) : midiChartMusic(spec.chart);
+    if (!charted) return false;
+    audio.stopMusic();
+    audioBridge.playChartLevel(charted.track, { kit: spec.kit, timbres: charted.timbres });
+  } else {
+    audio.stopMusic();
+    audioBridge.playPatternLevel(spec.music);
+  }
+  ui.setOstPlaying(spec.id);
+  return true;
+}
+
+/** Ferma la traccia dell'OST senza far ripartire la musica del menu. */
+function stopOstTrack() {
+  stopMusic();
+  audioBridge.menuMusic(false);
+  ui.setOstPlaying(null);
+}
 ui.onPower = (id) => tryActivatePower(id);
 // Le icone dell'audio in home, hub e tomo non hanno uno stato proprio:
 // chiamano la stessa funzione del tasto M, e il motore audio dice com'è
@@ -1115,6 +1168,17 @@ function openPanel(name, back = null) {
   else if (name === 'saves') { g.state = 'saves'; ui.openSaves(progress); }
   else if (name === 'library') { g.state = 'library'; ui.openLibrary(progress); }
   else if (name === 'commands') { g.state = 'commands'; ui.renderCommands(); ui.show(ui.commands, true); }
+  else if (name === 'ost') {
+    // L'OST non ha niente da sbloccare: si apre sempre. La musica del menu si
+    // spegne prima, altrimenti la traccia scelta suonerebbe sopra quella.
+    g.state = 'ost';
+    stopMusic();
+    audioBridge.menuMusic(false);
+    ui.openOst({ onPlay: playOstTrack, onStop: stopOstTrack });
+    ui.setOstNote(audioBridge.isReady()
+      ? 'Lo schermo disegna lo spettro della traccia scelta. Ogni riga è quello che il gioco suona in quella tappa.'
+      : 'Il banco retro sta caricando: le tracce partono quando è pronto.');
+  }
   else if (name === 'bossrush') {
     // La gabbia non si apre prima dei titoli di coda: il pannello lo dice, e
     // la zona sulla mappa non compare nemmeno.
@@ -1137,6 +1201,8 @@ function openPanel(name, back = null) {
 }
 
 function closePanel() {
+  if (g.state === 'ost') stopOstTrack();
+  ui.show(ui.ost, false);
   ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.waves, false);
   ui.show(ui.bossrush, false);
   ui.show(ui.commands, false);
@@ -1165,6 +1231,8 @@ document.getElementById('btn-waves')?.addEventListener('click', () => openPanel(
 // La corsa del giorno parte dritta dal suo pulsante: non c'è niente da scegliere.
 document.getElementById('btn-daily')?.addEventListener('click', () => launchDaily());
 document.getElementById('btn-library')?.addEventListener('click', () => openPanel('library'));
+document.getElementById('btn-ost')?.addEventListener('click', () => openPanel('ost'));
+document.getElementById('btn-ost-stop')?.addEventListener('click', stopOstTrack);
 // Pulsante principale: riprende la prima tappa non completata senza passare dalla mappa.
 document.getElementById('btn-play')?.addEventListener('click', () => {
   if (g.state !== 'menu') return;
@@ -1173,7 +1241,7 @@ document.getElementById('btn-play')?.addEventListener('click', () => {
 document.getElementById('btn-pause-camera')?.addEventListener('change', () => toggleCameraSticky());
 document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
-for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close', 'btn-library-close', 'btn-bossrush-close']) {
+for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close', 'btn-library-close', 'btn-bossrush-close', 'btn-ost-close']) {
   document.getElementById(id)?.addEventListener('click', closePanel);
 }
 
@@ -1308,6 +1376,7 @@ function handleSystemInput() {
   else if (g.state === 'codex') overlay = ui.codex;
   else if (g.state === 'collection') overlay = ui.collection;
   else if (g.state === 'saves') overlay = ui.saves;
+  else if (g.state === 'ost') overlay = ui.ost;
   else if (g.state === 'credits') overlay = ui.credits;
   if (!overlay) return;
 
@@ -2372,7 +2441,7 @@ addEventListener('keydown', (event) => {
     event.preventDefault(); ui.showWorldMap(progress, launchLevel, launchMinigame, openBossRushPanel); return;
   }
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
-  if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library', 'commands'].includes(g.state)) { closePanel(); return; }
+  if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library', 'commands', 'ost'].includes(g.state)) { closePanel(); return; }
   if (g.state === 'cinema' && !event.repeat && ['Space', 'Enter', 'Escape'].includes(event.code)) {
     event.preventDefault();
     if (event.code === 'Escape') finishCinema(); else advanceCinema();
@@ -2445,6 +2514,9 @@ function loop(now) {
   // durante il play, e prima del fondale: se il fondale sbaglia qualcosa il
   // modello gira lo stesso.
   ui.updatePanelModel(dt);
+  // Lo schermo dell'OST si disegna solo quando l'OST è aperto: chiuso, il
+  // visualizer non costa nemmeno un fotogramma.
+  if (g.state === 'ost') ui.paintOst(ostSpectrum(), dt);
   // Sfondi dei pannelli: disegno dove la scena 3D non c'è (raccolta, crediti,
   // console), scena viva dove c'è (pausa, salvataggi). Il fondale disegna solo
   // quando il passo di tempo cambia, quindi da fermo non costa niente.

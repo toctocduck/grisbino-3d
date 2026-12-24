@@ -14,6 +14,8 @@ import { MINIGAMES } from './minigame-core.js';
 import { sliceLabel, sliceStreakLabel, STREAK_MIN_SHOWN } from './slices.js';
 import { touchUi } from './device.js';
 import { dailyCode, dailyLabel, dailyTime, dailyRecordFor } from './daily.js';
+import { OST_GROUPS, OST_TRACKS, ostTrack } from './ost.js';
+import { createOstVisualizer } from './ost-visualizer.js';
 import {
   MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, ZONE_VIEWBOX,
   mapRegionState, currentMapRegion, zoneStopPoints, zoneRoutePath, getMapRegion,
@@ -131,6 +133,9 @@ export class UI {
     this.gameover = $('gameover');
     this.codex = $('codex'); this.collection = $('collection'); this.saves = $('saves');
     this.library = $('library'); this.commands = $('commands');
+    this.ost = $('ost'); this.ostBody = $('ost-body');
+    this.ostButtons = new Map(); this.ostVis = null; this.ostPlayingId = null;
+    this.ostHandlers = {};
     this.home = $('home'); this.screen = 'home';
     this.waves = $('waves'); this.wavesover = $('wavesover');
     this.bossrush = $('bossrush'); this.bossrushover = $('bossrushover');
@@ -1247,6 +1252,102 @@ export class UI {
     const canvas = $('codex-model');
     this.viewer?.resize(canvas?.clientWidth || 240, canvas?.clientHeight || 220);
     this.viewer?.update(0);
+  }
+
+  /* ---------- OST: le tracce del gioco, zona per zona ---------- */
+  /**
+   * Elenco delle tracce, un pulsante per riga: frecce per scorrere e Spazio per
+   * suonare valgono come negli altri pannelli, perché i gestori del focus
+   * cercano proprio i `button`. L'ordine è quello di src/ost.js: prima i brani,
+   * poi le zone, poi le tappe legacy.
+   */
+  renderOst(handlers = {}) {
+    this.ostHandlers = handlers;
+    const host = this.ostBody || $('ost-body');
+    if (!host) return [];
+    this.ostButtons = new Map();
+    host.replaceChildren();
+    for (const group of OST_GROUPS) {
+      const section = element('section', 'ost-group');
+      section.dataset.ostGroup = group.id;
+      section.appendChild(element('h3', '', group.label));
+      if (group.note) section.appendChild(element('p', 'ost-group-note', group.note));
+      const list = element('div', 'ost-list');
+      for (const track of group.tracks) {
+        const row = element('button', 'ost-row');
+        row.type = 'button';
+        row.dataset.ostId = track.id;
+        row.setAttribute('aria-label', `${track.name}. ${track.where}. Premi per suonare.`);
+        row.title = `${track.name} · ${track.where}`;
+        row.appendChild(element('span', 'ost-caret', '▶'));
+        const text = element('span', 'ost-row-text');
+        text.appendChild(element('b', '', track.name));
+        text.appendChild(element('small', '', track.where));
+        row.appendChild(text);
+        row.addEventListener('click', () => this.ostHandlers?.onPlay?.(track));
+        this.ostButtons.set(track.id, row);
+        list.appendChild(row);
+      }
+      section.appendChild(list);
+      host.appendChild(section);
+    }
+    const count = $('ost-count');
+    if (count) count.textContent = `${OST_TRACKS.length} tracce in ${OST_GROUPS.length} gruppi`;
+    return OST_TRACKS;
+  }
+
+  openOst(handlers = {}) {
+    this.renderOst(handlers);
+    this.show(this.ost, true);
+    this.ensureOstVisualizer();
+    this.setOstPlaying(null);
+  }
+
+  /**
+   * Lo schermo del visualizer: si costruisce una volta sola, alla prima
+   * apertura. Se il canvas non c'è (o manca il contesto 2D) resta null e il
+   * pannello funziona lo stesso, senza disegno.
+   */
+  ensureOstVisualizer() {
+    if (!this.ostVis) {
+      const canvas = $('ost-vis');
+      if (canvas) this.ostVis = createOstVisualizer(canvas);
+    }
+    return this.ostVis;
+  }
+
+  /**
+   * Un fotogramma dello schermo. Lo spettro arriva da fuori: la UI non legge
+   * l'audio, così il disegno è provabile e il motore resta l'unico padrone
+   * del suono. Con spettro null si disegna il segnale assente.
+   */
+  paintOst(spectrum = null, dt = 1 / 60) {
+    const vis = this.ensureOstVisualizer();
+    if (!vis) return null;
+    return vis.draw({ spectrum, playing: Boolean(this.ostPlayingId), dt });
+  }
+
+  /** Traccia in riproduzione: riga accesa, titolo e pulsante Ferma. */
+  setOstPlaying(id = null) {
+    this.ostPlayingId = id || null;
+    const track = id ? ostTrack(id) : null;
+    this.ostButtons?.forEach((row, key) => row.classList?.toggle('playing', key === this.ostPlayingId));
+    if (!track) this.ostPlayingId = null;
+    const now = $('ost-now');
+    if (now) now.textContent = track ? track.name : 'Niente in riproduzione';
+    const meta = $('ost-now-meta');
+    if (meta) meta.textContent = track ? track.where : 'Scegli una traccia dall\'elenco.';
+    const stop = $('btn-ost-stop');
+    if (stop) stop.disabled = !track;
+    if (this.ostVis && !track) this.ostVis.reset();
+    return track;
+  }
+
+  /** Riga di stato sotto il pulsante Ferma: dice perché non parte, se non parte. */
+  setOstNote(text = '') {
+    const note = $('ost-note');
+    if (note) note.textContent = text;
+    return text;
   }
 
   /* ---------- salvataggi ---------- */
