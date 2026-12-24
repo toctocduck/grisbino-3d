@@ -153,6 +153,16 @@ Il file `public/build.txt` contiene la versione del deploy e finisce nella build
 
 L’APK è una build debug, non pubblicata su Play Store. Richiede Android 6.0 o successivo, Android System WebView e connessione. Durante l’installazione Android può chiedere di autorizzare le fonti sconosciute soltanto per il browser o il file manager usato. L’APK è un guscio: dentro non c’è il gioco, la WebView carica la 0.46.0 pubblicata su `main` con `?app=1`, quindi il pad touch e i contenuti arrivano dal sito.
 
+## Guestbook
+
+La home ha una riga in più sotto le due porte, accanto ai titoli di coda: `guestbook.html`. È una pagina a sé in `public/`, come le due introduzioni, quindi non entra nel bundle del gioco e non tocca la scheda da telefono.
+
+Il guestbook è in tre passaggi. Chi gioca si registra con il nickname, il server lo controlla e gli restituisce una passphrase di tre parole e quattro cifre (`gatto-viola-9174`): nel registro restano il nickname, la data, l'impronta dell'indirizzo e l'hash PBKDF2 della passphrase, mai la passphrase in chiaro. Con nickname e passphrase si firma il muro, che mostra solo i saluti approvati. L'elenco dei giocatori lo legge solo chi ha il token di amministrazione.
+
+Su GitHub Pages da sola questa cosa non può esistere: la page serve file statici, non riceve registrazioni e non tiene un elenco privato. Per questo la pagina parla con un server esterno, e finché `const API = ''` in `public/guestbook.html` resta vuoto i moduli sono spenti e la pagina lo dice invece di dare errori di rete. La logica sta in `server/guestbook.mjs` (uguale per tutti), gli archivi in `server/cloudflare.mjs` (KV) e `server/node.mjs` (file JSON): la configurazione completa sta in `server/README.md`.
+
+Due cose da non raccontarsi: la passphrase non ferma un bot, perché anche un bot può registrarsi e riceverla, e lega un saluto a un nickname, non un amico a un estraneo. Quello che tiene pulito il muro sono i tetti nel codice (tre registrazioni per indirizzo al giorno, un saluto al minuto per giocatore, venti saluti al giorno poi si va in revisione, un indirizzo dentro al saluto va sempre in revisione) e la moderazione, che approva o cancella. `node test-guestbook.mjs` prova tutta questa parte, adattatori compresi, con un KV finto e uno store su file in una cartella temporanea.
+
 ## Avvio
 
 ```bash
