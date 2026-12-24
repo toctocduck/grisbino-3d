@@ -21,7 +21,7 @@ import { recordCollectible } from './collectibles.js';
 import { cutsceneFor } from './cutscenes.js';
 import { versusScript } from './versus.js';
 import { cinemaScript, createCinemaRunner } from './cinema.js';
-import { creditsFor } from './credits.js';
+import { CREDITS, creditsFor } from './credits.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
 import { GRISBINO_LIVES, livesFor, isRobot, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex, nextLevelLives } from './avatar.js';
 import { bodyRadius, crowdMove, PLAYER_RADIUS } from './colliders.js';
@@ -878,6 +878,7 @@ function advanceCinema() {
 /* ---------- titoli di coda ---------- */
 /** Dopo l'ultima tappa il gioco non torna al menu da solo: mostra i crediti. */
 function openCredits(credits, stats = {}) {
+  creditsReturn = null;
   g.state = 'credits'; input.reset(); stopMusic(); document.exitPointerLock?.();
   ui.clearDamage();
   ui.show(hint, false); ui.show(ui.hud, false);
@@ -889,6 +890,33 @@ function openCredits(credits, stats = {}) {
   });
   ui.show(ui.credits, true);
   return credits;
+}
+
+/**
+ * Titoli di coda aperti dal menu: stessi contenuti della fine dell'avventura,
+ * ma il sottotitolo dice cosa si sta leggendo e non nomina una partita che non
+ * è stata giocata, e alla chiusura si torna da dove si è arrivati.
+ */
+function openCreditsPanel() {
+  creditsReturn = (g.state === 'menu' && ui.screen === 'home') ? 'home' : 'menu';
+  g.state = 'credits'; input.reset(); document.exitPointerLock?.();
+  stopMusic(); audioBridge.menuMusic(false);
+  ui.clearDamage();
+  ui.show(ui.menu, false); ui.show(ui.home, false); ui.show(ui.done, false);
+  ui.show(hint, false); ui.show(ui.hud, false); ui.setBoss(null); ui.closeCinema();
+  ui.renderCredits(CREDITS, {
+    subtitle: 'Chi ha fatto il gioco, la musica e il libro.',
+    travelled: completedCount(),
+  }, () => closeCreditsPanel());
+  ui.show(ui.credits, true);
+}
+
+function closeCreditsPanel() {
+  ui.show(ui.credits, false);
+  const back = creditsReturn;
+  creditsReturn = null;
+  if (back === 'home') { showHome(); return; }
+  toMenu();
 }
 
 /**
@@ -1153,6 +1181,9 @@ document.getElementById('btn-quit').onclick = toMenu;
 
 /* ---------- pannelli: raccolta amici, collezionabili, salvataggi ---------- */
 let panelReturn = null; // 'menu' oppure 'pause'
+// Da dove si torna chiudendo i titoli di coda aperti dal menu; null quando i
+// titoli arrivano dalla fine dell'avventura.
+let creditsReturn = null;
 
 function openPanel(name, back = null) {
   const fromPause = g.state === 'paused';
@@ -1232,6 +1263,9 @@ document.getElementById('btn-waves')?.addEventListener('click', () => openPanel(
 document.getElementById('btn-daily')?.addEventListener('click', () => launchDaily());
 document.getElementById('btn-library')?.addEventListener('click', () => openPanel('library'));
 document.getElementById('btn-ost')?.addEventListener('click', () => openPanel('ost'));
+// Crediti dal menu: la label della home e quella dell'hub aprono lo stesso pannello.
+document.getElementById('btn-credits-home')?.addEventListener('click', openCreditsPanel);
+document.getElementById('btn-credits-hub')?.addEventListener('click', () => { if (g.state === 'menu') openCreditsPanel(); });
 document.getElementById('btn-ost-stop')?.addEventListener('click', stopOstTrack);
 // Pulsante principale: riprende la prima tappa non completata senza passare dalla mappa.
 document.getElementById('btn-play')?.addEventListener('click', () => {
@@ -2441,6 +2475,7 @@ addEventListener('keydown', (event) => {
     event.preventDefault(); ui.showWorldMap(progress, launchLevel, launchMinigame, openBossRushPanel); return;
   }
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
+  if (event.code === 'Escape' && !event.repeat && g.state === 'credits' && creditsReturn) { closeCreditsPanel(); return; }
   if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library', 'commands', 'ost'].includes(g.state)) { closePanel(); return; }
   if (g.state === 'cinema' && !event.repeat && ['Space', 'Enter', 'Escape'].includes(event.code)) {
     event.preventDefault();
