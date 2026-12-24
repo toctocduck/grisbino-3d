@@ -428,7 +428,7 @@ await test('la pagina scrive su GitHub e non chiama nessun server suo', () => {
   assert.ok(page.includes("from './guestbook-core.js'"), 'la pagina non usa le regole condivise');
   assert.ok(page.includes("const OWNER = 'toctocduck';") && page.includes("const REPO = 'grisbino-3d';"), 'manca il repository dei saluti');
   assert.ok(page.includes('window.open(url'), 'la pagina non apre la issue compilata');
-  assert.ok(page.includes('fetch(issuesApi(OWNER, REPO)'), 'la pagina non legge il muro da GitHub');
+  assert.ok(page.includes("fetch('./guestbook.json', { cache: 'no-store' })"), 'la pagina non legge il muro dal file');
   // Niente backend, niente indirizzo da configurare, niente stato «non collegato».
   assert.equal(page.includes('const API'), false, 'la pagina ha ancora un server da configurare');
   assert.equal(page.includes('non è ancora collegato'), false, 'la pagina parla ancora di un server che non c’è');
@@ -438,16 +438,40 @@ await test('la pagina scrive su GitHub e non chiama nessun server suo', () => {
   assert.ok(page.includes('href="./"'), 'manca il ritorno al gioco');
   // Il testo dei saluti arriva da terzi: si scrive come testo, non come HTML.
   assert.ok(page.includes('text.textContent = entry.message'), 'il saluto viene inserito come HTML');
-  // Il muro si ricorda l'ultima risposta: la API pubblica regala sessanta
-  // richieste all'ora per indirizzo, e un visitatore che ricarica non deve
-  // bruciarle tutte né vedere un muro vuoto quando GitHub frena.
-  assert.ok(page.includes('sessionStorage.setItem(CACHE_KEY'), 'il muro non ha memoria');
-  assert.ok(page.includes('const cached = readCache();'), 'il muro non riparte dalla copia in memoria');
-  assert.ok(page.includes('if (!cached) say(empty'), 'un freno di GitHub azzera anche la copia buona');
+  // Il muro è un file accanto alla pagina: niente API di GitHub dal browser,
+  // quindi niente limite di richieste e niente freno da mostrare a chi passa.
+  assert.equal(page.includes('api.github.com'), false, 'la pagina chiama ancora la API di GitHub');
+  assert.equal(page.includes('sessionStorage'), false, 'la pagina si porta ancora dietro la cache del muro');
   assert.equal(page.includes('innerHTML'), false, 'la pagina costruisce HTML con dentro il testo di altri');
   for (const jargon of ['token', 'endpoint', 'Bearer']) {
     assert.equal(page.includes(jargon), false, `gergo da sviluppatore nella pagina: ${jargon}`);
   }
+});
+
+await test('il muro è un file del sito, generato dalla Action del repository', async () => {
+  const seed = JSON.parse(await readFile(new URL('./public/guestbook.json', import.meta.url), 'utf8'));
+  assert.ok(Array.isArray(seed.entries), 'guestbook.json non ha una lista di saluti');
+  assert.equal(typeof seed.count, 'number', 'guestbook.json non dice quanti saluti ci sono');
+  assert.ok(seed.entries.every((entry) => typeof entry.nickname === 'string' && typeof entry.message === 'string'), 'guestbook.json contiene saluti senza nome o senza testo');
+
+  const script = await readFile(new URL('./scripts/build-guestbook.mjs', import.meta.url), 'utf8');
+  assert.ok(script.includes('entryFromIssue'), 'lo script non rilegge le issue con le regole condivise');
+  assert.ok(script.includes('GITHUB_TOKEN') && script.includes('GH_TOKEN'), 'lo script non usa il token della Action');
+  // Se GitHub non risponde il file resta com'è: un muro svuotato da un errore
+  // di rete sarebbe peggio di un muro vecchio di sei ore.
+  assert.ok(script.includes('process.exit(1)'), 'lo script non si ferma quando la lettura fallisce');
+  assert.ok(script.includes('public/guestbook.json non toccato'), 'lo script non dice che il file è rimasto com’è');
+  // Nessun saluto nuovo, nessun commit: la Action non deve riscrivere il file
+  // ogni sei ore solo per cambiare la data.
+  assert.ok(script.includes('JSON.stringify(previous.entries) === JSON.stringify(entries)'), 'lo script riscrive il file anche senza saluti nuovi');
+
+  const workflow = await readFile(new URL('./.github/workflows/guestbook.yml', import.meta.url), 'utf8');
+  assert.ok(workflow.includes('issues:'), 'la Action non parte quando arriva un saluto');
+  assert.ok(workflow.includes('contents: write'), 'la Action non può committare il muro');
+  assert.ok(workflow.includes('issues: read'), 'la Action non ha il permesso di leggere le issue');
+  assert.ok(workflow.includes('node scripts/build-guestbook.mjs'), 'la Action non lancia lo script');
+  assert.ok(workflow.includes('git diff --quiet -- public/guestbook.json'), 'la Action committa anche quando il muro non cambia');
+  assert.equal(workflow.includes('pull_request_target'), false, 'la Action si mette in ascolto delle pull request');
 });
 
 await test('dalla home si arriva al guestbook', () => {
