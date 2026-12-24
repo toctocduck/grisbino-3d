@@ -29,7 +29,7 @@ Le due schermate condividono lo stato `menu` di `g.state`: `showHome()` e `toMen
 
 La musica del menu suona anche quando si legge o si sceglie una tappa, e fino alla 0.52.3 l'unico modo di spegnerla era il tasto `M`, che in quelle schermate nessuno indovina. Dalla 0.52.4 c'è un pulsante con la cassa e le onde in tre punti: l'angolo in alto a destra della home, la testata dell'hub accanto a `Home`, e la testata del tomo fra il collegamento alle introduzioni e `Chiudi`. Tutti e tre portano `data-audio-toggle` e si comportano allo stesso modo, compreso il tomo, dove il pulsante resta fermo mentre si sfogliano le pagine.
 
-Il disegno non è nell'HTML: `ui.mountAudioToggles()` crea l'SVG una volta per pulsante al primo avvio, con la cassa, le due onde e la croce già dentro, e non lo ricostruisce più. Lo stato non vive nel pulsante: `ui.setAudioMuted(muted)` legge `audio.muted` e lo riflette su tutti e tre insieme, con la classe `is-muted` per il disegno, `aria-pressed` e un'etichetta che dice cosa succede premendo («Audio attivo, premi per spegnere»). Il clic chiama `ui.onAudio`, che in `main.js` è la stessa `toggleMute()` del tasto `M`: tastiera, pulsanti e pad touch (`SELECT`, che manda `KeyM`) non possono divergere, perché la verità è una sola. `test-audio-toggle.mjs` monta i pulsanti su un DOM finto, controlla il disegno, il clic, le due etichette, l'ordine nell'HTML e le regole CSS.
+Il disegno non è nell'HTML: `ui.mountAudioToggles()` crea l'SVG una volta per pulsante al primo avvio, con la cassa, le due onde e la croce già dentro, e non lo ricostruisce più. Lo stato non vive nel pulsante: `ui.setAudioMuted(muted)` legge `audio.muted` e lo riflette su tutti insieme (home, hub, tomo e pannello OST), con la classe `is-muted` per il disegno, `aria-pressed` e un'etichetta che dice cosa succede premendo («Audio attivo, premi per spegnere»). Il clic chiama `ui.onAudio`, che in `main.js` è la stessa `toggleMute()` del tasto `M`: tastiera, pulsanti e pad touch (`SELECT`, che manda `KeyM`) non possono divergere, perché la verità è una sola. `test-audio-toggle.mjs` monta i pulsanti su un DOM finto, controlla il disegno, il clic, le due etichette, l'ordine nell'HTML e le regole CSS.
 
 Nel CSS le onde e la croce ci sono sempre e si spengono a vicenda: `.audio-toggle:not(.is-muted) .audio-slash` nasconde la croce quand'è acceso, `.audio-toggle.is-muted .audio-wave` nasconde le onde quand'è spento. Spento il fondo diventa scuro, così lo stato si legge anche da lontano. Il pulsante è 44 pixel per lato, con `focus-visible` per la tastiera, e sulla scheda dei telefoni (`html.mobile-gate`) sparisce con il resto.
 
@@ -69,6 +69,16 @@ La pagina del libro, che ora si apre dalla porta «Il tomo» della home, usa `sr
 ## Musica della home
 
 La batteria della home non è più drum and bass. La melodia e gli accordi sono identici alla 0.26.0, ma il tema è riscritto a 88 BPM come boom bap lento, il tipo di hip hop astratto e polveroso dei primi Boards of Canada: cassa rada, rullante sul due e sul quattro, hi-hat swingati, fantasmi in levare, nessun fill virtuosistico. Il dettaglio tecnico sta nella sezione Audio; qui basta la conseguenza pratica, cioè che il loop dura circa 87 secondi invece di 44 e che il menu non sente due volte di fila la stessa misura.
+
+## OST
+
+Il menu ha una porta in più, «OST»: un pannello con le tracce musicali del gioco, zona per zona, ognuna con il suo nome, che si ascoltano una per volta. Dentro ci sono sessantotto righe in quattordici gruppi: il tema della home, i brani scritti (le cinque variazioni del brano di apertura, `gto`, `gt` e il tema di Marie Antoine) e poi tutte le cinquantanove tappe, dalla zona 0 alle dieci zone fino alle cinque tappe legacy. Ogni riga dice quello che suona lì: per una tappa con brano scritto scrive il nome del brano e le sue misure, per una tappa procedurale scrive la griglia, la tonica in italiano con l'ottava (SOL3, LA#2), il BPM e il kit della zona.
+
+Il catalogo non è un elenco scritto a mano: `src/ost.js` lo ricava da `LEVELS`, da `LEVEL_BLOCKS` e dalle costanti dei brani, quindi una tappa aggiunta domani compare da sola e una riga non può dire una cosa diversa da quella che il livello dichiara. `test-ost.mjs` confronta ogni riga con il suo livello, controlla che le cinquantanove tappe ci siano una volta sola, che i kit esistano davvero e che i tre brani portino battute, BPM e durata veri.
+
+Le tracce non sono file: si suonano con gli stessi motori del gioco. Il tema della home passa da `audioBridge.menuMusic(true)`, i brani trascritti da `audioBridge.playChartLevel()` con il loro kit e i loro timbri, le griglie da `audioBridge.playPatternLevel()`. Se il banco retro non è caricato il pannello lo scrive sotto il pulsante invece di far credere che la traccia sia rotta: senza Tone.js non parte niente, e il gioco continua con la musica di riserva.
+
+Il peso è quello di due moduli e nient'altro: `src/ost.js` sono 9,5 kB di sorgente (3,4 kB compressi) e `src/ost-visualizer.js` 8,5 kB (3,1 kB compressi), mentre i brani erano già nel bundle da prima (`src/midi-charts.js` 88,6 kB e `src/zone0-chart.js` 26,9 kB, perché il gioco li suona in partita). Il catalogo importa solo costanti: non costruisce i quattromila eventi dei brani all'avvio, cosa che servirebbe a un pannello che forse nessuno apre. Aperto il pannello, il costo per fotogramma è una lettura da 64 bin e un paio di cento rettangoli su un canvas da 320×180; chiuso, il visualizer non viene nemmeno chiamato.
 
 ## Statistiche nella home
 
@@ -796,6 +806,8 @@ Ogni personaggio ha un verso quando raccoglie una fetta: una riga in `voices.js`
 
 Controlli: `initAudio()` sblocca il contesto dentro un gesto utente, `setUnderwaterMode(true)` porta il filtro master a 400 Hz in acqua, in pausa e nei minigiochi, `playSfx('jump'|'collect'|'damage')` suona salto, raccolta e danno, `setMuted` segue il tasto `M`.
 
+Lo spettro del visualizer dell'OST viene da una presa vera, non da numeri finti. Il motore retro crea un `Tone.Analyser` di tipo `fft` da 64 bin e lo aggancia al compressore, che è l'ultimo nodo prima della destinazione: un analyser non ha uscita, quindi ascolta senza cambiare il suono. `getSpectrum()` porta i dB da -100..0 in un valore 0..1 con il fondo a -70 dB, perché sotto quella soglia è il silenzio del contesto e non la musica, e restituisce `null` se l'analyser non esiste, così chi disegna sa distinguere «nessun segnale» da «segnale a zero». La riserva WebAudio fa lo stesso con un `AnalyserNode` agganciato al master, creato la prima volta che serve: spento l'OST non costa niente. `test-audio.mjs` controlla la normalizzazione, il caso senza `Tone.Analyser` e il fatto che il `dispose` liberi anche la presa.
+
 Tone e `@tonejs/midi` non sono in `package.json` né in `package-lock.json`, e `npm ci` in CI installa solo quel lockfile: `audio-bridge.js` li carica a runtime da CDN con `import(/* @vite-ignore */ ...)`. Se la CDN non risponde il bridge resta muto, `status` diventa `failed` e il gioco continua col vecchio motore, senza errori. Per avere tutto nel bundle servono `npm install tone @tonejs/midi` e il lockfile aggiornato: senza quel passaggio i due pacchetti non possono essere importati staticamente.
 
 Il limite da dichiarare: qui non c'è browser né uscita audio, quindi la resa timbrica, la differenza percepita tra i kit e il mix non sono stati ascoltati. I test verificano struttura, routing, conteggi di eventi, cancellazione del trasporto, catena dei nodi con un Tone finto e che i campioni di due kit siano davvero diversi, non il suono. Resta anche il limite del motore di riserva: `audio.js` sintetizza gli effetti e i versi ma non conosce i kit, quindi se la CDN di Tone non risponde le musiche di livello tornano senza carattere di zona.
@@ -893,6 +905,7 @@ test-menu.mjs     test del menu: emblema, pulsante di ripresa, tagline assente e
 test-home.mjs     test della home a due porte e del palco: piani alternati, camera, diorama, CSS e filo con main
 test-cinema.mjs   test della regia: timeline, durate, inquadrature, aerea e ritorno al gioco
 test-preview.mjs  test dell'anteprima dei link: description breve, open graph coerente, niente build né APK
+test-ost.mjs       test del catalogo OST: tracce per zona, brani scritti, ricerca per nome, peso
 test-versus.mjs   test delle 153 battute, dei tempi e delle posizioni di camera
 test-credits.mjs  test dei titoli di coda: sezioni, licenze, font e ultima tappa
 test-slices.mjs   test delle fette come punteggio: contatore, drop, nessuna spesa e HUD
@@ -923,6 +936,8 @@ test-voices.mjs   test dei versi: specie, generi, registri e sintesi su un conte
 test-book.mjs     test del libro: capitoli, sblocchi, impaginazione e lettore su un DOM finto
 test-props.mjs    test dei collider dei prop, delle zone riservate e del piazzamento su tutti i livelli
 test-mobile.mjs   test del blocco da telefono: riconoscimento dei sistemi, pagina informativa e doorman
+test-ost-panel.mjs test del pannello OST su un DOM finto: sessantotto righe, clic, riga accesa, Ferma
+test-ost-visualizer.mjs test dello schermo PSX: barre, cime che scendono, scansione, palette e geometria
 test-life.mjs     test di vite e barra: tre colpi per cuore, barra vuota con le vite in piedi, cadute e cure
 ```
 
