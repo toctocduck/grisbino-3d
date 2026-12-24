@@ -13,6 +13,12 @@
 // tappa. Chi è rinchiuso in gabbia nella tappa corrente non è una riserva
 // valida: liberarlo con sé stesso sarebbe un cortocircuito. La caduta nel vuoto
 // costa una vita a gatti e amici, mentre un robot si spegne per sempre.
+//
+// Una sola zona non comincia con Grisbino in campo: la zona 7 mette il gattone
+// in gabbia nella prima tappa e dà il comando a Stefano, che è un amico come gli
+// altri (tre cuori, tre vite) ma si presenta all'ingresso della zona. Chi
+// comincia non cambia le regole di chi sostituisce: dopo un ko entra l'ultimo
+// liberato, e se è Grisbino si gioca Grisbino.
 
 import { findFriend } from './levels.js';
 
@@ -43,6 +49,20 @@ export const GRISBINO_BAR = 3;
 export const CAT_BAR = 2;
 /** Punti della barra degli amici che non sono gatti né robot. */
 export const FRIEND_BAR = 3;
+
+/**
+ * Chi comanda all'ingresso di una zona. Grisbino è l'eroe di tutte tranne una:
+ * la zona 7 mette in gabbia lui e dà il comando a Stefano (il livello porta
+ * `hero`, vedi src/levels.js). Vittorie e ko non cambiano la regola: chi entra
+ * in campo dopo un ko è sempre un amico liberato, `hero` dice solo con chi si
+ * comincia la zona.
+ * @param {object|null} level tappa corrente
+ * @returns {string} nome dell'eroe, mai vuoto
+ */
+export function zoneHero(level) {
+  const name = typeof level?.hero === 'string' ? level.hero.trim() : '';
+  return name || 'Grisbino';
+}
 
 /** true se il nome è un gatto del cast. Senza nome vale Grisbino. */
 export function isCat(name) { return CATS.includes(name || 'Grisbino'); }

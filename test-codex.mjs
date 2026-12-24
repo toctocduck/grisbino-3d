@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CHARACTERS } from './src/levels.js';
+import { CHARACTERS, GRISBINO_PRISONER } from './src/levels.js';
 import { PanelViewer } from './src/panel-viewer.js';
 import { FRIEND_LORE, HIDDEN_TEXT, codexEntry, codexComplete, hiddenCodexEntry } from './src/codex.js';
 import { LEVELS } from './src/levels.js';
@@ -99,8 +99,18 @@ test('ogni amico liberabile nei livelli compare nella raccolta', () => {
   const names = new Set(Object.values(CHARACTERS).map((character) => character.name));
   const used = new Set();
   for (const level of LEVELS) for (const friend of level.friends || []) used.add(friend.name);
+  // Grisbino in gabbia non è un amico da liberare: è lui quello da salvare, e
+  // nella zona 7 la scheda della raccolta resta la sua, senza doppioni.
+  assert.ok(used.has(GRISBINO_PRISONER.name), 'nessun livello ha Grisbino in gabbia');
+  used.delete(GRISBINO_PRISONER.name);
   for (const name of used) assert.ok(names.has(name), `amico non in raccolta: ${name}`);
   assert.ok(used.size >= 20, `pochi amici usati: ${used.size}`);
+});
+
+test('il Grisbino in gabbia sta solo nella prima tappa delle indagini', () => {
+  const caged = LEVELS.filter((level) => (level.friends || []).some((friend) => friend.name === GRISBINO_PRISONER.name));
+  assert.deepEqual(caged.map((level) => level.id), ['indagini-1'], 'chi tiene Grisbino in gabbia');
+  assert.equal(Object.values(CHARACTERS).some((character) => character.name === GRISBINO_PRISONER.name), false, 'il prigioniero è entrato nella raccolta');
 });
 
 test('il visore della raccolta disegna e ruota il modello', () => {

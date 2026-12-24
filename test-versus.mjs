@@ -28,13 +28,15 @@ test('solo le tappe con boss e amico hanno la scenetta', () => {
   for (const level of tutorial) assert.equal(versusScript(level), null, `${level.id}: lezione senza boss`);
 });
 
-test('tre battute nell’ordine amico, boss, Grisbino, con i nomi veri', () => {
+test('tre battute nell’ordine amico, boss, eroe, con i nomi veri', () => {
   for (const level of playable) {
     const script = versusScript(level);
-    assert.deepEqual(script.beats.map((beat) => beat.who), ['friend', 'boss', 'grisbino'], level.id);
+    // Nella zona 7 l'eroe è Stefano: la terza battuta è sua, non di Grisbino.
+    const hero = level.hero || 'Grisbino';
+    assert.deepEqual(script.beats.map((beat) => beat.who), ['friend', 'boss', hero === 'Grisbino' ? 'grisbino' : 'hero'], level.id);
     assert.equal(script.beats[0].name, level.friends[0].name, `${level.id}: nome dell'amico`);
     assert.equal(script.beats[1].name, level.boss.name, `${level.id}: nome del boss`);
-    assert.equal(script.beats[2].name, 'Grisbino', `${level.id}: nome dell'eroe`);
+    assert.equal(script.beats[2].name, hero, `${level.id}: nome dell'eroe`);
     assert.deepEqual(script.beats.map((beat) => beat.shot), ['friend', 'boss', 'hero'], level.id);
     assert.equal(script.bossKind, level.boss.kind);
   }

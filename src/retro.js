@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DREAM_FRAGMENT, dreamUniforms } from './dream.js';
+import { NOIR_FRAGMENT, noirUniforms } from './noir.js';
 
 export const RETRO_COLOR_LEVELS = 31;
 // Griglia di rasterizzazione: il lato corto in pixel interni. A 240 i nomi dei
@@ -111,11 +112,15 @@ vec3 psychedelic(vec2 uv) {
   color *= 1.0 + 0.14 * uPsyAmount * sin(uPsyTime * 3.3 + (uv.x + uv.y) * 9.0);
   return color;
 }
-`;
+${NOIR_FRAGMENT}`;
 
 const POST_FRAGMENT_TAIL = `
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
+  // Il bianco e nero arriva dopo la conversione in sRGB: il contrasto si misura
+  // sui valori che si vedono, non su quelli lineari in cui la scena è calcolata.
+  // A intensità zero la funzione restituisce il colore intatto.
+  gl_FragColor.rgb = noirGrade(gl_FragColor.rgb, vUv);
   gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0.0, 1.0);
   float dither = retroDither(vUv * uRetroResolution);
   gl_FragColor.rgb = floor(gl_FragColor.rgb * uRetroColorLevels + dither) / uRetroColorLevels;
@@ -160,6 +165,7 @@ export class RetroRenderer {
         uPsyAmount: psychedelicUniforms.uPsyAmount,
         uPsyTime: psychedelicUniforms.uPsyTime,
         ...dreamUniforms,
+        ...noirUniforms,
       },
       vertexShader: POST_VERTEX_SHADER,
       fragmentShader: POST_FRAGMENT_SHADER,

@@ -113,7 +113,7 @@ await test('il game over non è un livello fallito e lascia ripartire la zona', 
   // La ripartenza è un ricominciamento pulito della zona.
   const again = main.slice(main.indexOf('function restartZone()'), main.indexOf('function handleDeath()'));
   assert.ok(again.includes('zoneFirstLevelIndex(LEVELS, current)'), 'manca la prima tappa della zona');
-  assert.ok(again.includes('g.zoneHp = GRISBINO_LIVES'), 'il gatto deve ripartire con sette vite');
+  assert.ok(again.includes('g.zoneAvatar = null;'), 'la zona deve ripartire dal gatto');
   assert.ok(again.includes('g.zoneFreed = []; g.fallenAvatars = []; g.usedAvatars = []; g.zoneKey = \'\';'), 'la squadra deve ripartire vuota');
   assert.ok(again.includes('{ force: true }'), 'il riavvio deve ignorare il blocco delle tappe');
 
@@ -175,7 +175,7 @@ await test('renderGameOver scrive il pannello e collega i pulsanti, su un DOM fi
   const body = document.getElementById('gameover-body');
   assert.equal(body.children.length, 6, 'riga, zona, tappa, caduti, gabbia e ripartenza');
   assert.equal(body.children[0].className, 'gameover-line');
-  assert.ok(body.children[0].textContent.includes('sette vite'));
+  assert.ok(body.children[0].textContent.includes('Le 7 vite di Grisbino'), body.children[0].textContent);
   assert.equal(body.children[1].textContent, 'Zona 1 · Le colline');
   assert.equal(body.children[2].textContent, 'Tappa: Il basso di Grisbino');
   assert.equal(body.children[3].textContent, 'Amici caduti in questa zona: 2');
@@ -191,6 +191,18 @@ await test('renderGameOver scrive il pannello e collega i pulsanti, su un DOM fi
   assert.equal(typeof button.onclick, 'function', 'il pulsante del menu non ha un gestore');
   button.onclick();
   assert.equal(menus, 1, 'il pulsante non torna al menu');
+
+  // Nella zona 7 cade Stefano, non Grisbino: il resoconto deve dire il nome
+  // dell'eroe della zona e le sue vite, non le sette del gattone.
+  ui.renderGameOver({ zone: 'Zona 7 · Le indagini di Stefano', level: 'Il primo caso di Stefano', hero: 'Stefano', heroLives: 5, friends: 1, caged: 0, first: 'Il primo caso di Stefano' },
+    () => {}, () => {});
+  const noirBody = document.getElementById('gameover-body');
+  assert.ok(noirBody.children[0].textContent.startsWith('Stefano è caduto'), noirBody.children[0].textContent);
+  assert.equal(/Grisbino/.test(noirBody.children[0].textContent), false, 'il resoconto nomina ancora Grisbino');
+  assert.ok(noirBody.children[0].textContent.includes('ultima vita'), 'la riga di Stefano parla di vite di Grisbino');
+  assert.equal(noirBody.children.length, 5, 'riga, zona, tappa, caduti e ripartenza');
+  const restart = noirBody.children[noirBody.children.length - 1];
+  assert.ok(restart.textContent.includes('5 vite'), restart.textContent);
 
   // Senza gabbie e senza caduti il corpo resta corto, senza righe a zero.
   ui.renderGameOver({ level: '', friends: 0, caged: 0 }, () => {}, () => {});

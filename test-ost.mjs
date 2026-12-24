@@ -17,6 +17,7 @@ import { PATTERN_LOOPS, PATTERN_STEPS, PATTERN_STEP_BEATS } from './src/audio-ar
 import { OPENING_TUNE } from './src/track-names.js';
 import { ROSSO_MARTE } from './src/marte-remix.js';
 import { EPIC_BATTLE } from './src/finale-epic.js';
+import { NOIR_CUE } from './src/noir-jazz.js';
 import {
   CHART_TITLES, HOME_THEME, OST_GROUPS, OST_TRACKS, ostCount, ostKeyName,
   ostPlaySpec, ostSeconds, ostTrack, ostTrackByName,
@@ -68,7 +69,7 @@ test('le righe dei brani scritti mostrano il titolo, non la sigla del file', () 
   // tema nel dettaglio, quindi si controllano a parte.
   const battle = [ROSSO_MARTE, EPIC_BATTLE];
   const charts = OST_TRACKS.filter((track) => track.kind === 'chart' && !track.chart.startsWith('ma-')
-    && !battle.some((entry) => entry.id === track.chart));
+    && !battle.some((entry) => entry.id === track.chart) && track.chart !== NOIR_CUE.id);
   assert.ok(charts.length >= 4, `brani scritti in elenco: ${charts.length}`);
   for (const track of OST_TRACKS.filter((entry) => entry.chart?.startsWith('ma-'))) {
     assert.ok(track.name.startsWith("Marie Antoine's Theme"), `${track.id}: nome senza il tema del mago`);
@@ -85,6 +86,15 @@ test('le righe dei brani scritti mostrano il titolo, non la sigla del file', () 
       assert.ok(track.where.includes(spec.name), `${track.id}: manca il titolo del tema`);
       assert.equal(/brano scritto/i.test(track.where), false, `${track.id}: resta la formula «brano scritto»`);
     }
+  }
+  // Il jazz noir suona in tutte e cinque le tappe delle indagini: si controlla
+  // a parte perché le righe sono cinque e non una.
+  const noirRows = OST_TRACKS.filter((track) => track.chart === NOIR_CUE.id);
+  assert.equal(noirRows.length, 5, `tappe delle indagini: ${noirRows.length}`);
+  for (const track of noirRows) {
+    assert.equal(track.bpm, NOIR_CUE.bpm);
+    assert.ok(track.where.includes(NOIR_CUE.name), `${track.id}: manca il titolo del brano`);
+    assert.equal(/brano scritto/i.test(track.where), false, `${track.id}: resta la formula «brano scritto»`);
   }
   for (const track of charts) {
     const title = track.chart === 'zone0' ? OPENING_TUNE : CHART_TITLES[track.chart].name;

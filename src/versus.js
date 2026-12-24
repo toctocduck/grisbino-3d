@@ -165,9 +165,9 @@ const LEVEL_LINES = {
     retort: 'Caso chiuso in tre round: movente la cintura, colpevole il mio basso.',
   },
   'indagini-5': {
-    friend: 'Pierre, artista del Luna Park. Mi hanno rapito durante il numero e il pubblico aspetta: chiudi tu lo show.',
-    taunt: 'La mia tela ha ottomila fili e nessuna uscita. Il tuo numero è già finito.',
-    retort: 'Lo faccio in tre atti: entro, pizzico la tela e libero Pierre.',
+    friend: 'Pierre, artista del Luna Park. Mi hanno preso durante il numero, con la tela ancora tesa: chiudi tu lo show.',
+    taunt: 'La mia tela ha ottomila fili e nessuna uscita. Il tuo caso è archiviato, detective.',
+    retort: 'I casi si archiviano con una firma: la mia sta sulla tua tela, in fondo al tendone.',
   },
   'silicio-1': {
     friend: 'Nei server, con la gabbia chiusa e la password dentro. Il vento laterale è l’ultimo dei problemi.',
@@ -395,6 +395,9 @@ export function versusScript(level) {
   if (!friends.length) return null;
   const bossName = level.boss.name || 'il boss di zona';
   const friendName = friends[0].name;
+  // L'eroe della zona non è sempre Grisbino: in zona 7 la terza battuta è di
+  // Stefano, quindi il nome (e il `who`) arrivano dal livello e non dal default.
+  const heroName = typeof level.hero === 'string' && level.hero ? level.hero : 'Grisbino';
   // Ogni tappa ha le sue tre righe; il tipo di boss e le formule generiche
   // restano solo come rete di sicurezza per un livello aggiunto in fretta.
   const custom = LEVEL_LINES[level.id];
@@ -404,13 +407,14 @@ export function versusScript(level) {
   const beats = [
     { who: 'friend', name: friendName, shot: 'friend', text: fill(friendLine, values) },
     { who: 'boss', name: bossName, shot: 'boss', text: fill(lines.taunt, values) },
-    { who: 'grisbino', name: 'Grisbino', shot: 'hero', text: fill(lines.retort, values) },
+    { who: heroName === 'Grisbino' ? 'grisbino' : 'hero', name: heroName, shot: 'hero', text: fill(lines.retort, values) },
   ].map((beat) => ({ ...beat, seconds: beatSeconds(beat.text) }));
   return {
     id: level.id,
     name: level.name,
     bossName,
     friendName,
+    heroName,
     bossKind: level.boss.kind,
     beats,
     vsSeconds: VS_SECONDS,

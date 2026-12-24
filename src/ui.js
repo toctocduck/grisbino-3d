@@ -1893,14 +1893,20 @@ export class UI {
     const body = $('gameover-body');
     if (body) {
       body.replaceChildren();
-      body.appendChild(element('p', 'gameover-line', 'Le sette vite di Grisbino e la squadra della zona sono a terra: nessun amico può più prenderne il posto.'));
+      // L'eroe della zona non è sempre Grisbino: la zona 7 si gioca con
+      // Stefano, e il resoconto deve dire il nome di chi è caduto davvero.
+      const hero = typeof stats.hero === 'string' && stats.hero ? stats.hero : 'Grisbino';
+      const lives = Math.max(1, Math.floor(Number(stats.heroLives) || 7));
+      body.appendChild(element('p', 'gameover-line', hero === 'Grisbino'
+        ? `Le ${lives} vite di Grisbino e la squadra della zona sono a terra: nessun amico può più prenderne il posto.`
+        : `${hero} è caduto con la sua ultima vita e la squadra della zona è a terra: nessun altro amico può prenderne il posto.`));
       if (stats.zone) body.appendChild(element('p', 'gameover-zone', stats.zone));
       if (stats.level) body.appendChild(element('p', 'gameover-level', `Tappa: ${stats.level}`));
       const fallen = Math.max(0, Math.floor(Number(stats.friends) || 0));
       if (fallen > 0) body.appendChild(element('p', 'gameover-friends', `Amici caduti in questa zona: ${fallen}`));
       const caged = Math.max(0, Math.floor(Number(stats.caged) || 0));
       if (caged > 0) body.appendChild(element('p', 'gameover-caged', `Amici ancora in gabbia: ${caged}, non possono entrare in campo.`));
-      if (stats.first) body.appendChild(element('p', 'gameover-restart', `La zona riparte da «${stats.first}» con sette vite.`));
+      if (stats.first) body.appendChild(element('p', 'gameover-restart', `La zona riparte da «${stats.first}» con ${lives} ${lives === 1 ? 'vita' : 'vite'}.`));
     }
     const retry = $('btn-gameover-retry');
     if (retry) retry.onclick = () => onRestart?.();

@@ -12,6 +12,7 @@ import { midiChartMusic } from './midi-charts.js';
 import { maRemixMusic } from './ma-remixes.js';
 import { marteMusic } from './marte-remix.js';
 import { epicMusic } from './finale-epic.js';
+import { noirMusic } from './noir-jazz.js';
 import { ostPlaySpec, OST_TRACKS } from './ost.js';
 import { createOstPlayer } from './ost-player.js';
 import { OST_VIS_BARS } from './ost-visualizer.js';
@@ -27,7 +28,7 @@ import { versusScript } from './versus.js';
 import { cinemaScript, createCinemaRunner } from './cinema.js';
 import { CREDITS, creditsFor } from './credits.js';
 import { buildSaveFile, parseSaveFile, saveFileName } from './savefile.js';
-import { GRISBINO_LIVES, livesFor, isRobot, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex, nextLevelLives } from './avatar.js';
+import { GRISBINO_LIVES, livesFor, isRobot, deathOutcome, zoneEntry, reserveCount, zoneFriendNames, zonePool, zoneFirstLevelIndex, nextLevelLives, zoneHero } from './avatar.js';
 import { bodyRadius, crowdMove, PLAYER_RADIUS } from './colliders.js';
 import { affinityMultiplier, natureLabel, natureSummary } from './affinity.js';
 import { Ally } from './allies.js';
@@ -51,6 +52,7 @@ import { StickyAim } from './camera-sticky.js';
 import { loadCameraSticky, saveCameraSticky } from './camera-prefs.js';
 import { RetroRenderer } from './retro.js';
 import { setDreamTime } from './dream.js';
+import { setNoirStyle, setNoirTime } from './noir.js';
 import { applyDreamMood, bootSlotFor, bootsAfterPickup, bootsShownFor } from './intro.js';
 import { damageDirection } from './damage.js';
 import { Nameplates } from './labels.js';
@@ -134,7 +136,7 @@ function startMusic(track) {
     // (che non è un MIDI e non è in `midi-charts.js`) e i MIDI trascritti.
     const charted = track.chart === 'zone0'
       ? zone0Music(track.variant ?? 0)
-      : (marteMusic(track.chart) || epicMusic(track.chart) || midiChartMusic(track.chart));
+      : (marteMusic(track.chart) || epicMusic(track.chart) || noirMusic(track.chart) || midiChartMusic(track.chart));
     if (charted && audioBridge.playChartLevel(charted.track, { kit: track.kit, timbres: charted.timbres })) {
       audio.stopMusic();
       return;
@@ -185,7 +187,7 @@ async function playOstTrack(track) {
     // non esiste in `midi-charts.js`.
     const charted = spec.chart === 'zone0'
       ? zone0Music(spec.variant ?? 0)
-      : (maRemixMusic(spec.chart) || marteMusic(spec.chart) || epicMusic(spec.chart) || midiChartMusic(spec.chart));
+      : (maRemixMusic(spec.chart) || marteMusic(spec.chart) || epicMusic(spec.chart) || noirMusic(spec.chart) || midiChartMusic(spec.chart));
     if (!charted) return false;
     audio.stopMusic();
     audioBridge.playChartLevel(charted.track, { kit: spec.kit, timbres: charted.timbres });
@@ -705,12 +707,20 @@ function startLevel(index, options = {}) {
   // e meno sole direzionale, quindi ombre larghe e nessun controluce duro. Le
   // altre tappe restano con la loro luce di sempre.
   applyDreamMood(def);
+  // Zona 7: il filtro bianco e nero (src/noir.js) prende il posto del sogno.
+  // `setNoirStyle(null)` spegne tutto nelle altre zone: il frammento del post
+  // salta la funzione con un `if`, quindi nessun ramo nuovo nel gioco normale.
+  const noirMood = setNoirStyle(def.noir || null);
+  const noirOn = noirMood.amount > 0;
   const dreamMood = Boolean(def.tutorial === true && def.dream);
   g.levelHemi = mood.hemi ?? 0xffffff;
   hemi.color.setHex(g.levelHemi);
-  hemi.intensity = darkness ? 0.28 : dreamMood ? 1.0 : 0.75;
-  sun.intensity = darkness ? 0.35 : dreamMood ? 0.82 : 1.15;
-  playerLight.intensity = darkness ? 1.6 : 0;
+  // Il bianco e nero mangia il colore, non la luce: la zona 7 alza l'ambiente e
+  // il sole e accende una luce addosso al giocatore, così la sagoma del
+  // detective si stacca dal grigio del prato e la pioggia non diventa rumore.
+  hemi.intensity = darkness ? 0.28 : noirOn ? 0.92 : dreamMood ? 1.0 : 0.75;
+  sun.intensity = darkness ? 0.35 : noirOn ? 1.22 : dreamMood ? 0.82 : 1.15;
+  playerLight.intensity = darkness ? 1.6 : noirOn ? 0.8 : 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
   g.player = new Player(g.world, {
     rules, hpMax: grisbinoLives, onHurt: playerHurt, onShield: shieldBlock,
@@ -721,6 +731,10 @@ function startLevel(index, options = {}) {
   // delle vite. I cuori sono le vite, e quelle si trascinano fra le tappe della
   // zona con il +1 dell'ingresso (src/avatar.js, nextLevelLives).
   g.player.applySpecies('Grisbino', grisbinoLives);
+  // L'eroe della zona: Grisbino ovunque, Stefano in zona 7. All'ingresso in zona
+  // (o dopo un game over) si comincia con lui e con le vite della sua specie;
+  // se la zona è già in corso vince l'avatar con cui si è chiusa la tappa prima.
+  const heroName = zoneHero(def);
   if (g.zoneAvatar) {
     const character = findFriend(g.zoneAvatar);
     if (character) {
@@ -732,9 +746,23 @@ function startLevel(index, options = {}) {
       g.player.applySpecies(character.name, nextLevelLives(carriedFor(character.name), character.name, { fresh: zone.reset }));
       g.player.mesh.position.copy(g.player.p);
     } else { g.zoneAvatar = null; }
+  } else if (heroName !== 'Grisbino') {
+    const character = findFriend(heroName);
+    if (character) {
+      const weapon = weaponFor(character.name);
+      g.player.setAvatar(buildFriendAvatar(character.name, character.color, weapon), character.name);
+      g.player.weapon = weapon;
+      g.player.applySpecies(character.name, nextLevelLives(carriedFor(character.name), character.name, { fresh: zone.reset }));
+      g.player.mesh.position.copy(g.player.p);
+    }
   }
+  // Il nome sopra la testa parte dall'eroe della zona: senza questo, la prima
+  // tappa della zona 7 chiamerebbe «Grisbino» un detective in impermeabile.
+  g.zoneAvatar = g.zoneAvatar || (heroName !== 'Grisbino' ? heroName : null);
   applyCheatMods(g.player, cheats);
-  announceWeapon(BASS_WEAPON);
+  // L'etichetta del tasto attacco segue l'arma in mano: in zona 7 è l'armonica
+  // di Stefano, non il basso di Grisbino.
+  announceWeapon(g.player.weapon || BASS_WEAPON);
   // Il primo tratto del percorso è la direzione iniziale, non un asse fisso.
   const firstPath = g.world.path?.[1];
   if (firstPath) {
@@ -1655,8 +1683,10 @@ function gameOver() {
   ui.setBoss(null);
   const def = LEVELS[g.levelIndex];
   const caged = g.friends.filter((friend) => !friend.freed).length;
+  const hero = g.player?.avatar || zoneHero(def);
   ui.renderGameOver({
     level: def?.name || '', zone: zoneLabel(), friends: g.fallenAvatars.length, caged,
+    hero, heroLives: livesFor(hero),
     lives: 0, first: LEVELS[zoneFirstLevelIndex(LEVELS, def)]?.name || '',
   },
   () => { ui.show(ui.gameover, false); restartZone(); },
@@ -2586,7 +2616,7 @@ function loop(now) {
   psyche += (psycheTarget - psyche) * Math.min(1, dt * 2.4);
   if (!closing && psyche < 0.01) psyche = 0;
   psycheTime += dt;
-  dreamClock += dt; setDreamTime(dreamClock);
+  dreamClock += dt; setDreamTime(dreamClock); setNoirTime(dreamClock);
   if (g.world) {
     plates.update(camera, g.state === 'play');
     retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });

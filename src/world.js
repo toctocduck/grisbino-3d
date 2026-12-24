@@ -18,9 +18,30 @@ const WEATHER = {
   braci: { color: 0xff9a4a, size: 0.16, fall: -0.7, drift: 0.9, count: 90 },
   spore: { color: 0xa8e8c8, size: 0.2, fall: -0.3, drift: 0.6, count: 100 },
   scintille: { color: 0xfff2a8, size: 0.13, fall: -0.55, drift: 1.7, count: 120 },
-  pioggia: { color: 0x9ab8d8, size: 0.1, fall: 6.5, drift: 0.3, count: 220 },
+  // La pioggia è l'unica con `streak`: non pallini tondi ma strisce (LineSegments),
+  // perché nella zona 7 deve leggersi come pioggia da film, non come neve grigia.
+  pioggia: { color: 0xc8d4e8, fall: 9, drift: 0.18, count: 320, streak: 0.62, lean: 0.12, opacity: 0.5 },
   polvere: { color: 0xe8d8c0, size: 0.16, fall: 0.2, drift: 1.0, count: 100 },
 };
+
+/** Spec del meteo per nome: petali, foglie, neve, sabbia, pioggia... o null. */
+export function weatherSpec(name) {
+  return WEATHER[name] || null;
+}
+
+/**
+ * Le due estremità di una goccia: testa (dove arriva) e coda (da dove viene).
+ * La coda sta sopra di `streak` ed è scostata di `lean`, quindi la striscia è
+ * obliqua come la pioggia vera. Sei numeri: x, y, z, x, y, z.
+ */
+export function rainSegment(head, spec) {
+  const x = Number(head?.x) || 0;
+  const y = Number(head?.y) || 0;
+  const z = Number(head?.z) || 0;
+  const streak = Math.max(0, Number(spec?.streak) || 0);
+  const lean = Number(spec?.lean) || 0;
+  return [x, y, z, x + lean, y + streak, z];
+}
 
 /*
  * Trappola per topi. La tavoletta è lunga sull'asse Z e larga sull'asse X; la
@@ -934,26 +955,41 @@ export class World {
 
   // Particelle atmosferiche per zona: petali, neve, sabbia, braci, pioggia.
   buildWeather(rng) {
-    const spec = WEATHER[this.def.atmosphere?.weather];
+    const spec = weatherSpec(this.def.atmosphere?.weather);
     if (!spec) return;
     const count = this.lowPower ? Math.max(24, Math.ceil(spec.count * 0.4)) : spec.count;
     const spread = 64;
-    const positions = new Float32Array(count * 3);
+    // Una goccia a striscia occupa due vertici, quindi sei numeri invece di tre.
+    const stride = spec.streak > 0 ? 6 : 3;
+    const positions = new Float32Array(count * stride);
     const speeds = new Float32Array(count);
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (rng() - 0.5) * spread;
-      positions[i * 3 + 1] = rng() * 26 - 3;
-      positions[i * 3 + 2] = (rng() - 0.5) * spread;
+      const head = { x: (rng() - 0.5) * spread, y: rng() * 26 - 3, z: (rng() - 0.5) * spread };
       speeds[i] = 0.4 + rng() * 0.9;
+      if (stride === 6) {
+        positions.set(rainSegment(head, spec), i * 6);
+      } else {
+        positions[i * 3] = head.x;
+        positions[i * 3 + 1] = head.y;
+        positions[i * 3 + 2] = head.z;
+      }
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const material = new THREE.PointsMaterial({ color: spec.color, size: spec.size, transparent: true, opacity: 0.8, depthWrite: false });
-    const points = new THREE.Points(geometry, material);
+    let points;
+    if (stride === 6) {
+      const material = new THREE.LineBasicMaterial({
+        color: spec.color, transparent: true, opacity: spec.opacity ?? 0.5, depthWrite: false,
+      });
+      points = new THREE.LineSegments(geometry, material);
+    } else {
+      const material = new THREE.PointsMaterial({ color: spec.color, size: spec.size, transparent: true, opacity: 0.8, depthWrite: false });
+      points = new THREE.Points(geometry, material);
+    }
     points.position.set(this.arena.x, Math.max(0, this.arena.y) + 2, this.arena.z);
     points.frustumCulled = false;
     this.group.add(points);
-    this.weather = { points, spec, positions, speeds, count, spread };
+    this.weather = { points, spec, positions, speeds, count, spread, stride };
   }
 
   _syncPlatformMesh(p) {
@@ -1059,15 +1095,22 @@ export class World {
   updateWeather(dt) {
     const w = this.weather;
     if (!w) return;
-    const { spec, positions, speeds, count, spread } = w;
+    const { spec, positions, speeds, count, spread, stride } = w;
     const down = spec.fall >= 0;
     for (let i = 0; i < count; i++) {
-      positions[i * 3 + 1] += spec.fall * dt * (0.6 + speeds[i]);
-      positions[i * 3] += Math.sin(this.time * 0.6 + i) * spec.drift * dt;
-      positions[i * 3 + 2] += Math.cos(this.time * 0.45 + i) * spec.drift * 0.5 * dt;
-      if (down ? positions[i * 3 + 1] < -3 : positions[i * 3 + 1] > 24) positions[i * 3 + 1] = down ? 24 : -3;
-      if (Math.abs(positions[i * 3]) > spread / 2) positions[i * 3] *= -0.96;
-      if (Math.abs(positions[i * 3 + 2]) > spread / 2) positions[i * 3 + 2] *= -0.96;
+      const base = stride === 6 ? i * 6 : i * 3;
+      positions[base + 1] += spec.fall * dt * (0.6 + speeds[i]);
+      positions[base] += Math.sin(this.time * 0.6 + i) * spec.drift * dt;
+      positions[base + 2] += Math.cos(this.time * 0.45 + i) * spec.drift * 0.5 * dt;
+      if (down ? positions[base + 1] < -3 : positions[base + 1] > 24) positions[base + 1] = down ? 24 : -3;
+      if (Math.abs(positions[base]) > spread / 2) positions[base] *= -0.96;
+      if (Math.abs(positions[base + 2]) > spread / 2) positions[base + 2] *= -0.96;
+      if (stride === 6) {
+        // La coda si muove con la testa: la striscia non deve allungarsi cadendo.
+        positions[base + 3] = positions[base] + (spec.lean || 0);
+        positions[base + 4] = positions[base + 1] + spec.streak;
+        positions[base + 5] = positions[base + 2];
+      }
     }
     w.points.geometry.attributes.position.needsUpdate = true;
   }

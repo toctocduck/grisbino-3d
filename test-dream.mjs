@@ -150,8 +150,11 @@ test('main.js accende il sogno della lezione e lo spegne altrove', () => {
   assert.match(intro, /def\?\.tutorial === true && def\.dream \? def\.dream : null/);
   // Con il sogno acceso la luce si ammorbidisce davvero: più ambiente, meno sole.
   assert.match(main, /const dreamMood = Boolean\(def\.tutorial === true && def\.dream\);/);
-  assert.match(main, /hemi\.intensity = darkness \? 0\.28 : dreamMood \? 1\.0 : 0\.75;/);
-  assert.match(main, /sun\.intensity = darkness \? 0\.35 : dreamMood \? 0\.82 : 1\.15;/);
+  assert.match(main, /hemi\.intensity = darkness \? 0\.28 : noirOn \? 0\.92 : dreamMood \? 1\.0 : 0\.75;/);
+  assert.match(main, /sun\.intensity = darkness \? 0\.35 : noirOn \? 1\.22 : dreamMood \? 0\.82 : 1\.15;/);
+  // La zona 7 accende anche la luce addosso al giocatore, che è quella che
+  // stacca il detective dal grigio del prato.
+  assert.match(main, /playerLight\.intensity = darkness \? 1\.6 : noirOn \? 0\.8 : 0;/);
   // Il sogno passa dal renderer retro, non da un secondo passaggio.
   assert.equal(count(main, 'new THREE.WebGLRenderer'), 1);
 });

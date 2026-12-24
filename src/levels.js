@@ -132,8 +132,28 @@ export const CHARACTERS = {
   povia: { name: 'Povia', title: 'Povia, cantautore', color: 0xd9a43a, line: 'Ho la chitarra accordata. Il resto lo vediamo dopo.' },
 };
 
+/**
+ * Grisbino in gabbia. Il gattone non sta nella raccolta degli amici (la sua
+ * scheda è quella del protagonista, non un cimelio da sbloccare), ma la zona 7
+ * lo mette in gabbia come qualsiasi altro prigioniero: qui ha nome, colore e
+ * battuta, così la gabbia lo sa disegnare e la riserva lo sa schierare.
+ */
+export const GRISBINO_PRISONER = Object.freeze({
+  name: 'Grisbino',
+  title: 'Grisbino, il gattone',
+  color: 0x8d939c,
+  line: 'Tre notti al buio, senza il basso. Grazie, detective: da qui in poi ci penso io.',
+});
+
+/** Risolve la chiave di un prigioniero, Grisbino compreso. */
+export function friendByKey(key) {
+  if (!key) return null;
+  return key === 'grisbino' ? GRISBINO_PRISONER : (CHARACTERS[key] || null);
+}
+
 /** Ritrova un amico già liberato per nome, così l'avatar riusa lo stesso modello. */
 export function findFriend(name) {
+  if (name === GRISBINO_PRISONER.name) return GRISBINO_PRISONER;
   return Object.values(CHARACTERS).find((character) => character.name === name) || null;
 }
 
@@ -223,17 +243,27 @@ const BLOCK_DEFS = [
     ],
   },
   {
+    // Zona 7, l'unica in cui non si gioca Grisbino: il gattone è in gabbia e il
+    // caso lo porta avanti Stefano, detective privato (hero). Tutti e cinque i
+    // livelli girano con il filtro bianco e nero (noir) e con la pioggia, e la
+    // tavolozza non è più blu notte ma una scala di grigi: il filtro toglie il
+    // colore, quindi la separazione fra terreno, nemici e protagonista deve
+    // stare nella luminanza, non nella tinta. I valori sono tarati perché il
+    // prato resti sopra il fianco dell'isola, gli avversari sopra il prato e i
+    // gioielli restino bianchi.
     id: 'indagini', name: 'Le indagini di Stefano', ruleName: 'Raccogli tutte le fette-indizio', rules: { gemGoal: 35, skipBoss: true }, landmarks: ['clueBoard'],
-    sky: [0x3a4a7a, 0x9a7ab8], fog: 0x6a5a8a, grass: 0x4a7a6a, earth: 0x3a3a4a, props: ['house', 'lantern', 'antenna'], islands: 10,
-    enemy: { kind: 'detective', name: 'Ombra del covo', color: 0x4a4a5a, weak: 'slap', speed: 2.8, hp: 1, density: 0.5 },
-    boss: { kind: 'spider', name: 'Il Topo-Ragno', color: 0x8a3ab8, hp: 10 }, music: { root: 50, bpm: 104, pat: 1 },
-    atmosphere: { weather: 'pioggia', hemi: 0xb9c2e2, fogNear: 22, fogFar: 80 }, traps: ['topo', 'latte'],
+    hero: 'stefano',
+    noir: { amount: 1, exposure: 1.25, contrast: 0.52, grain: 0.022, vignette: 0.28, rain: 0.2 },
+    sky: [0x1c1e26, 0x6e6f78], fog: 0x3a3b43, grass: 0x6a6b73, earth: 0x3e3f47, props: ['house', 'lantern', 'antenna'], islands: 10,
+    enemy: { kind: 'detective', name: 'Ombra del covo', color: 0x9ea0a4, weak: 'slap', speed: 2.8, hp: 1, density: 0.5 },
+    boss: { kind: 'spider', name: 'Il Topo-Ragno', color: 0xc6c4c0, hp: 10 }, music: { root: 50, bpm: 92, pat: 1, chart: 'gt-noir' },
+    atmosphere: { weather: 'pioggia', hemi: 0xd6dae2, fogNear: 24, fogFar: 86 }, traps: ['topo', 'latte'],
     levels: [
-      { name: 'Il primo caso di Stefano', sub: 'Stefano e la prima mappa di indizi', chapter: 'LXXIII', friend: 'stefano', intro: 'Stefano cerca le fette-indizio per il suo primo caso. Raccoglile e apri il portale.' },
-      { name: 'Il caso di Elena', sub: 'Elena e la lettera piena di indizi', chapter: 'LXXIV', friend: 'elena', landmarks: ['letter'], intro: 'Elena ha lasciato una lettera piena di indizi. Raccogli le fette-indizio e apri il portale.' },
-      { name: 'Mission: Improbable', sub: 'Alex e i server del covo', chapter: 'LXXVII', friend: 'alex', landmarks: ['server'], intro: 'Alex ha lasciato una traccia nei server del covo. Raccogli le fette-indizio e apri il portale.' },
-      { name: 'Il gemello veneziano', sub: 'Bepi e la gondola dei canali', chapter: 'LXXX', friend: 'bepi', landmarks: ['gondola'], water: 0x3a6a8a, intro: 'Bepi e la sua gondola segnano la pista tra i canali. Raccogli le fette-indizio e apri il portale.' },
-      { name: 'Il mirabolante Topo-Ragno', sub: 'Pierre e il Luna Park', chapter: 'LXXXI', friend: 'pierre', friend2: 'stefano', rules: { skipBoss: false }, landmarks: ['ferrisWheel'], intro: 'Pierre è scomparso nel Luna Park. Raccogli le fette-indizio e sconfiggi il Topo-Ragno.' },
+      { name: 'Il primo caso di Stefano', sub: 'Grisbino sparito, un taccuino nuovo', chapter: 'LXXIII', friend: 'grisbino', intro: 'Grisbino è sparito da tre notti. Stefano apre il caso con l’impermeabile buono: il gattone è in gabbia sopra i tetti.' },
+      { name: 'Il caso di Elena', sub: 'Elena e la lettera piena di indizi', chapter: 'LXXIV', friend: 'elena', landmarks: ['letter'], intro: 'Elena ha lasciato una lettera piena di indizi e poi è sparita anche lei. Stefano la segue tra i canali, sotto la pioggia.' },
+      { name: 'Mission: Improbable', sub: 'Alex e i server del covo', chapter: 'LXXVII', friend: 'alex', landmarks: ['server'], intro: 'Alex ha lasciato una traccia nei server del covo: un cavo, una password e tre spiegazioni. Stefano ne legge metà.' },
+      { name: 'Il gemello veneziano', sub: 'Bepi e la gondola dei canali', chapter: 'LXXX', friend: 'bepi', landmarks: ['gondola'], water: 0x4a525c, intro: 'Bepi e la sua gondola segnano la pista tra i canali. Il covo ha l’acqua alta, i coccodrilli e nessun testimone.' },
+      { name: 'Il mirabolante Topo-Ragno', sub: 'Pierre, Elena e il Luna Park', chapter: 'LXXXI', friend: 'pierre', friend2: 'elena', rules: { skipBoss: false }, landmarks: ['ferrisWheel'], intro: 'Pierre è sparito nel Luna Park ed Elena di nuovo, dal tendone. Il Topo-Ragno occupa le giostre: chiudi il caso.' },
     ],
   },
   {
@@ -339,8 +369,8 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
   if (hasBonus) bonusIndex++;
   const tintAmount = (block.tintAmount ?? 0.035) * levelIndex;
   const tintTarget = block.tint ?? 0xffffff;
-  const friends = [CHARACTERS[level.friend]];
-  if (level.friend2) friends.push(CHARACTERS[level.friend2]);
+  const friends = [friendByKey(level.friend)];
+  if (level.friend2) friends.push(friendByKey(level.friend2));
   return {
     id,
     name: level.name,
@@ -352,6 +382,13 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
     blockIndex,
     levelInBlock: levelIndex + 1,
     legacy: false,
+    // L'eroe della zona: vuoto per tutte tranne la zona 7, dove in campo si
+    // gioca il detective (src/avatar.js, zoneHero). Il nome è quello della
+    // scheda personaggio, non la chiave: serve a findFriend e alle armi.
+    hero: block.hero ? (CHARACTERS[block.hero]?.name || null) : null,
+    // Il filtro bianco e nero della zona (src/noir.js): null vuol dire shader
+    // spento, e il frammento del post salta tutto con un `if`.
+    noir: block.noir ? { ...block.noir } : null,
     seed: 101 + index * 37,
     islands: block.islands + Math.floor(blockIndex / 3) + (levelIndex % 2),
     sky: level.sky || [mixColor(block.sky[0], tintTarget, tintAmount), mixColor(block.sky[1], tintTarget, tintAmount * 0.7)],
@@ -404,8 +441,10 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
       ...levelMusicChart({ id, blockIndex, levelInBlock: levelIndex + 1, friends }),
       // Una tappa può portare un brano suo, che vince sul sorteggio: «Rosso
       // Marte» suona il tema di Grisbino in thrash (src/marte-remix.js), non la
-      // griglia della zona. Il blocco resta per la musica di riserva.
-      ...(level.music?.chart ? level.music : {}),
+      // griglia della zona. Il blocco resta per la musica di riserva. La zona 7
+      // dichiara il brano una volta sola nel blocco (`music.chart`), così tutte
+      // e cinque le tappe suonano lo stesso jazz noir (src/noir-jazz.js).
+      ...(level.music?.chart ? level.music : (block.music?.chart ? { chart: block.music.chart } : {})),
     },
   };
 }));

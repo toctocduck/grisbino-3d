@@ -692,6 +692,14 @@ export function buildFriend(name, color) {
       b(box(0.02, 0.2, 0.02, 0x4a2a12), -0.36, 0.31, 0.3);
       break;
     }
+    case 'Grisbino': {
+      // Il gattone in gabbia nella zona 7: è lo stesso modello del protagonista
+      // (buildCat), senza basso perché in cella non passa l'arco. Serve alla
+      // gabbia e alla riserva, non alla raccolta degli amici.
+      const cat = buildCat({ fur: color, belly: 0xf4f0e8, bass: false });
+      g.add(cat);
+      break;
+    }
     case 'Elena': {
       // Collaboratrice metodica: giacca rosa, gonna, coda di cavallo, blocchetto.
       humanoid(b, g, { top: 0xc85a7a, bottom: 0x3a3a4a, shoes: 0x2a2018, hair: 0x6a3a22 });

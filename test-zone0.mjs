@@ -10,6 +10,7 @@ import {
 import { LEVELS, NEW_LEVELS, INTRO_LEVELS, LEVEL_BLOCKS } from './src/levels.js';
 import { ROSSO_MARTE } from './src/marte-remix.js';
 import { EPIC_BATTLE } from './src/finale-epic.js';
+import { NOIR_CUE } from './src/noir-jazz.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -141,7 +142,7 @@ test('il brano resta nei quattro livelli del primo blocco dopo l’apertura', ()
 });
 
 test('gli altri livelli pescano soltanto i brani scritti', () => {
-  const allowed = new Set(['gto', 'gt', 'ma', ROSSO_MARTE.id, EPIC_BATTLE.id]);
+  const allowed = new Set(['gto', 'gt', 'ma', ROSSO_MARTE.id, EPIC_BATTLE.id, NOIR_CUE.id]);
   const drawn = NEW_LEVELS.filter((level) => level.music.chart && level.music.chart !== 'zone0');
   for (const level of drawn) {
     assert.ok(allowed.has(level.music.chart), `${level.id} pesca solo un brano scritto`);
@@ -161,7 +162,13 @@ test('gli altri livelli pescano soltanto i brani scritti', () => {
   const epic = drawn.filter((level) => level.music.chart === EPIC_BATTLE.id);
   assert.deepEqual(epic.map((level) => level.id), ['finale-5'], 'l\'assedio sta sull\'ultima tappa');
   assert.equal(epic[0].music.kit, 'battaglia');
-  const fixed = new Set(['ma', ROSSO_MARTE.id, EPIC_BATTLE.id]);
+  // Il jazz noir è una scelta come il thrash e l'assedio: le cinque tappe delle
+  // indagini lo suonano tutte, quindi non entra nel conto dei sorteggiati.
+  const noir = drawn.filter((level) => level.music.chart === NOIR_CUE.id);
+  assert.deepEqual(noir.map((level) => level.id),
+    ['indagini-1', 'indagini-2', 'indagini-3', 'indagini-4', 'indagini-5'], 'il noir copre la zona 7');
+  for (const level of noir) assert.equal(level.music.kit, 'noir', `${level.id}: kit del brano`);
+  const fixed = new Set(['ma', ROSSO_MARTE.id, EPIC_BATTLE.id, NOIR_CUE.id]);
   const rolled = drawn.filter((level) => !fixed.has(level.music.chart));
   assert.ok(rolled.length <= NEW_LEVELS.length * 0.2, 'pochi livelli sorteggiati, non tutti');
 });

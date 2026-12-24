@@ -27,6 +27,7 @@ import { PATTERN_LOOPS, patternPassSeconds } from './audio-arranger.js';
 import { MA_BARS, MA_REMIXES, maRemixSeconds } from './ma-remixes.js';
 import { MARTE_FACTS, ROSSO_MARTE } from './marte-remix.js';
 import { EPIC_BATTLE, EPIC_FACTS } from './finale-epic.js';
+import { NOIR_CUE, NOIR_FACTS } from './noir-jazz.js';
 
 /**
  * I titoli dei brani scritti, con la zona in cui nascono. I nomi stanno in
@@ -81,6 +82,9 @@ export function ostSeconds(seconds = 0) {
 const BATTLE_CHARTS = {
   [ROSSO_MARTE.id]: { name: ROSSO_MARTE.name, facts: MARTE_FACTS },
   [EPIC_BATTLE.id]: { name: EPIC_BATTLE.name, facts: EPIC_FACTS },
+  // Il jazz noir non è un remix: è un brano nuovo, e suona in tutte e cinque le
+  // tappe della zona 7.
+  [NOIR_CUE.id]: { name: NOIR_CUE.name, facts: NOIR_FACTS },
 };
 
 const chartName = (slug) => BATTLE_CHARTS[slug]?.name || CHART_TITLES[slug]?.name || slug;
@@ -232,9 +236,40 @@ function legacyGroup() {
   return {
     id: 'legacy',
     label: 'Tappe legacy',
-    note: 'Le cinque tappe fuori dalla campagna a blocchi, ognuna con il kit della zona che le somiglia.',
-    tracks: levels.map(levelTrack),
+    note: 'Le cinque tappe fuori dalla campagna a blocchi, ognuna con il kit della zona che le somiglia, e in fondo le griglie ritirate: quelle che suonavano nella zona 7 prima del jazz noir. Restano ascoltabili perché sono ancora suonabili, ma nessuna tappa le usa più.',
+    tracks: [...levels.map(levelTrack), ...retiredTracks()],
   };
+}
+
+/**
+ * Le griglie che la zona 7 usava prima di passare al jazz noir: una per tappa,
+ * con il suo giro e il suo passo (104, 107, 110, 113, 116 BPM). Non le suona più
+ * nessun livello, ma sono state la musica delle indagini per mesi e buttarle via
+ * sarebbe stato come cancellare una pagina del quaderno. Stanno qui, con il kit
+ * della zona, e si ascoltano dal pannello come tutte le altre.
+ */
+const RETIRED_PATTERNS = [
+  { level: 'Il primo caso di Stefano', root: 50, bpm: 104, pat: 1 },
+  { level: 'Il caso di Elena', root: 52, bpm: 107, pat: 2 },
+  { level: 'Mission: Improbable', root: 48, bpm: 110, pat: 0 },
+  { level: 'Il gemello veneziano', root: 53, bpm: 113, pat: 1 },
+  { level: 'Il mirabolante Topo-Ragno', root: 49, bpm: 116, pat: 2 },
+];
+
+function retiredTracks() {
+  const kit = kitFor('noir').id;
+  return RETIRED_PATTERNS.map((item, index) => ({
+    id: `legacy-indagini-${index + 1}`,
+    name: `Griglia ritirata · ${item.level}`,
+    kind: 'pattern',
+    kit,
+    bpm: item.bpm,
+    root: item.root,
+    bars: PATTERN_LOOPS,
+    seconds: patternPassSeconds(item.bpm),
+    music: { root: item.root, bpm: item.bpm, pat: item.pat, kit },
+    where: `griglia ritirata · zona 7, tappa ${index + 1} · griglia ${item.pat + 1}/${ostPatternCount()} · ${PATTERN_LOOPS} battute · ${ostKeyName(item.root)} · ${item.bpm} BPM · ${ostSeconds(patternPassSeconds(item.bpm))} · kit ${kitName(kit)} · sostituita da «${NOIR_CUE.name}»`,
+  }));
 }
 
 const zoneGroups = () => LEVEL_BLOCKS.map((block, index) => ({

@@ -35,6 +35,14 @@ La **sbobbapizza** del bar di Paolone il Gattone è la valuta del gioco.
 - Il tono resta goliardico; nessun nemico è pensato per offendere qualcuno.
 - Le scene esplicite del libro non vengono trasposte nel gioco.
 
+## Il capitolo noir
+
+La zona delle indagini («Le indagini di Stefano», quinta delle dieci regioni nuove) è l'unica in cui il giocatore non è Grisbino. Il gattone sparisce di martedì e viene ritrovato in gabbia nella prima tappa; il caso lo porta avanti Stefano, detective privato con l'impermeabile buono, che nel libro è un amico della banda e qui diventa il protagonista per cinque tappe. Non è un cambio di protagonista gratuito: il capitolo è un omaggio ai film gialli del 1947, quindi la città diventa una scala di grigi, piove sempre e la musica è jazz da ufficio in penombra.
+
+Gli altri quattro prigionieri della zona sono Elena, Alex, Bepi e Pierre (più Elena una seconda volta), presi dal cast del libro. Grisbino non è un amico da liberare come gli altri: è quello che va salvato, e per questo non entra nella raccolta delle schede.
+
+Lettere, server, gondola, Luna Park, fette-indizio e Topo-Ragno sono invenzioni del gioco, non del libro: servono a dare al capitolo un caso da seguire e un boss da chiudere.
+
 ## Espansione in dieci regioni
 
 I 50 livelli nuovi usano personaggi e situazioni del libro. Sono disposti in 10 regioni da 5 sulla mappa di Furryland. I 5 livelli originali restano nell'Archivio con gli stessi id.
