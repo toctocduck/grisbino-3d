@@ -1404,6 +1404,24 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
 /* Home: angolo in alto a destra, sopra le due porte e fuori dal loro clic. */
 #home .audio-toggle { position: absolute; top: max(14px, 2.2vw); right: max(14px, 2.2vw); z-index: 3; }
 
+/* Crediti: una label, non un'altra porta. Sta sotto le due porte nella home e
+   fra i collegamenti dell'hub, e apre lo stesso pannello dei titoli di coda. */
+.credits-link {
+  display: inline-block; padding: 6px 4px; border: 0; background: none;
+  font-family: "Silkscreen", "Courier New", monospace; font-size: 13px;
+  font-weight: 800; letter-spacing: .5px; color: var(--ink);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.credits-link:hover { color: #000; }
+.credits-link:focus-visible { outline: 3px solid #44ddff; outline-offset: 3px; }
+#home .home-credits {
+  position: absolute; left: 50%; bottom: max(12px, 2vw); transform: translateX(-50%);
+  margin: 0; z-index: 3; text-align: center;
+}
+#home .home-credits .credits-link { color: var(--paper); text-shadow: 2px 2px 0 var(--ink); }
+#home .home-credits .credits-link:hover { color: #fff; }
+#menu .project-link button.credits-link { font-size: 13px; }
+
 /* Hub: accanto al pulsante Home, che si porta a destra con il suo margine. */
 .hub-hero .audio-toggle { align-self: flex-start; }
 

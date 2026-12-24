@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CREDITS, FINAL_LEVEL, isFinaleLevel, creditsFor, creditsLines } from './src/credits.js';
 import { LEVELS, ARCHIVE_START, NEW_START, NEW_LEVEL_COUNT } from './src/levels.js';
+import { OPENING_TUNE, TRACK_TITLES, trackTitles } from './src/track-names.js';
+import { CHART_TITLES, ostTrack } from './src/ost.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -94,13 +96,50 @@ test('la pagina ha il pannello dei titoli e la UI lo riempie', () => {
   assert.match(ui, /credits-section/);
   assert.match(ui, /this\.credits = \$\('credits'\)/);
   const main = read('./src/main.js');
-  assert.match(main, /import \{ creditsFor \} from '\.\/credits\.js';/);
+  assert.match(main, /import \{ CREDITS, creditsFor \} from '\.\/credits\.js';/);
   assert.match(main, /function openCredits\(credits, stats = \{\}\)/);
   assert.match(main, /if \(credits\) \{ openCredits\(credits, stats\); return; \}/);
   assert.match(main, /g\.state = 'credits'/);
   const css = read('./src/style.css');
   assert.match(css, /#credits \{/);
   assert.match(css, /\.credits-body \{/);
+});
+
+test('i titoli dei brani sono gli stessi nell OST e nei crediti', () => {
+  // Una fonte sola: se un titolo cambia, cambia in entrambi gli elenchi.
+  assert.ok(all.includes(OPENING_TUNE), `manca ${OPENING_TUNE}`);
+  for (const title of trackTitles()) assert.ok(all.includes(title), `manca ${title}`);
+  for (const [slug, entry] of Object.entries(CHART_TITLES)) {
+    assert.equal(entry.name, TRACK_TITLES[slug], `${slug}: titolo diverso fra crediti e OST`);
+    assert.equal(ostTrack(`chart-${slug}`).name, entry.name, `${slug}: la riga dell OST non usa il titolo`);
+  }
+  // Il brano di apertura si chiama come la traccia del catalogo.
+  assert.ok(ostTrack('zone0-0').name.startsWith(OPENING_TUNE));
+  // Le sigle restano spiegate, altrimenti i nomi dei file non vogliono dire niente.
+  assert.ok(/gto, gt e ma sono i nomi dei file MIDI/.test(all), 'manca la spiegazione delle sigle');
+});
+
+test('i crediti si aprono dal menu, non solo a fine avventura', () => {
+  const html = read('./index.html');
+  for (const id of ['btn-credits-home', 'btn-credits-hub']) {
+    assert.ok(html.includes(`id="${id}"`), `manca #${id}`);
+  }
+  assert.match(html, /class="home-credits"><button id="btn-credits-home" class="credits-link" type="button">Titoli di coda e crediti<\/button>/);
+  // La label è un pulsante, non un collegamento a una pagina che non esiste.
+  assert.equal(/<a [^>]*>Titoli di coda/.test(html), false, 'i crediti non devono essere un link');
+  const main = read('./src/main.js');
+  assert.match(main, /function openCreditsPanel\(\)/);
+  assert.match(main, /function closeCreditsPanel\(\)/);
+  assert.match(main, /getElementById\('btn-credits-home'\)\?\.addEventListener\('click', openCreditsPanel\)/);
+  assert.match(main, /getElementById\('btn-credits-hub'\)/);
+  assert.match(main, /g\.state === 'credits' && creditsReturn/);
+  // Dal menu il pannello non finge una partita finita.
+  assert.match(main, /subtitle: 'Chi ha fatto il gioco, la musica e il libro\.'/);
+  const ui = read('./src/ui.js');
+  assert.match(ui, /const line = stats\.subtitle \|\| credits\.subtitle;/);
+  const css = read('./src/style.css');
+  assert.match(css, /\.credits-link \{/);
+  assert.match(css, /#home \.home-credits \{/);
 });
 
 test('i titoli non bloccano il resto del gioco', () => {

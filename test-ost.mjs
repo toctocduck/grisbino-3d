@@ -88,7 +88,7 @@ test('i gruppi sono quattordici: brani, home, zona 0, dieci zone e legacy', () =
 
 /* ---------- i brani scritti ---------- */
 
-test('le cinque variazioni del brano di apertura portano le tappe in cui suonano', () => {
+test('le cinque variazioni di Jingle Balls portano le tappe in cui suonano', () => {
   const variants = OST_TRACKS.filter((track) => track.id.startsWith('zone0-'));
   assert.equal(variants.length, ZONE0_VARIANTS.length, `variazioni: ${variants.length}`);
   for (const [index, track] of variants.entries()) {
@@ -121,6 +121,25 @@ test('gto, gt e ma sono in elenco con le misure vere', () => {
   assert.equal(gto.bpm, 90);
   assert.equal(ma.bpm, 123);
   assert.ok(ma.where.includes('26 battute'), `il tema del mago non dichiara le battute: ${ma.where}`);
+});
+
+test('i brani hanno il titolo vero, e la sigla del file resta cercabile', () => {
+  assert.equal(ostTrack('chart-gto').name, "Grisbino's Theme/Olson");
+  assert.equal(ostTrack('chart-gt').name, "Grisbino's Theme");
+  assert.equal(ostTrack('chart-ma').name, "Marie Antoine's Theme");
+  assert.equal(CHART_TITLES.gto.name, "Grisbino's Theme/Olson");
+  assert.equal(ostTrack('zone0-0').name, 'Jingle Balls · variazione 1');
+  // La sigla del file resta un modo di cercare, anche se non è più il titolo.
+  assert.equal(ostTrack('chart-gto').code, 'gto');
+  assert.equal(ostTrackByName('gto').id, 'chart-gto');
+  assert.equal(ostTrackByName('gt').id, 'chart-gt');
+  assert.equal(ostTrackByName('olson').id, 'chart-gto');
+  assert.equal(ostTrackByName('grisbino').id, 'chart-gto');
+  assert.equal(ostTrackByName('marie antoine').id, 'chart-ma');
+  assert.equal(ostTrackByName('jingle balls').id, 'zone0-0');
+  // Le righe delle lezioni citano il brano di apertura con il titolo vero.
+  const lesson = OST_TRACKS.find((track) => track.levelId === LEVELS[0].id);
+  assert.ok(lesson.where.startsWith('Jingle Balls'), `prima lezione: ${lesson.where}`);
 });
 
 test('il tema della home è una traccia sua, in boom bap a 88 BPM', () => {
