@@ -1,0 +1,239 @@
+// Catalogo dell'OST: le tracce musicali del gioco, raggruppate per zona.
+//
+// Non è un elenco scritto a mano che può invecchiare: si ricava da `LEVELS`,
+// dai blocchi e dai brani trascritti, quindi una tappa aggiunta domani compare
+// qui da sola. Non ci sono file audio da scaricare: la musica è tutta
+// sintetizzata a runtime, e i tre brani scritti vivono già in
+// `src/midi-charts.js` e `src/zone0-chart.js` dentro il bundle.
+//
+// Una traccia è un descrittore puro, senza audio e senza DOM: `kind` dice al
+// gioco come farla suonare.
+//   home    → il tema del menu (boom bap, 88 BPM, 32 battute)
+//   chart   → un brano trascritto, con le note già in secondi
+//   pattern → una griglia procedurale {root, bpm, pat} letta col kit della zona
+
+import { LEVELS, INTRO_BLOCK, INTRO_LEVEL_COUNT, LEVEL_BLOCKS } from './levels.js';
+import { DEFAULT_KIT, KITS, kitFor } from './audio-kits.js';
+import {
+  ZONE0_BARS, ZONE0_BEATS_PER_BAR, ZONE0_BPM, ZONE0_LENGTH, ZONE0_VARIANTS,
+} from './zone0-chart.js';
+import {
+  MA_CHART_BARS, MA_CHART_BEATS_PER_BAR, MA_CHART_BPM, MA_CHART_LENGTH,
+  MIDI_CHART_BARS, MIDI_CHART_BEATS_PER_BAR, MIDI_CHART_BPM, MIDI_CHART_LENGTH,
+} from './midi-charts.js';
+
+/** I nomi dei brani scritti, con la zona in cui nascono. */
+export const CHART_TITLES = {
+  gto: { name: 'gto', sub: 'zona 1 · prima versione' },
+  gt: { name: 'gt', sub: 'zona 1 · seconda versione' },
+  ma: { name: 'ma', sub: 'tema di Marie Antoine' },
+};
+
+/** Metadati dei brani scritti: niente eventi, solo quello che serve alla card. */
+export const CHART_FACTS = {
+  gto: { bpm: MIDI_CHART_BPM, bars: MIDI_CHART_BARS, beatsPerBar: MIDI_CHART_BEATS_PER_BAR, seconds: MIDI_CHART_LENGTH },
+  gt: { bpm: MIDI_CHART_BPM, bars: MIDI_CHART_BARS, beatsPerBar: MIDI_CHART_BEATS_PER_BAR, seconds: MIDI_CHART_LENGTH },
+  ma: { bpm: MA_CHART_BPM, bars: MA_CHART_BARS, beatsPerBar: MA_CHART_BEATS_PER_BAR, seconds: MA_CHART_LENGTH },
+};
+
+/** Il tema della home: le costanti stanno qui perché il menu le usa così. */
+export const HOME_THEME = { bpm: 88, bars: 32, kit: DEFAULT_KIT };
+
+const SOLFEGE = ['DO', 'DO#', 'RE', 'RE#', 'MI', 'FA', 'FA#', 'SOL', 'SOL#', 'LA', 'LA#', 'SI'];
+
+/** Nome della tonica in notazione italiana con l'ottava: 55 → SOL3. */
+export function ostKeyName(root = 0) {
+  const value = Math.trunc(Number(root));
+  if (!Number.isFinite(value)) return '—';
+  const step = ((value % 12) + 12) % 12;
+  return `${SOLFEGE[step]}${Math.floor(value / 12) - 1}`;
+}
+
+/** Secondi arrotondati per la card: 90,7 s invece di 90.667. */
+export function ostSeconds(seconds = 0) {
+  const value = Number(seconds);
+  if (!Number.isFinite(value) || value <= 0) return '—';
+  return `${value.toFixed(1).replace('.', ',')} s`;
+}
+
+const chartName = (slug) => CHART_TITLES[slug]?.name || slug;
+const kitName = (kit) => KITS[kitFor(kit).id]?.name || kitFor(kit).id;
+
+function chartWhere(slug, kit) {
+  const facts = CHART_FACTS[slug];
+  if (!facts) return `brano scritto ${slug} · kit ${kit}`;
+  return `brano scritto ${slug} · ${facts.bars} battute in ${facts.beatsPerBar}/4 · ${facts.bpm} BPM · ${ostSeconds(facts.seconds)} · kit ${kit}`;
+}
+
+function patternWhere(music) {
+  const pat = Number.isInteger(music.pat) ? music.pat : 0;
+  return `griglia ${pat + 1}/${ostPatternCount()} · ${ostKeyName(music.root)} · ${music.bpm} BPM · kit ${kitName(music.kit)}`;
+}
+
+/** Quante griglie procedurali esistono: il motore ne ha tre. */
+export function ostPatternCount() { return 3; }
+
+/* ---------- le tracce ---------- */
+
+/** Riga di una tappa: quello che il gioco suona davvero in quel livello. */
+function levelTrack(level) {
+  const music = level.music || {};
+  const kit = music.kit || DEFAULT_KIT;
+  if (music.chart) {
+    const variant = Number.isInteger(music.variant) ? music.variant : 0;
+    const spec = music.chart === 'zone0' ? ZONE0_VARIANTS[variant % ZONE0_VARIANTS.length] : null;
+    return {
+      id: `level-${level.id}`,
+      name: level.name,
+      kind: 'chart',
+      chart: music.chart,
+      variant,
+      kit,
+      bpm: music.chart === 'zone0' ? ZONE0_BPM : (CHART_FACTS[music.chart]?.bpm ?? 0),
+      seconds: music.chart === 'zone0' ? ZONE0_LENGTH : (CHART_FACTS[music.chart]?.seconds ?? 0),
+      levelId: level.id,
+      where: spec
+        ? `brano di apertura · variazione ${variant + 1}/${ZONE0_VARIANTS.length} · ${ZONE0_BARS} battute in ${ZONE0_BEATS_PER_BAR}/4 · ${ZONE0_BPM} BPM · kit ${kitName(kit)}`
+        : chartWhere(music.chart, kitName(kit)),
+    };
+  }
+  return {
+    id: `level-${level.id}`,
+    name: level.name,
+    kind: 'pattern',
+    kit,
+    bpm: music.bpm,
+    root: music.root,
+    music: { root: music.root, bpm: music.bpm, pat: music.pat ?? 0, kit },
+    levelId: level.id,
+    where: patternWhere({ ...music, kit }),
+  };
+}
+
+/** Le cinque variazioni del brano di apertura, con le tappe in cui suonano. */
+function zone0Tracks() {
+  return ZONE0_VARIANTS.map((spec, index) => {
+    const used = LEVELS.filter((level) => level.music?.chart === 'zone0' && (level.music.variant ?? 0) === index);
+    return {
+      id: `zone0-${index}`,
+      name: `Brano di apertura · variazione ${index + 1}`,
+      kind: 'chart',
+      chart: 'zone0',
+      variant: index,
+      kit: kitFor('band').id,
+      bpm: ZONE0_BPM,
+      seconds: ZONE0_LENGTH,
+      where: `${spec.name} · ${ZONE0_BARS} battute in ${ZONE0_BEATS_PER_BAR}/4 · ${ZONE0_BPM} BPM · ${ostSeconds(ZONE0_LENGTH)}${used.length ? ` · ${used.map((level) => level.name).join(', ')}` : ''}`,
+    };
+  });
+}
+
+function writtenTracks() {
+  return Object.keys(CHART_TITLES).map((slug) => ({
+    id: `chart-${slug}`,
+    name: chartName(slug),
+    kind: 'chart',
+    chart: slug,
+    variant: 0,
+    kit: kitFor(DEFAULT_KIT).id,
+    bpm: CHART_FACTS[slug].bpm,
+    seconds: CHART_FACTS[slug].seconds,
+    where: `${CHART_TITLES[slug].sub} · ${CHART_FACTS[slug].bars} battute in ${CHART_FACTS[slug].beatsPerBar}/4 · ${CHART_FACTS[slug].bpm} BPM · ${ostSeconds(CHART_FACTS[slug].seconds)}`,
+  }));
+}
+
+const homeTrack = () => ({
+  id: 'home',
+  name: 'Tema della home',
+  kind: 'home',
+  kit: HOME_THEME.kit,
+  bpm: HOME_THEME.bpm,
+  bars: HOME_THEME.bars,
+  where: `boom bap lento · ${HOME_THEME.bars} battute · ${HOME_THEME.bpm} BPM · kit ${kitName(HOME_THEME.kit)}`,
+});
+
+/** Le tappe legacy, quelle fuori dalla campagna a blocchi. */
+function legacyGroup() {
+  const levels = LEVELS.slice(INTRO_LEVEL_COUNT).filter((level) => level.legacy);
+  return {
+    id: 'legacy',
+    label: 'Tappe legacy',
+    note: 'Le cinque tappe fuori dalla campagna a blocchi, ognuna con il kit della zona che le somiglia.',
+    tracks: levels.map(levelTrack),
+  };
+}
+
+const zoneGroups = () => LEVEL_BLOCKS.map((block, index) => ({
+  id: `zona-${index + 1}`,
+  label: `Zona ${index + 1} · ${block.name}`,
+  tracks: block.levels.map(levelTrack),
+}));
+
+const introGroup = () => ({
+  id: 'zona-0',
+  label: `Zona 0 · ${INTRO_BLOCK.name}`,
+  note: 'Le quattro lezioni suonano il brano di apertura con le prime quattro variazioni: qui ogni riga è la tappa, e le variazioni per intero stanno sotto «Brani scritti».',
+  tracks: LEVELS.slice(0, INTRO_LEVEL_COUNT).map(levelTrack),
+});
+
+/** Le tracce del gioco, in ordine di ascolto: prima i brani, poi le zone. */
+export const OST_GROUPS = [
+  {
+    id: 'menu',
+    label: 'Home e menu',
+    note: 'Il tema che suona nel menu, riscritto in boom bap lento dalla 0.26.0.',
+    tracks: [homeTrack()],
+  },
+  {
+    id: 'scritti',
+    label: 'Brani scritti',
+    note: 'I brani trascritti per intero, uno per uno. Il tema della home non è qui: ha un gruppo suo.',
+    tracks: [...zone0Tracks(), ...writtenTracks()],
+  },
+  introGroup(),
+  ...zoneGroups(),
+  legacyGroup(),
+];
+
+/** Tutte le tracce in fila, comode per contare e per cercare per id. */
+export const OST_TRACKS = OST_GROUPS.flatMap((group) => group.tracks.map((track) => ({ ...track, group: group.id, groupLabel: group.label })));
+
+/** Una traccia per id, o null. */
+export function ostTrack(id = '') {
+  return OST_TRACKS.find((track) => track.id === id) || null;
+}
+
+/** Quante tracce ha l'OST. */
+export function ostCount() { return OST_TRACKS.length; }
+
+/**
+ * Una traccia dal titolo: serve alla ricerca e alla console dei codici.
+ * Prima il nome esatto, poi il nome a metà, poi il dettaglio: così «marie»
+ * trova il tema del mago anche se il brano si chiama solo «ma».
+ */
+export function ostTrackByName(text = '') {
+  const needle = String(text).trim().toLowerCase();
+  if (!needle) return null;
+  const nameOf = (track) => track.name.toLowerCase();
+  const detailOf = (track) => `${track.name} ${track.where}`.toLowerCase();
+  return OST_TRACKS.find((track) => nameOf(track) === needle)
+    || OST_TRACKS.find((track) => nameOf(track).includes(needle))
+    || OST_TRACKS.find((track) => detailOf(track).includes(needle))
+    || null;
+}
+
+/**
+ * Quello che serve al gioco per far suonare una traccia. Nessun effetto qui:
+ * restituisce un descrittore, e chi chiama decide come suonarlo.
+ */
+export function ostPlaySpec(track = null) {
+  if (!track) return null;
+  if (track.kind === 'home') return { kind: 'home', kit: track.kit, id: track.id };
+  if (track.kind === 'chart' && track.chart) {
+    return { kind: 'chart', chart: track.chart, variant: track.variant ?? 0, kit: track.kit, id: track.id };
+  }
+  if (track.kind === 'pattern' && track.music) {
+    return { kind: 'pattern', music: { ...track.music }, id: track.id };
+  }
+  return null;
+}

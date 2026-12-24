@@ -3,7 +3,7 @@
 import { LEGACY_PATTERNS as PATTERNS } from './audio-arranger.js';
 
 export class Sound {
-  constructor() { this.ctx = null; this.muted = false; this.timer = null; this.music = null; this.toneSfx = null; }
+  constructor() { this.ctx = null; this.muted = false; this.timer = null; this.music = null; this.toneSfx = null; this.analyser = null; }
   init() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
@@ -17,6 +17,41 @@ export class Sound {
     } catch { /* il gesto utente potrebbe non essere disponibile */ }
   }
   toggleMute() { this.muted = !this.muted; if (this.master) this.master.gain.value = this.muted ? 0 : 0.5; return this.muted; }
+  /**
+   * Presa per lo spettro dell'OST. L'AnalyserNode si aggancia al master la
+   * prima volta che serve, quindi finché l'OST non si apre non costa niente.
+   */
+  ensureAnalyser(fftSize = 128) {
+    if (this.analyser || !this.ctx || !this.master) return this.analyser || null;
+    try {
+      const analyser = this.ctx.createAnalyser();
+      analyser.fftSize = fftSize;
+      analyser.smoothingTimeConstant = 0.72;
+      this.master.connect(analyser);
+      this.analyser = analyser;
+    } catch { this.analyser = null; }
+    return this.analyser;
+  }
+  /**
+   * Spettro 0..1 per il visualizer, dai byte già in scala dell'AnalyserNode.
+   * Null se il contesto non esiste: chi disegna mostra il segnale assente.
+   */
+  spectrum(bars = 32) {
+    const analyser = this.ensureAnalyser();
+    if (!analyser || typeof analyser.getByteFrequencyData !== 'function') return null;
+    const count = Math.max(1, Math.trunc(bars) || 32);
+    const bins = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(bins);
+    const out = new Float32Array(count);
+    for (let i = 0; i < count; i += 1) {
+      const from = Math.floor((i / count) * bins.length);
+      const to = Math.max(from + 1, Math.floor(((i + 1) / count) * bins.length));
+      let peak = 0;
+      for (let k = from; k < to && k < bins.length; k += 1) if (bins[k] > peak) peak = bins[k];
+      out[i] = peak / 255;
+    }
+    return out;
+  }
   tone(f, dur, type = 'square', vol = 0.12, slide = 0, delay = 0) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.ctx.createGain();

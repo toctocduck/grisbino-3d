@@ -62,6 +62,13 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
   master.connect(masterFilter);
   masterFilter.connect(compressor);
   compressor.connect(destination);
+  // Presa per lo spettro dell'OST: l'analyser non ha uscita, quindi ascolta il
+  // compressore senza toccare il suono. Se questa versione di Tone non ce l'ha
+  // resta null, e il visualizer disegna il segnale assente invece di barre finte.
+  const analyser = typeof Tone.Analyser === 'function'
+    ? new Tone.Analyser({ type: 'fft', size: 64 })
+    : null;
+  if (analyser) { try { compressor.connect(analyser); } catch { /* presa facoltativa */ } }
 
   const bus = (volume) => {
     const gain = new Tone.Gain(volume);
@@ -431,6 +438,36 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
       return state.playing;
     },
 
+    /**
+     * Spettro normalizzato in 0..1 per il visualizer dell'OST.
+     * La FFT di Tone torna in dB da -100 a 0: qui il fondo è -70 dB, perché
+     * sotto quella soglia è il silenzio del contesto e non la musica. Se
+     * l'analyser non esiste torna null, così chi disegna sa che non c'è segnale
+     * invece di ricevere zeri indistinguibili da una pausa.
+     */
+    getSpectrum(bars = 32) {
+      if (!analyser || typeof analyser.getValue !== 'function') return null;
+      let raw = null;
+      try { raw = analyser.getValue(); } catch { return null; }
+      if (!raw || typeof raw.length !== 'number' || raw.length === 0) return null;
+      const count = Math.max(1, Math.trunc(bars) || 32);
+      const out = new Float32Array(count);
+      const floorDb = -70;
+      for (let i = 0; i < count; i += 1) {
+        // Il primo bin è la continua: si parte da uno, altrimenti tiene su la
+        // prima barra anche quando non suona niente.
+        const from = Math.floor((i / count) * raw.length) + 1;
+        const to = Math.max(from + 1, Math.floor(((i + 1) / count) * raw.length) + 1);
+        let peak = floorDb;
+        for (let k = from; k < to && k < raw.length; k += 1) {
+          const value = Number(raw[k]);
+          if (Number.isFinite(value) && value > peak) peak = value;
+        }
+        out[i] = Math.max(0, Math.min(1, (peak - floorDb) / -floorDb));
+      }
+      return out;
+    },
+
     getState() {
       return { ...state, scheduled };
     },
@@ -439,7 +476,7 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     dispose() {
       stopMusic();
       const nodes = [
-        master, masterFilter, compressor, drumBus, bassBus, keysBus, leadBus, sfxBus,
+        master, masterFilter, compressor, analyser, drumBus, bassBus, keysBus, leadBus, sfxBus,
         kickSynth, snareSynth, hatSynth, hatFilter, subBass, retroKeys, keysFilter,
         keysReverb, padSampler, leadSynth, leadDelay, damageNoise,
         ...drumPlayers.values(), ...Object.values(sfxPlayers),

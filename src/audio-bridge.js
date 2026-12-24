@@ -163,6 +163,15 @@ export const audioBridge = {
     this.engine?.stopMusic?.();
   },
 
+  /**
+   * Spettro 0..1 per il visualizer dell'OST: null se il motore retro non c'è o
+   * se la sua versione di Tone non ha l'analyser. Chi chiama decide il ripiego.
+   */
+  spectrum(size = 32) {
+    if (!this.isReady()) return null;
+    return this.engine?.getSpectrum?.(size) ?? null;
+  },
+
   /** Filtro a 400 Hz in acqua o in pausa. */
   pauseMuffle(on) {
     this.engine?.setUnderwaterMode?.(Boolean(on));
