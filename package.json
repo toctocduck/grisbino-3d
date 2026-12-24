@@ -1,6 +1,6 @@
 {
   "name": "grisbino-3d",
-  "version": "0.72.0",
+  "version": "0.72.1",
   "private": true,
   "type": "module",
   "description": "Platformer 3D in three.js basato sul Ciclo di Grisbino",
