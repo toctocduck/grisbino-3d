@@ -786,13 +786,29 @@ export function buildFriend(name, color) {
       break;
     }
     case 'Povia': {
-      // Cantautore: coppola in panno, sciarpa rossa e chitarra acustica
-      // tenuta di traverso, con buca e corde in vista.
-      humanoid(b, g, { top: 0x2e6b4f, bottom: 0x3a2f2a, shoes: 0x1a1410, hair: 0x2a1a12 });
-      b(cyl(0.27, 0.25, 0.09, 0x3a3a44, 10), 0, 1.44, 0);
-      b(box(0.38, 0.05, 0.2, 0x2a2a34), 0, 1.39, 0.2);
-      b(cyl(0.27, 0.27, 0.13, 0xc84a3a, 10), 0, 0.9, 0);
-      b(box(0.1, 0.32, 0.06, 0xc84a3a), 0.15, 0.74, 0.18).rotation.z = 0.2;
+      // Cantautore: capelli castani lunghi fino alle spalle, camicia bianca
+      // aperta sul petto e cappello a cono di carta stagnola, più la chitarra
+      // acustica tenuta di traverso, con buca e corde in vista. La coppola in
+      // panno e la sciarpa rossa che aveva fino alla 0.52.12 erano un
+      // travestimento da cantautore di paese: la sagoma giusta è questa.
+      const hairColor = 0x6b4526;
+      humanoid(b, g, { top: 0xf2efe6, bottom: 0x3a2f2a, shoes: 0x1a1410, hair: hairColor });
+      // Camicia aperta: petto scoperto al centro e due lembi bianchi ai lati,
+      // leggermente inclinati verso l'esterno come un colletto slacciato.
+      b(box(0.17, 0.34, 0.04, 0xf0c9a0), 0, 0.78, 0.215);
+      b(box(0.14, 0.44, 0.05, 0xf2efe6), -0.1, 0.74, 0.235).rotation.z = 0.12;
+      b(box(0.14, 0.44, 0.05, 0xf2efe6), 0.1, 0.74, 0.235).rotation.z = -0.12;
+      // Capelli lunghi: la calotta arriva da humanoid, qui scendono le ciocche.
+      b(box(0.34, 0.36, 0.14, hairColor), 0, 1.16, -0.16);
+      for (const side of [-1, 1]) {
+        b(box(0.11, 0.52, 0.15, hairColor), side * 0.2, 1.02, -0.05).rotation.z = side * 0.07;
+      }
+      // Carta stagnola: cono leggero con la punta un filo storta, e l'orlo
+      // arrotolato che si vede nei cappelli fatti in casa.
+      const hat = b(cone(0.26, 0.4, 0xcdd0d6, 8), 0, 1.62, -0.02);
+      hat.rotation.z = 0.07;
+      hat.name = 'cappello';
+      b(cyl(0.28, 0.28, 0.045, 0xbfc3cb, 12), 0, 1.43, -0.02).name = 'cappello';
       const guitar = b(box(0.42, 0.5, 0.12, 0xd8a25a), 0, 0.58, 0.33);
       guitar.rotation.z = -0.28; guitar.name = 'chitarra';
       b(box(0.26, 0.12, 0.1, 0xd8a25a), 0, 0.85, 0.36).rotation.z = -0.28;
