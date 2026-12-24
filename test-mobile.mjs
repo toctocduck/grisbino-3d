@@ -127,6 +127,12 @@ await test('il sito carica il doorman, non direttamente il gioco', () => {
   assert.equal(mobile.includes('three'), false, 'mobile.js non deve nominare three');
   assert.ok(mobile.includes("import('./book.js')"), 'il libro si carica al primo clic');
   assert.ok(mobile.includes('createOstPlayer'), 'manca il player dell’OST');
+  // Dal telefono lo schermo dello spettro non si costruisce e non si disegna:
+  // occupava metà pannello e l'elenco restava schiacciato.
+  assert.equal(mobile.includes('paintOst'), false, 'la pagina da telefono disegna ancora il visualizer');
+  assert.equal(mobile.includes('OST_VIS_BARS'), false, 'la pagina da telefono chiede ancora lo spettro');
+  assert.equal(mobile.includes('ost-visualizer'), false, 'la pagina da telefono importa il visualizer');
+  assert.match(mobile, /openOst\(\{[\s\S]{0,400}?\}, \{ visualizer: false \}\)/, 'il pannello da telefono deve aprire senza visualizer');
   assert.ok(mobile.includes('readableProgress'), 'i capitoli devono essere tutti leggibili');
 });
 
@@ -143,6 +149,10 @@ await test('il foglio di stile spegne menu, raccolte e canvas sotto la scheda', 
   // L'icona dell'audio resta nei pannelli che dal telefono esistono: è l'unico
   // modo di zittire una traccia senza chiudere l'OST.
   assert.ok(css.includes('html.mobile-gate #home .audio-toggle'), 'l’icona deve sparire solo da home e hub');
+  // Lo schermo del visualizer non occupa spazio sul telefono, e l'elenco non
+  // ha un secondo scorrimento dentro il pannello.
+  assert.match(css, /html\.mobile-gate \.ost-vis-wrap \{ display: none; \}/, 'il canvas vuoto occuperebbe ancora metà pannello');
+  assert.match(css, /html\.mobile-gate \.ost-body \{ max-height: none; \}/, 'l’elenco resta con lo scorrimento interno');
   assert.equal(/html\.mobile-gate \.audio-toggle \{ display: none; \}/.test(css), false, 'l’icona sparisce anche dal tomo e dall’OST');
   assert.equal(css.includes('gate-ribbon'), false, 'il nastro che ripeteva il messaggio è rimasto nel CSS');
   assert.ok(css.includes('@keyframes gate-bob'), 'il marchio non respira');

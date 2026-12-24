@@ -145,6 +145,19 @@ test('openOst apre il pannello, dipinge e non pretende il canvas', () => {
   assert.equal(ui.paintOst(null, 1 / 60), null);
 });
 
+test('openOst con visualizer false non costruisce lo schermo dello spettro', () => {
+  let built = 0;
+  const real = ui.ensureOstVisualizer.bind(ui);
+  ui.ensureOstVisualizer = () => { built += 1; return real(); };
+  // Il telefono passa l'opzione: il canvas non deve nemmeno nascere.
+  ui.openOst({ onPlay: () => {} }, { visualizer: false });
+  assert.equal(built, 0, 'da telefono il visualizer viene costruito lo stesso');
+  // Il desktop non passa niente e lo schermo si costruisce come prima.
+  ui.openOst({ onPlay: () => {} });
+  assert.equal(built, 1, 'il desktop ha perso lo schermo dello spettro');
+  ui.ensureOstVisualizer = real;
+});
+
 test('la riga di stato sotto i comandi si può scrivere e svuotare', () => {
   ui.setOstNote('il banco retro sta caricando');
   assert.equal(document.getElementById('ost-note').textContent, 'il banco retro sta caricando');

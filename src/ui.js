@@ -1406,10 +1406,13 @@ export class UI {
     return data;
   }
 
-  openOst(handlers = {}) {
+  openOst(handlers = {}, options = {}) {
     this.renderOst(handlers);
     this.show(this.ost, true);
-    this.ensureOstVisualizer();
+    // Il telefono apre lo stesso pannello senza lo schermo dello spettro: lì
+    // ogni pixel in meno è spazio per l'elenco, e il canvas non si costruisce
+    // nemmeno.
+    if (options.visualizer !== false) this.ensureOstVisualizer();
     this.setOstPlaying(null);
     this.ostProgressRatio = null;
     this.setOstProgress({ mode: this.ostModeId });

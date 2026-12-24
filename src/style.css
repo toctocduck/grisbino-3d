@@ -1521,3 +1521,8 @@ html.mobile-gate #menu .audio-toggle { display: none; }
   .ost-body { max-height: 46vh; }
   .ost-vis-wrap { max-width: 100%; }
 }
+/* Dal telefono lo schermo dello spettro non esiste (src/mobile.js non lo
+   disegna): la pagina resta corta e l'elenco scorre con lo sfondo, senza un
+   secondo scorrimento dentro il pannello. */
+html.mobile-gate .ost-vis-wrap { display: none; }
+html.mobile-gate .ost-body { max-height: none; }

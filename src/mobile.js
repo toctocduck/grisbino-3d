@@ -12,7 +12,6 @@
 import { UI } from './ui.js';
 import { audioBridge } from './audio-bridge.js';
 import { OST_TRACKS, ostPlaySpec } from './ost.js';
-import { OST_VIS_BARS } from './ost-visualizer.js';
 import { createOstPlayer } from './ost-player.js';
 import { zone0Music } from './zone0-chart.js';
 import { midiChartMusic } from './midi-charts.js';
@@ -114,9 +113,6 @@ const ostPlayer = createOstPlayer({
   onResume: () => { audioBridge.resumeMusic(); },
 });
 
-/** Lo spettro dello schermo: il motore retro è l'unico che suona qui. */
-const ostSpectrum = () => audioBridge.spectrum(OST_VIS_BARS) || null;
-
 /* ---------- il fotogramma dell'OST ---------- */
 let frame = 0;
 let lastTime = 0;
@@ -128,7 +124,8 @@ function tick(now) {
   lastTime = stamp;
   ostPlayer.tick(dt);
   ui.setOstProgress(ostPlayer.progress());
-  ui.paintOst(ostSpectrum(), dt || 1 / 60);
+  // Qui non c'è schermo del visualizer: su un telefono il pannello deve
+  // lasciare spazio all'elenco, che è l'unica cosa che si legge.
   frame = globalThis.requestAnimationFrame ? globalThis.requestAnimationFrame(tick) : 0;
 }
 
@@ -156,10 +153,10 @@ function openOst() {
     onNext: () => { ostPlayer.next(); },
     onPrev: () => { ostPlayer.back(); },
     onMode: (id) => { ostPlayer.setMode(id); ui.setOstMode(id); },
-  });
+  }, { visualizer: false });
   ui.setOstMode(ostPlayer.state.mode);
   ui.setOstNote(audioBridge.isReady()
-    ? 'Lo schermo disegna lo spettro della traccia scelta. Ogni riga è quello che il gioco suona in quella tappa.'
+    ? 'Ogni riga è quello che il gioco suona in quella tappa.'
     : 'Il banco retro sta caricando: le tracce partono quando è pronto.');
   startLoop();
 }
