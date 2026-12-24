@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Il guestbook · Grisbino Adventures in Furryland</title>
+<meta name="description" content="Il registro dei giocatori di Grisbino: ti registri col nickname, ricevi una passphrase e la usi per lasciare un saluto sul muro." />
+<meta name="robots" content="noindex" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root { --y: #f8d800; --r: #c83232; --ink: #181018; --paper: #fff8dc; --dim: #d8cfae; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #111; color: var(--paper); font-family: "Silkscreen", "Courier New", monospace; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { padding: 0 0 56px; background-image: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .035) 0 1px, transparent 1px 4px); }
+  .wrap { width: min(760px, 94vw); margin: 0 auto; }
+  header.top { padding: 28px 0 18px; border-bottom: 4px solid var(--y); }
+  .kicker { margin: 0 0 6px; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--y); }
+  h1 { margin: 0 0 8px; font-size: clamp(20px, 5vw, 30px); line-height: 1.2; }
+  .lede { margin: 0; font-size: 12px; line-height: 1.6; color: var(--dim); }
+  .card { margin: 26px 0 0; padding: 18px 20px 20px; background: #181018; border: 3px solid var(--ink); box-shadow: 6px 6px 0 #000; }
+  .card h2 { margin: 0 0 6px; font-size: 16px; line-height: 1.3; }
+  .card .hint { margin: 0 0 14px; font-size: 11.5px; line-height: 1.6; color: var(--dim); }
+  label { display: block; margin: 12px 0 5px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--y); }
+  input, textarea { width: 100%; padding: 11px 12px; background: #0d0b0f; color: var(--paper); border: 3px solid #2a2030; font-family: inherit; font-size: 13px; }
+  input:focus, textarea:focus { outline: none; border-color: var(--y); }
+  textarea { min-height: 96px; resize: vertical; line-height: 1.6; }
+  .row { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+  .count { font-size: 10.5px; color: var(--dim); }
+  .count[data-low="yes"] { color: #f08a8a; }
+  button { margin-top: 14px; padding: 12px 16px; background: var(--y); color: var(--ink); border: 3px solid var(--ink); box-shadow: 4px 4px 0 #000; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--paper); }
+  button:disabled { opacity: .55; cursor: default; }
+  button.quiet { background: transparent; color: var(--paper); border-color: rgba(255, 248, 220, .38); box-shadow: none; font-weight: 400; }
+  .msg { margin: 12px 0 0; padding: 10px 12px; font-size: 11.5px; line-height: 1.6; border-left: 4px solid var(--y); background: #221a24; }
+  .msg[data-kind="error"] { border-left-color: var(--r); color: #ffd7d7; }
+  .msg[data-kind="ok"] { border-left-color: #44c46a; }
+  .pass { margin: 14px 0 0; padding: 14px 16px; background: #0d0b0f; border: 3px dashed var(--y); }
+  .pass p { margin: 0 0 8px; font-size: 11px; color: var(--dim); line-height: 1.6; }
+  .pass code { display: block; font-family: inherit; font-size: clamp(15px, 4.4vw, 20px); color: var(--y); letter-spacing: 1px; word-break: break-all; }
+  .wall { margin: 0; padding: 0; list-style: none; }
+  .wall li { margin: 0 0 12px; padding: 10px 12px; background: #0d0b0f; border-left: 4px solid #2a2030; }
+  .wall li:last-child { margin-bottom: 0; }
+  .wall .who { display: block; font-size: 11px; color: var(--y); margin-bottom: 4px; }
+  .wall .when { color: var(--dim); }
+  .wall .text { margin: 0; font-size: 12.5px; line-height: 1.7; color: #efe6c8; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .empty { margin: 0; font-size: 12px; color: var(--dim); }
+  .hidden { display: none !important; }
+  footer { margin-top: 30px; }
+  a.back { display: inline-block; padding: 12px 16px; background: var(--y); color: var(--ink); border: 3px solid var(--ink); box-shadow: 4px 4px 0 #000; font-size: 12px; font-weight: 700; text-decoration: none; }
+  a.back:hover, a.back:focus-visible { background: var(--paper); }
+  @media (max-width: 520px) { .card { padding: 14px 14px 16px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="kicker">Grisbino Adventures in Furryland</p>
+    <h1>Il guestbook</h1>
+    <p class="lede">Chi gioca si registra con il suo nickname e riceve una passphrase da tre parole e quattro cifre. Con quella firma i suoi saluti: senza, il muro resta chiuso. L'elenco dei registrati lo legge solo T-Boy.</p>
+  </header>
+
+  <p id="gb-offline" class="msg hidden">Il guestbook non è ancora collegato al suo server, quindi registrazione e firma restano spente. La pagina è pronta: manca solo l'indirizzo.</p>
+
+  <section class="card" aria-labelledby="gb-reg-title">
+    <h2 id="gb-reg-title">1. Registrati</h2>
+    <p class="hint">Il nickname è il tuo nome sul muro: da qui in poi resta tuo, e nessun altro può usarlo. Niente email, niente password da scegliere.</p>
+    <form id="gb-reg-form" novalidate>
+      <label for="gb-nick">Nickname</label>
+      <input id="gb-nick" name="nickname" type="text" autocomplete="nickname" maxlength="20" placeholder="Come ti chiami nel gioco" required />
+      <button id="gb-reg-btn" type="submit">Registrami</button>
+      <p id="gb-reg-msg" class="msg hidden" role="status"></p>
+    </form>
+    <div id="gb-pass" class="pass hidden">
+      <p>Questa è la tua passphrase. Segnatela adesso: non si può recuperare, e senza di lei non puoi firmare.</p>
+      <code id="gb-pass-text"></code>
+      <button id="gb-pass-copy" class="quiet" type="button">Copia la passphrase</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="gb-sign-title">
+    <h2 id="gb-sign-title">2. Lascia un saluto</h2>
+    <p class="hint">Nickname e passphrase della registrazione, poi il saluto. Un saluto al minuto, e i primi del giorno finiscono subito sul muro.</p>
+    <form id="gb-sign-form" novalidate>
+      <label for="gb-sign-nick">Nickname</label>
+      <input id="gb-sign-nick" name="nickname" type="text" autocomplete="nickname" maxlength="20" required />
+      <label for="gb-sign-pass">Passphrase</label>
+      <input id="gb-sign-pass" name="passphrase" type="text" autocomplete="off" spellcheck="false" placeholder="gatto-viola-1234" required />
+      <div class="row">
+        <label for="gb-sign-text">Saluto</label>
+        <span id="gb-count" class="count">240</span>
+      </div>
+      <textarea id="gb-sign-text" name="message" maxlength="240" placeholder="Ciao T-Boy, il gatto col cilindro spacca." required></textarea>
+      <button id="gb-sign-btn" type="submit">Firma il muro</button>
+      <p id="gb-sign-msg" class="msg hidden" role="status"></p>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="gb-wall-title">
+    <h2 id="gb-wall-title">Il muro</h2>
+    <p class="hint">I saluti approvati, dal più recente. Quelli con un indirizzo dentro restano in attesa: li legge prima T-Boy.</p>
+    <p id="gb-wall-empty" class="empty">Ancora nessun saluto. Il primo può essere il tuo.</p>
+    <ul id="gb-wall" class="wall"></ul>
+    <button id="gb-wall-reload" class="quiet" type="button">Aggiorna il muro</button>
+  </section>
+
+  <footer>
+    <a class="back" href="./">Torna al gioco</a>
+  </footer>
+</div>
+
+<script type="module">
+import { nicknameError, messageError, messageLeft, normalizeMessage, normalizeNickname } from './guestbook-core.js';
+
+// L'indirizzo del server del guestbook. Vuoto: la pagina si vede, ma
+// registrazione e firma restano spente invece di dare errori di rete.
+// Esempio: 'https://guestbook.tuodominio.it'
+const API = '';
+
+const $ = (id) => document.getElementById(id);
+const state = { busy: false };
+
+function say(node, text, kind = 'info') {
+  node.textContent = text;
+  node.dataset.kind = kind;
+  node.classList.remove('hidden');
+}
+
+function hush(node) {
+  node.classList.add('hidden');
+  node.textContent = '';
+}
+
+function when(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+async function call(path, options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(`${API}${path}`, {
+      ...options,
+      signal: controller.signal,
+      headers: { 'content-type': 'application/json', ...(options.headers || {}) },
+    });
+    let body = null;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+    return { ok: response.ok, status: response.status, body };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function paintWall(entries) {
+  const list = $('gb-wall');
+  list.textContent = '';
+  const empty = $('gb-wall-empty');
+  if (!entries.length) {
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  for (const entry of entries) {
+    const item = document.createElement('li');
+    const who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = entry.nickname;
+    const when_ = document.createElement('span');
+    when_.className = 'when';
+    when_.textContent = ` · ${when(entry.at)}`;
+    who.append(when_);
+    const text = document.createElement('p');
+    text.className = 'text';
+    text.textContent = entry.message;
+    item.append(who, text);
+    list.append(item);
+  }
+}
+
+async function loadWall() {
+  if (!API) return;
+  const button = $('gb-wall-reload');
+  const empty = $('gb-wall-empty');
+  button.disabled = true;
+  try {
+    const res = await call('/entries');
+    if (!res.ok) throw new Error(res.body?.message || 'errore del server');
+    paintWall(Array.isArray(res.body?.entries) ? res.body.entries : []);
+  } catch (error) {
+    $('gb-wall').textContent = '';
+    const timeout = error.name === 'AbortError';
+    say(empty, timeout ? 'Il muro non risponde: riprova fra un momento.' : `Il muro non risponde (${error.message}).`, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function remember(nickname, passphrase) {
+  $('gb-sign-nick').value = nickname;
+  $('gb-sign-pass').value = passphrase;
+  try {
+    localStorage.setItem('grisbino.guestbook', JSON.stringify({ nickname, passphrase }));
+  } catch {
+    /* niente memoria: pazienza, si ricopia a mano */
+  }
+}
+
+function recall() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('grisbino.guestbook') || 'null');
+    if (saved?.nickname) $('gb-sign-nick').value = saved.nickname;
+    if (saved?.passphrase) $('gb-sign-pass').value = saved.passphrase;
+    if (saved?.nickname) $('gb-nick').value = saved.nickname;
+  } catch {
+    /* memoria illeggibile: si parte vuoti */
+  }
+}
+
+$('gb-reg-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (state.busy) return;
+  const box = $('gb-reg-msg');
+  const nickname = normalizeNickname($('gb-nick').value);
+  const problem = nicknameError(nickname);
+  if (problem) return say(box, problem, 'error');
+
+  state.busy = true;
+  $('gb-reg-btn').disabled = true;
+  hush(box);
+  try {
+    const res = await call('/register', { method: 'POST', body: JSON.stringify({ nickname }) });
+    if (!res.ok) return say(box, res.body?.message || 'Registrazione non riuscita.', 'error');
+    $('gb-pass-text').textContent = res.body.passphrase;
+    $('gb-pass').classList.remove('hidden');
+    remember(res.body.nickname, res.body.passphrase);
+    say(box, `${res.body.nickname}, sei nel registro. La passphrase è qui sotto.`, 'ok');
+  } catch (error) {
+    say(box, error.name === 'AbortError' ? 'Il server non risponde: riprova.' : `Registrazione non riuscita: ${error.message}`, 'error');
+  } finally {
+    state.busy = false;
+    $('gb-reg-btn').disabled = false;
+  }
+});
+
+$('gb-pass-copy').addEventListener('click', async () => {
+  const text = $('gb-pass-text').textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    $('gb-pass-copy').textContent = 'Copiata';
+  } catch {
+    $('gb-pass-copy').textContent = 'Selezionala e copiala a mano';
+  }
+});
+
+$('gb-sign-text').addEventListener('input', () => {
+  const left = messageLeft($('gb-sign-text').value);
+  const counter = $('gb-count');
+  counter.textContent = String(left);
+  counter.dataset.low = left < 30 ? 'yes' : 'no';
+});
+
+$('gb-sign-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (state.busy) return;
+  const box = $('gb-sign-msg');
+  const nickname = normalizeNickname($('gb-sign-nick').value);
+  const passphrase = $('gb-sign-pass').value.trim();
+  const message = normalizeMessage($('gb-sign-text').value);
+  const problem = messageError(message);
+  if (problem) return say(box, problem, 'error');
+  if (!nickname || !passphrase) return say(box, 'Servono il nickname e la passphrase della registrazione.', 'error');
+
+  state.busy = true;
+  $('gb-sign-btn').disabled = true;
+  hush(box);
+  try {
+    const res = await call('/sign', { method: 'POST', body: JSON.stringify({ nickname, passphrase, message }) });
+    if (!res.ok) return say(box, res.body?.message || 'Firma non riuscita.', 'error');
+    say(box, res.body.note || 'Saluto scritto.', 'ok');
+    $('gb-sign-text').value = '';
+    $('gb-count').textContent = '240';
+    await loadWall();
+  } catch (error) {
+    say(box, error.name === 'AbortError' ? 'Il server non risponde: riprova.' : `Firma non riuscita: ${error.message}`, 'error');
+  } finally {
+    state.busy = false;
+    $('gb-sign-btn').disabled = false;
+  }
+});
+
+$('gb-wall-reload').addEventListener('click', loadWall);
+
+if (!API) {
+  $('gb-offline').classList.remove('hidden');
+  for (const id of ['gb-reg-btn', 'gb-sign-btn', 'gb-wall-reload', 'gb-pass-copy']) $(id).disabled = true;
+} else {
+  recall();
+  loadWall();
+}
+</script>
+</body>
+</html>
