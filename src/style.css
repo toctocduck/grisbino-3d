@@ -972,12 +972,14 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
   .flip-next, .flip-prev { animation: none; }
 }
 
-/* ---------- telefono e tablet: la pagina resta informativa ----------
+/* ---------- telefono e tablet: libro e OST, niente partita ----------
    La classe la mette src/boot.js prima di importare il gioco: su Android e iOS
    main.js non parte affatto, quindi qui non c'è nessuna partita da mostrare.
-   Menu, pulsante Gioca, raccolte, canvas e HUD spariscono e resta #mobile-gate. */
+   Menu, pulsante Gioca, raccolte, canvas e HUD spariscono; restano la scheda
+   #mobile-gate, il tomo e il pannello dell'OST, che sono gli unici due overlay
+   esclusi dallo spegnimento qui sotto. */
 html.mobile-gate { background: #0b0e16; }
-html.mobile-gate .overlay:not(#mobile-gate),
+html.mobile-gate .overlay:not(#mobile-gate):not(#library):not(#ost),
 html.mobile-gate #c,
 html.mobile-gate #backdrop,
 html.mobile-gate #hud,
@@ -1046,6 +1048,17 @@ html.mobile-gate #dialog { display: none !important; }
   box-shadow: 0 4px 0 var(--ink);
 }
 #mobile-gate .gate-btn-main { background: var(--y); }
+/* Il terzo invito porta a una pagina, non a un pannello: si legge come un
+   collegamento e non ruba il giallo al pulsante del libro. */
+#mobile-gate .gate-btn-quiet {
+  background: transparent;
+  border-color: rgba(255, 248, 220, .38);
+  color: var(--paper);
+  box-shadow: none;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 #mobile-gate .gate-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 #mobile-gate .gate-btn:focus-visible { outline: 3px solid #44ddff; outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -1428,10 +1441,12 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
 /* Tomo: nella testata, fra il collegamento alle introduzioni e la chiusura. */
 .collection-head .audio-toggle { flex: 0 0 auto; }
 
-/* Non c'è un pulsante fisso sopra al gioco: le tre icone vivono dentro le
-   schermate in cui la musica del menu si sente. Sulla scheda dei telefoni il
-   gioco non parte e l'icona si nasconde come tutto il resto. */
-html.mobile-gate .audio-toggle { display: none; }
+/* Non c'è un pulsante fisso sopra al gioco: le quattro icone vivono dentro le
+   schermate in cui la musica si sente. Sul telefono home e hub non esistono,
+   mentre tomo e OST restano: lì l'icona serve, perché è l'unico modo di
+   spegnere la traccia senza chiudere il pannello. */
+html.mobile-gate #home .audio-toggle,
+html.mobile-gate #menu .audio-toggle { display: none; }
 
 /* ---------- OST: elenco delle tracce e schermo del visualizer ----------
    Il pannello ha due colonne come la raccolta: a sinistra lo schermo PSX con

@@ -156,6 +156,19 @@ export function librarySummary(progress) {
   };
 }
 
+/**
+ * Progresso con tutte le tappe chiuse: serve alla pagina da telefono, dove il
+ * gioco non parte e quindi non c'è niente da sbloccare. Il libro si legge
+ * tutto, epiloghi compresi, invece di mostrare solo lucchetti.
+ */
+export function readableProgress() {
+  const best = {};
+  for (const zone of BOOK_ZONES) {
+    for (const level of zone.levels) best[level.id] = { ...(best[level.id] || {}), done: true };
+  }
+  return { best };
+}
+
 /** Il capitolo che si sta leggendo, cercato per numero o per indice. */
 export function bookEntry(entries, index) {
   return entries[Math.max(0, Math.min(entries.length - 1, Math.floor(Number(index) || 0)))] || null;

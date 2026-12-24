@@ -5,7 +5,7 @@ import {
   BOOK_CHAPTERS, BOOK_EPILOGUES, BOOK_INTRODUCTIONS, BOOK_ZONES, BOOK_ZONE_RANGES, BOOK_FINAL_ZONE,
   romanToNumber, zoneForChapter, citationsForChapter, zoneComplete, zoneProgress,
   bookEntries, librarySummary, bookEntry, firstUnlockedIndex, packIntoPages, longestFittingPrefix,
-  bookCharacterCount,
+  bookCharacterCount, readableProgress,
 } from './src/book.js';
 import { fittingByChars, CENSOR_NOTE, CENSOR_LAW, REDACTED_MARK } from './src/book-viewer.js';
 import { LEVEL_BLOCKS } from './src/levels.js';
@@ -507,6 +507,15 @@ test('il timbro si legge nel lettore e i marcatori diventano barre nere', () => 
     assert.equal(node.textContent, REDACTED_MARK);
     assert.equal(node.title, CENSOR_NOTE);
   }
+});
+
+await test('tutte le tappe chiuse aprono il libro intero, come sul telefono', () => {
+  const all = librarySummary(readableProgress());
+  assert.equal(all.unlocked, all.total, `testi aperti: ${all.unlocked} di ${all.total}`);
+  assert.ok(all.zones.every((zone) => zone.complete), 'una zona è rimasta chiusa');
+  assert.equal(all.entries.filter((entry) => entry.kind === 'epilogue').every((entry) => entry.unlocked), true, 'gli epiloghi restano chiusi');
+  // Un progresso senza tappe non apre niente: la funzione non è un interruttore.
+  assert.equal(librarySummary({ best: {} }).unlocked, 0, 'senza partita il libro si apre lo stesso');
 });
 
 console.log(`\n${passed} test sul libro (capitoli, sblocchi, impaginazione, lettore) superati`);

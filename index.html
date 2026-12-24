@@ -69,10 +69,10 @@
   <div id="toast"></div>
   <div id="dialog"></div>
 
-  <!-- Telefono e tablet: il gioco non parte e resta questa scheda. La classe
-       mobile-gate su <html> spegne menu, raccolte e canvas (vedi style.css).
-       Poche righe e chiare: il gioco non parte da qui, si apre sul computer,
-       e le introduzioni si possono leggere lo stesso. -->
+  <!-- Telefono e tablet: il gioco non parte e resta questa scheda, con il
+       libro e l'OST raggiungibili lo stesso. La classe mobile-gate su <html>
+       spegne menu, raccolte, canvas e HUD (vedi style.css): restano vivi solo
+       il tomo e il pannello dell'OST, che monta src/mobile.js. -->
   <div id="mobile-gate" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mobile-gate-title">
     <div class="panel mobile-gate-panel">
       <div class="gate-hero">
@@ -102,8 +102,12 @@
       <h2 id="mobile-gate-title">Gioco non disponibile su mobile</h2>
       <p class="mobile-gate-lead">Serve un computer.</p>
       <p class="gate-addr">Indirizzo: <code>toctocduck.github.io/grisbino-3d</code></p>
+      <!-- Libro e colonna sonora non hanno bisogno del 3D: si aprono dalla
+           scheda con i due pannelli del gioco. Gli id li usa src/mobile.js. -->
       <div class="gate-actions">
-        <a class="gate-btn gate-btn-main" href="introduzioni.html" target="_blank" rel="noopener noreferrer">Leggi le introduzioni</a>
+        <button id="gate-book" class="gate-btn gate-btn-main" type="button">Il libro</button>
+        <button id="gate-ost" class="gate-btn" type="button">OST con il player</button>
+        <a class="gate-btn gate-btn-quiet" href="introduzioni.html" target="_blank" rel="noopener noreferrer">Le due introduzioni</a>
       </div>
     </div>
   </div>

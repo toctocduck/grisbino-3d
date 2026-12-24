@@ -176,7 +176,11 @@ test('il CSS distingue acceso e spento e nasconde la croce quand’è acceso', (
   assert.ok(css.includes('#home .audio-toggle { position: absolute;'), 'sulla home sta nell’angolo');
   assert.ok(css.includes('.hub-hero .audio-toggle'), 'nell’hub sta nella testata');
   assert.ok(css.includes('.collection-head .audio-toggle'), 'nel tomo sta nella testata del libro');
-  assert.ok(css.includes('html.mobile-gate .audio-toggle { display: none; }'), 'sulla scheda dei telefoni si nasconde');
+  // Sul telefono restano il tomo e l'OST: lì l'icona serve, perché è l'unico
+  // modo di zittire una traccia senza chiudere il pannello. Home e hub no.
+  assert.ok(css.includes('html.mobile-gate #home .audio-toggle'), 'sulla scheda dei telefoni la home si nasconde');
+  assert.ok(css.includes('html.mobile-gate #menu .audio-toggle'), 'sulla scheda dei telefoni l’hub si nasconde');
+  assert.equal(css.includes('html.mobile-gate .audio-toggle { display: none; }'), false, 'l’icona sparisce anche dal tomo e dall’OST');
 });
 
 console.log(`\n${passed} test sull'icona dell'audio superati.`);

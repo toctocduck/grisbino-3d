@@ -68,7 +68,12 @@ await test('la pagina ha la scheda per telefono e il pad touch spento', () => {
   for (const jargon of ['WebGL', 'Actions', 'repository', 'APK', 'GitHub', 'three.js', '?app=1']) {
     assert.equal(gate.includes(jargon), false, `gergo da sviluppatore nella scheda: ${jargon}`);
   }
-  assert.ok(gate.includes('Leggi le introduzioni'), 'un solo invito chiaro');
+  // Tre inviti, non uno: libro, colonna sonora con il player, introduzioni.
+  assert.ok(gate.includes('id="gate-book"'), 'dal telefono il libro deve essere raggiungibile');
+  assert.ok(gate.includes('id="gate-ost"'), 'dal telefono l’OST deve essere raggiungibile');
+  assert.ok(gate.includes('OST con il player'), 'il pulsante dell’OST deve dire cosa apre');
+  assert.ok(gate.includes('Le due introduzioni'), 'manca il collegamento alle introduzioni');
+  assert.equal((gate.match(/<button/g) || []).length, 2, 'la scheda deve avere due pulsanti e un collegamento');
   // Il messaggio si dice una volta sola: «computer» compare in una riga, non tre.
   const repeats = (gate.match(/computer/gi) || []).length;
   assert.equal(repeats, 1, `la scheda ripete la stessa cosa ${repeats} volte`);
@@ -115,15 +120,30 @@ await test('il sito carica il doorman, non direttamente il gioco', () => {
   assert.ok(boot.includes("import('./main.js')"), 'su PC il gioco parte come prima');
   assert.ok(boot.includes('classList.add(GATE_CLASS)'), 'su telefono si marca <html>');
   assert.ok(boot.includes("getElementById('mobile-gate')"), 'su telefono si scopre la scheda');
+  // Sul telefono si carica la pagina dei pannelli, non il gioco.
+  assert.ok(boot.includes("import('./mobile.js')"), 'dal telefono deve partire mobile.js');
+  const mobile = read('./src/mobile.js');
+  assert.equal(mobile.includes("from './main.js'"), false, 'mobile.js non deve importare il gioco');
+  assert.equal(mobile.includes('three'), false, 'mobile.js non deve nominare three');
+  assert.ok(mobile.includes("import('./book.js')"), 'il libro si carica al primo clic');
+  assert.ok(mobile.includes('createOstPlayer'), 'manca il player dell’OST');
+  assert.ok(mobile.includes('readableProgress'), 'i capitoli devono essere tutti leggibili');
 });
 
 await test('il foglio di stile spegne menu, raccolte e canvas sotto la scheda', () => {
   const css = read('./src/style.css');
   assert.ok(css.includes('html.mobile-gate .overlay:not(#mobile-gate)'), 'il menu resterebbe visibile');
+  // Libro e OST sono gli unici pannelli che sopravvivono alla scheda.
+  assert.ok(css.includes('html.mobile-gate .overlay:not(#mobile-gate):not(#library):not(#ost)'), 'libro e OST sparirebbero dal telefono');
   assert.ok(css.includes('html.mobile-gate #c'), 'il canvas resterebbe visibile');
   assert.ok(css.includes('html.mobile-gate #hud'), 'l’HUD resterebbe visibile');
   assert.ok(css.includes('#mobile-gate .mobile-gate-panel'), 'manca il pannello della scheda');
   assert.ok(css.includes('#mobile-gate .gate-btn'), 'mancano i pulsanti della scheda');
+  assert.ok(css.includes('#mobile-gate .gate-btn-quiet'), 'il collegamento alle introduzioni ha bisogno del suo stile');
+  // L'icona dell'audio resta nei pannelli che dal telefono esistono: è l'unico
+  // modo di zittire una traccia senza chiudere l'OST.
+  assert.ok(css.includes('html.mobile-gate #home .audio-toggle'), 'l’icona deve sparire solo da home e hub');
+  assert.equal(/html\.mobile-gate \.audio-toggle \{ display: none; \}/.test(css), false, 'l’icona sparisce anche dal tomo e dall’OST');
   assert.equal(css.includes('gate-ribbon'), false, 'il nastro che ripeteva il messaggio è rimasto nel CSS');
   assert.ok(css.includes('@keyframes gate-bob'), 'il marchio non respira');
   assert.ok(css.includes('prefers-reduced-motion: no-preference'), 'l’animazione deve spegnersi su richiesta');
@@ -146,7 +166,7 @@ await await test('le interfacce touch leggono un flag spento, l’hardware resta
   assert.equal(main.includes("getElementById('touch-pause')"), false, 'i pulsanti Start e Select touch sono usciti dal sito');
 });
 
-test('il doorman marca la pagina quando il sistema è un telefono', async () => {
+await test('il doorman marca la pagina quando il sistema è un telefono', async () => {
   // Documento finto: serve solo a vedere se boot.js aggiunge la classe e scopre
   // la scheda senza importare main.js (che su telefono non deve nemmeno partire).
   const classes = new Set();
@@ -164,8 +184,111 @@ test('il doorman marca la pagina quando il sistema è un telefono', async () => 
   assert.equal(booted.mobile, true, 'boot.js deve riconoscere il telefono');
   assert.ok(classes.has('mobile-gate'), 'manca la classe su <html>');
   assert.equal(gate.classList.removed, true, 'la scheda è rimasta nascosta');
+  // boot.js importa mobile.js in sottofondo: si lascia finire il montaggio
+  // prima di togliere il documento finto.
+  await new Promise((resolve) => setTimeout(resolve, 40));
   delete globalThis.document;
   if (previous) Object.defineProperty(globalThis, 'navigator', previous);
+});
+
+/* ---------- la pagina da telefono, montata su un DOM finto ---------- */
+class MockNode {
+  constructor(tagName = 'div', id = '') {
+    this.tagName = tagName.toUpperCase();
+    this.id = id;
+    this.className = '';
+    this.classes = new Set();
+    this.children = [];
+    this.attributes = new Map();
+    this.style = {};
+    this.dataset = {};
+    this.disabled = false;
+    this.type = '';
+    this.title = '';
+    this.textContent = '';
+    const classes = this.classes;
+    this.classList = {
+      add: (...names) => names.forEach((name) => classes.add(name)),
+      remove: (...names) => names.forEach((name) => classes.delete(name)),
+      contains: (name) => classes.has(name),
+      toggle: (name, force) => {
+        const on = force === undefined ? !classes.has(name) : Boolean(force);
+        if (on) classes.add(name); else classes.delete(name);
+        return on;
+      },
+    };
+  }
+  appendChild(node) { this.children.push(node); node.parentNode = this; return node; }
+  replaceChildren(...nodes) { this.children = []; nodes.forEach((node) => this.appendChild(node)); }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
+  toggleAttribute(name, on) { if (on) this.attributes.set(name, ''); else this.attributes.delete(name); }
+  addEventListener(type, handler) { if (!this.listeners) this.listeners = new Map(); this.listeners.set(type, handler); }
+  click() { this.listeners?.get('click')?.(); }
+  blur() {}
+  querySelector() { return null; }
+  querySelectorAll() { return []; }
+}
+
+function fakeDocument() {
+  const nodes = new Map();
+  const get = (id) => {
+    if (!nodes.has(id)) nodes.set(id, new MockNode('div', id));
+    return nodes.get(id);
+  };
+  return {
+    nodes,
+    getElementById: get,
+    createElement: (tag) => new MockNode(tag),
+    createElementNS: (namespace, tag) => new MockNode(tag),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+    visibilityState: 'visible',
+    body: new MockNode('body'),
+    documentElement: new MockNode('html'),
+  };
+}
+
+await test('la pagina da telefono monta libro e OST senza avviare il gioco', async () => {
+  globalThis.document = fakeDocument();
+  const mobile = await import('./src/mobile.js?mount=1');
+  const { OST_TRACKS } = await import('./src/ost.js');
+  assert.ok(mobile.ostPlayer, 'manca il player dell’OST');
+  assert.equal(mobile.ostPlayer.state.mode, 'once', 'il player parte da «una volta»');
+  assert.equal(mobile.ostPlayer.progress().playing, false, 'niente deve suonare da solo');
+
+  // Il tomo: la scheda si spegne e il pannello si accende.
+  const gate = document.getElementById('mobile-gate');
+  const library = document.getElementById('library');
+  const ost = document.getElementById('ost');
+  gate.classList.remove('hidden');
+  document.getElementById('gate-book').click();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.ok(gate.classList.contains('hidden'), 'la scheda resta sopra al libro');
+  assert.equal(library.classList.contains('hidden'), false, 'il libro non si è aperto');
+
+  // L'OST: elenco costruito dal catalogo, player collegato, scheda spenta.
+  document.getElementById('btn-library-close').click();
+  assert.equal(library.classList.contains('hidden'), true, 'il libro non si è chiuso');
+  assert.equal(gate.classList.contains('hidden'), false, 'la scheda non è tornata');
+  document.getElementById('gate-ost').click();
+  assert.equal(ost.classList.contains('hidden'), false, 'l’OST non si è aperto');
+  const body = document.getElementById('ost-body');
+  const rows = [];
+  const walk = (node) => {
+    if (node.className === 'ost-row') rows.push(node);
+    node.children?.forEach(walk);
+  };
+  body.children.forEach(walk);
+  assert.equal(rows.length, OST_TRACKS.length, `righe dell’OST: ${rows.length}`);
+  assert.equal(document.getElementById('ost-modes').children.length, 5, 'mancano i modi di ripetizione');
+
+  // Chiudere l'OST ferma tutto e riporta la scheda.
+  document.getElementById('btn-ost-close').click();
+  assert.equal(ost.classList.contains('hidden'), true, 'l’OST non si è chiuso');
+  assert.equal(gate.classList.contains('hidden'), false, 'la scheda non è tornata dopo l’OST');
+  delete globalThis.document;
 });
 
 console.log(`\n${passed} test sul blocco da telefono superati.`);
