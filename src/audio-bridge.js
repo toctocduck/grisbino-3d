@@ -119,6 +119,18 @@ export const audioBridge = {
     return true;
   },
 
+  /**
+   * Remix drum and bass del tema della home. Spegne la richiesta del tema
+   * normale, se no il prossimo gesto utente rimetterebbe il boom bap.
+   */
+  menuRemix(on = true) {
+    this.wantMenu = false;
+    if (!this.isReady()) return false;
+    if (on) this.engine.playMenuRemix?.();
+    else this.engine.stopMusic?.();
+    return true;
+  },
+
   /** Musica di livello dai dati procedurali: true se suona il motore retro. */
   playPatternLevel(music) {
     if (!music) return false;

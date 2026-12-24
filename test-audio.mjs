@@ -350,6 +350,22 @@ await test('il motore costruisce la catena e suona la home in loop', async () =>
   assert.ok(log.samplers.length > 0, 'i pad usano il campionatore');
 });
 
+await test('il remix drum and bass esiste, è a 174 e dura la metà', async () => {
+  const { Tone, transport } = makeFakeTone();
+  const engine = createAudioEngine({ Tone });
+  const info = engine.playMenuRemix();
+  assert.equal(info.track, 'menu');
+  assert.equal(info.bpm, 174);
+  assert.equal(transport.bpm.value, 174);
+  assert.equal(transport.loop, true);
+  assert.ok(Math.abs(transport.loopEnd - (32 * 4 * 60) / 174) < 0.02, `loop: ${transport.loopEnd}`);
+  assert.equal(transport.events.length, info.events);
+  assert.ok(info.events > 700, `eventi: ${info.events}`);
+  // Stessa strada del tema: gli eventi partono quando il trasporto li chiama.
+  for (const entry of transport.events.slice(0, 32)) entry.callback(entry.time ?? 0);
+  assert.ok(transport.started >= 1);
+});
+
 await test('il cambio di traccia cancella gli eventi precedenti', async () => {
   const { Tone, transport } = makeFakeTone(48000);
   const engine = createAudioEngine({ Tone });
@@ -523,6 +539,7 @@ await test('un bridge pronto riprende il contesto e avvia la musica voluta', () 
     playing: false,
     async initAudio() { this.started += 1; return true; },
     playMenuMusic() { calls.push('menu'); this.playing = true; return { track: 'menu' }; },
+    playMenuRemix() { calls.push('remix'); this.playing = true; return { track: 'menu' }; },
     playPatternLevel(music) { calls.push(`level:${music.bpm}`); this.playing = true; return { track: 'level' }; },
     stopMusic() { this.playing = false; calls.push('stop'); },
     isPlayingMusic() { return this.playing; },
@@ -546,6 +563,13 @@ await test('un bridge pronto riprende il contesto e avvia la musica voluta', () 
   assert.deepEqual(calls, ['sfx:collect']);
   audioBridge.menuMusic(false);
   assert.equal(calls.includes('stop'), true);
+  // Il remix passa dal ponte e spegne la richiesta del tema boom bap, se no il
+  // prossimo gesto utente rimetterebbe il tema al posto del remix.
+  calls.length = 0;
+  audioBridge.wantMenu = true;
+  assert.equal(audioBridge.menuRemix(true), true);
+  assert.deepEqual(calls, ['remix']);
+  assert.equal(audioBridge.wantMenu, false);
   // Lo spettro passa dal ponte e arriva già normalizzato; senza motore è null.
   calls.length = 0;
   const spectrum = audioBridge.spectrum(6);

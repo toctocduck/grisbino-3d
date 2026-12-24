@@ -12,6 +12,7 @@ import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK } from './src/levels.js';
 import { KITS, kitFor } from './src/audio-kits.js';
 import { ZONE0_BPM, ZONE0_LENGTH, ZONE0_VARIANTS } from './src/zone0-chart.js';
 import { MA_CHART_LENGTH, MIDI_CHART_LENGTH } from './src/midi-charts.js';
+import { DNB_BPM } from './src/dnb.js';
 import {
   CHART_TITLES, HOME_THEME, OST_GROUPS, OST_TRACKS, ostCount, ostKeyName,
   ostPlaySpec, ostSeconds, ostTrack, ostTrackByName,
@@ -63,7 +64,7 @@ test('le tracce hanno id unici, nome, dettaglio e kit esistenti', () => {
     assert.ok(typeof track.where === 'string' && track.where.length > 8, `${track.id}: dettaglio mancante`);
     const kit = kitFor(track.kit);
     assert.ok(KITS[kit.id], `${track.id}: kit sconosciuto ${track.kit}`);
-    assert.ok(['home', 'chart', 'pattern'].includes(track.kind), `${track.id}: tipo ${track.kind}`);
+    assert.ok(['home', 'remix', 'chart', 'pattern'].includes(track.kind), `${track.id}: tipo ${track.kind}`);
   }
   assert.equal(ostCount(), OST_TRACKS.length);
 });
@@ -87,6 +88,26 @@ test('i gruppi sono quattordici: brani, home, zona 0, dieci zone e legacy', () =
 });
 
 /* ---------- i brani scritti ---------- */
+
+test('il remix drum and bass sta nella home, a 174 BPM e metà durata', () => {
+  const menu = OST_GROUPS[0];
+  assert.deepEqual(menu.tracks.map((track) => track.id), ['home', 'home-remix']);
+  const home = ostTrack('home');
+  const remix = ostTrack('home-remix');
+  assert.equal(remix.kind, 'remix');
+  assert.equal(remix.bpm, DNB_BPM);
+  assert.equal(remix.bpm, 174);
+  assert.equal(remix.bars, home.bars);
+  // Il remix è il tema su un altro passo: stesse battute, quasi metà durata
+  // (88 BPM non è esattamente metà di 174, quindi si confronta il calcolo vero).
+  const expected = (remix.bars * 4 * 60) / remix.bpm;
+  assert.ok(Math.abs(remix.seconds - expected) < 0.01, `${remix.seconds} contro ${expected}`);
+  assert.ok(remix.seconds < home.seconds * 0.55, `${remix.seconds} contro ${home.seconds}`);
+  assert.ok(remix.where.includes('174 BPM') && remix.where.includes('44,1 s'), remix.where);
+  assert.equal(ostTrackByName('dnb').id, 'home-remix');
+  assert.equal(ostTrackByName('remix').id, 'home-remix');
+  assert.deepEqual(ostPlaySpec(remix), { kind: 'remix', kit: remix.kit, id: 'home-remix' });
+});
 
 test('le cinque variazioni di Jingle Balls portano le tappe in cui suonano', () => {
   const variants = OST_TRACKS.filter((track) => track.id.startsWith('zone0-'));
@@ -243,6 +264,8 @@ test('il pannello OST esiste, con elenco, schermo, comandi e chiusura', () => {
 test('main.js apre, suona e ferma l OST dalle stesse strade del gioco', () => {
   const main = read('./src/main.js');
   assert.match(main, /else if \(name === 'ost'\) \{/, 'openPanel non conosce l OST');
+  assert.match(main, /spec\.kind === 'remix'/, 'playOstTrack non conosce il remix');
+  assert.match(main, /audioBridge\.menuRemix\(true\)/, 'il remix non passa dal bridge');
   assert.match(main, /ui\.openOst\(\{ onPlay: playOstTrack, onStop: stopOstTrack \}\)/, 'il pannello non riceve i gestori');
   assert.match(main, /audioBridge\.playChartLevel\(charted\.track, \{ kit: spec\.kit, timbres: charted\.timbres \}\)/, 'i brani non passano dal motore');
   assert.match(main, /audioBridge\.playPatternLevel\(spec\.music\)/, 'le griglie non passano dal motore');

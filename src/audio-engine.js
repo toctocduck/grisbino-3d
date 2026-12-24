@@ -13,6 +13,7 @@ import { kitFor, DEFAULT_KIT } from './audio-kits.js';
 import {
   LEGACY_PATTERNS,
   homeTheme,
+  homeThemeDnb,
   legacyPatternToEvents,
   midiToEvents,
 } from './audio-arranger.js';
@@ -338,6 +339,16 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     playMenuMusic({ bars = 32, bpm = 88, root = 45, kit: homeKit = DEFAULT_KIT } = {}) {
       applyKit(homeKit);
       const loop = homeTheme({ bars, bpm, root });
+      return scheduleTrack(loop, 'menu');
+    },
+
+    /**
+     * Remix drum and bass del tema della home: stesso giro, batteria a 174.
+     * Stessa strada di playMenuMusic, arrangiamento diverso.
+     */
+    playMenuRemix({ bars = 32, bpm = 174, root = 45, kit: homeKit = DEFAULT_KIT } = {}) {
+      applyKit(homeKit);
+      const loop = homeThemeDnb({ bars, bpm, root });
       return scheduleTrack(loop, 'menu');
     },
 

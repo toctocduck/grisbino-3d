@@ -22,6 +22,7 @@ import {
   MIDI_CHART_BARS, MIDI_CHART_BEATS_PER_BAR, MIDI_CHART_BPM, MIDI_CHART_LENGTH,
 } from './midi-charts.js';
 import { OPENING_TUNE, TRACK_TITLES } from './track-names.js';
+import { DNB_BPM } from './dnb.js';
 
 /**
  * I titoli dei brani scritti, con la zona in cui nascono. I nomi stanno in
@@ -42,7 +43,14 @@ export const CHART_FACTS = {
 };
 
 /** Il tema della home: le costanti stanno qui perché il menu le usa così. */
-export const HOME_THEME = { bpm: 88, bars: 32, kit: DEFAULT_KIT };
+export const HOME_THEME = { bpm: 88, bars: 32, kit: DEFAULT_KIT, seconds: 32 * 4 * 60 / 88 };
+
+/**
+ * Il remix drum and bass dello stesso tema: 174 BPM, trentadue battute, quindi
+ * la metà esatta della durata. Giro armonico e motivo sono quelli del tema,
+ * cambia il passo.
+ */
+export const HOME_REMIX = { bpm: DNB_BPM, bars: 32, kit: DEFAULT_KIT, seconds: 32 * 4 * 60 / DNB_BPM };
 
 const SOLFEGE = ['DO', 'DO#', 'RE', 'RE#', 'MI', 'FA', 'FA#', 'SOL', 'SOL#', 'LA', 'LA#', 'SI'];
 
@@ -155,7 +163,20 @@ const homeTrack = () => ({
   kit: HOME_THEME.kit,
   bpm: HOME_THEME.bpm,
   bars: HOME_THEME.bars,
-  where: `boom bap lento · ${HOME_THEME.bars} battute · ${HOME_THEME.bpm} BPM · kit ${kitName(HOME_THEME.kit)}`,
+  seconds: HOME_THEME.seconds,
+  where: `boom bap lento · ${HOME_THEME.bars} battute · ${HOME_THEME.bpm} BPM · ${ostSeconds(HOME_THEME.seconds)} · kit ${kitName(HOME_THEME.kit)}`,
+});
+
+const remixTrack = () => ({
+  id: 'home-remix',
+  name: 'Tema della home · remix drum and bass',
+  code: 'dnb',
+  kind: 'remix',
+  kit: HOME_REMIX.kit,
+  bpm: HOME_REMIX.bpm,
+  bars: HOME_REMIX.bars,
+  seconds: HOME_REMIX.seconds,
+  where: `drum and bass · ${HOME_REMIX.bars} battute · ${HOME_REMIX.bpm} BPM · ${ostSeconds(HOME_REMIX.seconds)} · stesso giro e stesso motivo del tema, altra batteria`,
 });
 
 /** Le tappe legacy, quelle fuori dalla campagna a blocchi. */
@@ -187,8 +208,8 @@ export const OST_GROUPS = [
   {
     id: 'menu',
     label: 'Home e menu',
-    note: 'Il tema che suona nel menu, riscritto in boom bap lento dalla 0.26.0.',
-    tracks: [homeTrack()],
+    note: 'Il tema del menu in boom bap lento e il suo remix drum and bass: stesso giro armonico, stesso motivo, due passi diversi.',
+    tracks: [homeTrack(), remixTrack()],
   },
   {
     id: 'scritti',
@@ -239,6 +260,7 @@ export function ostTrackByName(text = '') {
 export function ostPlaySpec(track = null) {
   if (!track) return null;
   if (track.kind === 'home') return { kind: 'home', kit: track.kit, id: track.id };
+  if (track.kind === 'remix') return { kind: 'remix', kit: track.kit, id: track.id };
   if (track.kind === 'chart' && track.chart) {
     return { kind: 'chart', chart: track.chart, variant: track.variant ?? 0, kit: track.kit, id: track.id };
   }

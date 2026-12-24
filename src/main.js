@@ -169,6 +169,10 @@ async function playOstTrack(track) {
   if (spec.kind === 'home') {
     audio.stopMusic();
     audioBridge.menuMusic(true);
+  } else if (spec.kind === 'remix') {
+    // Il remix non passa da menuMusic: quello è il tema boom bap della home.
+    audio.stopMusic();
+    audioBridge.menuRemix(true);
   } else if (spec.kind === 'chart') {
     const charted = spec.chart === 'zone0' ? zone0Music(spec.variant ?? 0) : midiChartMusic(spec.chart);
     if (!charted) return false;
