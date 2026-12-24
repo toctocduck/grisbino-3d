@@ -23,7 +23,7 @@ export const CREDITS = {
     {
       title: 'Gioco',
       lines: [
-        'Ideazione, codice, livelli, testi, musica e bilanciamento: Tommaso Croce.',
+        'Ideazione, codice, livelli, testi e bilanciamento: Tommaso Croce.',
         'Modelli 3D, animazioni, scene, interfaccia e shader sono generati dal codice del progetto: nessun modello o texture di terzi.',
         '59 tappe, 20 porte bonus, 30 amici, 60 cimeli e quattro lezioni nella zona 0.',
       ],
@@ -46,11 +46,10 @@ export const CREDITS = {
     {
       title: 'Musica e suoni',
       lines: [
-        'Tutta la musica è sintetizzata in WebAudio e Tone.js: nessuna traccia registrata, nessun campione di terzi.',
+        'Musica originale, arrangiamenti e brani scritti: Tommaso Croce.',
         `Brani scritti del gioco: «${OPENING_TUNE}» (apertura, lezioni e tappe che lo usano), «${TRACK_TITLES.gto}» e «${TRACK_TITLES.gt}» (zona 1), «${TRACK_TITLES.ma}» (le tappe del mago).`,
-        'Le sigle gto, gt e ma sono i nomi dei file MIDI da cui il gioco legge le note; l’OST nel menu li elenca con il titolo intero.',
-        'I campioni di batteria, i bassi e le voci dei personaggi sono generati a runtime dal codice.',
-        'Il tema della home si esporta in Standard MIDI File con uno script del progetto.',
+        'Il tema della home e il suo remix drum and bass sono brani originali di Tommaso Croce.',
+        'Tutta la musica è sintetizzata in WebAudio e Tone.js: nessuna traccia registrata, nessun campione di terzi.',
       ],
     },
     {

@@ -115,8 +115,11 @@ test('i titoli dei brani sono gli stessi nell OST e nei crediti', () => {
   }
   // Il brano di apertura si chiama come la traccia del catalogo.
   assert.ok(ostTrack('zone0-0').name.startsWith(OPENING_TUNE));
-  // Le sigle restano spiegate, altrimenti i nomi dei file non vogliono dire niente.
-  assert.ok(/gto, gt e ma sono i nomi dei file MIDI/.test(all), 'manca la spiegazione delle sigle');
+  // La musica ha un autore, e sono i crediti a dirlo.
+  assert.ok(all.includes('Musica originale, arrangiamenti e brani scritti: Tommaso Croce'), 'manca il credito del compositore');
+  assert.ok(all.includes('brani originali di Tommaso Croce'), 'manca il credito del tema della home');
+  // I crediti non sono un manuale: niente nomi di file, sigle o script di export.
+  assert.equal(/file MIDI|sigle|Standard MIDI File|a runtime dal codice/.test(all), false, 'nota tecnica nei crediti');
 });
 
 test('i crediti si aprono dal menu, non solo a fine avventura', () => {
