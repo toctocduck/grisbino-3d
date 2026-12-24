@@ -1025,6 +1025,18 @@ Il tema della home si esporta anche in MIDI: `npm run midi` (cioè `node scripts
 
 Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).
 
+## Tempo sprecato in baggianate
+
+Non tutto quello che è stato costruito serve ancora. Questo elenco sta qui per non raccontarsela: ore spese su cose poi buttate via, con il commit che le ha chiuse. Gli orari sono UTC, come li scrive il registro del repository, e le sigle sono commit abbreviati.
+
+- Guestbook. Nato con backend (`0e9dd59d`, 24 dicembre 13:49), rifatto sulle issue di GitHub (`afedaeca`, 16:18), aggiustato nella cache (`4cf52d28`, 16:23), rifatto su file statico con la Action (`0f555bed`, 16:28, e `149b3858`, 16:34), poi buttato via (`10a8f95a`, 17:12). Tre ore e ventitré minuti, cinque versioni, zero saluti. La cancellazione è costata dodici commit, uno per file, perché l'API di GitHub elimina un file alla volta.
+
+- Musica a 1,5x con l'amplificatore, con `src/music-tempo.js` e il suo test (`eaacc6a7`, 22 dicembre 14:49). Tolta quando si è capito che il brano sta in tempo da solo (`f31a0285`, 23 dicembre 20:13). Ventinove ore.
+
+- Tagline del menu, con le sue regole CSS (`c0fc28bd`, 21 dicembre 19:32). Tolta la sera stessa (`30b6144f`, 23:30). Quattro ore.
+
+Le tre hanno la stessa causa: nessun vincolo scritto prima di iniziare. Il guestbook non poteva funzionare su GitHub Pages perché una page non riceve scritture; la velocità della musica era un'idea in cerca di un problema; la tagline non diceva niente che il marchio non dicesse già.
+
 ## Roadmap
 
 - Collisione della camera con le isole
