@@ -213,19 +213,19 @@ test('la barra scrive rapporto, tempi e giro, e il play mostra lo stato', () => 
   const play = document.getElementById('btn-ost-play');
   const pass = document.getElementById('ost-pass');
 
-  ui.setOstProgress({ ratio: 0.25, elapsed: 11, duration: 44.14, playing: true, pass: 1, passes: 2, mode: 'once' });
+  ui.setOstProgress({ ratio: 0.25, elapsed: 11, duration: 44.14, playing: true, pass: 1, passes: 1, mode: 'once' });
   assert.equal(fill.style.width, '25.00%');
   assert.equal(bar.getAttribute('aria-valuenow'), '25');
   assert.equal(document.getElementById('ost-time').textContent, '0:11');
   assert.equal(document.getElementById('ost-total').textContent, '0:44');
-  assert.equal(pass.textContent, 'Ripetizione 1 di 2');
+  assert.equal(pass.textContent, 'Un giro', 'un giro solo non si annuncia come ripetizione');
   assert.equal(play.dataset.state, 'playing');
   assert.equal(play.getAttribute('aria-label'), 'Metti in pausa');
+  assert.equal(bar.classList.contains('fading'), false, 'la barra non ha più lo stato di sfumatura');
 
-  ui.setOstProgress({ ratio: 1, elapsed: 44.14, duration: 44.14, playing: true, pause: false, paused: true, pass: 2, passes: 2, mode: 'once', fading: true });
+  ui.setOstProgress({ ratio: 1, elapsed: 44.14, duration: 44.14, playing: true, pause: false, paused: true, pass: 1, passes: 1, mode: 'once' });
   assert.equal(fill.style.width, '100.00%');
   assert.equal(bar.getAttribute('aria-valuenow'), '100');
-  assert.ok(bar.classList.contains('fading'), 'la sfumatura non è segnalata sulla barra');
   assert.equal(pass.textContent, 'In pausa');
   assert.equal(play.dataset.state, 'paused');
   assert.equal(play.getAttribute('aria-label'), 'Riprendi');
@@ -235,7 +235,6 @@ test('la barra scrive rapporto, tempi e giro, e il play mostra lo stato', () => 
 
   ui.setOstProgress({ ratio: 0, playing: false, mode: 'once' });
   assert.equal(pass.textContent, 'Fermo');
-  assert.ok(!bar.classList.contains('fading'));
   assert.equal(play.dataset.state, 'idle');
   assert.equal(play.getAttribute('aria-label'), 'Riproduci');
 });

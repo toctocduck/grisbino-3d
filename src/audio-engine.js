@@ -344,8 +344,8 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     transport.cancel?.(0);
     transport.stop?.();
     if (transport.position !== undefined) transport.position = 0;
-    // Una dissolvenza lasciata a metà non deve zittire la traccia successiva:
-    // il master torna al volume scelto, che è zero solo se l'audio è spento.
+    // Il master torna al volume scelto, che è zero solo se l'audio è spento:
+    // un guadagno rimasto basso non deve zittire la traccia successiva.
     const restore = Number(state.volume) || 0;
     if (typeof master.gain.rampTo === 'function') master.gain.rampTo(restore, 0.05);
     else master.gain.value = restore;
@@ -506,19 +506,6 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
 
     setMuted(isMuted) {
       return this.setVolume(isMuted ? 0 : 0.85);
-    },
-
-    /**
-     * Dissolvenza del master verso un valore, senza toccare il volume scelto.
-     * La usa il player dell'OST: sfuma la traccia e poi chiama stopMusic, che
-     * riporta il guadagno al volume vero.
-     */
-    rampVolume(target, seconds = 0.05) {
-      const value = Math.min(1, Math.max(0, Number(target) || 0));
-      const ramp = Math.max(0.01, Number(seconds) || 0.05);
-      if (typeof master.gain.rampTo === 'function') master.gain.rampTo(value, ramp);
-      else master.gain.value = value;
-      return value;
     },
 
     /** Pausa del solo trasporto musicale: il pannello OST la usa sul play. */

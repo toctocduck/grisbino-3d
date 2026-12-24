@@ -107,12 +107,9 @@ const ostIndexOf = (track) => OST_TRACKS.findIndex((entry) => entry.id === (type
 const ostPlayer = createOstPlayer({
   tracks: OST_TRACKS,
   onPlay: (track) => {
-    // Dopo una sfumatura il master torna al volume scelto prima di suonare.
-    audioBridge.fadeBack(0.2);
     playOstTrack(track).then((ok) => { if (!ok) ostPlayer.stop(); });
   },
   onStop: () => stopOstTrack(),
-  onFade: (seconds) => { audioBridge.fadeOut(seconds); },
   onPause: () => { audioBridge.pauseMusic(); },
   onResume: () => { audioBridge.resumeMusic(); },
 });

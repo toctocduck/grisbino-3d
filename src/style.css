@@ -1484,7 +1484,6 @@ html.mobile-gate #menu .audio-toggle { display: none; }
 .ost-btn-main[data-state="playing"] .ost-icon-pause { display: block; }
 .ost-progress { position: relative; height: 10px; background: #fffdf0; border: 3px solid var(--ink); }
 .ost-progress-fill { display: block; width: 0; height: 100%; background: var(--y); transition: width .12s linear; }
-.ost-progress.fading .ost-progress-fill { background: var(--r); }
 .ost-times {
   display: flex; justify-content: space-between; gap: 6px;
   font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: #57d6e8;

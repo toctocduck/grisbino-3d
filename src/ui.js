@@ -1374,7 +1374,6 @@ export class UI {
     if (bar) {
       const percent = String(Math.round(ratio * 100));
       if (bar.getAttribute('aria-valuenow') !== percent) bar.setAttribute('aria-valuenow', percent);
-      bar.classList.toggle('fading', Boolean(data.fading));
     }
     const time = $('ost-time');
     if (time) {
@@ -1391,7 +1390,8 @@ export class UI {
       const label = !playing ? 'Fermo'
         : paused ? 'In pausa'
           : mode.id === 'single' ? `Giro ${pass}, senza fine`
-            : `Ripetizione ${Math.min(pass, passes)} di ${passes}`;
+            : passes > 1 ? `Ripetizione ${Math.min(pass, passes)} di ${passes}`
+              : 'Un giro';
       if (passNode.textContent !== label) passNode.textContent = label;
     }
     const play = $('btn-ost-play');

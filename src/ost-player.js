@@ -1,20 +1,18 @@
-// Il player del pannello OST: coda, ripetizioni, dissolvenza e modalità.
+// Il player del pannello OST: coda, ripetizioni e modalità.
 //
 // Sta fuori dalla UI e fuori dal motore audio: riceve il tempo dall'esterno
-// (`tick`) e chiama callback per suonare, fermare, sfumare. Così la logica si
-// prova in Node, senza browser e senza un secondo di audio.
+// (`tick`) e chiama callback per suonare e fermare. Così la logica si prova in
+// Node, senza browser e senza un secondo di audio.
 //
-// Regola dei loop: una traccia ripete due volte e poi sfuma. Ripete senza fine
-// solo in modalità «loop singolo», che è l'unico caso in cui il giro non
-// finisce mai. Finita la sfumatura, la modalità decide cosa succede.
+// Regola dei loop: una traccia suona una volta sola, senza dissolvenza. Il
+// giro ripete senza fine solo in modalità «loop singolo», che è l'unico caso in
+// cui non finisce mai. Finito il giro, la modalità decide cosa succede: fermarsi
+// o passare alla traccia dopo a taglio netto.
 
 import { OST_TRACKS } from './ost.js';
 
-/** Ripetizioni complete di una traccia prima della sfumatura. */
-export const OST_PASSES = 2;
-
-/** Secondi di dissolvenza alla fine dell'ultima ripetizione. */
-export const OST_FADE = 1.6;
+/** Ripetizioni complete di una traccia: una sola, poi si passa oltre. */
+export const OST_PASSES = 1;
 
 /**
  * Durata di ripiego per una traccia che non la dichiara. Il catalogo la
@@ -29,11 +27,11 @@ export const OST_FALLBACK_PASS = 40;
  * titolo è il testo del pulsante, `hint` è la riga che spiega la scelta.
  */
 export const OST_MODES = Object.freeze([
-  Object.freeze({ id: 'once', label: 'Una volta', hint: 'Due giri, sfuma e si ferma.' }),
-  Object.freeze({ id: 'sequence', label: 'In sequenza', hint: 'Due giri, sfuma e passa alla traccia dopo; in fondo si ferma.' }),
-  Object.freeze({ id: 'single', label: 'Loop singolo', hint: 'La stessa traccia, senza fine: nessuna sfumatura.' }),
-  Object.freeze({ id: 'all', label: 'Loop sequenza', hint: 'Due giri per traccia, poi la successiva; in fondo riparte dalla prima.' }),
-  Object.freeze({ id: 'shuffle', label: 'Shuffle', hint: 'Due giri, sfuma e salta a una traccia a caso, mai la stessa.' }),
+  Object.freeze({ id: 'once', label: 'Una volta', hint: 'Un giro, poi si ferma.' }),
+  Object.freeze({ id: 'sequence', label: 'In sequenza', hint: 'Un giro, poi la traccia dopo; in fondo si ferma.' }),
+  Object.freeze({ id: 'single', label: 'Loop singolo', hint: 'La stessa traccia, senza fine.' }),
+  Object.freeze({ id: 'all', label: 'Loop sequenza', hint: 'Un giro per traccia, poi la successiva; in fondo riparte dalla prima.' }),
+  Object.freeze({ id: 'shuffle', label: 'Shuffle', hint: 'Un giro, poi salta a una traccia a caso, mai la stessa.' }),
 ]);
 
 export const OST_MODE_DEFAULT = 'once';
@@ -119,13 +117,11 @@ export function createOstPlayer(options = {}) {
     tracks = OST_TRACKS,
     onPlay = null,
     onStop = null,
-    onFade = null,
     onPass = null,
     onPause = null,
     onResume = null,
     random = Math.random,
     passes = OST_PASSES,
-    fade = OST_FADE,
   } = options;
 
   const total = tracks.length;
@@ -134,10 +130,8 @@ export function createOstPlayer(options = {}) {
     index: -1,
     pass: 1,
     elapsed: 0,
-    fadeElapsed: 0,
     playing: false,
     paused: false,
-    fading: false,
   };
 
   const trackAt = (index) => (index >= 0 && index < total ? tracks[index] : null);
@@ -148,10 +142,8 @@ export function createOstPlayer(options = {}) {
     state.index = Math.min(total - 1, Math.max(0, wanted));
     state.pass = 1;
     state.elapsed = 0;
-    state.fadeElapsed = 0;
     state.playing = true;
     state.paused = false;
-    state.fading = false;
     const track = trackAt(state.index);
     onPlay?.(track, state);
     return track;
@@ -161,9 +153,7 @@ export function createOstPlayer(options = {}) {
     const wasPlaying = state.playing;
     state.playing = false;
     state.paused = false;
-    state.fading = false;
     state.elapsed = 0;
-    state.fadeElapsed = 0;
     state.pass = 1;
     if (wasPlaying) onStop?.(state);
     return state;
@@ -210,26 +200,10 @@ export function createOstPlayer(options = {}) {
     return state.mode;
   }
 
-  function finishFade() {
-    state.fading = false;
-    state.fadeElapsed = 0;
-    const target = ostNextIndex(state.mode, state.index, total, random);
-    if (target < 0) {
-      stop();
-      return state;
-    }
-    return play(target);
-  }
-
   /** Un passo di tempo. Fermo, in pausa o senza durata non consuma niente. */
   function tick(dt) {
     const step = Number(dt);
     if (!state.playing || state.paused || !(step > 0)) return state;
-    if (state.fading) {
-      state.fadeElapsed += step;
-      if (state.fadeElapsed >= fade) finishFade();
-      return state;
-    }
     // Loop singolo senza durata: il giro non finisce e non deve nemmeno
     // avanzare. Negli altri modi una durata mancante non blocca la coda.
     const span = ostPassSeconds(trackAt(state.index));
@@ -252,11 +226,15 @@ export function createOstPlayer(options = {}) {
         onPass?.(trackAt(state.index), state.pass, state);
         continue;
       }
-      state.fading = true;
-      state.fadeElapsed = 0;
-      state.elapsed = duration;
-      onFade?.(fade, trackAt(state.index), state);
-      return state;
+      // Giro concluso, e la dissolvenza non c'è: o si ferma o si passa alla
+      // traccia dopo, subito.
+      state.elapsed = 0;
+      const target = ostNextIndex(state.mode, state.index, total, random);
+      if (target < 0) {
+        stop();
+        return state;
+      }
+      return play(target);
     }
     if (guard >= 64) state.elapsed = 0;
     return state;
@@ -274,13 +252,11 @@ export function createOstPlayer(options = {}) {
       mode: state.mode,
       playing: state.playing,
       paused: state.paused,
-      fading: state.fading,
       pass: state.pass,
       passes,
       elapsed,
       duration,
       ratio: duration > 0 ? Math.min(1, Math.max(0, elapsed / duration)) : 0,
-      fade: state.fading ? Math.min(1, state.fadeElapsed / fade) : 0,
     };
   }
 

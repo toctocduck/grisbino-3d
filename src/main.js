@@ -211,19 +211,16 @@ function ostIndexOf(track) {
 }
 
 /**
- * Il player del pannello. La logica di coda, ripetizioni e dissolvenza sta in
+ * Il player del pannello. La logica di coda, ripetizioni e modalità sta in
  * `src/ost-player.js`; qui si collegano il motore audio e la UI. Il tempo lo
  * porta il loop del gioco, quindi il pannello non ha timer da spegnere.
  */
 const ostPlayer = createOstPlayer({
   tracks: OST_TRACKS,
   onPlay: (track) => {
-    // Dopo una sfumatura il master torna al volume scelto prima di suonare.
-    audioBridge.fadeBack(0.2);
     playOstTrack(track).then((ok) => { if (!ok) ostPlayer.stop(); });
   },
   onStop: () => stopOstTrack(),
-  onFade: (seconds) => { audioBridge.fadeOut(seconds); },
   onPause: () => { audioBridge.pauseMusic(); },
   onResume: () => { audioBridge.resumeMusic(); },
 });
@@ -2599,8 +2596,8 @@ function loop(now) {
   // Lo schermo dell'OST si disegna solo quando l'OST è aperto: chiuso, il
   // visualizer non costa nemmeno un fotogramma.
   if (g.state === 'ost') {
-    // Ripetizioni, sfumatura e passaggio alla traccia dopo: il player consuma
-    // il tempo del loop, la barra legge il suo stato una volta per fotogramma.
+    // Un giro per traccia e passaggio alla successiva: il player consuma il
+    // tempo del loop, la barra legge il suo stato una volta per fotogramma.
     ostPlayer.tick(dt);
     ui.setOstProgress(ostPlayer.progress());
     ui.paintOst(ostSpectrum(), dt);

@@ -1,13 +1,13 @@
-// Il player dell'OST: coda, ripetizioni, dissolvenza e modalità di loop.
+// Il player dell'OST: coda, ripetizioni e modalità di loop.
 //
 // Qui non c'è browser né audio: il player riceve il tempo da `tick` e chiama
-// callback. Si prova la regola richiesta: una traccia ripete due volte e poi
-// sfuma, e ripete senza fine solo in «loop singolo». Le altre modalità
-// decidono cosa succede dopo la sfumatura.
+// callback. Si prova la regola richiesta: una traccia suona un giro solo, senza
+// dissolvenza, e ripete senza fine solo in «loop singolo». Le altre modalità
+// decidono cosa succede a fine giro.
 
 import assert from 'node:assert/strict';
 import {
-  OST_MODES, OST_MODE_DEFAULT, OST_PASSES, OST_FADE, OST_FALLBACK_PASS,
+  OST_MODES, OST_MODE_DEFAULT, OST_PASSES, OST_FALLBACK_PASS,
   ostMode, ostNextIndex, ostPrevIndex, ostPassSeconds, ostClock, createOstPlayer,
 } from './src/ost-player.js';
 import { OST_TRACKS } from './src/ost.js';
@@ -35,7 +35,6 @@ function harness(mode = OST_MODE_DEFAULT, options = {}) {
     ...options,
     onPlay: (track) => calls.push(['play', track.id]),
     onStop: () => calls.push(['stop']),
-    onFade: (seconds) => calls.push(['fade', seconds]),
     onPass: (track, pass) => calls.push(['pass', track.id, pass]),
     onPause: () => calls.push(['pause']),
     onResume: () => calls.push(['resume']),
@@ -90,40 +89,48 @@ test('durata del giro e orologio dei tempi', () => {
   assert.equal(ostClock(-4), '0:00');
 });
 
-test('una volta: due giri, sfuma, si ferma', () => {
+test('una volta: un giro, poi si ferma senza sfumare', () => {
+  assert.equal(OST_PASSES, 1, 'una traccia suona un giro solo');
   const { player, calls } = harness('once');
   player.play(0);
   assert.deepEqual(calls, [['play', 'a']]);
-  player.tick(10);
-  assert.deepEqual(calls.at(-1), ['pass', 'a', 2], 'il secondo giro non è partito');
-  assert.equal(player.state.fading, false);
-  player.tick(10);
-  assert.equal(player.state.fading, true, 'manca la sfumatura dopo due giri');
-  assert.deepEqual(calls.at(-1), ['fade', OST_FADE]);
-  player.tick(OST_FADE);
-  assert.equal(player.state.playing, false);
+  player.tick(5);
+  assert.equal(player.state.playing, true, 'a metà giro si suona ancora');
+  assert.equal(calls.some(([kind]) => kind === 'pass'), false, 'non c è un secondo giro da annunciare');
+  player.tick(5);
+  assert.equal(player.state.playing, false, 'a fine giro la modalità «una volta» si ferma');
   assert.deepEqual(calls.at(-1), ['stop']);
+  assert.equal(calls.some(([kind]) => kind === 'fade'), false, 'non si sfuma');
   assert.equal(player.state.index, 0, 'la traccia scelta deve restare selezionata');
+  assert.equal(player.state.pass, 1);
 });
 
-test('in sequenza passa alla traccia dopo e si ferma in fondo', () => {
+test('nessuna modalità sfuma: la dissolvenza non esiste più', () => {
+  for (const mode of ['once', 'sequence', 'all', 'shuffle', 'single']) {
+    const { player, calls } = harness(mode);
+    player.play(0);
+    for (let step = 0; step < 40; step += 1) player.tick(3);
+    assert.equal(calls.some(([kind]) => kind === 'fade'), false, `${mode}: è rimasta una sfumatura`);
+    assert.equal('fading' in player.state, false, `${mode}: resta lo stato di sfumatura`);
+    assert.equal('fade' in player.progress(), false, `${mode}: la barra espone ancora la sfumatura`);
+  }
+});
+
+test('in sequenza passa alla traccia dopo a fine giro e si ferma in fondo', () => {
   const { player, calls } = harness('sequence');
   player.play(0);
-  player.tick(2 * 10);
-  player.tick(OST_FADE);
+  player.tick(10);
   assert.deepEqual(calls.at(-1), ['play', 'b'], 'la sequenza non è avanzata');
   assert.equal(player.state.playing, true);
   player.play(2);
-  player.tick(2 * 10);
-  player.tick(OST_FADE);
+  player.tick(10);
   assert.deepEqual(calls.at(-1), ['stop'], 'in fondo alla lista deve fermarsi');
 });
 
 test('loop sequenza: in fondo riparte dalla prima', () => {
   const { player, calls } = harness('all');
   player.play(2);
-  player.tick(2 * 10);
-  player.tick(OST_FADE);
+  player.tick(10);
   assert.deepEqual(calls.at(-1), ['play', 'a']);
 });
 
@@ -140,8 +147,7 @@ test('in sequenza una traccia senza durata non ferma la coda', () => {
     onStop: () => calls.push(['stop']),
   });
   player.play(0);
-  player.tick(OST_FALLBACK_PASS * 2);
-  player.tick(OST_FADE);
+  player.tick(OST_FALLBACK_PASS);
   assert.deepEqual(calls.at(-1), ['play', 'y'], 'la coda è rimasta appesa alla traccia senza durata');
   assert.equal(player.state.playing, true);
 });
@@ -170,23 +176,23 @@ test('in sequenza il catalogo vero arriva in fondo senza fermarsi', () => {
   );
 });
 
-test('loop singolo: nessuna sfumatura, nessuna fine', () => {
+test('loop singolo: nessuna fine e nessuna ripetizione doppia da annunciare', () => {
   const { player, calls } = harness('single');
   player.play(1);
   for (let step = 0; step < 60; step += 1) player.tick(10);
   assert.equal(player.state.playing, true);
-  assert.equal(player.state.fading, false);
-  assert.equal(calls.some(([kind]) => kind === 'fade'), false, 'in loop singolo non si sfuma');
   assert.equal(calls.some(([kind]) => kind === 'stop'), false, 'in loop singolo non si ferma');
+  assert.equal(calls.filter(([kind, , pass]) => kind === 'pass' && pass === 2).length, 1,
+    'il primo giro ripete e si conta una volta');
   assert.ok(player.state.pass > OST_PASSES, 'il conteggio dei giri non sale');
   assert.equal(player.progress().mode, 'single');
+  assert.equal(player.progress().passes, 1, 'la barra dichiara un giro per traccia');
 });
 
-test('shuffle: dopo la sfumatura salta a una traccia diversa', () => {
+test('shuffle: a fine giro salta a una traccia diversa', () => {
   const { player, calls } = harness('shuffle');
   player.play(0);
-  player.tick(2 * 10);
-  player.tick(OST_FADE);
+  player.tick(10);
   const [kind, id] = calls.at(-1);
   assert.equal(kind, 'play');
   assert.notEqual(id, 'a', 'shuffle ha ripetuto la stessa traccia');
@@ -231,7 +237,7 @@ test('avanti e indietro sono immediati e girano la lista', () => {
   assert.deepEqual(calls.at(-1), ['play', 'c'], 'indietro dalla prima deve girare in fondo');
 });
 
-test('la barra: rapporto fra 0 e 1, tempo fermo al giro, durata dichiarata', () => {
+test('la barra: rapporto fra 0 e 1, durata dichiarata, un giro solo', () => {
   const { player } = harness('once');
   player.play(0);
   player.tick(5);
@@ -239,23 +245,20 @@ test('la barra: rapporto fra 0 e 1, tempo fermo al giro, durata dichiarata', () 
   assert.equal(half.ratio, 0.5);
   assert.equal(half.elapsed, 5);
   assert.equal(half.duration, 10);
-  player.tick(10);
-  assert.equal(player.state.pass, 2, 'il secondo giro non è partito');
-  assert.equal(player.state.fading, false, 'la sfumatura è arrivata troppo presto');
-  player.tick(10);
-  const full = player.progress();
-  assert.equal(full.ratio, 1, 'la barra non resta piena sotto la sfumatura');
-  assert.equal(full.fading, true);
-  assert.equal(full.pass, 2);
-  assert.equal(full.passes, OST_PASSES);
-  // Una traccia senza durata non ferma la coda: dopo la durata di ripiego
-  // sfuma, così la sequenza non resta appesa per sempre.
+  assert.equal(half.pass, 1);
+  assert.equal(half.passes, OST_PASSES);
+  // A fine giro «una volta» si ferma: la barra torna a zero con la traccia
+  // ancora selezionata.
+  player.tick(5);
+  assert.equal(player.state.playing, false);
+  assert.equal(player.progress().ratio, 0);
+  // Una traccia senza durata non ferma la coda: dopo la durata di ripiego la
+  // modalità decide, senza restare appesa per sempre.
   const { player: bare, calls: bareCalls } = harness('once', { tracks: [{ id: 'x', name: 'X' }] });
   bare.play(0);
-  bare.tick(OST_FALLBACK_PASS * 2);
+  bare.tick(OST_FALLBACK_PASS);
   assert.equal(bare.progress().duration, OST_FALLBACK_PASS);
-  assert.equal(bare.state.fading, true, 'senza durata non sfuma mai');
-  assert.deepEqual(bareCalls.at(-1), ['fade', OST_FADE]);
+  assert.deepEqual(bareCalls.at(-1), ['stop']);
 });
 
 test('catalogo vuoto e indici sballati non rompono il player', () => {
@@ -275,7 +278,7 @@ test('catalogo vuoto e indici sballati non rompono il player', () => {
 test('stop azzera il giro lasciando la traccia selezionata', () => {
   const { player, calls } = harness('all');
   player.play(1);
-  player.tick(10);
+  player.tick(4);
   player.stop();
   assert.equal(player.state.playing, false);
   assert.equal(player.state.pass, 1);
