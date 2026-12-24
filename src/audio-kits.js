@@ -183,7 +183,7 @@ export const KITS = {
     top: { wave: 'sawtooth', cutoff: 760, decay: 0.14, q: 13, env: 3.4, drive: 0.35 },
     lead: { wave: 'sawtooth', drive: 0.15 },
   }),
-  passi: kit('passi', 'remix', 'Due passi e sub', 'cassa secca, rullante in levare, sub lungo e galoppo', {
+  passi: kit('passi', 'remix', 'Two step e sub', 'cassa secca, rullante in levare, sub lungo e galoppo', {
     kick: { start: 132, end: 40, decay: 0.3, click: 0.48 },
     snare: { tone: 208, decay: 0.13, noiseMix: 0.82 },
     ghost: { tone: 232, decay: 0.06, noiseMix: 0.9 },

@@ -10,7 +10,7 @@
 // La differenza fra i cinque non è il tempo: è la griglia ritmica. Ogni genere
 // ha il suo vocabolario di colpi (il dembow tre-tre-due del reggaeton, il
 // gallop del power metal, il 303 in sedicesimi con gli accenti ogni tre del tech
-// trance, il due passi col tappeto di charleston del drum and bass, l'arpeggio
+// trance, il two step col tappeto di charleston del drum and bass, l'arpeggio
 // di sedicesimi del chiptune) e le altezze del riff si stendono su quella
 // griglia con `castRiff`. Il disegno melodico resta quello del mago, il ritmo
 // no: è questo che separa un remix da una versione rallentata.
@@ -103,7 +103,7 @@ export const MA_REMIXES = Object.freeze([
       top: Object.freeze({ wave: 'square', cutoff: 620, decay: 0.13, q: 6, env: 1.8 }),
       lead: Object.freeze({ wave: 'triangle' }),
     }),
-    note: 'due passi e rolling, sub lungo sulle teste, galoppo di basso in levare sul riff.',
+    note: 'two step e rolling, sub lungo sulle teste, galoppo di basso in levare sul riff.',
   }),
   Object.freeze({
     id: 'ma-chip',
@@ -349,11 +349,11 @@ function tranceDrums(bar, section, push) {
 }
 
 /**
- * Due passi e rolling: la cassa e il rullante vengono dai groove del drum and
+ * Two step e rolling: la cassa e il rullante vengono dai groove del drum and
  * bass, i piatti li scrive questo arrangiamento. Prima no, e il remix zoppicava:
  * i groove hanno un piatto ogni tanto, quindi mancava il tappeto di sedicesimi
- * che nel genere è metà del ritmo. Un due passi senza charleston non è un due
- * passi, è una marcia.
+ * che nel genere è metà del ritmo. Un two step senza charleston non è un two
+ * step, è una marcia.
  */
 function dnbDrums(bar, section, push) {
   const base = bar * MA_BEATS_PER_BAR;

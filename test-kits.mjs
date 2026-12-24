@@ -31,6 +31,17 @@ await test('quattordici kit, identificativi unici e tutti dotati di zona e carat
   assert.ok(ids.has(DEFAULT_KIT));
 });
 
+await test('i nomi dei kit non traducono i generi: il two step resta two step', () => {
+  // «Due passi e sub» era la traduzione parola per parola di two-step: in
+  // drum and bass il two step è il nome di un ritmo, non un'istruzione di
+  // marcia. I nomi dei generi restano in inglese, come boom bap e drum and bass.
+  assert.equal(KITS.passi.name, 'Two step e sub');
+  for (const kit of KIT_LIST) {
+    assert.equal(/due passi/i.test(kit.name), false, `${kit.id}: nome ancora tradotto (${kit.name})`);
+    assert.equal(/due passi/i.test(kit.mood), false, `${kit.id}: carattere ancora tradotto (${kit.mood})`);
+  }
+});
+
 await test('i parametri dei tamburi sono fisici: il pitch scende, le code durano', () => {
   for (const kit of KIT_LIST) {
     // Cassa: parte sopra e scende, con un tempo di coda plausibile.

@@ -38,7 +38,7 @@ function bar(hits) {
   return slots;
 }
 
-/** Due passi: cassa sull'uno, rullante sul due e sul quattro, cassa di risposta. */
+/** Two step: cassa sull'uno, rullante sul due e sul quattro, cassa di risposta. */
 export const TWO_STEP = [
   bar({ 0: 'K', 4: 'S', 8: 'h', 10: 'K', 12: 'S', 15: 'G' }),
   bar({ 0: 'K', 4: 'S', 6: 'h', 7: 'G', 10: 'K', 12: 'S', 14: 'O' }),

@@ -293,6 +293,20 @@ test('i secondi si scrivono con la virgola, senza zeri inutili', () => {
 
 /* ---------- peso: nessun file audio, niente eventi costruiti all avvio ---------- */
 
+test('nei dettagli delle tracce i generi restano in inglese', () => {
+  // Le righe del pannello si leggono: dentro non ci devono essere traduzioni
+  // parola per parola dei nomi dei generi. Il two step è il primo caso, e il
+  // test lo blocca su tutte le tracce, non solo su quella del mago.
+  for (const track of OST_TRACKS) {
+    const visible = `${track.where || ''} ${track.note || ''}`;
+    assert.equal(/due passi/i.test(visible), false, `${track.id}: dettaglio con «due passi» (${visible})`);
+  }
+  const dnb = OST_TRACKS.find((track) => track.id === 'ma-dnb');
+  assert.ok(dnb, 'manca il remix drum and bass del tema del mago');
+  assert.match(dnb.where, /two step/);
+  assert.match(dnb.where, /kit Two step e sub/);
+});
+
 test('l OST non aggiunge file audio e non costruisce i brani all avvio', () => {
   const files = readdirSync(new URL('./src', import.meta.url));
   for (const name of files) assert.ok(!/\.(mp3|ogg|wav|m4a|flac|opus)$/i.test(name), `file audio nel progetto: ${name}`);
