@@ -145,14 +145,38 @@ function paintWall(entries) {
   }
 }
 
+// L'API pubblica di GitHub regala sessanta richieste all'ora per indirizzo:
+// una visita costa una richiesta, ma chi ricarica la pagina dieci volte le
+// consuma tutte. Il muro resta in memoria per cinque minuti e si ridisegna
+// subito, poi la richiesta parte lo stesso e lo aggiorna se risponde.
+const CACHE_KEY = 'grisbino.guestbook.wall';
+const CACHE_MS = 5 * 60 * 1000;
+
+function readCache() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+    if (saved && Array.isArray(saved.entries) && Date.now() - saved.at < CACHE_MS) return saved.entries;
+  } catch {
+    /* memoria illeggibile o piena: si va di rete */
+  }
+  return null;
+}
+
+function writeCache(entries) {
+  try {
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), entries }));
+  } catch {
+    /* niente memoria: pazienza */
+  }
+}
+
 async function loadWall() {
   const empty = $('gb-wall-empty');
+  const cached = readCache();
+  if (cached) paintWall(cached);
   try {
     const response = await fetch(issuesApi(OWNER, REPO), { headers: { accept: 'application/vnd.github+json' } });
-    if (response.status === 403) {
-      say(empty, 'GitHub ha messo il freno alle richieste: riprova fra un minuto, o leggi i saluti sulla pagina delle issue.', 'error');
-      return;
-    }
+    if (response.status === 403) throw new Error('GitHub ha messo il freno alle richieste');
     if (!response.ok) throw new Error(`GitHub risponde ${response.status}`);
     const issues = await response.json();
     const entries = (Array.isArray(issues) ? issues : [])
@@ -160,8 +184,11 @@ async function loadWall() {
       .filter(Boolean)
       .slice(0, 30);
     paintWall(entries);
+    writeCache(entries);
   } catch (error) {
-    say(empty, `Il muro non si carica (${error.message}). Puoi leggerlo su GitHub.`, 'error');
+    // Con una copia in memoria il muro resta in piedi: il freno di GitHub non
+    // deve sembrare un muro rotto.
+    if (!cached) say(empty, `${error.message}. Puoi leggerli sulla pagina delle issue.`, 'error');
   }
 }
 

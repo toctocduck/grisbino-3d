@@ -438,6 +438,12 @@ await test('la pagina scrive su GitHub e non chiama nessun server suo', () => {
   assert.ok(page.includes('href="./"'), 'manca il ritorno al gioco');
   // Il testo dei saluti arriva da terzi: si scrive come testo, non come HTML.
   assert.ok(page.includes('text.textContent = entry.message'), 'il saluto viene inserito come HTML');
+  // Il muro si ricorda l'ultima risposta: la API pubblica regala sessanta
+  // richieste all'ora per indirizzo, e un visitatore che ricarica non deve
+  // bruciarle tutte né vedere un muro vuoto quando GitHub frena.
+  assert.ok(page.includes('sessionStorage.setItem(CACHE_KEY'), 'il muro non ha memoria');
+  assert.ok(page.includes('const cached = readCache();'), 'il muro non riparte dalla copia in memoria');
+  assert.ok(page.includes('if (!cached) say(empty'), 'un freno di GitHub azzera anche la copia buona');
   assert.equal(page.includes('innerHTML'), false, 'la pagina costruisce HTML con dentro il testo di altri');
   for (const jargon of ['token', 'endpoint', 'Bearer']) {
     assert.equal(page.includes(jargon), false, `gergo da sviluppatore nella pagina: ${jargon}`);
