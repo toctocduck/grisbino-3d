@@ -90,6 +90,16 @@ Il disegno nasce dal generatore di immagini del progetto e non e' una tavola dip
 
 La prima versione dell'asset mostrava una chitarra acustica e una maglietta grigia, entrambe fuori dal personaggio; e' stata sostituita da questa. Nessun altro elemento e' stato aggiunto alla pagina, l'asset resta disponibile per un uso futuro.
 
+## Anteprima dei link
+
+Dalla 0.52.14 la card che Telegram, Discord e Slack mostrano quando si incolla l'indirizzo non è più la cronologia delle release. La `description` in `index.html` era diventata un diario: `Build 0.52.13` con Povia, `Build 0.52.12` con il tema di Marie Antoine, `Build 0.52.11` con il basso, e via così fino alla 0.52.1, decine di migliaia di caratteri che il client tagliava a metà parola. Apriva anche con «da giocare da PC o dall'APK Android», cioè con l'unica strada Android che il progetto non considera una versione ufficiale. La description è ora una frase di 175 caratteri, `Platformer 3D in three.js sul Ciclo di Grisbino: livelli a tema, boss, brani originali e un tomo da leggere. Si gioca nel browser da PC, con tastiera e mouse o col controller.`, e non nomina né build né pacchetti: resta valida finché resta valido il gioco.
+
+Accanto alla description ci sono i tag che i client leggono davvero, `og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:locale` e `twitter:card`, con `og:title` identico al `<title>` e `og:description` identico alla description. La coerenza non è lasciata al caso: `test-preview.mjs` legge `index.html`, rifiuta `build`, i numeri in forma `0.0.0`, `APK`, `Android`, `scarica` e `da telefono` dentro la description, vuole `og:url` assoluto su `https://toctocduck.github.io/grisbino-3d/`, e controlla che nessun meta di anteprima finisca nel body.
+
+Non c'è `og:image`, quindi la card è di solo testo. Il motivo non è una dimenticanza: l'unica immagine del progetto è un SVG con il PNG incorporato in base64 perché il repository, pubblicato come testo, non conserva intatti i file binari, e Telegram non disegna gli SVG in `og:image`. Il test accetta un futuro `og:image` solo se è un raster assoluto (`.png`, `.jpg`, `.jpeg`, `.webp`), così un SVG messo lì per sbaglio non passa in silenzio.
+
+La versione del deploy non vive più nella description: sta in `public/build.txt`, che è l'unico posto da controllare, e non ha più senso confrontarla con un testo pensato per chi riceve un link. Attenzione alla cache: Telegram conserva l'anteprima già costruita e non la ricostruisce da sé, quindi un link già condiviso continua a mostrare la card vecchia finché non la si fa scadere con `@WebpageBot` o non si condivide l'indirizzo con un parametro diverso in coda.
+
 ## Page e APK
 
 - [Gioca alla page GitHub Pages](https://toctocduck.github.io/grisbino-3d/). La page pubblica il ramo `main`: le modifiche di `versione-android` compaiono solo dopo merge e deploy.
@@ -882,6 +892,7 @@ test-chat.mjs     test dell'aspetto di ChatGippitì: modello, sagoma, ritratto e
 test-menu.mjs     test del menu: emblema, pulsante di ripresa, tagline assente e comandi in finestra
 test-home.mjs     test della home a due porte e del palco: piani alternati, camera, diorama, CSS e filo con main
 test-cinema.mjs   test della regia: timeline, durate, inquadrature, aerea e ritorno al gioco
+test-preview.mjs  test dell'anteprima dei link: description breve, open graph coerente, niente build né APK
 test-versus.mjs   test delle 153 battute, dei tempi e delle posizioni di camera
 test-credits.mjs  test dei titoli di coda: sezioni, licenze, font e ultima tappa
 test-slices.mjs   test delle fette come punteggio: contatore, drop, nessuna spesa e HUD
