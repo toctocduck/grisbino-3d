@@ -153,18 +153,6 @@ Il file `public/build.txt` contiene la versione del deploy e finisce nella build
 
 L’APK è una build debug, non pubblicata su Play Store. Richiede Android 6.0 o successivo, Android System WebView e connessione. Durante l’installazione Android può chiedere di autorizzare le fonti sconosciute soltanto per il browser o il file manager usato. L’APK è un guscio: dentro non c’è il gioco, la WebView carica la 0.46.0 pubblicata su `main` con `?app=1`, quindi il pad touch e i contenuti arrivano dal sito.
 
-## Guestbook
-
-La home ha una riga in più sotto le due porte, accanto ai titoli di coda: `guestbook.html`. È una pagina a sé in `public/`, come le due introduzioni, quindi non entra nel bundle del gioco e non tocca la scheda da telefono.
-
-Il guestbook non ha server e non ha database: usa le issue del repository. Chi vuole lasciare un saluto scrive nickname e messaggio, la pagina compone l'indirizzo di una issue già compilata (`https://github.com/toctocduck/grisbino-3d/issues/new?title=Guestbook:%20Nick&body=...`) e la apre in una scheda nuova. Lui preme Submit con il suo account GitHub e il saluto esiste. Il muro invece è un file del sito. `scripts/build-guestbook.mjs` legge le issue con il token della Action, tiene quelle con il titolo `Guestbook: `, scarta le pull request, ordina dalla più recente e scrive `public/guestbook.json`, che la pagina legge dalla stessa origine con `fetch('./guestbook.json', { cache: 'no-store' })`: nessuna richiesta a GitHub dal browser, quindi nessun limite di sessanta all'ora e nessun errore da mostrare a chi passa. Da qui nascono tre regole: la Action `.github/workflows/guestbook.yml` parte a ogni evento sulle issue (`opened`, `edited`, `closed`, `reopened`, `deleted`, `transferred`), a mano e ogni sei ore; se la lettura di GitHub fallisce lo script esce in errore senza toccare il file, perché un muro svuotato da un errore di rete sarebbe peggio di un muro vecchio; e la Action si porta dentro anche il deploy su Pages, perché un commit fatto con il `GITHUB_TOKEN` non innesca un altro workflow e `pages.yml` non ripartirebbe, lasciando online il muro vecchio. Lo script non riscrive il file quando i saluti sono identici, così la data non genera un commit ogni sei ore. Nessun testo scritto da terzi inserito come HTML: si usa `textContent`.
-
-Cosa vuol dire in pratica: serve un account GitHub per scrivere, e i saluti sono pubblici. Non esiste modo di avere un guestbook scrivibile dentro GitHub Pages senza un server, perché una page è fatta di file e un file non riceve input. La moderazione è quella di GitHub: chiudere o cancellare una issue toglie il saluto dal muro, e in Settings → Moderation si possono limitare le interazioni a chi ha già contribuito. La privacy, qui, non c'è: il nickname di chi scrive è pubblico come il saluto.
-
-Le funzioni che fanno il lavoro stanno in `public/guestbook-core.js` (`issueUrl`, `entryFromIssue`), la pagina in `public/guestbook.html`, la generazione del muro in `scripts/build-guestbook.mjs`. `test-guestbook.mjs` copre la composizione dell'indirizzo, il filtro delle issue (comprese le pull request), gli indirizzi del muro, la forma del file del muro, i permessi e il trigger della Action, l'assenza di un qualsiasi indirizzo di server o di GitHub nella pagina e il fatto che il testo dei saluti non finisca mai dentro `innerHTML`.
-
-In `server/` resta la versione con backend (Worker Cloudflare o Node con file JSON, passphrase, registro privato). Non serve più al sito: la pagina non la chiama. Sta lì per chi un giorno volesse il registro riservato, e la sua documentazione è `server/README.md`.
-
 ## Avvio
 
 ```bash
