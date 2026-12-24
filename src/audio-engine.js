@@ -215,6 +215,7 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     underwater: false,
     muted: false,
     volume: 0.85,
+    paused: false,
   };
   let scheduled = 0;
 
@@ -288,6 +289,12 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
     transport.cancel?.(0);
     transport.stop?.();
     if (transport.position !== undefined) transport.position = 0;
+    // Una dissolvenza lasciata a metà non deve zittire la traccia successiva:
+    // il master torna al volume scelto, che è zero solo se l'audio è spento.
+    const restore = Number(state.volume) || 0;
+    if (typeof master.gain.rampTo === 'function') master.gain.rampTo(restore, 0.05);
+    else master.gain.value = restore;
+    state.paused = false;
     scheduled = 0;
     state.playing = false;
     state.track = null;
@@ -443,6 +450,35 @@ export function createAudioEngine({ Tone, Midi, sampleRate = 44100 } = {}) {
 
     setMuted(isMuted) {
       return this.setVolume(isMuted ? 0 : 0.85);
+    },
+
+    /**
+     * Dissolvenza del master verso un valore, senza toccare il volume scelto.
+     * La usa il player dell'OST: sfuma la traccia e poi chiama stopMusic, che
+     * riporta il guadagno al volume vero.
+     */
+    rampVolume(target, seconds = 0.05) {
+      const value = Math.min(1, Math.max(0, Number(target) || 0));
+      const ramp = Math.max(0.01, Number(seconds) || 0.05);
+      if (typeof master.gain.rampTo === 'function') master.gain.rampTo(value, ramp);
+      else master.gain.value = value;
+      return value;
+    },
+
+    /** Pausa del solo trasporto musicale: il pannello OST la usa sul play. */
+    pauseMusic() {
+      if (!state.playing) return false;
+      transport.pause?.();
+      state.paused = true;
+      return true;
+    },
+
+    /** Ripresa dopo pauseMusic, dallo stesso punto. */
+    resumeMusic() {
+      if (!state.playing) return false;
+      transport.start?.();
+      state.paused = false;
+      return true;
     },
 
     isPlayingMusic() {

@@ -1453,9 +1453,35 @@ html.mobile-gate .audio-toggle { display: none; }
 .ost-now b { font-size: 14px; }
 .ost-now small { font-size: 10px; line-height: 1.45; color: #b9c4e0; }
 .ost-controls { display: flex; flex-direction: column; gap: 6px; }
-.ost-stop { min-height: 40px; font-weight: 800; background: var(--y); text-align: center; }
-.ost-stop:disabled { opacity: .45; cursor: default; }
-.ost-stop:disabled:hover { transform: none; background: var(--y); }
+.ost-transport { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ost-btn {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 40px; padding: 0; color: var(--ink);
+  background: #fffdf0; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink);
+}
+.ost-btn svg { width: 16px; height: 16px; fill: currentColor; }
+.ost-btn:hover { transform: translateY(-1px); }
+.ost-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }
+.ost-btn:disabled { opacity: .45; cursor: default; transform: none; box-shadow: 0 3px 0 var(--ink); }
+.ost-btn-main { background: var(--y); }
+.ost-icon-pause { display: none; }
+.ost-btn-main[data-state="playing"] .ost-icon-play { display: none; }
+.ost-btn-main[data-state="playing"] .ost-icon-pause { display: block; }
+.ost-progress { position: relative; height: 10px; background: #fffdf0; border: 3px solid var(--ink); }
+.ost-progress-fill { display: block; width: 0; height: 100%; background: var(--y); transition: width .12s linear; }
+.ost-progress.fading .ost-progress-fill { background: var(--r); }
+.ost-times {
+  display: flex; justify-content: space-between; gap: 6px;
+  font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: #57d6e8;
+}
+.ost-times #ost-pass { color: #b9c4e0; letter-spacing: 0; text-transform: none; }
+.ost-modes { display: flex; flex-wrap: wrap; gap: 4px; }
+.ost-mode {
+  flex: 1 1 auto; min-height: 26px; padding: 2px 6px;
+  font-size: 9px; letter-spacing: .5px; text-transform: uppercase;
+  color: var(--ink); background: #fffdf0; border: 2px solid var(--ink);
+}
+.ost-mode.active { background: var(--y); font-weight: 800; }
 .ost-note { margin: 0; min-height: 2.8em; font-size: 10px; line-height: 1.5; color: #b9c4e0; }
 .ost-body { max-height: 66vh; overflow: auto; border: 3px solid var(--ink); background: #fffdf0; padding: 4px 8px 8px; }
 .ost-group { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2px dashed rgba(24, 16, 24, .3); }

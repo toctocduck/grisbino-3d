@@ -194,7 +194,7 @@ test('lo schermo e il pannello esistono in index.html, con lo spettro vero', () 
 
 test('la UI disegna solo quando l OST è aperto, e il loop non lo chiama sempre', () => {
   const main = read('./src/main.js');
-  assert.match(main, /if \(g\.state === 'ost'\) ui\.paintOst\(ostSpectrum\(\), dt\);/, 'il visualizer non è agganciato al loop');
+  assert.match(main, /if \(g\.state === 'ost'\) \{[\s\S]{0,400}?ui\.paintOst\(ostSpectrum\(\), dt\);/, 'il visualizer non è agganciato al loop');
   assert.match(main, /audioBridge\.spectrum\(OST_VIS_BARS\) \|\| audio\.spectrum\(OST_VIS_BARS\)/, 'lo spettro non viene dai due motori');
   const ui = read('./src/ui.js');
   assert.match(ui, /paintOst\(spectrum = null, dt = 1 \/ 60\)/, 'paintOst non accetta lo spettro dall esterno');

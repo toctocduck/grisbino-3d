@@ -9,7 +9,8 @@ import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK, INTRO_LEVEL_COUNT, ARCHIVE_START, CH
 import { Boss, Enemy, Fx, Gem, populate, populateDaily, fartAttack, Shot, BootPickup } from './entities.js';
 import { zone0Music } from './zone0-chart.js';
 import { midiChartMusic } from './midi-charts.js';
-import { ostPlaySpec } from './ost.js';
+import { ostPlaySpec, OST_TRACKS } from './ost.js';
+import { createOstPlayer } from './ost-player.js';
 import { OST_VIS_BARS } from './ost-visualizer.js';
 import { addSlices, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakReset, sliceStreakTick } from './slices.js';
 import { AMMO_MAX, shotFor, spendAmmo, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
@@ -192,6 +193,30 @@ function stopOstTrack() {
   audioBridge.menuMusic(false);
   ui.setOstPlaying(null);
 }
+
+/** Posizione della traccia nel catalogo: il player ragiona per indici. */
+function ostIndexOf(track) {
+  const id = typeof track === 'string' ? track : track?.id;
+  return OST_TRACKS.findIndex((entry) => entry.id === id);
+}
+
+/**
+ * Il player del pannello. La logica di coda, ripetizioni e dissolvenza sta in
+ * `src/ost-player.js`; qui si collegano il motore audio e la UI. Il tempo lo
+ * porta il loop del gioco, quindi il pannello non ha timer da spegnere.
+ */
+const ostPlayer = createOstPlayer({
+  tracks: OST_TRACKS,
+  onPlay: (track) => {
+    // Dopo una sfumatura il master torna al volume scelto prima di suonare.
+    audioBridge.fadeBack(0.2);
+    playOstTrack(track).then((ok) => { if (!ok) ostPlayer.stop(); });
+  },
+  onStop: () => stopOstTrack(),
+  onFade: (seconds) => { audioBridge.fadeOut(seconds); },
+  onPause: () => { audioBridge.pauseMusic(); },
+  onResume: () => { audioBridge.resumeMusic(); },
+});
 ui.onPower = (id) => tryActivatePower(id);
 // Le icone dell'audio in home, hub e tomo non hanno uno stato proprio:
 // chiamano la stessa funzione del tasto M, e il motore audio dice com'è
@@ -1209,7 +1234,16 @@ function openPanel(name, back = null) {
     g.state = 'ost';
     stopMusic();
     audioBridge.menuMusic(false);
-    ui.openOst({ onPlay: playOstTrack, onStop: stopOstTrack });
+    ostPlayer.stop();
+    ui.openOst({
+      onPlay: (track) => { ostPlayer.play(ostIndexOf(track)); },
+      onToggle: () => { ostPlayer.toggle(); },
+      onStop: () => { ostPlayer.stop(); },
+      onNext: () => { ostPlayer.next(); },
+      onPrev: () => { ostPlayer.back(); },
+      onMode: (id) => { ostPlayer.setMode(id); ui.setOstMode(id); },
+    });
+    ui.setOstMode(ostPlayer.state.mode);
     ui.setOstNote(audioBridge.isReady()
       ? 'Lo schermo disegna lo spettro della traccia scelta. Ogni riga è quello che il gioco suona in quella tappa.'
       : 'Il banco retro sta caricando: le tracce partono quando è pronto.');
@@ -1236,7 +1270,7 @@ function openPanel(name, back = null) {
 }
 
 function closePanel() {
-  if (g.state === 'ost') stopOstTrack();
+  if (g.state === 'ost') ostPlayer.stop();
   ui.show(ui.ost, false);
   ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.waves, false);
   ui.show(ui.bossrush, false);
@@ -1270,7 +1304,6 @@ document.getElementById('btn-ost')?.addEventListener('click', () => openPanel('o
 // Crediti dal menu: la label della home e quella dell'hub aprono lo stesso pannello.
 document.getElementById('btn-credits-home')?.addEventListener('click', openCreditsPanel);
 document.getElementById('btn-credits-hub')?.addEventListener('click', () => { if (g.state === 'menu') openCreditsPanel(); });
-document.getElementById('btn-ost-stop')?.addEventListener('click', stopOstTrack);
 // Pulsante principale: riprende la prima tappa non completata senza passare dalla mappa.
 document.getElementById('btn-play')?.addEventListener('click', () => {
   if (g.state !== 'menu') return;
@@ -2555,7 +2588,13 @@ function loop(now) {
   ui.updatePanelModel(dt);
   // Lo schermo dell'OST si disegna solo quando l'OST è aperto: chiuso, il
   // visualizer non costa nemmeno un fotogramma.
-  if (g.state === 'ost') ui.paintOst(ostSpectrum(), dt);
+  if (g.state === 'ost') {
+    // Ripetizioni, sfumatura e passaggio alla traccia dopo: il player consuma
+    // il tempo del loop, la barra legge il suo stato una volta per fotogramma.
+    ostPlayer.tick(dt);
+    ui.setOstProgress(ostPlayer.progress());
+    ui.paintOst(ostSpectrum(), dt);
+  }
   // Sfondi dei pannelli: disegno dove la scena 3D non c'è (raccolta, crediti,
   // console), scena viva dove c'è (pausa, salvataggi). Il fondale disegna solo
   // quando il passo di tempo cambia, quindi da fermo non costa niente.

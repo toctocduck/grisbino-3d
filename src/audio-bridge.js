@@ -176,6 +176,36 @@ export const audioBridge = {
   },
 
   /**
+   * Dissolvenza del master verso il silenzio: la chiama il player dell'OST
+   * quando una traccia ha finito le sue ripetizioni. Non cambia il volume
+   * scelto, quindi `stopMusic` lo riporta subito dopo.
+   */
+  fadeOut(seconds = 1.6) {
+    if (!this.isReady()) return false;
+    this.engine?.rampVolume?.(0, seconds);
+    return true;
+  },
+
+  /** Riporta il master al volume scelto, senza toccarlo: dopo una sfumatura. */
+  fadeBack(seconds = 0.3) {
+    if (!this.isReady()) return false;
+    const volume = Number(this.engine?.getState?.()?.volume);
+    this.engine?.rampVolume?.(Number.isFinite(volume) ? volume : 0.85, seconds);
+    return true;
+  },
+
+  /** Pausa e ripresa del solo trasporto musicale, per il pulsante play. */
+  pauseMusic() {
+    if (!this.isReady()) return false;
+    return Boolean(this.engine?.pauseMusic?.());
+  },
+
+  resumeMusic() {
+    if (!this.isReady()) return false;
+    return Boolean(this.engine?.resumeMusic?.());
+  },
+
+  /**
    * Spettro 0..1 per il visualizer dell'OST: null se il motore retro non c'è o
    * se la sua versione di Tone non ha l'analyser. Chi chiama decide il ripiego.
    */

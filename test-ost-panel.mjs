@@ -1,8 +1,8 @@
-// Il pannello OST con un DOM finto: le sessantotto righe si costruiscono
-// davvero, il clic chiama il gestore giusto e la traccia in riproduzione si
-// accende. Serve a scoprire un errore di runtime che la sola lettura del testo
-// non vede: qui non c'è browser, quindi il DOM è finto come negli altri test
-// dei pannelli.
+// Il pannello OST con un DOM finto: le righe si costruiscono davvero, il clic
+// chiama il gestore giusto, i cinque modi di ripetizione si disegnano e il
+// trasporto a simboli arriva ai gestori. Serve a scoprire un errore di runtime
+// che la sola lettura del testo non vede: qui non c'è browser, quindi il DOM è
+// finto come negli altri test dei pannelli.
 
 import assert from 'node:assert/strict';
 
@@ -108,7 +108,7 @@ test('il clic su una riga chiede al gioco di suonare quella traccia', () => {
   assert.deepEqual(played, [OST_TRACKS[0].id, OST_TRACKS[OST_TRACKS.length - 1].id]);
 });
 
-test('la traccia in riproduzione accende la riga, il titolo e il pulsante Ferma', () => {
+test('la traccia in riproduzione accende la riga, il titolo e il fermo', () => {
   ui.renderOst({ onPlay: () => {} });
   const stop = document.getElementById('btn-ost-stop');
   const now = document.getElementById('ost-now');
@@ -156,6 +156,97 @@ test('l elenco non si costruisce una seconda volta con le righe vecchie', () => 
   ui.renderOst({ onPlay: () => {} });
   ui.renderOst({ onPlay: () => {} });
   assert.equal(body.querySelectorAll('.ost-row').length, OST_TRACKS.length, 'le righe si sono duplicate');
+});
+
+test('i cinque modi di ripetizione sono pulsanti con un premuto solo', () => {
+  ui.renderOst({ onPlay: () => {} });
+  const host = document.getElementById('ost-modes');
+  const modes = host.querySelectorAll('.ost-mode');
+  assert.equal(modes.length, 5, `pulsanti modalità: ${modes.length}`);
+  assert.deepEqual(modes.map((button) => button.dataset.ostMode), ['once', 'sequence', 'single', 'all', 'shuffle']);
+  assert.ok(modes.every((button) => button.textContent.length > 3), 'manca il testo del pulsante');
+  assert.ok(modes.every((button) => button.getAttribute('aria-label').includes(':')), 'manca la spiegazione accessibile');
+  const pressed = modes.filter((button) => button.getAttribute('aria-pressed') === 'true');
+  assert.equal(pressed.length, 1, `modalità premute: ${pressed.length}`);
+  assert.equal(pressed[0].dataset.ostMode, 'once', 'la modalità di serie non è «una volta»');
+  assert.ok(pressed[0].classList.contains('active'));
+});
+
+test('il clic su un modo lo segnala e setOstMode sposta il premuto', () => {
+  const chosen = [];
+  ui.renderOst({ onPlay: () => {}, onMode: (id) => chosen.push(id) });
+  const host = document.getElementById('ost-modes');
+  host.querySelectorAll('.ost-mode')[2].click();
+  assert.deepEqual(chosen, ['single'], 'il clic non arriva al gestore');
+  assert.equal(ui.setOstMode('single'), 'single');
+  const modes = host.querySelectorAll('.ost-mode');
+  const pressed = modes.filter((button) => button.getAttribute('aria-pressed') === 'true');
+  assert.equal(pressed.length, 1);
+  assert.equal(pressed[0].dataset.ostMode, 'single');
+  // Un id sconosciuto torna alla modalità di serie senza lasciare due premuti.
+  assert.equal(ui.setOstMode('non-esiste'), 'once');
+  const after = host.querySelectorAll('.ost-mode').filter((button) => button.getAttribute('aria-pressed') === 'true');
+  assert.equal(after.length, 1);
+  assert.equal(after[0].dataset.ostMode, 'once');
+});
+
+test('i quattro comandi del trasporto chiamano i gestori', () => {
+  const calls = [];
+  ui.renderOst({
+    onPlay: () => {},
+    onPrev: () => calls.push('prev'),
+    onNext: () => calls.push('next'),
+    onToggle: () => calls.push('toggle'),
+    onStop: () => calls.push('stop'),
+  });
+  document.getElementById('btn-ost-prev').onclick();
+  document.getElementById('btn-ost-play').onclick();
+  document.getElementById('btn-ost-stop').onclick();
+  document.getElementById('btn-ost-next').onclick();
+  assert.deepEqual(calls, ['prev', 'toggle', 'stop', 'next']);
+});
+
+test('la barra scrive rapporto, tempi e giro, e il play mostra lo stato', () => {
+  ui.renderOst({ onPlay: () => {} });
+  const fill = document.getElementById('ost-progress-fill');
+  const bar = document.getElementById('ost-progress');
+  const play = document.getElementById('btn-ost-play');
+  const pass = document.getElementById('ost-pass');
+
+  ui.setOstProgress({ ratio: 0.25, elapsed: 11, duration: 44.14, playing: true, pass: 1, passes: 2, mode: 'once' });
+  assert.equal(fill.style.width, '25.00%');
+  assert.equal(bar.getAttribute('aria-valuenow'), '25');
+  assert.equal(document.getElementById('ost-time').textContent, '0:11');
+  assert.equal(document.getElementById('ost-total').textContent, '0:44');
+  assert.equal(pass.textContent, 'Ripetizione 1 di 2');
+  assert.equal(play.dataset.state, 'playing');
+  assert.equal(play.getAttribute('aria-label'), 'Metti in pausa');
+
+  ui.setOstProgress({ ratio: 1, elapsed: 44.14, duration: 44.14, playing: true, pause: false, paused: true, pass: 2, passes: 2, mode: 'once', fading: true });
+  assert.equal(fill.style.width, '100.00%');
+  assert.equal(bar.getAttribute('aria-valuenow'), '100');
+  assert.ok(bar.classList.contains('fading'), 'la sfumatura non è segnalata sulla barra');
+  assert.equal(pass.textContent, 'In pausa');
+  assert.equal(play.dataset.state, 'paused');
+  assert.equal(play.getAttribute('aria-label'), 'Riprendi');
+
+  ui.setOstProgress({ ratio: 0.5, elapsed: 5, duration: 10, playing: true, mode: 'single', pass: 7, passes: 2 });
+  assert.equal(pass.textContent, 'Giro 7, senza fine', 'il loop singolo non dichiara di non finire');
+
+  ui.setOstProgress({ ratio: 0, playing: false, mode: 'once' });
+  assert.equal(pass.textContent, 'Fermo');
+  assert.ok(!bar.classList.contains('fading'));
+  assert.equal(play.dataset.state, 'idle');
+  assert.equal(play.getAttribute('aria-label'), 'Riproduci');
+});
+
+test('aprire il pannello azzera la barra e riporta il play a fermo', () => {
+  ui.setOstProgress({ ratio: 0.7, elapsed: 30, duration: 44, playing: true });
+  assert.equal(document.getElementById('btn-ost-play').dataset.state, 'playing');
+  ui.openOst({ onPlay: () => {}, onStop: () => {} });
+  assert.equal(document.getElementById('btn-ost-play').dataset.state, 'idle');
+  assert.equal(document.getElementById('ost-progress-fill').style.width, '0.00%');
+  assert.equal(document.getElementById('ost-progress').getAttribute('aria-valuenow'), '0');
 });
 
 console.log(`\n${passed} test del pannello OST passati`);

@@ -16,6 +16,7 @@ import { touchUi } from './device.js';
 import { dailyCode, dailyLabel, dailyTime, dailyRecordFor } from './daily.js';
 import { OST_GROUPS, OST_TRACKS, ostTrack } from './ost.js';
 import { createOstVisualizer } from './ost-visualizer.js';
+import { OST_MODES, OST_MODE_DEFAULT, ostClock, ostMode } from './ost-player.js';
 import {
   MAP_REGIONS, MAP_VIEWBOX, MAP_ROUTE, ARCHIVE_ROUTE, ZONE_VIEWBOX,
   mapRegionState, currentMapRegion, zoneStopPoints, zoneRoutePath, getMapRegion,
@@ -1291,9 +1292,118 @@ export class UI {
       section.appendChild(list);
       host.appendChild(section);
     }
+    this.renderOstModes(handlers);
     const count = $('ost-count');
     if (count) count.textContent = `${OST_TRACKS.length} tracce in ${OST_GROUPS.length} gruppi`;
     return OST_TRACKS;
+  }
+
+  /**
+   * I cinque modi di ripetizione e i quattro comandi di trasporto. I pulsanti
+   * sono simboli con un'etichetta accessibile: play, stop, indietro e avanti.
+   * `onclick` e non `addEventListener` perché il pannello si ridisegna a ogni
+   * apertura e i gestori non devono accumularsi.
+   */
+  renderOstModes(handlers = {}) {
+    const host = $('ost-modes');
+    this.ostModeButtons = [];
+    if (host) {
+      host.replaceChildren();
+      for (const mode of OST_MODES) {
+        const button = element('button', 'ost-mode');
+        button.type = 'button';
+        button.dataset.ostMode = mode.id;
+        button.textContent = mode.label;
+        button.title = mode.hint;
+        button.setAttribute('aria-label', `${mode.label}: ${mode.hint}`);
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () => this.ostHandlers?.onMode?.(mode.id));
+        host.appendChild(button);
+        this.ostModeButtons.push(button);
+      }
+    }
+    this.setOstMode(this.ostModeId || OST_MODE_DEFAULT);
+    const prev = $('btn-ost-prev');
+    if (prev) prev.onclick = () => this.ostHandlers?.onPrev?.();
+    const next = $('btn-ost-next');
+    if (next) next.onclick = () => this.ostHandlers?.onNext?.();
+    const play = $('btn-ost-play');
+    if (play) play.onclick = () => this.ostHandlers?.onToggle?.();
+    const stop = $('btn-ost-stop');
+    if (stop) stop.onclick = () => this.ostHandlers?.onStop?.();
+    this.setOstProgress({});
+    return OST_MODES;
+  }
+
+  /** La modalità attiva: un pulsante premuto solo, come un gruppo di radio. */
+  setOstMode(id = OST_MODE_DEFAULT) {
+    const active = ostMode(id).id;
+    this.ostModeId = active;
+    const buttons = this.ostModeButtons
+      || (document.querySelectorAll?.('[data-ost-mode]') ? [...document.querySelectorAll('[data-ost-mode]')] : []);
+    for (const button of buttons) {
+      const on = button.dataset?.ostMode === active;
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      button.classList.toggle('active', on);
+    }
+    return active;
+  }
+
+  /**
+   * Barra di avanzamento, tempi e stato del pulsante play. Chiamata a ogni
+   * fotogramma dal loop solo mentre il pannello è aperto: scrive nel DOM solo
+   * quando un valore cambia, così non ridisegna sessanta volte al secondo.
+   */
+  setOstProgress(info = {}) {
+    const data = info || {};
+    const ratio = Math.min(1, Math.max(0, Number(data.ratio) || 0));
+    const duration = Number(data.duration) || 0;
+    const elapsed = Number(data.elapsed) || 0;
+    const playing = Boolean(data.playing);
+    const paused = Boolean(data.paused);
+    const mode = ostMode(data.mode || this.ostModeId || OST_MODE_DEFAULT);
+    const pass = Math.max(1, Math.trunc(Number(data.pass) || 1));
+    const passes = Math.max(1, Math.trunc(Number(data.passes) || 1));
+
+    const fill = $('ost-progress-fill');
+    if (fill && this.ostProgressRatio !== ratio) {
+      this.ostProgressRatio = ratio;
+      fill.style.width = `${(ratio * 100).toFixed(2)}%`;
+    }
+    const bar = $('ost-progress');
+    if (bar) {
+      const percent = String(Math.round(ratio * 100));
+      if (bar.getAttribute('aria-valuenow') !== percent) bar.setAttribute('aria-valuenow', percent);
+      bar.classList.toggle('fading', Boolean(data.fading));
+    }
+    const time = $('ost-time');
+    if (time) {
+      const label = ostClock(elapsed);
+      if (time.textContent !== label) time.textContent = label;
+    }
+    const totalNode = $('ost-total');
+    if (totalNode) {
+      const label = ostClock(duration);
+      if (totalNode.textContent !== label) totalNode.textContent = label;
+    }
+    const passNode = $('ost-pass');
+    if (passNode) {
+      const label = !playing ? 'Fermo'
+        : paused ? 'In pausa'
+          : mode.id === 'single' ? `Giro ${pass}, senza fine`
+            : `Ripetizione ${Math.min(pass, passes)} di ${passes}`;
+      if (passNode.textContent !== label) passNode.textContent = label;
+    }
+    const play = $('btn-ost-play');
+    if (play) {
+      const state = !playing ? 'idle' : paused ? 'paused' : 'playing';
+      if (play.dataset.state !== state) {
+        play.dataset.state = state;
+        play.setAttribute('aria-label', !playing ? 'Riproduci' : paused ? 'Riprendi' : 'Metti in pausa');
+        play.title = play.getAttribute('aria-label');
+      }
+    }
+    return data;
   }
 
   openOst(handlers = {}) {
@@ -1301,6 +1411,8 @@ export class UI {
     this.show(this.ost, true);
     this.ensureOstVisualizer();
     this.setOstPlaying(null);
+    this.ostProgressRatio = null;
+    this.setOstProgress({ mode: this.ostModeId });
   }
 
   /**
@@ -1339,6 +1451,8 @@ export class UI {
     if (meta) meta.textContent = track ? track.where : 'Scegli una traccia dall\'elenco.';
     const stop = $('btn-ost-stop');
     if (stop) stop.disabled = !track;
+    // La barra riparte da zero quando si cambia traccia o si ferma tutto.
+    if (!track) this.setOstProgress({ mode: this.ostModeId });
     if (this.ostVis && !track) this.ostVis.reset();
     return track;
   }

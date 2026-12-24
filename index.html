@@ -297,7 +297,30 @@
             <small id="ost-now-meta">Scegli una traccia dall'elenco.</small>
           </div>
           <div class="ost-controls">
-            <button id="btn-ost-stop" class="ost-stop" type="button" disabled>Ferma</button>
+            <div class="ost-transport">
+              <button id="btn-ost-prev" class="ost-btn" type="button" aria-label="Traccia precedente" title="Traccia precedente">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 3h2.2v10H4z" /><path d="M13 3v10L6.6 8z" /></svg>
+              </button>
+              <button id="btn-ost-play" class="ost-btn ost-btn-main" type="button" aria-label="Riproduci" title="Riproduci" data-state="idle">
+                <svg class="ost-icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3l8 5-8 5z" /></svg>
+                <svg class="ost-icon-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.6 3h2.8v10H4.6z" /><path d="M8.6 3h2.8v10H8.6z" /></svg>
+              </button>
+              <button id="btn-ost-stop" class="ost-btn" type="button" aria-label="Ferma" title="Ferma" disabled>
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4h8v8H4z" /></svg>
+              </button>
+              <button id="btn-ost-next" class="ost-btn" type="button" aria-label="Traccia successiva" title="Traccia successiva">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M9.8 3H12v10H9.8z" /><path d="M3 3v10l6.4-5z" /></svg>
+              </button>
+            </div>
+            <div class="ost-progress" id="ost-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Avanzamento della traccia">
+              <span class="ost-progress-fill" id="ost-progress-fill"></span>
+            </div>
+            <div class="ost-times">
+              <span id="ost-time">0:00</span>
+              <span id="ost-pass">Fermo</span>
+              <span id="ost-total">0:00</span>
+            </div>
+            <div class="ost-modes" id="ost-modes" role="group" aria-label="Ripetizione"></div>
             <p class="ost-note" id="ost-note"></p>
           </div>
         </div>
