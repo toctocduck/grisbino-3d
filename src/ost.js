@@ -281,7 +281,7 @@ const zoneGroups = () => LEVEL_BLOCKS.map((block, index) => ({
 const introGroup = () => ({
   id: 'zona-0',
   label: `Zona 0 · ${INTRO_BLOCK.name}`,
-  note: 'Le quattro lezioni suonano «Jingle Balls» con le prime quattro variazioni: qui ogni riga è la tappa, e le variazioni per intero stanno sotto «Brani scritti».',
+  note: 'Le quattro lezioni suonano «Jingle Balls» con le prime quattro variazioni: qui ogni riga è la tappa, e le variazioni per intero stanno sotto «Brani trascritti».',
   tracks: LEVELS.slice(0, INTRO_LEVEL_COUNT).map(levelTrack),
 });
 
@@ -295,8 +295,8 @@ export const OST_GROUPS = [
   },
   {
     id: 'scritti',
-    label: 'Brani scritti',
-    note: 'I brani trascritti per intero, uno per uno. Il tema della home non è qui: ha un gruppo suo.',
+    label: 'Brani trascritti',
+    note: 'Tracce scritte nota per nota, non generate da una griglia: le variazioni di «Jingle Balls» e i brani venuti dai MIDI.',
     tracks: [...zone0Tracks(), ...writtenTracks()],
   },
   {

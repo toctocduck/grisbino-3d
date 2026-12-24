@@ -130,6 +130,13 @@ test('i gruppi sono quindici: home, brani, remix, zona 0, dieci zone e legacy', 
   const introIndex = OST_GROUPS.findIndex((group) => group.id === 'zona-0');
   assert.equal(introIndex, 3);
   assert.equal(OST_GROUPS[introIndex].label, `Zona 0 · ${INTRO_BLOCK.name}`);
+  // Il gruppo dei brani si chiama come li chiama il resto del progetto
+  // («trascritti», mai «scritti»), e chi lo cita usa quel nome: se cambia,
+  // il rimando nella nota della zona 0 deve cambiare con lui.
+  assert.equal(OST_GROUPS[1].label, 'Brani trascritti');
+  assert.ok(OST_GROUPS[introIndex].note.includes(`«${OST_GROUPS[1].label}»`), 'la nota della zona 0 rimanda al gruppo con un nome vecchio');
+  // La nota dice cosa c'è dentro e non si scusa per quello che manca.
+  assert.equal(OST_GROUPS[1].note.includes('gruppo suo'), false, 'la nota dei brani è tornata a parlare del gruppo della home');
   for (let i = 0; i < LEVEL_BLOCKS.length; i += 1) {
     const group = OST_GROUPS[introIndex + 1 + i];
     assert.equal(group.id, `zona-${i + 1}`);
