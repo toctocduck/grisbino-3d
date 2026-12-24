@@ -17,6 +17,14 @@ export const OST_PASSES = 2;
 export const OST_FADE = 1.6;
 
 /**
+ * Durata di ripiego per una traccia che non la dichiara. Il catalogo la
+ * dichiara sempre (le griglie procedurali la ricavano dai passi), ma un player
+ * che si ferma per sempre su un dato mancante è un difetto peggiore di una
+ * traccia tagliata: con questa durata la coda va avanti lo stesso.
+ */
+export const OST_FALLBACK_PASS = 40;
+
+/**
  * Le cinque modalità di ripetizione. L'id è quello salvato nello stato, il
  * titolo è il testo del pulsante, `hint` è la riga che spiega la scelta.
  */
@@ -222,7 +230,10 @@ export function createOstPlayer(options = {}) {
       if (state.fadeElapsed >= fade) finishFade();
       return state;
     }
-    const duration = ostPassSeconds(trackAt(state.index));
+    // Loop singolo senza durata: il giro non finisce e non deve nemmeno
+    // avanzare. Negli altri modi una durata mancante non blocca la coda.
+    const span = ostPassSeconds(trackAt(state.index));
+    const duration = span || (state.mode === 'single' ? 0 : OST_FALLBACK_PASS);
     if (!duration) return state;
     state.elapsed += step;
     // Un passo enorme (scheda in background) non deve far girare il ciclo a
@@ -254,7 +265,8 @@ export function createOstPlayer(options = {}) {
   /** Tutto quello che serve alla barra e alle due etichette dei tempi. */
   function progress() {
     const track = trackAt(state.index);
-    const duration = ostPassSeconds(track);
+    const span = ostPassSeconds(track);
+    const duration = span || (state.mode === 'single' ? 0 : OST_FALLBACK_PASS);
     const elapsed = duration ? Math.min(state.elapsed, duration) : state.elapsed;
     return {
       id: track?.id ?? null,

@@ -23,6 +23,7 @@ import {
 } from './midi-charts.js';
 import { OPENING_TUNE, TRACK_TITLES } from './track-names.js';
 import { DNB_BPM } from './dnb.js';
+import { PATTERN_LOOPS, patternPassSeconds } from './audio-arranger.js';
 import { MA_BARS, MA_REMIXES, maRemixSeconds } from './ma-remixes.js';
 
 /**
@@ -87,7 +88,7 @@ function chartWhere(slug, kit) {
 
 function patternWhere(music) {
   const pat = Number.isInteger(music.pat) ? music.pat : 0;
-  return `griglia ${pat + 1}/${ostPatternCount()} · ${ostKeyName(music.root)} · ${music.bpm} BPM · kit ${kitName(music.kit)}`;
+  return `griglia ${pat + 1}/${ostPatternCount()} · ${PATTERN_LOOPS} battute · ${ostKeyName(music.root)} · ${music.bpm} BPM · ${ostSeconds(patternPassSeconds(music.bpm))} · kit ${kitName(music.kit)}`;
 }
 
 /** Quante griglie procedurali esistono: il motore ne ha tre. */
@@ -124,6 +125,10 @@ function levelTrack(level) {
     kit,
     bpm: music.bpm,
     root: music.root,
+    // La griglia non è un file: la durata è quella che il motore calcola dai
+    // passi, e senza di lei il player non saprebbe quando il giro finisce.
+    bars: PATTERN_LOOPS,
+    seconds: patternPassSeconds(music.bpm),
     music: { root: music.root, bpm: music.bpm, pat: music.pat ?? 0, kit },
     levelId: level.id,
     where: patternWhere({ ...music, kit }),

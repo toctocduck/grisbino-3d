@@ -131,6 +131,40 @@ test('il remix è deterministico e accetta un altro numero di battute', () => {
   assert.ok(short.events.every((event) => event.time < short.duration + 1));
 });
 
+test('il lead del remix è lo stesso motivo del tema, sugli accordi giusti', () => {
+  // Il motivo copre due battute: comprimerlo in una sola lo faceva suonare
+  // contro l'accordo successivo, e il lead risultava leggermente calante.
+  // Qui si controlla che ogni nota del remix cada su una posizione del tema e
+  // porti la stessa altezza: se qualcuno torna a schiacciarlo, questo test
+  // cade prima dell'ascolto.
+  const theme = homeTheme();
+  const remix = homeThemeDnb();
+  const leadOf = (track) => track.events.filter((event) => event.instrument === 'lead');
+  const phrase = (track, event) => {
+    const beat = 60 / track.bpm;
+    return Math.round(((event.time / beat) % 8) * 4) / 4;
+  };
+  const written = new Map();
+  for (const event of leadOf(theme)) {
+    const at = phrase(theme, event);
+    if (!written.has(at)) written.set(at, new Set());
+    written.get(at).add(event.midi % 12);
+  }
+  assert.ok(written.size >= 5, `posizioni del motivo: ${written.size}`);
+  // La seconda metà del motivo esiste: è quella che il remix comprimeva.
+  assert.ok([...written.keys()].some((at) => at >= 4), 'il motivo del tema non arriva oltre il quarto battito');
+  const grid = new Set([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4, 4.25, 4.5, 4.75, 5, 5.25, 5.5, 5.75, 6, 6.25, 6.5, 6.75, 7, 7.25, 7.5, 7.75]);
+  for (const event of leadOf(remix)) {
+    const at = phrase(remix, event);
+    assert.ok(grid.has(at), `lead fuori griglia: ${at}`);
+    // La coda a specchio ripete l'altezza della nota un ottavo dopo.
+    const base = written.has(at) ? at : Math.round((at - 0.75) * 4) / 4;
+    assert.ok(written.has(base), `posizione che il tema non ha: ${at}`);
+    assert.ok(written.get(base).has(event.midi % 12), `altezza fuori dal motivo: ${event.midi} a ${at}`);
+  }
+  assert.ok([...leadOf(remix).map((event) => phrase(remix, event))].some((at) => at >= 4), 'il remix ha perso la seconda metà del motivo');
+});
+
 /* ---------- aggancio al gioco ---------- */
 
 test('il motore e il ponte conoscono il remix, e il pannello lo suona', () => {

@@ -337,15 +337,22 @@ export function homeThemeDnb({ bars = 32, bpm = DNB_BPM, root = 45 } = {}) {
       for (const n of voicing) push('keys', root + n, base + 2, 0.9, 0.24);
     }
 
-    /* ---------- motivo melodico: stesse note, metà dei battiti ---------- */
+    /* ---------- motivo melodico: la stessa melodia, sui suoi accordi ---------- */
+    // Il motivo copre due battute: la prima metà sta sull'accordo di questa
+    // battuta, la seconda su quello della successiva, perché è così che è
+    // armonizzato nel tema. Comprimerlo in una battuta (offset e durate a metà)
+    // lo faceva suonare contro l'accordo sbagliato per metà delle note, e a
+    // orecchio il lead risultava leggermente calante. Il remix è più veloce
+    // perché le battute sono più corte, non perché le note sono più strette.
     if (kind === 'a' || kind === 'drop') {
       const octave = kind === 'drop' ? 24 : 12;
       if (bar % 2 === 0) {
         for (const [offset, degree, duration, velocity] of MOTIF) {
-          push('lead', root + octave + chord.bass + degree, base + offset * 0.5, duration * 0.5, Math.min(0.42, velocity));
+          const lift = root + octave + chord.bass + degree;
+          push('lead', lift, base + offset, duration, Math.min(0.42, velocity));
           // Coda a specchio: la nota torna un ottavo dopo, più piano.
           if (kind === 'drop') {
-            push('lead', root + octave + chord.bass + degree, base + offset * 0.5 + 0.75, duration * 0.35, Math.min(0.2, velocity * 0.5));
+            push('lead', lift, base + offset + 0.75, duration * 0.7, Math.min(0.2, velocity * 0.5));
           }
         }
       }
@@ -381,12 +388,33 @@ export const LEGACY_PATTERNS = [
 ];
 
 /**
+ * Un giro procedurale: otto battute da sedici passi. La costante sta qui e non
+ * in due posti, perché il motore che suona la griglia e il catalogo OST che ne
+ * dichiara la durata devono contare gli stessi secondi: se il catalogo tace, il
+ * pannello non sa quando il giro finisce e non passa alla traccia dopo.
+ */
+export const PATTERN_LOOPS = 8;
+
+/** Passi per battuta della griglia procedurale. */
+export const PATTERN_STEPS = 16;
+
+/** Un sedicesimo in battiti. */
+export const PATTERN_STEP_BEATS = 0.25;
+
+/** Secondi di un giro procedurale a un dato BPM: la durata che usa il motore. */
+export function patternPassSeconds(bpm, loops = PATTERN_LOOPS) {
+  const beat = BEAT(bpm);
+  const count = Math.max(0, Math.trunc(Number(loops) || 0));
+  return count * PATTERN_STEPS * PATTERN_STEP_BEATS * beat;
+}
+
+/**
  * Adattatore per le musiche procedurali già nel gioco ({root, bpm, pat}):
  * stessa griglia a sedici passi, suonata col banco campionato invece che con
  * le forme d'onda. Serve a portare i livelli sul nuovo motore senza riscrivere
  * i dati musicali.
  */
-export function legacyPatternToEvents(music = {}, { loops = 8, patterns = LEGACY_PATTERNS } = {}) {
+export function legacyPatternToEvents(music = {}, { loops = PATTERN_LOOPS, patterns = LEGACY_PATTERNS } = {}) {
   const bpm = Number(music.bpm) || 120;
   const root = Number(music.root) || 57;
   // Nel gioco `pat` è l'indice della griglia, non l'array: si accettano entrambi.
@@ -394,15 +422,15 @@ export function legacyPatternToEvents(music = {}, { loops = 8, patterns = LEGACY
     ? music.pat
     : patterns[Number(music.pat) || 0] ?? patterns[0] ?? null;
   const beat = BEAT(bpm);
-  const stepBeats = 0.25;
+  const stepBeats = PATTERN_STEP_BEATS;
   const events = [];
   for (let loop = 0; loop < loops; loop++) {
-    const baseBeats = loop * 16 * stepBeats;
+    const baseBeats = loop * PATTERN_STEPS * stepBeats;
     const bar = loop % 4;
     events.push({ instrument: 'drums', midi: DRUM_MAP.kick, time: baseBeats * beat, duration: 0.12, velocity: 0.9 });
     events.push({ instrument: 'drums', midi: DRUM_MAP.snare, time: (baseBeats + 4) * beat, duration: 0.12, velocity: 0.9 });
     events.push({ instrument: 'drums', midi: DRUM_MAP.snare, time: (baseBeats + 12) * beat, duration: 0.12, velocity: 0.9 });
-    for (let step = 0; step < 16; step += 2) {
+    for (let step = 0; step < PATTERN_STEPS; step += 2) {
       events.push({ instrument: 'drums', midi: DRUM_MAP.hatClosed, time: (baseBeats + step * stepBeats) * beat, duration: 0.08, velocity: step % 4 === 0 ? 0.4 : 0.22 });
     }
     const bassMidi = root - 24 + [0, -5, 3, -2][bar];
@@ -412,12 +440,12 @@ export function legacyPatternToEvents(music = {}, { loops = 8, patterns = LEGACY
         if (offset === null || offset === undefined) return;
         events.push({ instrument: 'lead', midi: root + offset, time: (baseBeats + step * stepBeats) * beat, duration: 0.35 * beat, velocity: 0.35 });
       });
-      for (let step = 0; step < 16; step += 8) {
+      for (let step = 0; step < PATTERN_STEPS; step += 8) {
         const offset = pattern[step % pattern.length] ?? 0;
         events.push({ instrument: 'keys', midi: root + offset, time: (baseBeats + step * stepBeats) * beat, duration: 1.6 * beat, velocity: 0.3 });
       }
     }
   }
   events.sort((a, b) => a.time - b.time);
-  return { bpm, duration: loops * 16 * stepBeats * beat, events };
+  return { bpm, bars: loops, duration: patternPassSeconds(bpm, loops), events };
 }

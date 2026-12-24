@@ -13,6 +13,7 @@ import { KITS, kitFor } from './src/audio-kits.js';
 import { ZONE0_BPM, ZONE0_LENGTH, ZONE0_VARIANTS } from './src/zone0-chart.js';
 import { MA_CHART_LENGTH, MIDI_CHART_LENGTH } from './src/midi-charts.js';
 import { DNB_BPM } from './src/dnb.js';
+import { PATTERN_LOOPS, PATTERN_STEPS, PATTERN_STEP_BEATS } from './src/audio-arranger.js';
 import { OPENING_TUNE } from './src/track-names.js';
 import {
   CHART_TITLES, HOME_THEME, OST_GROUPS, OST_TRACKS, ostCount, ostKeyName,
@@ -330,6 +331,23 @@ test('lo spettro arriva dai due motori, e senza analyser resta null', () => {
   const fallback = read('./src/audio.js');
   assert.match(fallback, /ensureAnalyser\(fftSize = 128\)/, 'la riserva WebAudio non ha l analyser');
   assert.match(fallback, /spectrum\(bars = 32\)/, 'la riserva WebAudio non espone lo spettro');
+});
+
+test('ogni traccia dichiara quanto dura, griglie comprese', () => {
+  // La durata non è un dettaglio da pannello: è quella che fa scattare la
+  // sfumatura e il passaggio alla traccia successiva. Senza, la coda si ferma.
+  for (const track of OST_TRACKS) {
+    assert.ok(Number(track.seconds) > 0, `${track.id}: durata mancante`);
+  }
+  const patterns = OST_TRACKS.filter((track) => track.kind === 'pattern');
+  assert.ok(patterns.length > 40, `griglie in elenco: ${patterns.length}`);
+  for (const track of patterns) {
+    const expected = (PATTERN_LOOPS * PATTERN_STEPS * PATTERN_STEP_BEATS * 60) / track.bpm;
+    assert.ok(Math.abs(track.seconds - expected) < 0.001, `${track.id}: ${track.seconds} contro ${expected}`);
+    assert.equal(track.bars, PATTERN_LOOPS, `${track.id}: battute dichiarate ${track.bars}`);
+    assert.ok(track.where.includes(`${track.seconds.toFixed(1).replace('.', ',')} s`), `${track.id}: durata assente dalla riga: ${track.where}`);
+    assert.ok(track.where.includes(`${PATTERN_LOOPS} battute`), `${track.id}: battute assenti dalla riga: ${track.where}`);
+  }
 });
 
 console.log(`\n${passed} test dell OST passati`);

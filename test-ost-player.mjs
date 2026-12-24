@@ -7,9 +7,10 @@
 
 import assert from 'node:assert/strict';
 import {
-  OST_MODES, OST_MODE_DEFAULT, OST_PASSES, OST_FADE,
+  OST_MODES, OST_MODE_DEFAULT, OST_PASSES, OST_FADE, OST_FALLBACK_PASS,
   ostMode, ostNextIndex, ostPrevIndex, ostPassSeconds, ostClock, createOstPlayer,
 } from './src/ost-player.js';
+import { OST_TRACKS } from './src/ost.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -126,6 +127,49 @@ test('loop sequenza: in fondo riparte dalla prima', () => {
   assert.deepEqual(calls.at(-1), ['play', 'a']);
 });
 
+test('in sequenza una traccia senza durata non ferma la coda', () => {
+  // Il caso vero era questo: la griglia procedurale non dichiarava la durata,
+  // il player non consumava tempo, e la coda restava ferma per sempre sulla
+  // stessa traccia mentre l'audio continuava a girare.
+  const calls = [];
+  const player = createOstPlayer({
+    tracks: [{ id: 'x', name: 'X' }, { id: 'y', name: 'Y', seconds: 10 }],
+    mode: 'sequence',
+    onPlay: (track) => calls.push(['play', track.id]),
+    onFade: () => calls.push(['fade']),
+    onStop: () => calls.push(['stop']),
+  });
+  player.play(0);
+  player.tick(OST_FALLBACK_PASS * 2);
+  player.tick(OST_FADE);
+  assert.deepEqual(calls.at(-1), ['play', 'y'], 'la coda è rimasta appesa alla traccia senza durata');
+  assert.equal(player.state.playing, true);
+});
+
+test('in sequenza il catalogo vero arriva in fondo senza fermarsi', () => {
+  // Le griglie procedurali sono la maggioranza delle tracce: se una sola non
+  // dichiara la durata, la sequenza si pianta lì.
+  const played = [];
+  const player = createOstPlayer({
+    tracks: OST_TRACKS,
+    mode: 'sequence',
+    onPlay: (track) => played.push(track.id),
+    onFade: () => {},
+    onStop: () => played.push('#stop'),
+  });
+  player.play(0);
+  let steps = 0;
+  while (player.state.playing && steps < 60000) { player.tick(1); steps += 1; }
+  assert.equal(steps < 60000, true, 'la sequenza non è arrivata in fondo');
+  assert.equal(played[0], OST_TRACKS[0].id);
+  assert.equal(played.at(-1), '#stop', 'la coda non si è chiusa');
+  assert.deepEqual(
+    played.filter((id) => id !== '#stop'),
+    OST_TRACKS.map((track) => track.id),
+    'la sequenza ha saltato o ripetuto una traccia',
+  );
+});
+
 test('loop singolo: nessuna sfumatura, nessuna fine', () => {
   const { player, calls } = harness('single');
   player.play(1);
@@ -204,12 +248,14 @@ test('la barra: rapporto fra 0 e 1, tempo fermo al giro, durata dichiarata', () 
   assert.equal(full.fading, true);
   assert.equal(full.pass, 2);
   assert.equal(full.passes, OST_PASSES);
-  // Una traccia senza durata non consuma tempo e non sfuma.
-  const { player: bare, calls } = harness('once', { tracks: [{ id: 'x', name: 'X' }] });
+  // Una traccia senza durata non ferma la coda: dopo la durata di ripiego
+  // sfuma, così la sequenza non resta appesa per sempre.
+  const { player: bare, calls: bareCalls } = harness('once', { tracks: [{ id: 'x', name: 'X' }] });
   bare.play(0);
-  bare.tick(1000);
-  assert.equal(bare.progress().ratio, 0);
-  assert.equal(calls.some(([kind]) => kind === 'fade'), false);
+  bare.tick(OST_FALLBACK_PASS * 2);
+  assert.equal(bare.progress().duration, OST_FALLBACK_PASS);
+  assert.equal(bare.state.fading, true, 'senza durata non sfuma mai');
+  assert.deepEqual(bareCalls.at(-1), ['fade', OST_FADE]);
 });
 
 test('catalogo vuoto e indici sballati non rompono il player', () => {
