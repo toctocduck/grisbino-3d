@@ -1,10 +1,19 @@
-# Il guestbook protetto
+# Il guestbook con un server (non usato dal sito)
+
+Questa cartella non serve al guestbook pubblico: `public/guestbook.html` ora
+scrive e legge le issue del repository, quindi non chiama nessun server. Il
+codice qui resta perché è provato e funzionante, e perché è l'unico modo di
+avere un registro privato e una passphrase: se un giorno il muro su GitHub non
+basta, si monta questo e si cambia solo la pagina.
+
 
 Tre pezzi, un server:
 
-- `public/guestbook.html` è la pagina che i giocatori aprono dal sito.
 - `server/guestbook.mjs` è la logica: registrazione, passphrase, firma, muro,
   moderazione. Non sa dove vivono i dati, riceve uno store.
+- `public/guestbook.html` è la pagina che i giocatori aprono dal sito. Oggi
+  parla con le issue di GitHub; per usare questo server le basta tornare a
+  chiamare `/register`, `/sign` e `/entries` invece di `issueUrl`.
 - Due adattatori per quello store: `server/cloudflare.mjs` con il KV di
   Cloudflare, `server/node.mjs` con un file JSON su disco.
 

@@ -78,3 +78,65 @@ export function hasLink(text) {
 export function messageLeft(raw) {
   return MSG_MAX - normalizeMessage(raw).length;
 }
+
+// Il guestbook senza server. GitHub Pages non può ricevere un saluto, ma GitHub
+// sì: ogni saluto è una issue del repository, scritta dal giocatore con il suo
+// account. Qui ci sono le tre conversioni che servono, e nient'altro: come si
+// intitola una issue, come si compone il corpo, e come si rilegge una issue
+// approvata. Il muro si legge dall'API pubblica di GitHub, che non chiede
+// nessun token per una repository pubblica.
+
+/** Il prefisso che distingue i saluti dalle altre issue del repository. */
+export const ISSUE_PREFIX = 'Guestbook: ';
+
+/** Un segno invisibile nel corpo: serve a riconoscere i saluti veri. */
+export const ISSUE_MARK = '<!-- grisbino-guestbook -->';
+
+/** Il titolo di una issue: prefisso fisso e nickname, niente altro. */
+export function issueTitle(raw) {
+  return `${ISSUE_PREFIX}${normalizeNickname(raw)}`;
+}
+
+/** Il corpo: il saluto, poi il segno. Il segno non si vede nella issue. */
+export function issueBody(raw) {
+  return `${normalizeMessage(raw)}\n\n${ISSUE_MARK}`;
+}
+
+/** L'indirizzo che apre la issue già compilata: il giocatore preme Submit. */
+export function issueUrl({ owner, repo, nickname, message }) {
+  const base = `https://github.com/${owner}/${repo}/issues/new`;
+  const query = new URLSearchParams({ title: issueTitle(nickname), body: issueBody(message) });
+  return `${base}?${query.toString()}`;
+}
+
+/** La lista delle issue del repository, filtrata a mano sui saluti. */
+export function issuesApi(owner, repo) {
+  return `https://api.github.com/repos/${owner}/${repo}/issues?state=open&per_page=60`;
+}
+
+/** La pagina delle issue sul sito GitHub, per chi vuole leggere tutto. */
+export function issuesPage(owner, repo) {
+  return `https://github.com/${owner}/${repo}/issues?q=${encodeURIComponent('is:issue in:title "Guestbook:"')}`;
+}
+
+/**
+ * Da una issue del repository a un saluto da mettere sul muro. Restituisce null
+ * per tutto quello che non è un saluto: pull request comprese, che l'API
+ * restituisce nella stessa lista.
+ */
+export function entryFromIssue(issue) {
+  if (!issue || typeof issue.title !== 'string') return null;
+  if (issue.pull_request) return null;
+  if (!issue.title.startsWith(ISSUE_PREFIX)) return null;
+  const nickname = issue.title.slice(ISSUE_PREFIX.length).trim();
+  if (!nickname) return null;
+  const message = String(issue.body || '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .trim();
+  return {
+    nickname,
+    message,
+    at: typeof issue.created_at === 'string' ? issue.created_at : '',
+    url: typeof issue.html_url === 'string' ? issue.html_url : '',
+  };
+}
