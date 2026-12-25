@@ -5,6 +5,7 @@
 // qui si vede.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { readAll } from './test-source.mjs';
 
 let passed = 0;
@@ -203,6 +204,70 @@ test('nessun pezzo di UI importa il bootstrap o la porta d’ingresso', () => {
       assert.notEqual(path, './index.js', `${file}.js importa la classe composta`);
     }
   }
+});
+
+/* ---------- i collegamenti veri fra i moduli ---------- */
+
+// Il difetto che questa coppia di test esiste per prendere: dividendo un file
+// si può importare un nome che nel modulo di partenza non esiste più (o che
+// esiste solo come alias). Node lo scopre solo quando carica il grafo, e senza
+// browser nessuno carica le schermate: quindi qui si controllano i nomi a mano
+// e poi si fa caricare davvero ogni pezzo a un processo figlio.
+function exportedNames(path) {
+  const code = raw(path);
+  const names = new Set();
+  for (const match of code.matchAll(/^export\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z_$][\w$]*)/gm)) {
+    names.add(match[1]);
+  }
+  for (const match of code.matchAll(/^export\s*\{([^}]*)\}/gm)) {
+    for (const part of match[1].split(',')) {
+      const piece = part.trim();
+      if (!piece) continue;
+      names.add(piece.includes(' as ') ? piece.split(' as ')[1].trim() : piece);
+    }
+  }
+  return names;
+}
+
+test('ogni nome importato da una schermata esiste nel modulo che lo fornisce', () => {
+  const files = [
+    ...SCREENS.map((name) => `./src/main/${name}.js`),
+    ...['core', 'hud', 'menu', 'panels', 'codex', 'ost', 'waves', 'console', 'cinema', 'credits', 'dom']
+      .map((name) => `./src/ui/${name}.js`),
+  ];
+  for (const file of files) {
+    const code = raw(file);
+    for (const match of code.matchAll(/import\s*\{([^}]*)\}\s*from\s*'([^']+)'/g)) {
+      const base = file.startsWith('./src/ui/') ? './src/ui/' : './src/main/';
+      const spec = match[2];
+      const target = spec.startsWith('../') ? './src/' + spec.slice(3) : base + spec.replace(/^\.\//, '');
+      if (!target.endsWith('.js')) continue;
+      const provided = exportedNames(target);
+      for (const part of match[1].split(',')) {
+        const piece = part.trim();
+        if (!piece) continue;
+        const name = piece.split(' as ')[0].trim();
+        assert.ok(provided.has(name), `${file} importa ${name} da ${match[2]}, che non lo esporta`);
+      }
+    }
+  }
+});
+
+test('le schermate si caricano davvero: il grafo dei moduli non si rompe', () => {
+  const files = [
+    ...SCREENS.map((name) => `./src/main/${name}.js`),
+    ...['core', 'hud', 'menu', 'panels', 'codex', 'ost', 'waves', 'console', 'cinema', 'credits', 'dom']
+      .map((name) => `./src/ui/${name}.js`),
+  ];
+  const script = `const files = ${JSON.stringify(files)};\n`
+    + "for (const file of files) { await import(new URL(file, 'file://' + process.cwd() + '/').href); }\n"
+    + "console.log('caricate ' + files.length);";
+  const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    cwd: new URL('.', import.meta.url),
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  assert.ok(output.includes(`caricate ${files.length}`), 'il caricamento non ha risposto');
 });
 
 console.log(`\n${passed} test sui confini di main.js e ui.js passati.`);

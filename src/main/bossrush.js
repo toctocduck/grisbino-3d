@@ -12,7 +12,7 @@ import { sliceStreakReset } from '../slices.js';
 import { emptyActive, powerupHud } from '../powerups.js';
 import { BASS_WEAPON } from '../weapons.js';
 import { GRISBINO_LIVES } from '../avatar.js';
-import { BOSS_RUSH_LEVEL, BOSS_RUSH_TITLE, beginBoss, bossRushStatus, bossRushUnlocked, bossRushWon, bossTimeout, closeBossRush, currentBoss, mutatorSummary, newBossRushRun, nextBoss, normalizeBossRushRecord, registerBossDown } from '../boss-rush.js';
+import { BOSS_RUSH_LEVEL, BOSS_RUSH_TITLE, beginBoss, bossRushStatus, bossRushUnlocked, bossRushWon, bossTimeout, endBossRush as closeBossRush, currentBoss, mutatorSummary, newBossRushRun, nextBoss, normalizeBossRushRecord, registerBossDown } from '../boss-rush.js';
 import { touchDevice } from '../device.js';
 import { applyCheatMods } from '../cheats.js';
 

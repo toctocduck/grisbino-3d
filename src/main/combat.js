@@ -5,7 +5,7 @@
 // c'è nessun riferimento al bootstrap: se serve qualcosa, si aggiunge ad api.
 import { Shot } from '../entities.js';
 import { shotFor, spendAmmo } from '../projectiles.js';
-import { POWERUPS, POWERUP_IDS, effectState, tickPowerups, usePower } from '../powerups.js';
+import { POWERUPS, POWERUP_IDS, effectState, tickPowerups, activatePower as usePower } from '../powerups.js';
 import { BASS_WEAPON, withinWeapon } from '../weapons.js';
 import { affinityMultiplier, natureSummary } from '../affinity.js';
 import { touchDevice } from '../device.js';
