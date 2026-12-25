@@ -26,7 +26,7 @@ export const BOSS_RUSH_MUTATORS = 3;
 
 /** I sette boss, in ordine di difficoltà. Colori e tipi vengono dalle zone. */
 export const BOSS_RUSH_BOSSES = Object.freeze([
-  Object.freeze({ kind: 'sindaca', name: 'SindaKa, la sindaca', color: 0xc24a9a, hp: 4 }),
+  Object.freeze({ kind: 'sindaca', name: 'SindaKa', color: 0xc24a9a, hp: 4 }),
   Object.freeze({ kind: 'cat', name: 'Brisé, il gatto coi guanti', color: 0x3a3a46, hp: 5 }),
   Object.freeze({ kind: 'tree', name: 'Sindacopo, il barbalbero', color: 0x6a4a2a, hp: 6 }),
   Object.freeze({ kind: 'rapajoe', name: 'Rapa Joe, super-cultista', color: 0xeadcf5, hp: 7 }),
@@ -60,6 +60,47 @@ export const BOSS_RUSH_ZONE = Object.freeze({
   color: '#e0b23a',
   bonus: true,
   description: 'Sette boss di fila con tre mutatori pescati prima di entrare: si apre solo a partita finita.',
+});
+
+/**
+ * Il livello della gabbia: non è l'arena a cunicoli delle ondate, è il ring del
+ * torneo. Una piazza, un ring rialzato di un gradino, quattro pali e le tribune:
+ * niente muri e niente celle, perché qui si combatte uno alla volta e il boss
+ * deve poter girare intorno al gatto senza finire in un corridoio.
+ */
+export const BOSS_RUSH_LEVEL = Object.freeze({
+  id: BOSS_RUSH_ZONE_ID,
+  name: BOSS_RUSH_TITLE,
+  sub: 'Sette boss di fila sul ring del torneo',
+  intro: 'Non è una gabbia: è un ring. Sette avversari, un gatto, nessuna pausa fra un round e l’altro.',
+  chapter: 'Gabbia dei Sette',
+  rules: { gemGoal: 0 },
+  blockIndex: -3,
+  levelInBlock: 1,
+  legacy: false,
+  tutorial: false,
+  // Ring: nessun cunicolo, nessun cancello, nessuna isola da saltare.
+  ringArena: true,
+  waveArena: false,
+  bossMap: false,
+  seed: 4711,
+  islands: 0,
+  sky: [0x2a5aa8, 0x9ad0f0],
+  fog: 0xa8cfe8,
+  grass: 0x4e8a4e,
+  earth: 0xb0a48c,
+  ring: 0xe8dfc8,
+  plaza: 0x93a08a,
+  accent: 0xd8b23a,
+  props: [],
+  water: null,
+  landmarks: [],
+  friends: [],
+  atmosphere: { weather: 'petali', hemi: 0xfff4de, fogNear: 46, fogFar: 150 },
+  traps: [],
+  enemy: { kind: 'guard', name: 'Giudice di gara', color: 0x3e6ab8, weak: 'both', speed: 2.4, hp: 1, density: 0 },
+  boss: { kind: 'guard', name: 'Giudice di gara', color: 0x3e6ab8, hp: 2 },
+  music: { root: 40, bpm: 148, pat: 0 },
 });
 
 /**

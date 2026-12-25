@@ -169,7 +169,7 @@ export const BOSS_CODEX_SLUGS = Object.freeze(['sindaka', 'brise', 'sindacopo', 
 
 export const BOSS_LORE = {
   sindaka: {
-    title: 'SindaKa, la sindaca di Gossolombolo',
+    title: 'Sindaca di Gossolombolo',
     world: 'Gossolombolo',
     line: 'Il Megawammer è un atto dovuto, non un colpo.',
     lore: 'SindaKa amministra Gossolombolo con una fascia tricolore e un megafono che non spegne mai. Nel libro il suo colpo si chiama Megawammer ed è un\'onda d\'urto municipale: la cittadinanza ha imparato a mettersi al riparo prima della delibera. Fino alla 0.52.6 il suo nome era Taraskatia, e nei salvataggi di allora resta scritto così, ma la sindaca è la stessa. Nella gabbia apre la fila con quattro cuori e nessuna intenzione di mollare la fascia.',

@@ -183,8 +183,10 @@ export function currentBlockIndex(progress) {
   return index < 0 ? LEVEL_BLOCKS.length - 1 : index;
 }
 
-export function portalStatus(def, state) {
-  const rules = def.rules || {};
+export function portalStatus(def, state = {}) {
+  // Senza livello non c'è portale: nelle modalità extra (ondate, gabbia, corsa)
+  // `LEVELS[g.levelIndex]` non esiste e questa funzione non deve esplodere.
+  const rules = def?.rules || {};
   const bossesLeft = rules.skipBoss ? 0 : Math.max(0, state.bossesLeft || 0);
   const friendsLeft = rules.requireFriends ? Math.max(0, state.friendsLeft || 0) : 0;
   const gemGoal = Math.max(0, Math.floor(state.gemGoal || 0));
@@ -193,7 +195,7 @@ export function portalStatus(def, state) {
   // raccolto: senza questo vincolo si potrebbe saltare il tutorial correndo.
   const bootLeft = rules.boot ? Math.max(0, state.bootLeft || 0) : 0;
   return {
-    ready: bossesLeft === 0 && friendsLeft === 0 && gemsLeft === 0 && bootLeft === 0,
+    ready: Boolean(def) && bossesLeft === 0 && friendsLeft === 0 && gemsLeft === 0 && bootLeft === 0,
     bossesLeft, friendsLeft, gemsLeft, gemGoal, bootLeft,
   };
 }
