@@ -323,7 +323,11 @@ export class Enemy {
     const hidden = g.player.untargetable === true;
     if (this.stun <= 0) {
       let spd = this.def.speed;
-      if (d < 9 && !hidden && Math.abs(pl.y - this.pos.y) < 2.4) { this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z); spd *= 1.25; }
+      // Nell'arena (`hunt`) il nemico cerca il giocatore in tutta la mappa; nel
+      // resto del gioco si accorge di lui solo da vicino e per il resto gira
+      // intorno a dove è stato piantato.
+      const sees = this.def.hunt === true ? true : d < 9;
+      if (sees && !hidden && Math.abs(pl.y - this.pos.y) < 2.4) { this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z); spd *= 1.25; }
       else { this.dir += Math.sin(this.t * 0.8) * dt; if (hd(this.pos, this.home) > 4) this.dir = Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z); spd *= 0.6; }
       const nx = this.pos.x + Math.sin(this.dir) * spd * dt, nz = this.pos.z + Math.cos(this.dir) * spd * dt;
       const gy = g.world.groundAt(nx, nz, this.pos.y + 0.7);

@@ -11,6 +11,7 @@ import { nearestFoe, advance, inReach } from './src/allies.js';
 import { weaponFor } from './src/weapons.js';
 import {
   WAVES_TITLE, WAVES_SQUAD_MAX, WAVES_ZONES, WAVES_ZONE_STEP, WAVES_ALLY_HEARTS,
+  WAVES_BATCH_MAX, WAVES_SPAWN_SLOW, WAVES_SPAWN_FAST,
   WAVE_LEVEL, waveCount, waveKinds, waveSpec, zonesForWave, zoneOpenWave, waveFoe,
   waveDifficulty, wavesUnlocked, squadSelection, newWaveRun, activeHero, companions,
   squadAlive, heroDown, beginWave, registerSpawn, registerKill, pendingSpawns,
@@ -66,7 +67,7 @@ test('la difficoltà cresce ma resta nei limiti', () => {
   assert.equal(first.hp, 1);
   assert.ok(late.hp > first.hp);
   assert.ok(late.speed > first.speed && late.speed <= 6.2);
-  assert.ok(late.batch >= first.batch && late.batch <= 7);
+  assert.ok(late.batch >= first.batch && late.batch <= WAVES_BATCH_MAX);
   const foe = waveFoe('croc', 9);
   assert.equal(foe.kind, 'croc');
   assert.equal(foe.name, 'Coccodrillo in gonnella');
@@ -74,6 +75,73 @@ test('la difficoltà cresce ma resta nei limiti', () => {
   assert.ok(foe.hp >= 1);
   // Un tipo inventato ricade sulla guardia, non su un nemico vuoto.
   assert.equal(waveFoe('fantasma', 1).kind, 'guard');
+});
+
+test('il gruppo in scena cresce con le ondate invece di fermarsi a sette', () => {
+  assert.equal(waveDifficulty(1).batch, 2);
+  assert.equal(WAVES_BATCH_MAX, 12);
+  // Cresce, non torna indietro e si ferma al tetto.
+  let previous = 0;
+  for (let n = 1; n <= 40; n++) {
+    const batch = waveDifficulty(n).batch;
+    assert.ok(batch >= previous, `il gruppo cala all’ondata ${n}`);
+    assert.ok(batch <= WAVES_BATCH_MAX, `troppi nemici all’ondata ${n}`);
+    previous = batch;
+  }
+  assert.equal(waveDifficulty(10).batch, 10);
+  assert.equal(waveDifficulty(12).batch, 12);
+  assert.equal(waveDifficulty(30).batch, 12, 'oltre il tetto non sale più');
+  // L’ondata 12 ha 37 nemici e ne mostra 12: prima ne mostrava 7 in eterno.
+  assert.equal(waveSpec(12).total, 37);
+  assert.ok(waveSpec(12).batch > waveSpec(6).batch);
+});
+
+test('le comparse si stringono con le ondate, da 1,15 a 0,45 secondi', () => {
+  assert.equal(WAVES_SPAWN_SLOW, 1.15);
+  assert.equal(WAVES_SPAWN_FAST, 0.45);
+  assert.equal(waveDifficulty(1).interval, 1.15);
+  assert.equal(waveDifficulty(15).interval, 0.45);
+  assert.equal(waveDifficulty(40).interval, 0.45, 'sotto 0,45 non scende');
+  let previous = 2;
+  for (let n = 1; n <= 15; n++) {
+    const interval = waveDifficulty(n).interval;
+    assert.ok(interval <= previous, `l’intervallo risale all’ondata ${n}`);
+    previous = interval;
+  }
+  // Il piano dell’ondata porta l’intervallo con sé: la schermata non lo inventa.
+  assert.equal(waveSpec(10).interval, waveDifficulty(10).interval);
+  assert.equal(waveSpec(10).batch, waveDifficulty(10).batch);
+  assert.ok(waveSpec(10).interval < waveSpec(1).interval);
+});
+
+test('in arena i nemici cercano il giocatore in tutta la mappa, nelle tappe no', () => {
+  const scene = new THREE.Scene();
+  const world = new World(scene, WAVE_LEVEL, {});
+  const player = { p: new THREE.Vector3(-24, 0.05, -10), charging: 0, untargetable: false, hurt: () => false };
+  const make = (def, at) => {
+    const g = {
+      scene, world, kills: 0, gems: [], enemies: [], player,
+      audio: { sfx() {} }, fx: { burst() {}, sweep() {} }, gainAmmo() {}, collectGem() {}, hintOnce() {},
+    };
+    const enemy = new Enemy(g, def, at);
+    return { g, enemy };
+  };
+  // Dieci unità di distanza: oltre i nove in cui il nemico delle tappe si accorge
+  // del giocatore, dentro la stessa stanza e con il pavimento libero.
+  const start = new THREE.Vector3(-14, 0.45, -10);
+  const hunter = make(waveFoe('guard', 1), start.clone());
+  assert.equal(hunter.enemy.def.hunt, true);
+  for (let i = 0; i < 120; i++) hunter.enemy.update(1 / 60, hunter.g);
+  const closed = Math.hypot(hunter.enemy.pos.x - player.p.x, hunter.enemy.pos.z - player.p.z);
+  assert.ok(closed < 6, `il nemico dell’arena deve avvicinarsi, distanza ${closed.toFixed(1)}`);
+
+  const plain = make({ kind: 'guard', name: 'Guardia', color: 0x3e6ab8, weak: 'both', speed: 2.4, hp: 1, density: 0 }, start.clone());
+  assert.equal(plain.enemy.def.hunt, undefined);
+  for (let i = 0; i < 120; i++) plain.enemy.update(1 / 60, plain.g);
+  const home = Math.hypot(plain.enemy.pos.x - start.x, plain.enemy.pos.z - start.z);
+  assert.ok(home <= 6, `fuori dall’arena il nemico resta a gironzolare vicino a casa, ${home.toFixed(1)}`);
+  const away = Math.hypot(plain.enemy.pos.x - player.p.x, plain.enemy.pos.z - player.p.z);
+  assert.ok(away > 4, 'una guardia di tappa non deve inseguire da dieci unità');
 });
 
 test('la modalità si apre solo a storia finita', () => {
@@ -455,6 +523,15 @@ test('in arena i colpi a distanza volano e si spengono come nelle tappe', () => 
   shot.dead = true;
   screen.stepWaves(1 / 60);
   assert.equal(g.thrown.length, 0, 'un colpo spento va tolto dalla lista');
+});
+
+test('la comparsa usa il passo dell’ondata, non un numero fisso', () => {
+  const { g, screen } = arenaScreen();
+  g.waveRun = beginWave(newWaveRun({ squad: [] }), 1);
+  screen.stepWaves(1 / 60);
+  assert.equal(g.enemies.length, 1, 'il primo nemico deve comparire');
+  assert.equal(g.waveSpawnT, waveSpec(1).interval, 'il passo viene dal piano dell’ondata');
+  assert.notEqual(g.waveSpawnT, 1.05, 'il vecchio passo fisso non deve tornare');
 });
 
 console.log(`\n${passed} test sulla modalità a ondate superati`);

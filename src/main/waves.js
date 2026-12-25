@@ -174,7 +174,11 @@ function updateWaves(dt) {
   }
   if (run.phase === 'play') {
     g.waveSpawnT -= dt;
-    if (g.waveSpawnT <= 0) g.waveSpawnT = spawnWaveFoe() ? 1.05 : 0.4;
+    if (g.waveSpawnT <= 0) {
+      // Il passo fra due comparse arriva dall'ondata: si stringe con il salire
+      // dei giri, mentre un tentativo fallito (gruppo pieno) riprova prima.
+      g.waveSpawnT = spawnWaveFoe() ? waveSpec(run.wave).interval : 0.4;
+    }
     return;
   }
   if (run.phase === 'cleared') {

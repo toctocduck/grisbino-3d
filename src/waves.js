@@ -19,6 +19,11 @@ export const WAVES_ZONE_STEP = 3;
 export const WAVES_ZONES = 4;
 export const WAVES_FIRST_COUNT = 4;
 export const WAVES_GROWTH = 3;
+/** Massimo di nemici in scena insieme: dodici, cioè tre per stanza aperta. */
+export const WAVES_BATCH_MAX = 12;
+/** Intervallo fra due comparse: lento all'inizio, fitto da metà partita in poi. */
+export const WAVES_SPAWN_SLOW = 1.15;
+export const WAVES_SPAWN_FAST = 0.45;
 
 /** Nemici delle ondate: nome, colore e debolezza vengono dalle zone del gioco. */
 export const WAVE_FOES = {
@@ -40,13 +45,25 @@ export const WAVE_FOES = {
 /** Ordine fisso delle comparse: le ondate cambiano composizione, non il caso. */
 export const WAVE_ORDER = ['guard', 'bigot', 'coyote', 'cultist', 'drone', 'croc', 'magic', 'mantis', 'cat', 'tree', 'rapajoe', 'spider', 'detective'];
 
-/** Difficoltà della leva: più ondate, più cuori e più velocità. */
+/**
+ * Difficoltà della leva: più ondate, più cuori, più velocità e soprattutto più
+ * nemici in scena insieme.
+ *
+ * Prima il gruppo si fermava a sette e l'intervallo restava fisso a 1,05
+ * secondi: da lì in poi un'ondata da sessanta nemici non era più difficile di
+ * una da venti, era solo più lunga, perché in scena ce n'erano sempre tre o
+ * quattro. Ora il gruppo cresce di quasi uno a ogni ondata fino a dodici, e
+ * l'intervallo fra una comparsa e l'altra scende da 1,15 a 0,45 secondi. I
+ * totali non cambiano: cambia quanto fitta è la pressione.
+ */
 export function waveDifficulty(index) {
   const n = Math.max(1, Math.floor(Number(index) || 1));
+  const interval = Math.max(WAVES_SPAWN_FAST, WAVES_SPAWN_SLOW - 0.05 * (n - 1));
   return {
     hp: 1 + Math.floor((n - 1) / 4),
     speed: Math.min(6.2, 2.2 + (n - 1) * 0.14),
-    batch: Math.min(7, 2 + Math.floor(n / 2)),
+    batch: Math.min(WAVES_BATCH_MAX, 2 + Math.floor(n * 0.85)),
+    interval: Math.round(interval * 100) / 100,
   };
 }
 
@@ -79,6 +96,7 @@ export function waveSpec(index) {
     hp: difficulty.hp,
     speed: difficulty.speed,
     batch: difficulty.batch,
+    interval: difficulty.interval,
     zones: zonesForWave(n),
   };
 }
@@ -108,6 +126,10 @@ export function waveFoe(kind, index) {
     speed: Number(difficulty.speed.toFixed(2)),
     hp: difficulty.hp,
     density: 0,
+    // Nell'arena un nemico non gironzola vicino a dove è comparso: cerca il
+    // giocatore in tutta la mappa. Con i cancelli chiusi resta comunque nella
+    // sua stanza, perché `blockedAt` non lo fa passare.
+    hunt: true,
   };
 }
 
