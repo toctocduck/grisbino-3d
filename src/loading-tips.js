@@ -113,7 +113,7 @@ export const LOADING_TIPS = [
   },
   {
     id: 'portale',
-    title: 'Il portale chiede una cosa',
+    title: 'Il portale si apre a obiettivi finiti',
     line: 'Il portale si apre quando il messaggio in alto è vuoto: fette, boss, amici o stivale.',
     tags: ['meta'],
   },
