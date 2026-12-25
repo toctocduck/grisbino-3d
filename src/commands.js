@@ -8,6 +8,7 @@ export const COMMANDS = {
     { keys: ['Mouse'], text: 'visuale libera a 360°' },
     { keys: ['Frecce'], text: 'inclina la camera' },
     { keys: ['C'], text: 'in pausa: camera agganciata, la modalità per frecce e croce del controller' },
+    { keys: ['V'], text: "vista dall'alto stile GTA 2, l'altra inquadratura" },
     { keys: ['Spazio'], text: 'salta, doppio salto, planata tenendo premuto' },
     { keys: ['Shift'], text: 'TURBO degli stivali con puzzetta posteriore' },
     { keys: ['E', 'Click'], text: "Colpo di basso, o l'arma dell'amico in campo" },
@@ -29,6 +30,7 @@ export const COMMANDS = {
     { keys: ['START'], text: 'pausa' },
     { keys: ['SELECT'], text: 'audio on/off' },
     { keys: ['Codici'], text: 'console dei codici, dal pannello pausa' },
+    { keys: ['Casella pausa'], text: "vista dall'alto stile GTA 2" },
   ],
   controller: [
     { keys: ['Stick sinistro', 'D-pad'], text: 'muoviti' },
@@ -41,6 +43,7 @@ export const COMMANDS = {
     { keys: ['LB/RB/LT'], text: 'i tre poteri temporanei' },
     { keys: ['Start'], text: 'pausa' },
     { keys: ['Select'], text: 'audio on/off' },
+    { keys: ['D-pad', 'A'], text: "in pausa: la casella della vista dall'alto" },
     { keys: ['D-pad', 'A'], text: 'nei menu: sposta e conferma' },
   ],
   menu: [

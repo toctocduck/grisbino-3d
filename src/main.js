@@ -50,7 +50,8 @@ import { mulberry32 } from './util.js';
 import { touchDevice, touchUi, tabletDevice, safari } from './device.js';
 import { ThirdPersonCamera } from './camera.js';
 import { StickyAim } from './camera-sticky.js';
-import { loadCameraSticky, saveCameraSticky } from './camera-prefs.js';
+import { loadCameraMode, loadCameraSticky, saveCameraMode, saveCameraSticky } from './camera-prefs.js';
+import { CAMERA_MODES, TOP_DEFAULTS, dampYaw, normalizeCameraMode, topPose } from './camera-top.js';
 import { RetroRenderer } from './retro.js';
 import { setDreamTime } from './dream.js';
 import { setNoirStyle, setNoirTime } from './noir.js';
@@ -540,19 +541,78 @@ const cameraSticky = { on: loadCameraSticky() };
 // la camera insegue la faccia mentre la faccia insegue la camera.
 const stickyAim = new StickyAim();
 
-/** Imbardata con cui leggere i comandi: agganciata solo con la camera sticky. */
+/* ---------- modalità della camera ---------- */
+// Due inquadrature sullo stesso gioco, non due giochi: «spalla» è quella
+// storica, «alto» guarda il personaggio dall'alto con l'avanti verso l'alto
+// dello schermo, come in GTA 2. La scelta vale per tutti i livelli e si salva
+// accanto all'aggancio, in src/camera-prefs.js.
+const cameraMode = { id: normalizeCameraMode(loadCameraMode()) };
+// Imbardata della camera dall'alto: insegue quella del personaggio, smorzata.
+// Con la mappa delle collisioni non c'entra nulla: è solo un angolo.
+let topYaw = 0;
+
+/**
+ * Imbardata con cui leggere i comandi.
+ *
+ * Anche dall'alto l'input passa dall'ancora: con la camera che insegue la
+ * faccia, leggere le direzioni sulla camera cruda farebbe curvare il
+ * personaggio in tondo a ogni cambio di direzione, perché il movimento
+ * inseguirebbe la visuale che insegue il movimento. Con l'ancora la direzione
+ * premuta resta ferma finché non cambia il settore della croce.
+ */
 function movementYaw() {
-  if (!cameraSticky.on) return camYaw;
+  if (!cameraSticky.on && cameraMode.id !== 'alto') return camYaw;
   return stickyAim.yawFor(camYaw, input.movement());
 }
 
 /** Camera dietro al personaggio: al via, al respawn, a fine regia e al cambio modo. */
 function resetCameraBehind(position = g.player?.p, facing = g.player?.facing ?? 0) {
-  if (!position) { camYaw = 0; stickyAim.reset(camYaw); return camYaw; }
+  topYaw = Number(facing) || 0;
+  if (!position) { camYaw = 0; topYaw = 0; stickyAim.reset(camYaw); return camYaw; }
   cameraRig.reset(position, facing, cameraSticky.on);
   camYaw = cameraRig.baseYaw;
   stickyAim.reset(camYaw);
   return camYaw;
+}
+
+/**
+ * Riga della pausa per la vista dall'alto: spuntata quando è accesa, nascosta
+ * nella pausa dei minigiochi, dove la camera è un'altra. Se il pannello non ha
+ * la riga (una versione vecchia dell'HTML) non succede nulla: la modalità si
+ * cambia lo stesso con il tasto.
+ */
+function syncCameraModeRow(visible = true) {
+  const box = document.getElementById('btn-pause-camera-top');
+  if (!box) return cameraMode.id;
+  const on = cameraMode.id === 'alto';
+  box.checked = on;
+  box.setAttribute('aria-checked', on ? 'true' : 'false');
+  const row = document.getElementById('pause-topdown-row') || box;
+  row.classList.toggle('active', on);
+  row.classList.toggle('hidden', visible === false);
+  return cameraMode.id;
+}
+
+/**
+ * Passa da «spalla» ad «alto» e viceversa. Il cambio è immediato: la posizione
+ * non viene interpolata, perché una telecamera che scende a metà fra i due assi
+ * guarderebbe il personaggio di sbieco senza mostrare né il davanti né l'alto.
+ */
+function toggleCameraMode() {
+  const index = Math.max(0, CAMERA_MODES.indexOf(cameraMode.id));
+  cameraMode.id = normalizeCameraMode(CAMERA_MODES[(index + 1) % CAMERA_MODES.length]);
+  saveCameraMode(cameraMode.id);
+  syncCameraModeRow();
+  if (cameraMode.id === 'alto') {
+    topYaw = Number(g.player?.facing) || 0;
+    camYaw = topYaw;
+    stickyAim.reset(camYaw);
+    ui.toast('Vista dall\'alto: la telecamera guarda il personaggio dal cielo e gli gira intorno. Le direzioni restano quelle dello schermo. Si torna indietro con V o dalla pausa.', 3400);
+  } else {
+    resetCameraBehind();
+    ui.toast('Vista da dietro le spalle: la telecamera torna a filo del personaggio.', 3000);
+  }
+  return cameraMode.id;
 }
 
 /**
@@ -1101,13 +1161,14 @@ function setPause(on) {
     if (on) {
       ui.show(hint, false); stopMusic();
       ui.setCameraSticky(cameraSticky.on, false);
+      syncCameraModeRow(false);
       quitButton.textContent = 'Esci dal minigioco';
       quitButton.onclick = () => { setPause(false); minigames.requestExit(); };
     } else primeAudio();
     return;
   }
   g.state = on ? 'paused' : 'play';
-  if (on) { ui.renderPauseCommands(); ui.setCameraSticky(cameraSticky.on, true); }
+  if (on) { ui.renderPauseCommands(); ui.setCameraSticky(cameraSticky.on, true); syncCameraModeRow(true); }
   ui.show(ui.pause, on);
   quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
   audioBridge.pauseMuffle(on);
@@ -1205,7 +1266,7 @@ function closeConsole() {
   if (g.state !== 'console') return;
   ui.closeConsole();
   if (cheatReturn === 'minigame-paused') { g.state = 'minigame-paused'; ui.show(ui.pause, true); return; }
-  if (cheatReturn === 'paused') { g.state = 'paused'; ui.renderPauseCommands(); ui.show(ui.pause, true); return; }
+  if (cheatReturn === 'paused') { g.state = 'paused'; ui.renderPauseCommands(); syncCameraModeRow(true); ui.show(ui.pause, true); return; }
   if (cheatReturn === 'menu') {
     g.state = 'menu';
     ui.renderMenu(progress, launchLevel, launchMinigame, openBossRushPanel);
@@ -1376,7 +1437,7 @@ function closePanel() {
   ui.viewer?.stop();
   const back = panelReturn; panelReturn = null;
   if (back === 'pause' && g.world && g.player) {
-    g.state = 'paused'; ui.renderPauseCommands(); ui.show(ui.pause, true);
+    g.state = 'paused'; ui.renderPauseCommands(); syncCameraModeRow(true); ui.show(ui.pause, true);
     return;
   }
   if (back === 'minigame') { g.state = 'minigame-paused'; ui.show(ui.pause, true); return; }
@@ -1407,6 +1468,10 @@ document.getElementById('btn-play')?.addEventListener('click', () => {
   launchLevel(resumeLevelIndex(progress));
 });
 document.getElementById('btn-pause-camera')?.addEventListener('change', () => toggleCameraSticky());
+document.getElementById('btn-pause-camera-top')?.addEventListener('change', () => toggleCameraMode());
+// All'avvio la riga dice cosa c'è salvato: se la preferenza è «alto», la si deve
+// vedere spuntata prima di aprire la pausa, non dopo averla toccata.
+syncCameraModeRow();
 document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
 for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close', 'btn-library-close', 'btn-bossrush-close', 'btn-ost-close']) {
@@ -1649,6 +1714,10 @@ function driftPanelCamera(dt) {
   panelYaw += dt * 0.16;
   // La distanza resta quella dell'inquadratura di gioco, dentro limiti sensati.
   const distance = Math.max(6, Math.min(11, Math.hypot(dx, dz) || 7.5));
+  // Dietro il pannello la scena si guarda di fianco anche se si arriva
+  // dall'alto: con l'alto della camera messo di traverso la vista resterebbe
+  // coricata, e il pannello sembrerebbe appoggiato su un mondo inclinato.
+  camera.up.set(0, 1, 0);
   camera.position.set(
     player.p.x + Math.sin(panelYaw) * distance,
     player.p.y + 3.1,
@@ -1663,6 +1732,36 @@ function updateCamera(dt) {
   // Con «gigante» e «piccolo» la telecamera arretra e sale, altrimenti la testa
   // del modello finirebbe fuori campo: il codice cambia il modello, non le collisioni.
   const cheatScale = Math.max(0.3, Number(player.cheatScale) || 1);
+  if (cameraMode.id === 'alto') {
+    // Vista dall'alto: nessun rig, nessuno swipe, nessuna collisione. La quota
+    // sale col personaggio gigante, altrimenti il modello esce dal campo visivo.
+    topYaw = dampYaw(topYaw, player.facing, dt);
+    const pose = topPose({
+      x: player.p.x,
+      y: player.p.y,
+      z: player.p.z,
+      yaw: topYaw,
+      height: TOP_DEFAULTS.height * (cheatScale > 1.2 ? 1.35 : cheatScale < 0.8 ? 0.8 : 1),
+    });
+    camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+    // L'alto dello schermo è l'avanti del personaggio: è questo che rende la
+    // vista leggibile dall'alto invece di un mondo che gira a caso.
+    camera.up.set(pose.up.x, pose.up.y, pose.up.z);
+    camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
+    camYaw = topYaw;
+    if (ui.shakeT > 0) {
+      ui.shakeT -= dt;
+      camera.position.x += (Math.random() - 0.5) * ui.shakeT;
+      camera.position.z += (Math.random() - 0.5) * ui.shakeT;
+      camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
+    }
+    sun.position.set(player.p.x + 22, player.p.y + 40, player.p.z + 14); sun.target.position.copy(player.p);
+    playerLight.position.copy(player.p).add(new THREE.Vector3(0, 3, 0));
+    return;
+  }
+  // Tornando dietro le spalle l'alto della camera deve essere di nuovo il cielo,
+  // altrimenti la vista resta coricata su un fianco.
+  camera.up.set(0, 1, 0);
   cameraRig.options.distance = camDistance * (cheatScale > 1.2 ? 1.55 : cheatScale < 0.8 ? 0.95 : 1);
   cameraRig.options.height = cameraHeight * (cheatScale > 1.2 ? 1.7 : 1);
   const swipe = {
@@ -2611,6 +2710,9 @@ addEventListener('keydown', (event) => {
   if (!typing && consoleKey && !event.repeat) { event.preventDefault(); openConsole(); return; }
   if (typing) return;
   if (event.code === 'KeyM' && !event.repeat) toggleMute();
+  // La vista dall'alto vale dove c'è il personaggio: in menu e nei pannelli non
+  // cambierebbe niente, quindi il tasto si limita al gioco e alla sua pausa.
+  if (event.code === 'KeyV' && !event.repeat && (g.state === 'play' || g.state === 'paused')) toggleCameraMode();
   if (event.code === 'Escape' && g.state === 'menu' && ui.mapMode === 'zone' && !event.repeat) {
     event.preventDefault(); ui.showWorldMap(progress, launchLevel, launchMinigame, openBossRushPanel); return;
   }

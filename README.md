@@ -171,6 +171,7 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 | Muoversi | `W A S D` | stick sinistro o D-pad |
 | Inclinare la camera | mouse, dopo il click che lo cattura, o frecce | stick destro, libero a 360° come il mouse |
 | **Camera agganciata**: la visuale resta dietro al personaggio e gira con lui, per chi gioca con la croce direzionale | `C` in pausa | `Camera agganciata` nel pannello pausa, con D-pad e A/Cross |
+| **Vista dall'alto stile GTA 2**: la telecamera sale sopra il personaggio e gli gira intorno, con l'avanti verso l'alto dello schermo | `V` | `Vista dall'alto` nel pannello pausa, con D-pad e A/Cross |
 | Salto / doppio salto / planata | `Spazio`, di nuovo `Spazio`, poi tieni premuto | pulsante inferiore, A/Cross |
 | **TURBO degli stivali**: scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore e rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
 | **Colpo di basso**: onda sonora ravvicinata; con un amico in campo diventa la sua arma personale | `E`, `F` o click | pulsante destro, B/Cerchio |
@@ -486,6 +487,18 @@ Le scelte, dichiarate perché sono scelte e non conseguenze:
 Il limite noto: la telecamera non ha occlusioni e non evita i muri nemmeno da agganciata. Con la croce in un vicolo la camera può finire dentro una casa, come già succedeva inclinandola a mano.
 
 L'etichetta dice a chi serve la modalità, perché chi gioca con mouse e stick destro non avrebbe motivo di accenderla: la riga in grassetto è `Camera agganciata, per frecce e croce del controller` e sotto c'è una nota più piccola, in minuscolo, che spiega il comportamento (`La visuale resta dietro al personaggio e le direzioni lo fanno girare. Togli la spunta per la camera libera, che si inclina con il mouse o con lo stick destro.`). Titolo e nota sono separati perché il maiuscolo in grassetto di `.pause-check` renderebbe il blocco un muro di testo: il titolo tiene il maiuscolo, la nota passa a 10 px, peso normale e interlinea 1,4. Stessa precisazione nel messaggio che compare accendendo la casella (`main.js`, `accesa: le direzioni girano il personaggio e la visuale gli resta dietro`) e nella riga del tasto `C` in `src/commands.js`.
+
+## Vista dall'alto in stile GTA 2
+
+Accanto alla visuale dietro le spalle c'è una seconda inquadratura: la telecamera sale sopra il personaggio e guarda in picchiata, con l'avanti del personaggio rivolto verso l'alto dello schermo. Si cambia dalla pausa, con la casella `Vista dall'alto, stile GTA 2`, o in gioco con `V`; la scelta si salva e vale per tutti i livelli, comprese ondate, corsa del giorno e gabbia dei boss.
+
+Non è una camera nuova con collisioni sue: è la stessa camera, spostata in verticale. Il punto delicato è che guardando dritto in basso la direzione di vista è `(0, -1, 0)` e l'alto dello schermo lo decide solo `camera.up`: mettendoci lì la direzione in cui è girato il personaggio, il mondo ruota sotto una croce che resta ferma. Se l'alto restasse il cielo, la vista dall'alto avrebbe l'avanti del personaggio puntato a caso, e con la croce direzionale non si capirebbe dove si sta andando. In `updateCamera()` la modalità alta esce prima di toccare `cameraRig`, e al ritorno `camera.up` viene rimesso a `(0, 1, 0)`, altrimenti si resterebbe con la visuale coricata. Lo stesso ripristino c'è in `driftPanelCamera`, che dietro i pannelli guarda la scena di fianco.
+
+La matematica sta in `src/camera-top.js` e non importa three.js: `topPose({x, y, z, yaw, height})` restituisce posizione, bersaglio e vettore `up`, con il bersaglio spostato in avanti di `lead` (3,2 unità) per lasciare il personaggio un po' sotto il centro e vedere di più dove si va. La quota è 24 unità, che con i 60° di campo visivo fanno circa 27 unità di mondo in verticale: il ring intero e chi arriva. L'imbardata non scatta, insegue con `dampYaw`, lineare con un tetto di 7 rad/s, quindi un quarto di giro costa 0,22 secondi e il giro passa sempre dal lato corto.
+
+L'input passa dall'ancora `StickyAim` anche dall'alto, e non è un dettaglio: con la camera che insegue la faccia, leggere le direzioni sulla camera cruda farebbe curvare il personaggio in tondo, perché il movimento inseguirebbe la visuale che insegue il movimento. Con l'ancora la direzione premuta resta ferma finché non cambia l'ottavo di giro, quindi si cammina dritti e la telecamera raggiunge. La destra dello schermo resta la stessa degli altri modi: la base di `lookAt` dà `(-cos yaw, 0, sin yaw)`, esattamente il vettore che `cameraRelativeMovement` in `src/player.js` usa per il movimento, quindi premendo a destra si va a destra e non si specchia niente.
+
+Il limite noto: la vista dall'alto non ha inclinazione manuale. Mouse, frecce e stick destro continuano a esistere ma non muovono questa camera, che ha un solo grado di libertà, l'imbardata, e la prende dal personaggio. Non c'è nemmeno una transizione: il cambio è immediato, perché una telecamera a metà strada fra i due assi guarderebbe il personaggio di sbieco senza mostrare né il davanti né l'alto. `test-camera-top.mjs` copre la posa, il verso della destra, lo smorzamento, la preferenza salvata vecchia e nuova, e i quattro punti di aggancio (main.js, index.html, commands.js).
 
 ## Natura degli amici e affinità con i nemici
 
