@@ -1,0 +1,99 @@
+// Schermata: Schermate. Estratta da src/main.js.
+//
+// Confine: tutto ciò che arriva da fuori passa da `api` (stato condiviso,
+// contenitori delle scene, funzioni delle altre schermate). Qui dentro non
+// c'è nessun riferimento al bootstrap: se serve qualcosa, si aggiunge ad api.
+import { audioBridge } from '../audio-bridge.js';
+
+export function createScreensScreen(api) {
+  const { cameraSticky, g, hint, homePlayer, input, loading, primeAudio, progress } = api;
+function clearScreens() {
+  clearTimeout(api.hintTimer);
+  if (minigames.active) minigames.stop();
+  g.state = 'menu'; input.reset(); api.stopMusic(); document.exitPointerLock?.();
+  // Uscendo dalla home il suo trasporto si ferma con lei: chi vuole la musica
+  // del menu la richiede per nome, come fanno l'hub e il tomo.
+  homePlayer.stop();
+  ui.clearDamage();
+  ui.show(ui.hud, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
+  ui.show(ui.gameover, false); ui.show(ui.wavesover, false); ui.show(ui.waves, false);
+  ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false);
+  ui.show(ui.commands, false);
+  ui.closeCinema(); ui.show(ui.credits, false); ui.closeLibrary();
+  ui.setBoss(null);
+}
+
+/** Home del sito: le due porte. Nessuna scena da preparare, solo il palco. */
+function showHome() {
+  clearScreens();
+  ui.show(ui.menu, false); ui.show(ui.home, true);
+  ui.setScreen('home');
+  // La musica della home la decide il suo player: parte dal tema, e la barra
+  // in alto è la stessa cosa che si sente. Il titolo si scrive subito, senza
+  // aspettare il primo fotogramma: la pagina ferma non deve dire «Nessun
+  // brano» mentre il tema sta partendo.
+  homePlayer.play(0);
+  ui.setHomePlayer(homePlayer.view());
+  ui.setHomePlayerProgress(homePlayer.view());
+}
+
+/** Hub del gioco: l'elenco verticale con mappa, raccolte e salvataggi. */
+function toMenu() {
+  // Un caricamento in corso non deve sopravvivere al ritorno al menu.
+  loading.cancel();
+  // Uscire al menu chiude la corsa: le vite trasportate non sopravvivono a un
+  // giro fuori dal gioco, altrimenti riprendere una tappa le gonfierebbe.
+  g.zoneLives = null;
+  clearScreens();
+  ui.show(ui.home, false); ui.show(ui.menu, true);
+  ui.setScreen('hub');
+  ui.renderMenu(progress, api.launchLevel, api.launchMinigame, api.openBossRushPanel);
+  // Musica procedurale della home: parte al primo gesto utente, che sblocca
+  // il contesto audio. Fino a quel momento resta il menu silenzioso.
+  audioBridge.menuMusic(true);
+}
+
+/** La pagina del tomo: il libro, con le due introduzioni in evidenza. */
+function showTome() {
+  api.openPanel('library', 'home');
+}
+
+function setPause(on) {
+  const minigamePause = g.state === 'minigame' || g.state === 'minigame-paused';
+  if (!minigamePause && g.state !== 'play' && g.state !== 'paused') return;
+  input.reset();
+  if (on) ui.clearDamage();
+  const quitButton = document.getElementById('btn-quit');
+  if (minigamePause) {
+    g.state = on ? 'minigame-paused' : 'minigame';
+    ui.show(ui.pause, on);
+    audioBridge.pauseMuffle(on);
+    if (on) {
+      ui.show(hint, false); api.stopMusic();
+      ui.setCameraSticky(cameraSticky.on, false);
+      api.syncCameraModeRow(false);
+      quitButton.textContent = 'Esci dal minigioco';
+      quitButton.onclick = () => { setPause(false); minigames.requestExit(); };
+    } else primeAudio();
+    return;
+  }
+  g.state = on ? 'paused' : 'play';
+  if (on) { ui.renderPauseCommands(); ui.setCameraSticky(cameraSticky.on, true); api.syncCameraModeRow(true); }
+  ui.show(ui.pause, on);
+  quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
+  audioBridge.pauseMuffle(on);
+  if (on) { ui.show(hint, false); document.exitPointerLock?.(); api.stopMusic(); }
+  else { primeAudio(); api.startMusic(api.modeMusic()); }
+}
+function stagePanelFor(state) {
+  if (state === 'menu') return ui.screen === 'home' ? 'home' : 'hub';
+  return STAGE_STATES[state] || 'none';
+}
+const STAGE_STATES = {
+  codex: 'codex', collection: 'collection', saves: 'saves',
+  waves: 'waves', library: 'tome', commands: 'commands',
+};
+document.getElementById('btn-resume').onclick = () => setPause(false);
+document.getElementById('btn-quit').onclick = toMenu;
+  return { STAGE_STATES, clearScreens, setPause, showHome, showTome, stagePanelFor, toMenu };
+}

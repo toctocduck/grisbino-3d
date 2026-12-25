@@ -1,0 +1,129 @@
+// Schermata: Pannelli. Estratta da src/main.js.
+//
+// Confine: tutto ciò che arriva da fuori passa da `api` (stato condiviso,
+// contenitori delle scene, funzioni delle altre schermate). Qui dentro non
+// c'è nessun riferimento al bootstrap: se serve qualcosa, si aggiunge ad api.
+import { audioBridge } from '../audio-bridge.js';
+import { drawMutators } from '../boss-rush.js';
+import { resumeLevelIndex } from '../progression.js';
+
+export function createPanelsScreen(api) {
+  const { camera, g, homePlayer, ostPlayer, progress, retro } = api;
+/* ---------- pannelli: raccolta amici, collezionabili, salvataggi ---------- */
+let panelReturn = null; // 'menu' oppure 'pause'
+// Da dove si torna chiudendo i titoli di coda aperti dal menu; null quando i
+// titoli arrivano dalla fine dell'avventura.
+
+function openPanel(name, back = null) {
+  const fromPause = g.state === 'paused';
+  // Da dove si torna: la pausa se si arriva dal livello, la home se il pannello
+  // è stato aperto dalla porta del tomo, altrimenti l'hub del gioco.
+  panelReturn = back || (g.state === 'minigame-paused' ? 'minigame'
+    : fromPause ? 'pause'
+      : (g.state === 'menu' && ui.screen === 'home') ? 'home' : 'menu');
+  if (fromPause) ui.show(ui.pause, false);
+  ui.show(ui.menu, false); ui.show(ui.home, false); ui.show(ui.done, false); ui.closeCinema();
+  if (name === 'codex') { g.state = 'codex'; ui.openCodex({ ...progress, friends: progress.friends }); }
+  else if (name === 'collection') { g.state = 'collection'; ui.openCollection(progress); }
+  else if (name === 'saves') { g.state = 'saves'; ui.openSaves(progress); }
+  else if (name === 'library') { g.state = 'library'; ui.openLibrary(progress); }
+  else if (name === 'commands') { g.state = 'commands'; ui.renderCommands(); ui.show(ui.commands, true); }
+  else if (name === 'ost') {
+    // L'OST non ha niente da sbloccare: si apre sempre. La musica del menu si
+    // spegne prima, altrimenti la traccia scelta suonerebbe sopra quella.
+    g.state = 'ost';
+    api.stopMusic();
+    audioBridge.menuMusic(false);
+    ostPlayer.stop();
+    // Il pannello ha il suo trasporto: il player della home non deve restare
+    // convinto di suonare mentre l'OST fa altro.
+    homePlayer.stop();
+    ui.openOst({
+      onPlay: (track) => { ostPlayer.play(api.ostIndexOf(track)); },
+      onToggle: () => { ostPlayer.toggle(); },
+      onStop: () => { ostPlayer.stop(); },
+      onNext: () => { ostPlayer.next(); },
+      onPrev: () => { ostPlayer.back(); },
+      onMode: (id) => { ostPlayer.setMode(id); ui.setOstMode(id); },
+      // La barra è il cursore: la UI manda il rapporto, il player il secondo.
+      onSeek: (ratio) => { ostPlayer.seekRatio(ratio); },
+    });
+    ui.setOstMode(ostPlayer.state.mode);
+    ui.setOstNote(audioBridge.isReady()
+      ? 'Lo schermo disegna lo spettro della traccia scelta, la barra si trascina per spostarsi. Ogni riga è quello che il gioco suona in quella tappa.'
+      : 'Il banco retro sta caricando: le tracce partono quando è pronto.');
+  }
+  else if (name === 'bossrush') {
+    // La gabbia non si apre prima dei titoli di coda: il pannello lo dice, e
+    // la zona sulla mappa non compare nemmeno.
+    g.state = 'bossrush';
+    const record = api.bossRushRecord();
+    ui.openBossRush({
+      record, open: api.bossRushOpen(), mutators: drawMutators(record.runs + 1),
+      onStart: () => { ui.show(ui.bossrush, false); api.startBossRush(); },
+    });
+  }
+  else if (name === 'waves') {
+    // Solo a storia finita: il pannello lo dice anche quando il pulsante è
+    // spento, così il lucchetto non resta un mistero.
+    g.state = 'waves';
+    ui.openWaves(progress, {
+      best: api.wavesBest(), friends: progress.friends, open: api.wavesOpen(),
+      onStart: (squad) => { ui.show(ui.waves, false); api.startWaves(squad); },
+    });
+  }
+}
+
+function closePanel() {
+  if (g.state === 'ost') ostPlayer.stop();
+  ui.show(ui.ost, false);
+  ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.waves, false);
+  ui.show(ui.bossrush, false);
+  ui.show(ui.commands, false);
+  ui.closeLibrary();
+  ui.viewer?.stop();
+  const back = panelReturn; panelReturn = null;
+  if (back === 'pause' && g.world && g.player) {
+    g.state = 'paused'; ui.renderPauseCommands(); api.syncCameraModeRow(true); ui.show(ui.pause, true);
+    return;
+  }
+  if (back === 'minigame') { g.state = 'minigame-paused'; ui.show(ui.pause, true); return; }
+  if (back === 'home') { api.showHome(); return; }
+  api.toMenu();
+}
+
+// Home: due porte grandi. La porta del gioco apre l'hub, quella del tomo il libro.
+document.getElementById('door-game')?.addEventListener('click', () => { if (g.state === 'menu') api.toMenu(); });
+document.getElementById('door-tome')?.addEventListener('click', () => { if (g.state === 'menu') api.showTome(); });
+document.getElementById('btn-home')?.addEventListener('click', api.showHome);
+document.getElementById('btn-commands')?.addEventListener('click', () => openPanel('commands'));
+document.getElementById('btn-commands-close')?.addEventListener('click', closePanel);
+document.getElementById('btn-codex')?.addEventListener('click', () => openPanel('codex'));
+document.getElementById('btn-collection')?.addEventListener('click', () => openPanel('collection'));
+document.getElementById('btn-saves')?.addEventListener('click', () => openPanel('saves'));
+document.getElementById('btn-waves')?.addEventListener('click', () => openPanel('waves'));
+// La corsa del giorno parte dritta dal suo pulsante: non c'è niente da scegliere.
+document.getElementById('btn-daily')?.addEventListener('click', () => api.launchDaily());
+document.getElementById('btn-library')?.addEventListener('click', () => openPanel('library'));
+document.getElementById('btn-ost')?.addEventListener('click', () => openPanel('ost'));
+// Crediti dal menu: la label della home e quella dell'hub aprono lo stesso pannello.
+document.getElementById('btn-credits-home')?.addEventListener('click', api.openCreditsPanel);
+document.getElementById('btn-credits-hub')?.addEventListener('click', () => { if (g.state === 'menu') api.openCreditsPanel(); });
+// Pulsante principale: riprende la prima tappa non completata senza passare dalla mappa.
+document.getElementById('btn-play')?.addEventListener('click', () => {
+  if (g.state !== 'menu') return;
+  api.launchLevel(resumeLevelIndex(progress));
+});
+document.getElementById('btn-pause-camera')?.addEventListener('change', () => api.toggleCameraSticky());
+document.getElementById('btn-pause-camera-top')?.addEventListener('change', () => api.toggleCameraMode());
+// All'avvio la riga dice cosa c'è salvato: se la preferenza è «alto», la si deve
+// vedere spuntata prima di aprire la pausa, non dopo averla toccata.
+api.syncCameraModeRow();
+document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
+document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
+for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close', 'btn-library-close', 'btn-bossrush-close', 'btn-ost-close']) {
+  document.getElementById(id)?.addEventListener('click', closePanel);
+}
+
+  return { closePanel, openPanel };
+}
