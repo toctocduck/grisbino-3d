@@ -437,6 +437,11 @@ export class World {
       const flag = box(1.6, 1, 0.12, banners[i % banners.length], x + 0.85, 2.9, z);
       flag.rotation.y = angle + Math.PI / 2;
     }
+
+    // Coriandoli: la stessa neve di petali delle altre zone, senza aggiungere
+    // un impianto suo. Sul ring un po' di roba che cade serve a dire che è una
+    // festa, non un cortile.
+    this.buildWeather(rng);
   }
 
   /**
