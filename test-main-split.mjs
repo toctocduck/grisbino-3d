@@ -1,0 +1,208 @@
+// Confini espliciti: main.js è il bootstrap, ogni schermata è un file suo, e
+// fra schermate non si importa niente. Il contratto è l'oggetto `api`, che il
+// bootstrap costruisce e riempie. Questo test guarda i confini, non le funzioni:
+// se qualcuno rimette la logica in main.js o collega due schermate di nascosto,
+// qui si vede.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
+
+let passed = 0;
+function test(name, callback) {
+  callback();
+  passed++;
+  console.log(`ok ${passed} - ${name}`);
+}
+
+const read = (path) => readAll(new URL(path, import.meta.url));
+const raw = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+const SCREENS = [
+  'audio', 'names', 'camera', 'save', 'screens', 'console', 'level', 'minigame', 'panels',
+  'system', 'combat', 'cinema', 'credits', 'gameover', 'waves', 'daily', 'bossrush',
+];
+const SHARED = ['camYaw', 'camDistance', 'hintTimer', 'cinema', 'creditsReturn', 'panelYaw', 'discoPhase', 'discoWas'];
+// `main` è il contratto intero (bootstrap più schermate), `boot` è il solo
+// file del bootstrap: i confini si misurano sul secondo.
+const main = read('./src/main.js');
+const boot = raw('./src/main.js');
+const capital = (name) => name[0].toUpperCase() + name.slice(1);
+
+/* ---------- i file delle schermate ---------- */
+
+test('le diciassette schermate esistono, una per file, con un solo export', () => {
+  for (const name of SCREENS) {
+    const code = raw(`./src/main/${name}.js`);
+    assert.ok(code.startsWith('// Schermata: '), `${name}.js non dichiara la sua schermata`);
+    const exports = code.match(/^export /gm) || [];
+    assert.equal(exports.length, 1, `${name}.js esporta più di una cosa`);
+    assert.ok(
+      code.includes(`export function create${capital(name)}Screen(api) {`),
+      `${name}.js non espone create${capital(name)}Screen(api)`,
+    );
+    assert.ok(code.trimEnd().endsWith('}'), `${name}.js non si chiude`);
+  }
+});
+
+test('nessuna schermata importa il bootstrap o un’altra schermata', () => {
+  for (const name of SCREENS) {
+    const code = raw(`./src/main/${name}.js`);
+    const paths = [...code.matchAll(/from '([^']+)'/g)].map((match) => match[1]);
+    assert.ok(paths.length > 0, `${name}.js non importa niente, nemmeno api`);
+    for (const path of paths) {
+      assert.notEqual(path, '../main.js', `${name}.js importa il bootstrap`);
+      assert.ok(!path.startsWith('./main/'), `${name}.js importa un'altra schermata (${path})`);
+      assert.ok(path.startsWith('../') || path === 'three', `${name}.js ha un percorso inatteso: ${path}`);
+    }
+  }
+});
+
+/* ---------- il bootstrap ---------- */
+
+test('main.js importa le fabbriche e le crea tutte nello stesso punto', () => {
+  for (const name of SCREENS) {
+    assert.ok(
+      main.includes(`import { create${capital(name)}Screen } from './main/${name}.js';`),
+      `manca la fabbrica di ${name}`,
+    );
+    assert.ok(main.includes(`  ${name}: create${capital(name)}Screen(api),`), `${name} non viene creata`);
+  }
+  assert.ok(main.includes('for (const screen of Object.values(screens)) Object.assign(api, screen);'),
+    'le schermate non finiscono in api');
+});
+
+test('main.js resta il bootstrap: tre funzioni e nessuna logica di schermata', () => {
+  const functions = [...boot.matchAll(/^function (\w+)/gm)].map((match) => match[1]);
+  assert.deepEqual(functions, ['step', 'resize', 'loop'], `funzioni nel bootstrap: ${functions.join(', ')}`);
+  for (const moved of ['startWaves', 'stepWaves', 'startBossRush', 'stepDaily', 'openPanel', 'startCinema',
+    'handleDeath', 'launchLevel', 'startLevel', 'openConsole', 'startDaily', 'shareGoods']) {
+    assert.equal(boot.includes(`function ${moved}`), false, `${moved} è tornata nel bootstrap`);
+  }
+  const lines = boot.split('\n').length;
+  assert.ok(lines < 700, `il bootstrap è di nuovo lungo ${lines} righe`);
+  // Il ciclo resta suo: nessuna schermata guida requestAnimationFrame.
+  assert.ok(boot.includes('requestAnimationFrame(loop)'), 'il ciclo non è nel bootstrap');
+  assert.ok(boot.includes("g.mode === 'waves' ? stepWaves"), 'il ciclo non sceglie la modalità');
+  for (const name of SCREENS) {
+    assert.equal(raw(`./src/main/${name}.js`).includes('requestAnimationFrame'), false,
+      `${name}.js guida il ciclo, che deve restare nel bootstrap`);
+  }
+});
+
+/* ---------- il contratto api ---------- */
+
+const returns = SCREENS.map((name) => {
+  const code = raw(`./src/main/${name}.js`);
+  const matches = [...code.matchAll(/return \{ ([^}]*) \};/g)];
+  assert.ok(matches.length > 0, `${name}.js non restituisce niente a api`);
+  return matches[matches.length - 1][1].split(',').map((entry) => entry.trim()).filter(Boolean);
+});
+const provided = new Set(returns.flat());
+const destructured = (boot.match(/const \{\n([\s\S]*?)\n\} = api;/) || [, ''])[1]
+  .split(/[,\s]+/).filter(Boolean);
+const containers = (boot.match(/Object\.assign\(api, \{\n([\s\S]*?)\n\}\);/) || [, ''])[1]
+  .split(/[,\s]+/).filter(Boolean);
+const allowed = new Set([...provided, ...destructured, ...containers, ...SHARED]);
+
+test('nessun nome esportato da due schermate: api non ha due padroni', () => {
+  const seen = new Map();
+  for (const [index, name] of SCREENS.entries()) {
+    for (const exported of returns[index]) {
+      assert.equal(seen.has(exported), false, `${exported} esportato da ${seen.get(exported)} e da ${name}`);
+      seen.set(exported, name);
+    }
+  }
+});
+
+test('ogni schermata parla solo di nomi che api contiene davvero', () => {
+  for (const name of SCREENS) {
+    const code = raw(`./src/main/${name}.js`);
+    for (const match of code.matchAll(/\bapi\.(\w+)/g)) {
+      assert.ok(allowed.has(match[1]), `${name}.js chiede api.${match[1]}, che non esiste`);
+    }
+  }
+});
+
+test('il bootstrap prende da api solo nomi che una schermata fornisce', () => {
+  assert.ok(destructured.length > 60, `il bootstrap destruttura solo ${destructured.length} nomi`);
+  for (const name of destructured) {
+    assert.ok(provided.has(name), `${name} non è fornito da nessuna schermata`);
+  }
+  // I contenitori passati ad api sono roba del bootstrap (scena, renderer, UI,
+  // gioco) oppure funzioni che una schermata fornisce.
+  for (const name of containers) {
+    const declared = new RegExp(`^(const|let) [^\\n]*\\b${name} =`, 'm').test(boot)
+      || boot.includes(`import * as ${name} from`) || new RegExp(`^const ${name} =`, 'm').test(boot);
+    assert.ok(provided.has(name) || declared, `${name} non è né del bootstrap né di una schermata`);
+  }
+});
+
+/* ---------- lo stato condiviso ---------- */
+
+test('lo stato condiviso vive nel bootstrap, con accessori espliciti', () => {
+  for (const name of SHARED) {
+    assert.ok(new RegExp(`^let ${name} = `, 'm').test(boot), `${name} non è dichiarato nel bootstrap`);
+    assert.ok(boot.includes(`${name}: {\n    enumerable: true,\n    get: () => ${name},\n    set: (value) => { ${name} = value; },`),
+      `${name} non ha la coppia get/set`);
+  }
+  // Nessuna schermata tiene una copia: la scrittura passa da api.
+  for (const name of SCREENS) {
+    const code = raw(`./src/main/${name}.js`);
+    for (const shared of SHARED) {
+      assert.equal(new RegExp(`^let ${shared}\\b`, 'm').test(code), false, `${name}.js copia ${shared}`);
+      assert.equal(new RegExp(`(^|[^.\\w])${shared} = `, 'm').test(code), false,
+        `${name}.js scrive ${shared} senza passare da api`);
+    }
+    assert.equal(code.includes('eval('), false, `${name}.js usa eval per lo stato condiviso`);
+  }
+});
+
+test('il bootstrap non si porta dietro import che non usa', () => {
+  const imports = [...boot.matchAll(/^import [\s\S]*?from '[^']+';$/gm)].map((match) => match[0]);
+  const body = imports.reduce((rest, block) => rest.replace(block, ''), boot);
+  for (const block of imports) {
+    const braces = block.match(/\{([\s\S]*?)\}/);
+    if (!braces) continue;
+    for (const name of braces[1].split(',').map((entry) => entry.trim().split(' as ').pop()).filter(Boolean)) {
+      assert.ok(new RegExp(`\\b${name}\\b`).test(body), `main.js importa ${name} e non lo usa`);
+    }
+  }
+});
+
+/* ---------- il lato UI ---------- */
+
+test('src/ui.js è solo la porta, la classe vive in src/ui/', () => {
+  const entry = raw('./src/ui.js');
+  const lines = entry.trimEnd().split('\n');
+  assert.ok(lines.length <= 3, `src/ui.js è tornato un monolite di ${lines.length} righe`);
+  assert.ok(entry.includes("export { UI } from './ui/index.js';"), 'src/ui.js non punta a src/ui/');
+  assert.equal(/class UI\b/.test(entry), false, 'la classe UI è tornata in src/ui.js');
+});
+
+test('la UI si compone per schermata: un file per pezzo, il costruttore in core', () => {
+  const index = raw('./src/ui/index.js');
+  const pieces = ['hud', 'menu', 'panels', 'codex', 'ost', 'waves', 'console', 'cinema', 'credits'];
+  for (const piece of pieces) {
+    assert.ok(index.includes(`import { ${piece}Screen } from './${piece}.js';`), `index.js non importa ${piece}`);
+    assert.ok(index.includes(`${piece}Screen`), `index.js non monta ${piece}`);
+    const code = raw(`./src/ui/${piece}.js`);
+    assert.ok(code.includes(`export const ${piece}Screen = {`), `${piece}.js non espone il suo pezzo`);
+    assert.equal((code.match(/^export /gm) || []).length, 1, `${piece}.js esporta più di un pezzo`);
+  }
+  assert.ok(index.includes('export class UI extends UICore {}'), 'la classe pubblica non deriva dal core');
+  assert.ok(index.includes('Object.assign(UI.prototype,'), 'i pezzi non finiscono sul prototipo');
+  assert.ok(raw('./src/ui/core.js').includes('export class UICore {'), 'manca il costruttore in core.js');
+});
+
+test('nessun pezzo di UI importa il bootstrap o la porta d’ingresso', () => {
+  for (const file of ['core', 'hud', 'menu', 'panels', 'codex', 'ost', 'waves', 'console', 'cinema', 'credits', 'dom']) {
+    const code = raw(`./src/ui/${file}.js`);
+    const paths = [...code.matchAll(/from '([^']+)'/g)].map((match) => match[1]);
+    for (const path of paths) {
+      assert.notEqual(path, '../main.js', `${file}.js importa il bootstrap`);
+      assert.notEqual(path, './index.js', `${file}.js importa la classe composta`);
+    }
+  }
+});
+
+console.log(`\n${passed} test sui confini di main.js e ui.js passati.`);

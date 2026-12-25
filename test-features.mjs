@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { Player } from './src/player.js';
 import { BonusDoor, Enemy, Fx, fartAttack, populate } from './src/entities.js';
@@ -76,7 +77,7 @@ test('la puzzetta genera un cono visibile dietro Grisbino, entro la gittata, e s
 });
 
 test('TURBO collega scatto, audio, nuvoletta e danno posteriore', () => {
-  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const read = (path) => readAll(new URL(path, import.meta.url));
   const main = read('./src/main.js'), audio = read('./src/audio.js'), html = read('./index.html');
   const commands = read('./src/commands.js');
   assert.ok(main.includes("if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }"));
@@ -167,7 +168,18 @@ test('la retropuzzetta ha attacco breve, discesa rapida e timbri retro', () => {
 });
 
 test('l’illustrazione del tomo è locale, integra e non pixelata', () => {
-  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const read = (path) => {
+  const url = new URL(path, import.meta.url);
+  const text = readFileSync(url, 'utf8');
+  // Un file puo essere diventato una cartella di schermate: in quel caso il
+  // test legge il file e tutti i pezzi, perche il contratto e la schermata
+  // intera, non il nome del file che la contiene.
+  const dir = new URL(url.href.replace(/\.js$/, '/'), import.meta.url);
+  try {
+    const parts = readdirSync(dir).filter((name) => name.endsWith('.js')).sort();
+    return text + '\n' + parts.map((name) => readFileSync(new URL(name, dir), 'utf8')).join('\n');
+  } catch { return text; }
+};
   const css = read('./src/style.css');
   const svg = read('./src/assets/grisbino-sfondo-menu.svg');
   // L’illustrazione non è più il fondo del menu: è la pagina del tomo.
@@ -184,7 +196,18 @@ test('l’illustrazione del tomo è locale, integra e non pixelata', () => {
 });
 
 test('il menu rimanda al progetto GitHub con un link sicuro e accessibile', () => {
-  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const read = (path) => {
+  const url = new URL(path, import.meta.url);
+  const text = readFileSync(url, 'utf8');
+  // Un file puo essere diventato una cartella di schermate: in quel caso il
+  // test legge il file e tutti i pezzi, perche il contratto e la schermata
+  // intera, non il nome del file che la contiene.
+  const dir = new URL(url.href.replace(/\.js$/, '/'), import.meta.url);
+  try {
+    const parts = readdirSync(dir).filter((name) => name.endsWith('.js')).sort();
+    return text + '\n' + parts.map((name) => readFileSync(new URL(name, dir), 'utf8')).join('\n');
+  } catch { return text; }
+};
   const html = read('./index.html'), css = read('./src/style.css');
   const link = html.match(/<a href="https:\/\/github\.com\/toctocduck\/grisbino-3d"([^>]*)>([^<]+)<\/a>/);
   assert.ok(link);

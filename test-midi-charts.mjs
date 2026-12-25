@@ -1,7 +1,8 @@
 // I tre brani MIDI scritti da Tommaso: "gto" e "gt" per la zona 1, "ma" per il
 // mago. Tutti e tre suonano con il banco di sample della zona in cui capitano.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import {
   MIDI_CHART_BPM, MIDI_CHART_BARS, MIDI_CHART_BEATS_PER_BAR, MIDI_CHART_LENGTH,
   MA_CHART_BPM, MA_CHART_BARS, MA_CHART_BEATS_PER_BAR, MA_CHART_LENGTH,
@@ -12,7 +13,7 @@ import {
 import { LEVELS, NEW_LEVELS, INTRO_LEVELS, LEVEL_BLOCKS } from './src/levels.js';
 import { kitFor } from './src/audio-kits.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 let passed = 0;
 function test(name, callback) {
@@ -290,7 +291,7 @@ test('il raddoppio vale solo per il tema del mago: gto e gt restano come sono sc
 
 test('startMusic accetta qualunque slug del brano e non impone timbri', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { midiChartMusic } from './midi-charts.js';"));
+  assert.ok(importsFrom(main, 'midiChartMusic', './midi-charts.js'));
   assert.ok(main.includes('if (track?.chart) {'), 'un solo ingresso per i brani scritti');
   assert.ok(main.includes("track.chart === 'zone0'"), 'zona 0 dalla sua variazione');
   assert.ok(main.includes('midiChartMusic(track.chart)'), 'i tre MIDI dal loro slug');

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 
 class MockClassList {
   constructor(element) { this.element = element; }
@@ -253,7 +254,7 @@ test('i poteri sbloccati compaiono con cariche, secondi residui e si nascondono 
 });
 
 test('HTML, CSS e main collegano titolo, regola e layout touch senza icone esterne', () => {
-  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const read = (path) => readAll(new URL(path, import.meta.url));
   const html = read('./index.html'), css = read('./src/style.css'), main = read('./src/main.js'), source = read('./src/ui.js');
   const hudHtml = html.slice(html.indexOf('<div id="hud"'), html.indexOf('<div id="toast"'));
   assert.ok(hudHtml.includes('class="hud-stats"'));

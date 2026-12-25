@@ -8,7 +8,8 @@
 // accordi lunghi nello stacco e melodia raddoppiata nella ripresa.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import {
   MARTE_BARS, MARTE_BEATS_PER_BAR, MARTE_FACTS, MARTE_HALF, MARTE_PASSES, MARTE_SOURCE_BARS,
   MARTE_TOTAL_BEATS, ROSSO_MARTE, marteBars, marteDrumGrid, marteMusic, martePassAt,
@@ -20,7 +21,7 @@ import { KITS, REMIX_KITS } from './src/audio-kits.js';
 import { OST_GROUPS, OST_TRACKS, ostPlaySpec, ostTrack } from './src/ost.js';
 import { LEVELS, LEVEL_BLOCKS } from './src/levels.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const KICK = 36;
 const SNARE = 38;
 const GHOST = 40;
@@ -304,7 +305,7 @@ test('il banco thrash esiste, è dei remix e non è quello del power metal', () 
 
 test('il gioco suona il brano: main.js e la pagina da telefono lo conoscono', () => {
   const main = read('./src/main.js');
-  assert.match(main, /import \{ marteMusic \} from '\.\/marte-remix\.js'/, 'manca l import in main.js');
+  assert.ok(importsFrom(main, 'marteMusic', './marte-remix.js'), 'manca l import in main.js');
   assert.match(main, /marteMusic\(track\.chart\)/, 'il livello non conosce il brano');
   assert.match(main, /maRemixMusic\(spec\.chart\) \|\| marteMusic\(spec\.chart\)/, 'l OST non conosce il brano');
   const mobile = read('./src/mobile.js');

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 
 import { GATE_CLASS, isMobileOs } from './src/mobile-gate.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 let passed = 0;
 async function test(name, fn) {
@@ -169,7 +170,7 @@ await await test('le interfacce touch leggono un flag spento, l’hardware resta
   assert.ok(deviceSource.includes('export const touchDevice = detectTouchDevice();'), 'il rilevamento hardware resta');
   for (const path of ['./src/input.js', './src/ui.js', './src/minigames.js']) {
     const source = read(path);
-    assert.ok(source.includes("import { touchUi } from './device.js';"), `${path} deve leggere touchUi`);
+    assert.match(source, /import \{[^}]*touchUi[^}]*\} from '[^']*device\.js';/, `${path} deve leggere touchUi`);
     assert.equal(source.includes('this.touch = touchDevice;'), false, `${path} usa ancora l’hardware`);
   }
   const main = read('./src/main.js');

@@ -6,9 +6,10 @@
 // scena lo si guarda nel gioco.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 let passed = 0;
 function test(name, fn) {
   fn();
@@ -531,9 +532,9 @@ test('style.css veste la schermata sopra tutto e rispetta chi non vuole animazio
 
 test('main.js apre ogni tappa con il caricamento, non solo la prima', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { LoadingScreen } from './loading-screen.js';"), 'manca l’import della schermata');
-  assert.ok(main.includes("import { pickLoadingTip } from './loading-tips.js';"), 'manca l’import dei consigli');
-  assert.ok(main.includes("import { showcaseFor } from './loading-showcase.js';"), 'manca l’import della vetrina');
+  assert.ok(importsFrom(main, 'LoadingScreen', './loading-screen.js'), 'manca l’import della schermata');
+  assert.ok(importsFrom(main, 'pickLoadingTip', './loading-tips.js'), 'manca l’import dei consigli');
+  assert.ok(importsFrom(main, 'showcaseFor', './loading-showcase.js'), 'manca l’import della vetrina');
   assert.ok(main.includes('const loading = new LoadingScreen();'), 'la schermata non esiste');
   assert.ok(main.includes('function withLoading('), 'manca il giro con la barra');
   assert.ok(main.includes('function launchLevel('), 'manca l’ingresso con caricamento');
@@ -544,7 +545,7 @@ test('main.js apre ogni tappa con il caricamento, non solo la prima', () => {
   assert.ok(main.indexOf('input.pollGamepads(dt)') > stop, 'il gioco consuma input durante il caricamento');
   // Tutti gli ingressi deliberati passano di lì.
   assert.ok(main.includes('launchLevel(resumeLevelIndex(progress))'), 'il pulsante Gioca salta la barra');
-  assert.ok(main.includes('ui.renderMenu(progress, launchLevel, launchMinigame, openBossRushPanel)'), 'la mappa salta la barra');
+  assert.ok(main.includes('ui.renderMenu(progress, api.launchLevel, api.launchMinigame, api.openBossRushPanel)'), 'la mappa salta la barra');
   assert.ok(main.includes('ui.showWorldMap(progress, launchLevel, launchMinigame, openBossRushPanel)'), 'la scorciatoia mappa salta la barra');
   assert.ok(main.includes('launchLevel(g.levelIndex)'), 'la riprova dopo il game over salta la barra');
   assert.ok(main.includes('launchDaily()'), 'la corsa del giorno salta la barra');

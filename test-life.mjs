@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { Player, LIFE_HEALTH } from './src/player.js';
 import { ROBOT_CHARGE } from './src/avatar.js';
@@ -10,7 +11,7 @@ function test(name, callback) {
   passed++;
   console.log(`ok ${passed} - ${name}`);
 }
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const makeWorld = () => ({ start: new THREE.Vector3(0, 0, 0), boxes: [], killY: -20 });
 const fresh = (options) => new Player(makeWorld(), options);
 // L'invulnerabilità dopo un colpo dura 1.6s: nei test si azzera per colpire a raffica.

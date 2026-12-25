@@ -3,6 +3,7 @@
 // modello, fisica del giocatore e i punti di aggancio in main.js.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import {
   LEVELS, LEVEL_BLOCKS, INTRO_LEVELS, INTRO_LEVEL_COUNT, INTRO_BLOCK,
@@ -23,8 +24,8 @@ import { buildBoot, BOOT_PIECES } from './src/models.js';
 
 let tests = 0;
 function test(name, callback) { callback(); tests++; console.log(`ok ${tests} - ${name}`); }
-const main = readFileSync(new URL('./src/main.js', import.meta.url), 'utf8');
-const uiSource = readFileSync(new URL('./src/ui.js', import.meta.url), 'utf8');
+const main = readAll(new URL('./src/main.js', import.meta.url));
+const uiSource = readAll(new URL('./src/ui.js', import.meta.url));
 const done = (progress, level) => { progress.best[level.id] = { gems: 0, friends: 0, done: true }; };
 
 test('quattro lezioni in fila, uno stivale ciascuna, senza amici né porte', () => {

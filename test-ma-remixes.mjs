@@ -7,7 +7,8 @@
 // dove non va, il test lo dice prima del browser.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import {
   MA_BARS, MA_BEATS_PER_BAR, MA_HALF, MA_REMIXES, MA_SOURCE_BPM, MA_TOTAL_BEATS, bounceOctave,
   castRiff, maBars, maRemix, maRemixDrumGrid, maRemixIds, maRemixMusic, maRemixSeconds,
@@ -17,7 +18,7 @@ import { AUDIBLE_FLOOR, DRUM_NOTES } from './src/midi-charts.js';
 import { KITS } from './src/audio-kits.js';
 import { OST_GROUPS, OST_TRACKS, ostPlaySpec } from './src/ost.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const KICK = 36;
 const SNARE = 38;
 const CLAP = 39;
@@ -384,7 +385,7 @@ test('il catalogo resta coerente: 79 tracce in 15 gruppi, remix dopo i brani scr
 test('il gioco prova i remix prima dei MIDI, e il pannello non cambia', () => {
   const main = read('./src/main.js');
   assert.match(main, /maRemixMusic\(spec\.chart\) \|\| marteMusic\(spec\.chart\) \|\| epicMusic\(spec\.chart\) \|\| noirMusic\(spec\.chart\) \|\| midiChartMusic\(spec\.chart\)/, 'main.js non conosce i remix');
-  assert.match(main, /import \{ maRemixMusic \} from '\.\/ma-remixes\.js'/, 'manca l import');
+  assert.ok(importsFrom(main, 'maRemixMusic', './ma-remixes.js'), 'manca l import');
   const ost = read('./src/ost.js');
   assert.match(ost, /from '\.\/ma-remixes\.js'/, 'il catalogo non importa i remix');
   // Il descrittore del catalogo non costruisce i giri: solo tempo e durata.

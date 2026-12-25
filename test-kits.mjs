@@ -1,7 +1,8 @@
 // I kit di zona: struttura dei parametri, mappatura sulle zone, coerenza con i
 // livelli e differenza reale tra i campioni generati.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 
 import { KITS, KIT_LIST, DEFAULT_KIT, REMIX_KITS, ZONE_KITS, kitFor } from './src/audio-kits.js';
 import { buildSampleBank } from './src/audio-samples.js';
@@ -15,7 +16,7 @@ const test = async (name, fn) => {
 };
 
 const WAVES = new Set(['sine', 'square', 'triangle', 'sawtooth']);
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 await test('quattordici kit, identificativi unici e tutti dotati di zona e carattere', () => {
   assert.equal(KIT_LIST.length, 16);

@@ -6,7 +6,8 @@
 // piatto della 0.38 (neri schiacciati a 0,16 e crema sopra l'immagine) non sia
 // tornato al loro posto.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import {
   DREAM_FRAGMENT, dreamUniforms,
@@ -22,7 +23,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 /** Toglie i commenti: un `//` dentro un conteggio di graffe falsa tutto. */
 const stripComments = (source) => source.replace(/\/\/[^\n]*/g, '');
@@ -141,8 +142,8 @@ test('l’orologio del sogno è uno solo e non muove nulla', () => {
 
 test('main.js accende il sogno della lezione e lo spegne altrove', () => {
   const main = read('./src/main.js');
-  assert.match(main, /import \{ applyDreamMood, bootSlotFor, bootsAfterPickup, bootsShownFor \} from '\.\/intro\.js';/);
-  assert.match(main, /import \{ setDreamTime \} from '\.\/dream\.js';/);
+  assert.ok(importsFrom(main, 'applyDreamMood', './intro.js') && importsFrom(main, 'bootSlotFor', './intro.js'));
+  assert.ok(importsFrom(main, 'setDreamTime', './dream.js'));
   assert.match(main, /applyDreamMood\(def\);/);
   assert.match(main, /dreamClock \+= dt; setDreamTime\(dreamClock\);/);
   const intro = read('./src/intro.js');

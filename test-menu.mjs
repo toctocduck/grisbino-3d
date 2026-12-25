@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import { LEVELS, INTRO_LEVELS, NEW_START } from './src/levels.js';
 import { normalizeProgress, newGameProgress, levelLock, resumeLevelIndex } from './src/progression.js';
 
@@ -10,7 +11,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const html = read('./index.html');
 const css = read('./src/style.css');
 const main = read('./src/main.js');
@@ -130,7 +131,7 @@ test('i comandi vivono in una finestra a comparsa che scorre', () => {
   assert.ok(ui.includes('renderCommands()'), 'ui.js non riempie la finestra dei comandi');
   assert.ok(ui.includes("this._fillCommands($('commands-body'))"), 'la finestra legge il contenitore giusto');
   assert.ok(main.includes("openPanel('commands')"), 'main.js non apre il pannello');
-  assert.ok(ui.includes("import { commandGroups } from './commands.js';"), 'i comandi non arrivano da src/commands.js');
+  assert.match(ui, /import \{[^}]*commandGroups[^}]*\} from '\.\.\/commands\.js';/, 'i comandi non arrivano da src/commands.js');
   // La finestra scorre davvero e non sfonda lo schermo.
   assert.ok(/\.commands-scroll \{[^}]*overflow-y: auto/s.test(css), 'la finestra dei comandi non scorre');
   assert.ok(/\.commands-scroll \{[^}]*max-height:/s.test(css), 'la finestra dei comandi non ha un tetto di altezza');
@@ -141,8 +142,7 @@ test('i comandi vivono in una finestra a comparsa che scorre', () => {
 });
 
 test('il pulsante chiama la ripresa, non un indice fisso', () => {
-  assert.ok(main.includes("import { normalizeProgress, newGameProgress, levelLock, nextLevelIndex, resumeLevelIndex"),
-    'main.js deve importare resumeLevelIndex');
+  assert.ok(importsFrom(main, 'resumeLevelIndex', './progression.js'), 'main.js deve importare resumeLevelIndex');
   const handler = main.match(/getElementById\('btn-play'\)[\s\S]{0,220}?\}\);/);
   assert.ok(handler, 'manca il listener del pulsante');
   assert.ok(handler[0].includes('g.state !== \'menu\''), 'il pulsante deve agire solo dal menu');

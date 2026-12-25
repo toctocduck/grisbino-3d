@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import {
   MenuStage, STAGE_MODE, STAGE_PANELS, STAGE_PLAN, STAGE_WIDTH, STAGE_HEIGHT,
   buildDiorama, orbitPose, spreadOf, stageLevelFor, stageModeFor, stagePalette, stageSeedFor,
@@ -14,7 +15,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const html = read('./index.html');
 const css = read('./src/style.css');
 const main = read('./src/main.js');
@@ -197,14 +198,14 @@ test('main.js accende il palco in un punto solo e spegne il fondale 2D', () => {
 test('le schermate: home, hub e tomo hanno ciascuna la sua porta', () => {
   assert.ok(main.includes('function showHome()'), 'manca showHome');
   assert.ok(main.includes('function toMenu()'), 'manca toMenu');
-  assert.ok(main.includes("function showTome() {\n  openPanel('library', 'home');\n}"), 'la porta del tomo non apre il libro');
+  assert.ok(main.includes("function showTome() {\n  api.openPanel('library', 'home');\n}"), 'la porta del tomo non apre il libro');
   assert.ok(main.includes("ui.setScreen('home')") && main.includes("ui.setScreen('hub')"), 'la schermata corrente non viene scritta');
   assert.ok(main.includes("document.getElementById('door-game')"), 'manca il listener della porta del gioco');
   assert.ok(main.includes("document.getElementById('door-tome')"), 'manca il listener della porta del tomo');
   assert.ok(main.includes("document.getElementById('btn-home')"), 'manca il ritorno alla home');
   assert.ok(main.includes('showHome(); requestAnimationFrame(loop);'), 'il sito non parte dalla home');
   // Dalla home si torna alla home, non all'hub.
-  assert.ok(main.includes("if (back === 'home') { showHome(); return; }"), 'il ritorno alla home non è gestito');
+  assert.ok(main.includes("if (back === 'home') { api.showHome(); return; }"), 'il ritorno alla home non è gestito');
   assert.ok(main.includes(": (g.state === 'menu' && ui.screen === 'home') ? 'home' : 'menu');"), 'il pannello non sa da dove arriva');
 });
 

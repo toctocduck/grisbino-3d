@@ -7,12 +7,13 @@
 // passi dal tema boom bap.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import { DNB_BPM, DNB_DRUMS, DNB_GROOVES, DNB_SWING, dnbHits } from './src/dnb.js';
 import { dnbSectionAt, homeTheme, homeThemeDnb } from './src/audio-arranger.js';
 import { DRUM_MAP } from './src/audio-samples.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 let passed = 0;
 function test(name, fn) {
   fn();

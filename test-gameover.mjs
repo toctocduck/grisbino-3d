@@ -3,7 +3,8 @@
 // sulla catena di morte leggono il sorgente, perché main.js richiede three, DOM
 // e un canvas vero.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 
 import { deathOutcome, pickReserve } from './src/avatar.js';
 
@@ -13,7 +14,7 @@ const test = async (name, fn) => {
   passed += 1;
   console.log(`ok ${passed} - ${name}`);
 };
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 await test('la catena finisce quando non resta nessun amico da schierare', () => {
   // Nessun amico liberato: dopo le sette vite del gatto non c’è sostituto.
@@ -68,7 +69,7 @@ await test('la UI sa disegnare la schermata e collegare i due pulsanti', () => {
 
 await test('main.js chiude la partita solo quando finisce la fila della zona', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("deathOutcome") && main.includes("from './avatar.js';"), 'main deve leggere le regole degli avatar');
+  assert.ok(importsFrom(main, 'deathOutcome', './avatar.js'), 'main deve leggere le regole degli avatar');
   assert.ok(!main.includes('function noTeamLeft()'), 'il vecchio controllo non deve restare');
   assert.ok(main.includes('function gameOver()'), 'manca la funzione del game over');
   assert.ok(main.includes("g.state = 'gameover';"), 'lo stato di gioco non cambia');
@@ -81,7 +82,9 @@ await test('main.js chiude la partita solo quando finisce la fila della zona', (
 
   // Dentro handleDeath: si registra il caduto, poi si cerca il sostituto, e solo
   // se non c’è si chiude la partita.
-  const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('function applyPowerEffects()'));
+  // handleDeath è l'ultima funzione della schermata game over: il ritaglio
+  // arriva fino alla fine del modulo invece che alla funzione successiva.
+  const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('return { availableFriends'));
   const outcomeAt = death.indexOf('deathOutcome(availableFriends(), g.usedAvatars, cagedFriends())');
   const overAt = death.indexOf('gameOver();');
   assert.ok(outcomeAt > 0, 'handleDeath non chiede il sostituto');
@@ -118,7 +121,9 @@ await test('il game over non è un livello fallito e lascia ripartire la zona', 
   assert.ok(again.includes('{ force: true }'), 'il riavvio deve ignorare il blocco delle tappe');
 
   // La pausa non deve sovrapporsi alla schermata di sconfitta.
-  const pause = main.slice(main.indexOf('function setPause(on)'), main.indexOf('/* ---------- console dei codici'));
+  // setPause chiude la schermata delle schermate: il ritaglio arriva alla
+  // funzione successiva dello stesso modulo.
+  const pause = main.slice(main.indexOf('function setPause(on)'), main.indexOf('function stagePanelFor(state)'));
   assert.ok(pause.includes("if (!minigamePause && g.state !== 'play' && g.state !== 'paused') return;"), 'la pausa deve ignorare lo stato di game over');
 });
 

@@ -7,7 +7,8 @@
 // davvero e non solo leggendo il testo.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import {
   HOME_PLAYER_MODE, HOME_MARQUEE, homeMarqueeSeconds, homeTitle, homePlayerView, createHomePlayer,
 } from './src/home-player.js';
@@ -20,7 +21,7 @@ function test(name, fn) {
   console.log(`  ok  ${name}`);
 }
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 /* ---------- le due tracce della home ---------- */
 
@@ -226,7 +227,7 @@ test('il CSS fa scorrere il titolo e spegne lo scorrimento a chi lo chiede', () 
 
 test('il gioco aggancia i tre comandi e accende il cursore solo quando suona', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { createHomePlayer } from './home-player.js';"), 'manca il modulo del player');
+  assert.ok(importsFrom(main, 'createHomePlayer', './home-player.js'), 'manca il modulo del player');
   assert.ok(main.includes('const homePlayer = createHomePlayer({'), 'il player non è costruito');
   assert.ok(main.includes('ui.mountHomePlayer({'), 'i comandi non sono agganciati');
   assert.ok(main.includes('onToggle: () => { primeAudio(); homePlayer.toggle(); }'), 'il play non sblocca l’audio');

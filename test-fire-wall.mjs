@@ -4,7 +4,8 @@
 // nel tempo, e che il mondo non sia tornato alle quattro travi di prima.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 
 import {
   FIRE_LOOK,
@@ -22,7 +23,7 @@ const test = async (name, fn) => {
   console.log(`ok ${passed} - ${name}`);
 };
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 const ISLAND = { x: 2, y: 3, z: -1, w: 4, d: 3 };
 const TAU = Math.PI * 2;

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 
 let gamepads = [];
 Object.defineProperty(globalThis, 'navigator', {
@@ -176,8 +177,8 @@ test('rilevamento tablet distingue iPad, Android, desktop touch e phone landscap
 });
 
 test('il pad touch sta in pagina ma spento: il CSS lo accende in modalità app', () => {
-  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
+  const html = readAll(new URL('./index.html', import.meta.url));
+  const css = readAll(new URL('./src/style.css', import.meta.url));
   // Il pad vive in pagina per la modalità app (?app=1), quella dell'APK: sul
   // sito la classe touch-ui non arriva e resta invisibile.
   for (const id of ['touch-controls', 'gameboy-joystick', 'joystick-knob', 'gameboy-a', 'gameboy-b', 'gameboy-charge', 'gameboy-fetta', 'touch-pause', 'touch-mute']) {
@@ -190,7 +191,7 @@ test('il pad touch sta in pagina ma spento: il CSS lo accende in modalità app',
   }
   assert.ok(html.includes('id="controller-status"'), 'manca lo stato del controller');
   // L'elenco dei comandi sta in src/commands.js, letto dalla finestra #commands.
-  const commands = readFileSync(new URL('./src/commands.js', import.meta.url), 'utf8');
+  const commands = readAll(new URL('./src/commands.js', import.meta.url));
   assert.ok(commands.includes('Stick destro'), 'manca lo stick destro');
   assert.ok(commands.includes('Colpo di basso'));
   assert.ok(commands.includes('TURBO degli stivali'));

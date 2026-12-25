@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import { LEVELS, LEVEL_BLOCKS, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_LEVEL_COUNT, NEW_START, ARCHIVE_START } from './src/levels.js';
 import { normalizeProgress, levelLock } from './src/progression.js';
 import {
@@ -161,7 +162,7 @@ test('il calcolo della mappa non muta il salvataggio', () => {
 });
 
 test('i pannelli più alti del viewport non vengono tagliati sopra', () => {
-  const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
+  const css = readAll(new URL('./src/style.css', import.meta.url));
   const overlay = css.match(/\.overlay\s*\{([^}]*)\}/)?.[1] || '';
   assert.ok(/align-items:\s*flex-start/.test(overlay), 'manca il fallback per i browser senza safe center');
   assert.ok(/align-items:\s*safe center/.test(overlay), 'manca il centraggio sicuro');
@@ -169,8 +170,8 @@ test('i pannelli più alti del viewport non vengono tagliati sopra', () => {
 });
 
 test('UI e stili sostituiscono i vecchi blocchi con mappa e dettaglio accessibili', () => {
-  const ui = readFileSync(new URL('./src/ui.js', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
+  const ui = readAll(new URL('./src/ui.js', import.meta.url));
+  const css = readAll(new URL('./src/style.css', import.meta.url));
   assert.ok(ui.includes('map-layout') && ui.includes('map-region') && ui.includes('region-stops'));
   assert.ok(!ui.includes('block-group') && !ui.includes('minigame-library'));
   assert.ok(css.includes('.world-map-scroll') && css.includes('.map-region') && css.includes('.region-stop-item'));
@@ -178,9 +179,9 @@ test('UI e stili sostituiscono i vecchi blocchi con mappa e dettaglio accessibil
 });
 
 test('la navigazione globale e di zona è collegata a pulsanti, focus e stili responsive', () => {
-  const ui = readFileSync(new URL('./src/ui.js', import.meta.url), 'utf8');
-  const main = readFileSync(new URL('./src/main.js', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('./src/style.css', import.meta.url), 'utf8');
+  const ui = readAll(new URL('./src/ui.js', import.meta.url));
+  const main = readAll(new URL('./src/main.js', import.meta.url));
+  const css = readAll(new URL('./src/style.css', import.meta.url));
   assert.ok(ui.includes("this.mapMode = 'world'") && ui.includes("this.mapMode = 'zone'"));
   assert.ok(ui.includes('showWorldMap') && ui.includes('zone-map-scroll') && ui.includes('zone-stop-card'));
   assert.ok(ui.includes('zoneRoutePath') && ui.includes('data-map-mode'));

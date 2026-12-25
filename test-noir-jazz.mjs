@@ -10,7 +10,8 @@
 // suonavano prima stanno nel gruppo legacy senza essere più usate da nessuno.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import {
   NOIR_BARS, NOIR_BEATS_PER_BAR, NOIR_BPM, NOIR_CUE, NOIR_FACTS, NOIR_TOTAL_BEATS,
   noirChordAt, noirMusic, noirSeconds, noirSectionAt, noirSwing, noirTrack, noirWalking,
@@ -21,7 +22,7 @@ import { KITS, kitFor } from './src/audio-kits.js';
 import { LEVELS } from './src/levels.js';
 import { OST_GROUPS, OST_TRACKS, ostPlaySpec, ostTrack } from './src/ost.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 let passed = 0;
 function test(name, callback) {
   callback();
@@ -202,7 +203,7 @@ test('le cinque griglie ritirate stanno nel gruppo legacy e non le suona più ne
 
 test('il motore prova il jazz noir prima dei MIDI, su desktop e da telefono', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { noirMusic } from './noir-jazz.js';"), 'main.js non importa il brano');
+  assert.ok(importsFrom(main, 'noirMusic', './noir-jazz.js'), 'main.js non importa il brano');
   assert.match(main, /epicMusic\(track\.chart\) \|\| noirMusic\(track\.chart\) \|\| midiChartMusic\(track\.chart\)/, 'la tappa non prova il jazz noir');
   assert.match(main, /epicMusic\(spec\.chart\) \|\| noirMusic\(spec\.chart\) \|\| midiChartMusic\(spec\.chart\)/, 'il pannello OST non prova il jazz noir');
   const mobile = read('./src/mobile.js');

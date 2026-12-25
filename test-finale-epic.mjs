@@ -9,7 +9,8 @@
 // coda che chiude sull'accordo di casa e una battuta finale che lascia suonare.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import {
   EPIC_BARS, EPIC_BATTLE, EPIC_BEATS_PER_BAR, EPIC_FACTS, EPIC_LEAD_BARS,
   EPIC_SOURCE_BARS, EPIC_TOTAL_BEATS, epicDrumGrid, epicMusic, epicSeconds,
@@ -20,7 +21,7 @@ import { KITS, KIT_LIST, REMIX_KITS } from './src/audio-kits.js';
 import { OST_GROUPS, OST_TRACKS, ostPlaySpec, ostTrack } from './src/ost.js';
 import { LEVELS, LEVEL_BLOCKS } from './src/levels.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const KICK = 36;
 const SNARE = 38;
 const GHOST = 40;
@@ -312,7 +313,7 @@ test('il banco «battaglia» esiste, è dei remix e non è quello della zona', (
 test('il gioco suona il brano: main.js e la pagina da telefono lo conoscono', () => {
   for (const file of ['./src/main.js', './src/mobile.js']) {
     const code = read(file);
-    assert.ok(code.includes("from './finale-epic.js'"), `${file}: import mancante`);
+    assert.ok(/from '\.\.?\/finale-epic\.js'/.test(code), `${file}: import mancante`);
     assert.match(code, /maRemixMusic\([^)]*\) \|\| marteMusic\([^)]*\) \|\| epicMusic\([^)]*\)/,
       `${file}: catena dei brani incompleta`);
   }
