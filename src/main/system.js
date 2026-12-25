@@ -6,7 +6,7 @@
 import { audioBridge } from '../audio-bridge.js';
 
 export function createSystemScreen(api) {
-  const { g, input, primeAudio } = api;
+  const { g, input, ui, audio, minigames } = api;
 input.onUnlock = () => { if (g.state === 'play') api.setPause(true); };
 const controllerStatus = document.getElementById('controller-status');
 const refreshControllerStatus = () => {
@@ -22,7 +22,7 @@ input.onGamepadChange = (connected) => {
 };
 
 function toggleMute() {
-  primeAudio();
+  api.primeAudio();
   const muted = audio.toggleMute();
   audioBridge.setMuted(muted);
   // Icona e messaggio leggono lo stesso valore: se l'audio è spento, tutti e
@@ -30,7 +30,7 @@ function toggleMute() {
   ui.setAudioMuted(muted);
   ui.toast(muted ? 'Audio spento' : 'Audio acceso', 1200);
 }
-document.addEventListener('pointerdown', () => primeAudio(), { passive: true, capture: true });
+document.addEventListener('pointerdown', () => api.primeAudio(), { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (g.state === 'play' || g.state === 'minigame')) api.setPause(true); });
 
 function handleSystemInput() {

@@ -397,6 +397,9 @@ const screens = {
   bossrush: createBossrushScreen(api),
 };
 for (const screen of Object.values(screens)) Object.assign(api, screen);
+// Le schermate si vedono solo adesso: le poche cose che una deve dire a
+// un'altra alla partenza si fanno qui, non dentro create*Screen.
+api.syncCameraModeRow();
 
 // Il bootstrap lavora con i nomi delle schermate come se fossero suoi: sono
 // const, non cambiano mai, e il resto del file resta leggibile senza prefissi.

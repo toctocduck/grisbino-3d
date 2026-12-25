@@ -6,7 +6,7 @@
 import { buildSaveFile, parseSaveFile, saveFileName } from '../savefile.js';
 
 export function createSaveScreen(api) {
-  const { g, persist, progress } = api;
+  const { g, persist, progress, ui } = api;
 /* ---------- salvataggi su file ---------- */
 const saveFileInput = document.getElementById('save-file');
 function completedCount() {

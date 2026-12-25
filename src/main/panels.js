@@ -8,7 +8,7 @@ import { drawMutators } from '../boss-rush.js';
 import { resumeLevelIndex } from '../progression.js';
 
 export function createPanelsScreen(api) {
-  const { camera, g, homePlayer, ostPlayer, progress, retro } = api;
+  const { camera, g, progress, retro, ui } = api;
 /* ---------- pannelli: raccolta amici, collezionabili, salvataggi ---------- */
 let panelReturn = null; // 'menu' oppure 'pause'
 // Da dove si torna chiudendo i titoli di coda aperti dal menu; null quando i
@@ -34,21 +34,21 @@ function openPanel(name, back = null) {
     g.state = 'ost';
     api.stopMusic();
     audioBridge.menuMusic(false);
-    ostPlayer.stop();
+    api.ostPlayer.stop();
     // Il pannello ha il suo trasporto: il player della home non deve restare
     // convinto di suonare mentre l'OST fa altro.
-    homePlayer.stop();
+    api.homePlayer.stop();
     ui.openOst({
-      onPlay: (track) => { ostPlayer.play(api.ostIndexOf(track)); },
-      onToggle: () => { ostPlayer.toggle(); },
-      onStop: () => { ostPlayer.stop(); },
-      onNext: () => { ostPlayer.next(); },
-      onPrev: () => { ostPlayer.back(); },
-      onMode: (id) => { ostPlayer.setMode(id); ui.setOstMode(id); },
+      onPlay: (track) => { api.ostPlayer.play(api.ostIndexOf(track)); },
+      onToggle: () => { api.ostPlayer.toggle(); },
+      onStop: () => { api.ostPlayer.stop(); },
+      onNext: () => { api.ostPlayer.next(); },
+      onPrev: () => { api.ostPlayer.back(); },
+      onMode: (id) => { api.ostPlayer.setMode(id); ui.setOstMode(id); },
       // La barra è il cursore: la UI manda il rapporto, il player il secondo.
-      onSeek: (ratio) => { ostPlayer.seekRatio(ratio); },
+      onSeek: (ratio) => { api.ostPlayer.seekRatio(ratio); },
     });
-    ui.setOstMode(ostPlayer.state.mode);
+    ui.setOstMode(api.ostPlayer.state.mode);
     ui.setOstNote(audioBridge.isReady()
       ? 'Lo schermo disegna lo spettro della traccia scelta, la barra si trascina per spostarsi. Ogni riga è quello che il gioco suona in quella tappa.'
       : 'Il banco retro sta caricando: le tracce partono quando è pronto.');
@@ -75,7 +75,7 @@ function openPanel(name, back = null) {
 }
 
 function closePanel() {
-  if (g.state === 'ost') ostPlayer.stop();
+  if (g.state === 'ost') api.ostPlayer.stop();
   ui.show(ui.ost, false);
   ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.waves, false);
   ui.show(ui.bossrush, false);
@@ -116,9 +116,9 @@ document.getElementById('btn-play')?.addEventListener('click', () => {
 });
 document.getElementById('btn-pause-camera')?.addEventListener('change', () => api.toggleCameraSticky());
 document.getElementById('btn-pause-camera-top')?.addEventListener('change', () => api.toggleCameraMode());
-// All'avvio la riga dice cosa c'è salvato: se la preferenza è «alto», la si deve
-// vedere spuntata prima di aprire la pausa, non dopo averla toccata.
-api.syncCameraModeRow();
+// La riga della camera si allinea al salvataggio all'avvio, ma la funzione che
+// la spunta vive nella schermata camera: qui non esiste ancora. La chiama il
+// bootstrap una volta montate tutte le schermate (vedi src/main.js).
 document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
 for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close', 'btn-library-close', 'btn-bossrush-close', 'btn-ost-close']) {

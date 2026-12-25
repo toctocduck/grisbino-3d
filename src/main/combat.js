@@ -12,7 +12,7 @@ import { touchDevice } from '../device.js';
 import { damageDirection } from '../damage.js';
 
 export function createCombatScreen(api) {
-  const { THROW_COOLDOWN, cheats, g, input, persist, progress } = api;
+  const { cheats, g, input, persist, progress, ui, audio, fx } = api;
 function playerHurt(fromX, fromZ) {
   if (!g.player) return;
   const side = damageDirection(fromX, fromZ, g.player.p.x, g.player.p.z, api.camYaw);
@@ -82,7 +82,7 @@ function throwShot() {
     }
     g.setAmmoOf(name, spent.ammo);
   }
-  g.throwCd = THROW_COOLDOWN;
+  g.throwCd = api.THROW_COOLDOWN;
   g.thrown.push(new Shot(g, g.player, shot));
   audio.sfx('throw');
   fx.ring(g.player.p.clone().setY(g.player.p.y + 1), shot.color, 1.1, 0.22);

@@ -10,7 +10,7 @@ import { deathOutcome, isRobot, livesFor, zoneFirstLevelIndex, zoneFriendNames, 
 import { natureSummary } from '../affinity.js';
 
 export function createGameoverScreen(api) {
-  const { cheats, g, hint, input, scene } = api;
+  const { cheats, g, hint, input, scene, audio, fx, ui } = api;
 function swapToReserve(reserve, hearts, fallen = null) {
   const player = g.player;
   const weapon = weaponFor(reserve.name);

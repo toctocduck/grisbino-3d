@@ -8,7 +8,7 @@ import { touchUi } from '../device.js';
 import { Nameplates } from '../labels.js';
 
 export function createNamesScreen(api) {
-  const { g, scene } = api;
+  const { g, scene, ui } = api;
 const plates = new Nameplates({ scene });
 
 /** Cartellini sopra la testa: nome per tutti, barra vita per chi ne ha una. */

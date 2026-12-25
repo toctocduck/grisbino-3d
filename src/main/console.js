@@ -13,7 +13,7 @@ import { touchDevice } from '../device.js';
 import { applyCheatMods, runCheat } from '../cheats.js';
 
 export function createConsoleScreen(api) {
-  const { cheats, g, hint, input, persist, primeAudio, progress, scene } = api;
+  const { cheats, g, hint, input, persist, progress, scene, audio, fx, ui } = api;
 /* ---------- console dei codici ---------- */
 // La console è volutamente una riga di comando e non una sequenza di tasti:
 // si apre con \ , mette in pausa e legge un codice per riga. Gli effetti
@@ -114,7 +114,7 @@ function closeConsole() {
   // La riga dei comandi torna visibile solo se lo era: la console non deve
   // resuscitare un suggerimento che il timer aveva già ritirato.
   ui.show(hint, cheatHintWasVisible);
-  primeAudio(); api.startMusic(LEVELS[g.levelIndex].music);
+  api.primeAudio(); api.startMusic(LEVELS[g.levelIndex].music);
 }
 
 function submitCheat(line) {

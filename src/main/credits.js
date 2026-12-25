@@ -7,7 +7,7 @@ import { audioBridge } from '../audio-bridge.js';
 import { CREDITS } from '../credits.js';
 
 export function createCreditsScreen(api) {
-  const { g, hint, input } = api;
+  const { g, hint, input, ui, audio } = api;
 /* ---------- titoli di coda ---------- */
 /** Dopo l'ultima tappa il gioco non torna al menu da solo: mostra i crediti. */
 function openCredits(credits, stats = {}) {

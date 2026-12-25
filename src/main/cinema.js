@@ -8,7 +8,7 @@ import { versusScript } from '../versus.js';
 import { cinemaScript, createCinemaRunner } from '../cinema.js';
 
 export function createCinemaScreen(api) {
-  const { camera, g, hint, input, scene } = api;
+  const { camera, g, hint, input, scene, ui } = api;
 /* ---------- regia dell'apertura: racconto, personaggi, VS ---------- */
 const seenCutscenes = new Set();
 const seenVersus = new Set();

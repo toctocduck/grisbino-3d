@@ -17,7 +17,7 @@ import { touchDevice } from '../device.js';
 import { applyCheatMods } from '../cheats.js';
 
 export function createBossrushScreen(api) {
-  const { cameraRig, cheats, g, hemi, hint, input, persist, playerLight, primeAudio, progress, scene, sun } = api;
+  const { cheats, g, hemi, hint, input, persist, playerLight, progress, scene, sun, ui, fx, audio } = api;
 /* ---------- zona extra: «La Gabbia dei Sette» ---------- */
 
 const BOSS_RUSH_READY_DELAY = 1.6;
@@ -56,7 +56,7 @@ function startBossRush() {
     ui.toast('La gabbia si apre a partita finita: chiudi l’ultima tappa delle dieci zone.', 4200);
     return;
   }
-  clearTimeout(api.hintTimer); audioBridge.menuMusic(false); primeAudio(); input.reset(); api.clearLevel();
+  clearTimeout(api.hintTimer); audioBridge.menuMusic(false); api.primeAudio(); input.reset(); api.clearLevel();
   // Il ring del torneo, non l'arena a stanze delle ondate: qui si combatte a
   // viso aperto e il piano è una piazza con la pedana in mezzo.
   const def = BOSS_RUSH_LEVEL;
@@ -86,7 +86,7 @@ function startBossRush() {
   api.announceWeapon(BASS_WEAPON);
   scene.add(g.player.mesh);
   g.player.reset(g.world.start);
-  cameraRig.options.distance = api.camDistance;
+  api.cameraRig.options.distance = api.camDistance;
   api.resetCameraBehind();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
   ui.show(ui.wavesover, false); ui.show(ui.waves, false);

@@ -27,7 +27,7 @@ import { showcaseFor } from '../loading-showcase.js';
 import { applyCheatMods } from '../cheats.js';
 
 export function createLevelScreen(api) {
-  const { cameraRig, canvas, cheats, g, hemi, hint, input, persist, plates, playerLight, primeAudio, progress, scene, sun } = api;
+  const { canvas, cheats, g, hemi, hint, input, persist, playerLight, progress, scene, sun, ui, fx, minigames } = api;
 /**
  * Lo stivale di una lezione sta sull'ultima piattaforma prima del portale, mai
  * dentro l'arena: `rules.boot` dice quale stivale, `bootAt: 'last'` dice dove
@@ -92,7 +92,7 @@ function clearLevel() {
   g.dailyCode = ''; g.dailyDef = null; g.dailyPlan = null; g.dailyWin = false; g.dailyHazards = null;
   g.noGemDrops = false;
   g.bosses = []; g.boss = null;
-  plates.clear();
+  api.plates.clear();
   g.decor.forEach((object) => scene.remove(object)); g.decor = [];
   if (g.portal) { g.portal.dispose(); g.portal = null; }
   if (g.boot) { g.boot.dispose(g); g.boot = null; }
@@ -169,7 +169,7 @@ function startLevel(index, options = {}) {
   // Il codice «vai» entra anche nelle tappe chiuse: è il suo mestiere.
   if (lock.locked && options.force !== true) { ui.toast(lock.reason, 3500); api.toMenu(); return; }
   if (minigames.active) minigames.stop();
-  clearTimeout(api.hintTimer); audioBridge.menuMusic(false); primeAudio(); input.reset(); clearLevel();
+  clearTimeout(api.hintTimer); audioBridge.menuMusic(false); api.primeAudio(); input.reset(); clearLevel();
   const def = LEVELS[index], rules = def.rules || {}, darkness = Boolean(rules.darkness);
   g.mode = 'campaign';
   ui.selectedRegionId = def.tutorial ? 'intro' : def.legacy ? 'archive' : LEVEL_BLOCKS[def.blockIndex].id;
@@ -274,7 +274,7 @@ function startLevel(index, options = {}) {
   g.bossDone = g.bosses.length === 0;
   const bank = Math.max(0, Math.floor(Number(progress.bonus.pizzaBank) || 0));
   if (bank > 0) { g.slices = addSlices(0, bank); progress.bonus.pizzaBank = 0; persist(); }
-  cameraRig.options.distance = api.camDistance;
+  api.cameraRig.options.distance = api.camDistance;
   api.resetCameraBehind();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
   ui.setRule(def.ruleName);

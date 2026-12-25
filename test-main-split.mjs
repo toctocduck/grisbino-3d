@@ -270,4 +270,119 @@ test('le schermate si caricano davvero: il grafo dei moduli non si rompe', () =>
   assert.ok(output.includes(`caricate ${files.length}`), 'il caricamento non ha risposto');
 });
 
+/* ---------- i nomi che vivono su api ---------- */
+
+// Una schermata riceve `api` e ne prende in prestito i pezzi: i contenitori
+// (scena, camera, ui, audio...) esistono già quando viene creata, le funzioni
+// delle altre schermate no, perché api si riempie dopo. Per questo i primi si
+// possono destrutturare e i secondi vanno letti come api.nome, al momento
+// della chiamata. Questo test tiene la distinzione: senza, una schermata
+// destruttura una funzione che non c'è ancora e il gioco non parte più, in
+// silenzio, solo nel browser.
+const IMMEDIATE = [
+  'THREE', 'canvas', 'hint', 'renderer', 'retro', 'scene', 'camera', 'hemi', 'sun', 'playerLight',
+  'input', 'audio', 'ui', 'minigames', 'fx', 'backdrop', 'stage', 'g', 'cheats', 'progress',
+  'SAVE', 'loadSave', 'persist',
+];
+const SHARED_SCALARS = ['camYaw', 'camDistance', 'hintTimer', 'cinema', 'creditsReturn', 'panelYaw', 'discoPhase', 'discoWas'];
+
+/** Codice senza commenti né stringhe: i nomi dentro i testi non contano. */
+function bareCode(text) {
+  const out = text.split('');
+  let i = 0;
+  while (i < text.length) {
+    const char = text[i];
+    const next = text[i + 1];
+    if (char === '/' && next === '/') {
+      while (i < text.length && text[i] !== '\n') { out[i] = ' '; i += 1; }
+    } else if (char === '/' && next === '*') {
+      out[i] = ' '; out[i + 1] = ' '; i += 2;
+      while (i + 1 < text.length && !(text[i] === '*' && text[i + 1] === '/')) {
+        if (text[i] !== '\n') out[i] = ' ';
+        i += 1;
+      }
+      out[i] = ' '; out[i + 1] = ' '; i += 2;
+    } else if (char === '"' || char === "'") {
+      i += 1;
+      while (i < text.length) {
+        if (text[i] === '\\') { out[i] = ' '; if (text[i + 1] !== '\n') out[i + 1] = ' '; i += 2; continue; }
+        if (text[i] === char) { i += 1; break; }
+        if (text[i] !== '\n') out[i] = ' ';
+        i += 1;
+      }
+    } else {
+      i += 1;
+    }
+  }
+  return out.join('');
+}
+
+const apiNames = (() => {
+  const call = main.match(/const \{([\s\S]*?)\} = api;/);
+  assert.ok(call, 'il bootstrap non destruttura api');
+  return new Set(call[1].match(/[A-Za-z_$][\w$]*/g) || []);
+})();
+
+test('nessuna schermata destruttura una funzione che api avrà solo dopo', () => {
+  for (const name of SCREENS) {
+    const code = raw(`./src/main/${name}.js`);
+    const call = code.match(/const \{([^}]*)\} = api;/);
+    if (!call) continue;
+    for (const part of call[1].split(',')) {
+      const borrowed = part.trim();
+      if (!borrowed) continue;
+      assert.equal(apiNames.has(borrowed), false, `${name}.js destruttura ${borrowed}, che una schermata crea dopo`);
+      assert.equal(SHARED_SCALARS.includes(borrowed), false, `${name}.js copia ${borrowed}: è uno scalare condiviso, va letto con api.`);
+    }
+  }
+});
+
+test('nessuna schermata usa un nome di api senza il prefisso api.', () => {
+  const wanted = [...apiNames, ...SHARED_SCALARS].filter((name) => !IMMEDIATE.includes(name));
+  // Posizioni di un nome usato come parola intera: né dopo un punto (proprietà)
+  // né dentro un altro nome più lungo (trackNameplates non è plates).
+  const occurrences = (code, name) => {
+    const found = [];
+    let from = 0;
+    for (;;) {
+      const at = code.indexOf(name, from);
+      if (at < 0) break;
+      from = at + name.length;
+      const before = at === 0 ? '' : code[at - 1];
+      const after = code[at + name.length] || '';
+      if (/[\w$.]/.test(before) || /[\w$]/.test(after)) continue;
+      found.push(at);
+    }
+    return found;
+  };
+  for (const name of SCREENS) {
+    const code = bareCode(raw(`./src/main/${name}.js`));
+    const call = code.match(/const \{([^}]*)\} = api;/);
+    const borrowedNames = new Set((call ? call[1] : '').split(',').map((part) => part.trim()).filter(Boolean));
+    for (const borrowed of wanted) {
+      if (borrowedNames.has(borrowed)) continue;
+      const local = ['const', 'let', 'var', 'function', 'class'].some((kind) => code.includes(`${kind} ${borrowed}`))
+        || code.includes(`(${borrowed},`)
+        || code.includes(`(${borrowed})`)
+        || code.includes(`, ${borrowed})`)
+        || code.includes(`, ${borrowed},`);
+      if (local) continue;
+      for (const at of occurrences(code, borrowed)) {
+        const after = code.slice(at + borrowed.length, at + borrowed.length + 3);
+        if (after.trimStart().startsWith(':')) continue;
+        const line = code.slice(0, at).split('\n').length;
+        assert.fail(`${name}.js usa ${borrowed} alla riga ${line}: serve api.${borrowed}`);
+      }
+    }
+  }
+});
+
+test('il bootstrap chiude il montaggio con le chiamate che una schermata non può fare', () => {
+  assert.ok(main.includes('for (const screen of Object.values(screens)) Object.assign(api, screen);'));
+  assert.ok(main.includes('api.syncCameraModeRow();'), 'manca l\'allineamento della riga camera dopo il montaggio');
+  const mount = main.indexOf('Object.assign(api, screen);');
+  const call = main.indexOf('api.syncCameraModeRow();');
+  assert.ok(call > mount, 'la chiamata arriva prima che le schermate esistano');
+});
+
 console.log(`\n${passed} test sui confini di main.js e ui.js passati.`);

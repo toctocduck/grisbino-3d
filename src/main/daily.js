@@ -21,7 +21,7 @@ import { dailyCode, dailyLabel, dailyRecordFor, dailyTime, planDaily, recordDail
 import { applyCheatMods } from '../cheats.js';
 
 export function createDailyScreen(api) {
-  const { cameraRig, cheats, g, hemi, hint, input, persist, playerLight, primeAudio, progress, scene, sun } = api;
+  const { cheats, g, hemi, hint, input, persist, playerLight, progress, scene, sun, ui, audio, fx } = api;
 /* ---------- corsa del giorno ---------- */
 
 /**
@@ -69,7 +69,7 @@ function dailyPlayerRules(def, world) {
  * giocarla, nessun amico, nessun boss, nessuna fetta. Il traguardo è l'arena.
  */
 function startDaily() {
-  clearTimeout(api.hintTimer); audioBridge.menuMusic(false); primeAudio(); input.reset(); api.clearLevel();
+  clearTimeout(api.hintTimer); audioBridge.menuMusic(false); api.primeAudio(); input.reset(); api.clearLevel();
   const code = dailyCode(new Date());
   const planned = planDaily({ code, probe: probeDailyWorld });
   const def = planned.def;
@@ -106,7 +106,7 @@ function startDaily() {
   // Edifici, trampolini e nemici assortiti: i collider dei prop li aveva già il
   // mondo, i modelli nascono qui (senza questo passo erano muri invisibili).
   populateDaily(g, def, mulberry32(def.seed + 7));
-  cameraRig.options.distance = api.camDistance;
+  api.cameraRig.options.distance = api.camDistance;
   api.resetCameraBehind();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
   ui.show(ui.waves, false); ui.show(ui.wavesover, false); ui.show(ui.bossrush, false); ui.show(ui.bossrushover, false);

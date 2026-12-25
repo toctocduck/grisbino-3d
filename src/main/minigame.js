@@ -10,13 +10,13 @@ import { recordMinigameResult, recordMinigameStart } from '../progression.js';
 import { touchUi } from '../device.js';
 
 export function createMinigameScreen(api) {
-  const { g, hint, input, persist, primeAudio, progress } = api;
+  const { g, hint, input, persist, progress, minigames, ui } = api;
 function launchMinigame(def, returnTo = 'play') {
   if (!def?.id) return;
   const returnState = returnTo === 'menu' ? 'menu' : 'play';
   if (returnState === 'play' && (!g.world || !g.player || !['play', 'minigame'].includes(g.state))) return;
   if (minigames.active) minigames.stop();
-  primeAudio(); input.reset(); api.stopMusic(); ui.clearDamage();
+  api.primeAudio(); input.reset(); api.stopMusic(); ui.clearDamage();
   g.state = 'minigame'; document.exitPointerLock?.();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false);
   ui.show(ui.hud, false); ui.show(hint, false); ui.setBoss(null);
@@ -53,7 +53,7 @@ function launchMinigame(def, returnTo = 'play') {
       const hintPower = g.powerHint; g.powerHint = null;
       if (returnState === 'play' && g.world && g.player) {
         g.state = 'play'; input.reset(); ui.show(ui.pause, false); ui.show(ui.hud, true);
-        primeAudio(); api.startMusic(LEVELS[g.levelIndex].music);
+        api.primeAudio(); api.startMusic(LEVELS[g.levelIndex].music);
         if (hintPower) {
           const def = POWERUPS[hintPower];
           const how = touchUi ? 'Tocca la sua icona nel HUD per attivarlo.' : `Tasto ${def.keyLabel} per attivarlo.`;

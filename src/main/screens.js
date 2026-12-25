@@ -6,14 +6,14 @@
 import { audioBridge } from '../audio-bridge.js';
 
 export function createScreensScreen(api) {
-  const { cameraSticky, g, hint, homePlayer, input, loading, primeAudio, progress } = api;
+  const { g, hint, input, progress, minigames, ui } = api;
 function clearScreens() {
   clearTimeout(api.hintTimer);
   if (minigames.active) minigames.stop();
   g.state = 'menu'; input.reset(); api.stopMusic(); document.exitPointerLock?.();
   // Uscendo dalla home il suo trasporto si ferma con lei: chi vuole la musica
   // del menu la richiede per nome, come fanno l'hub e il tomo.
-  homePlayer.stop();
+  api.homePlayer.stop();
   ui.clearDamage();
   ui.show(ui.hud, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
   ui.show(ui.gameover, false); ui.show(ui.wavesover, false); ui.show(ui.waves, false);
@@ -32,15 +32,15 @@ function showHome() {
   // in alto è la stessa cosa che si sente. Il titolo si scrive subito, senza
   // aspettare il primo fotogramma: la pagina ferma non deve dire «Nessun
   // brano» mentre il tema sta partendo.
-  homePlayer.play(0);
-  ui.setHomePlayer(homePlayer.view());
-  ui.setHomePlayerProgress(homePlayer.view());
+  api.homePlayer.play(0);
+  ui.setHomePlayer(api.homePlayer.view());
+  ui.setHomePlayerProgress(api.homePlayer.view());
 }
 
 /** Hub del gioco: l'elenco verticale con mappa, raccolte e salvataggi. */
 function toMenu() {
   // Un caricamento in corso non deve sopravvivere al ritorno al menu.
-  loading.cancel();
+  api.loading.cancel();
   // Uscire al menu chiude la corsa: le vite trasportate non sopravvivono a un
   // giro fuori dal gioco, altrimenti riprendere una tappa le gonfierebbe.
   g.zoneLives = null;
@@ -70,20 +70,20 @@ function setPause(on) {
     audioBridge.pauseMuffle(on);
     if (on) {
       ui.show(hint, false); api.stopMusic();
-      ui.setCameraSticky(cameraSticky.on, false);
+      ui.setCameraSticky(api.cameraSticky.on, false);
       api.syncCameraModeRow(false);
       quitButton.textContent = 'Esci dal minigioco';
       quitButton.onclick = () => { setPause(false); minigames.requestExit(); };
-    } else primeAudio();
+    } else api.primeAudio();
     return;
   }
   g.state = on ? 'paused' : 'play';
-  if (on) { ui.renderPauseCommands(); ui.setCameraSticky(cameraSticky.on, true); api.syncCameraModeRow(true); }
+  if (on) { ui.renderPauseCommands(); ui.setCameraSticky(api.cameraSticky.on, true); api.syncCameraModeRow(true); }
   ui.show(ui.pause, on);
   quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
   audioBridge.pauseMuffle(on);
   if (on) { ui.show(hint, false); document.exitPointerLock?.(); api.stopMusic(); }
-  else { primeAudio(); api.startMusic(api.modeMusic()); }
+  else { api.primeAudio(); api.startMusic(api.modeMusic()); }
 }
 function stagePanelFor(state) {
   if (state === 'menu') return ui.screen === 'home' ? 'home' : 'hub';

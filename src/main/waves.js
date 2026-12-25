@@ -21,7 +21,7 @@ import { touchDevice } from '../device.js';
 import { applyCheatMods } from '../cheats.js';
 
 export function createWavesScreen(api) {
-  const { cameraRig, cheats, g, hemi, hint, input, persist, playerLight, primeAudio, progress, scene, sun } = api;
+  const { cheats, g, hemi, hint, input, persist, playerLight, progress, scene, sun, ui, fx, audio } = api;
 /* ---------- modalità «GRISBINO CI HAI ROTTO IL C4220!» ---------- */
 
 const WAVES_READY_DELAY = 1.4;
@@ -51,7 +51,7 @@ function startWaves(squadNames = []) {
     return;
   }
   const squad = squadSelection(progress.friends, squadNames);
-  clearTimeout(api.hintTimer); audioBridge.menuMusic(false); primeAudio(); input.reset(); api.clearLevel();
+  clearTimeout(api.hintTimer); audioBridge.menuMusic(false); api.primeAudio(); input.reset(); api.clearLevel();
   const def = WAVE_LEVEL;
   g.mode = 'waves'; g.state = 'play'; g.levelIndex = -1;
   g.slices = 0; g.goalCount = 0; g.gemTotal = 0; g.gemGoal = 0; g.kills = 0; g.time = 0; g.freedNow = 0;
@@ -89,7 +89,7 @@ function startWaves(squadNames = []) {
     ));
     g.allies.push(ally);
   });
-  cameraRig.options.distance = api.camDistance;
+  api.cameraRig.options.distance = api.camDistance;
   api.resetCameraBehind();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
   ui.show(ui.wavesover, false); ui.show(ui.waves, false);

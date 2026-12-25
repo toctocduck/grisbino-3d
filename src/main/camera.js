@@ -10,7 +10,7 @@ import { loadCameraMode, loadCameraSticky, saveCameraMode, saveCameraSticky } fr
 import { CAMERA_MODES, dampYaw, normalizeCameraMode, orbitYaw, topHeightFor, topPose, topViewYaw } from '../camera-top.js';
 
 export function createCameraScreen(api) {
-  const { camera, g, input, playerLight, sun } = api;
+  const { camera, g, input, playerLight, sun, ui } = api;
 const cameraRig = new ThirdPersonCamera(camera);
 const cameraHeight = cameraRig.options.height;
 

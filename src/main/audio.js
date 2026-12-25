@@ -16,7 +16,7 @@ import { createHomePlayer } from '../home-player.js';
 import { OST_VIS_BARS } from '../ost-visualizer.js';
 
 export function createAudioScreen(api) {
-  const { retro } = api;
+  const { retro, audio, ui } = api;
 const primeAudio = () => { audio.init(); audioBridge.warmUp(); audioBridge.resume(); };
 audio.toneSfx = (name) => audioBridge.sfxName(name);
 audioBridge.onEngineReady = () => { audio.stopMusic(); };

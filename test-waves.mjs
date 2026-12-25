@@ -334,7 +334,7 @@ test('main.js collega la modalità: comando, cambio avatar, fine e ritorno', () 
   assert.ok(main.includes('function endWaves()'));
   assert.ok(main.includes('progress.waves = { best'));
   assert.ok(main.includes('ui.renderWavesOver('));
-  assert.ok(main.includes('else { primeAudio(); api.startMusic(api.modeMusic()); }'), 'la pausa deve riprendere la musica giusta');
+  assert.ok(main.includes('else { api.primeAudio(); api.startMusic(api.modeMusic()); }'), 'la pausa deve riprendere la musica giusta');
   assert.ok(main.includes("if (g.mode === 'waves') return WAVE_LEVEL.music;"), 'modeMusic deve riconoscere le ondate');
   assert.ok(main.includes("if (g.mode === 'bossrush') return BOSS_RUSH_LEVEL.music;"), 'modeMusic deve riconoscere la gabbia');
 });
