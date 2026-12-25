@@ -258,12 +258,12 @@ Le fette sono punteggio puro (`src/slices.js`): si raccolgono, si contano, non s
 
 ## Poteri temporanei
 
-Tre poteri, uno per tipo di minigioco. Il primo si sblocca vincendo una porta di **Duello lampo**, il secondo una di **Rally Sbobba-bombe**, il terzo una di **Volo radente**. Ogni vittoria aggiunge cariche: una ai tier 1-3, due ai tier 4-6, tre dal tier 7, con un tetto di 5 cariche per potere. Le cariche restano nel salvataggio e passano da un livello all'altro.
+Tre poteri, legati non a un singolo gioco ma a una famiglia di giochi: `MINIGAME_FAMILY` in `src/powerups.js` divide i sette tipi in tre gruppi e `powerForMinigame()` traduce il tipo della porta nel potere. Il primo si sblocca vincendo una porta della famiglia del **Duello lampo**, cioè duello, eco o tiro alla fune; il secondo una della famiglia del **Rally Sbobba-bombe**, cioè rally, pioggia o casse; il terzo una di **Volo radente**, che resta da sola. Ogni vittoria aggiunge cariche: una ai tier 1-3, che sono gli unici raggiunti dalle venti porte, due ai tier 4-6 e tre dal tier 7 se la rotazione cresce, con un tetto di 5 cariche per potere. Le cariche restano nel salvataggio e passano da un livello all'altro.
 
 | Potere | Porta che lo sblocca | Effetto | Durata |
 |---|---|---|---|
-| Scudo di mozzarella | Duello lampo | assorbe i colpi dei nemici: niente cuori persi e niente spinta | 12 s |
-| Colpi illimitati | Rally Sbobba-bombe | i tiri non consumano munizioni e la pastiglia dei colpi mostra `∞` | 15 s |
+| Scudo di mozzarella | Duello lampo, Eco dei comandi, Tiro alla fune | assorbe i colpi dei nemici: niente cuori persi e niente spinta | 12 s |
+| Colpi illimitati | Rally Sbobba-bombe, Pioggia di roba, Le tre casse | i tiri non consumano munizioni e la pastiglia dei colpi mostra `∞` | 15 s |
 | Vento in coda | Volo radente | velocità +45% e salto +12% | 18 s |
 
 Si attivano con `1`, `2` e `3`, oppure con LB/RB/LT sul controller. Ogni attivazione spende una carica; chiedere un potere già attivo viene rifiutato senza costare nulla. Un potere per tipo alla volta, e i cronometri si fermano in pausa e durante i minigiochi.
@@ -796,15 +796,21 @@ Nel pannello `Collezionabili` l'elenco è fatto di bottoni: scegliendone uno, il
 
 ## Minigiochi e porte bonus
 
-Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione comprende tre giochi ispirati alla struttura dei sub-game da cabinato, con implementazioni e temi originali:
+Ci sono **20 porte opzionali**, nei livelli 2 e 4 di ogni blocco. La rotazione comprende sette giochi ispirati alla struttura dei sub-game da cabinato, con implementazioni e temi originali:
 
 - **Duello lampo** (Quick Draw): aspetta «ORA!» e premi `Spazio`, `E` o `Invio`; una partenza anticipata assegna il round alla CPU. Vince chi ottiene due round.
-- **Rally Sbobba-bombe** (Bomb Rally): muoviti con `A/D` o le frecce e premi `Spazio` o `E` vicino alla bomba per respingerla. Primo a cinque punti contro la CPU.
+- **Rally Sbobba-bombe** (Bomb Rally): nessun tasto da premere. Muoviti con `A/D` o le frecce e lascia che la bomba rimbalzi sul corpo del gatto, che fa da racchetta: la fascia di collisione va dal muso alle zampe e l'angolo di uscita dipende dal punto d'impatto, fino a 0,85 radianti. Al centro torna quasi dritta, sul bordo parte obliqua. Primo a cinque punti contro la CPU.
 - **Volo radente** (Air Grind): `Spazio`, `W` o `Su` per saltare, `S` o `Giù` per abbassarti. Schiva rocce e sbarre, raccogli fette e raggiungi il traguardo con tre vite.
+- **Pioggia di roba** (Catch): `A/D` o le frecce. Il corpo raccoglie le fette che cadono e incassa le bombe; ogni fetta lasciata cadere brucia una delle tre vite, e il traguardo sale col tier, dieci fette più una per ogni gradino.
+- **Eco dei comandi** (Memory): quattro simboli e due sequenze da ripetere con `A/D`, `Spazio` e `S`, la seconda più lunga della prima. I tasti premuti durante la dimostrazione non contano.
+- **Le tre casse** (Shell Game): la fetta sta sotto una cassa, `A/D` sposta la mira mentre le casse si scambiano, `Spazio` o `E` sceglie. Tre colpi, e la mira vale sulla posizione occupata, non sull'oggetto in fuga.
+- **Tiro alla fune** (Tug of War): alterna sinistra e destra, perché lo stesso lato due volte di fila non conta. La CPU tira da sola e accelera col tempo.
 
-Nella build apk, su touch, i minigiochi usano levetta, `SALTO/PLANA` e `ATTACCA`; Start sospende il gioco. La levetta controlla le direzioni e, in Volo radente, salto e abbassamento.
+La rotazione segue l'ordine di `MINIGAMES` in `src/minigame-core.js`, esportato come `MINIGAME_TYPES`: sulle venti porte i sette tipi cadono 3/3/3/3/3/3/2. Aggiungere un gioco a quella tabella basta a metterlo in rotazione, purché abbia un disegno in `MINIGAME_RENDERERS` (`src/minigames.js`) e una famiglia in `MINIGAME_FAMILY` (`src/powerups.js`).
 
-Le porte hanno difficoltà crescente, dai tier 1 ai 7. Anello e disco sono gialli, con base color bronzo; dopo la vittoria le tonalità gialle sono più chiare. Il portale d'uscita principale conserva invece l'anello magenta. Prima della scoperta la mappa mostra soltanto una porta nascosta, senza rivelare il minigioco. Dopo la prima visita puoi rigiocare dalla regione corrispondente. La prima vittoria dà `25 × tier` fette. Non dà più cuori: il massimo di Grisbino è fisso a sette, quindi `grantDoorReward()` restituisce `heartGained: false` e il pannello non promette più un cuore. Ogni vittoria aggiunge anche le cariche del potere legato a quel tipo di minigioco: la prima sblocca il potere, le successive si sommano fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano le fette del primo premio, ma continuano a dare cariche. Le fette bonus non contano negli obiettivi «indizi».
+Nella build apk, su touch, i minigiochi usano levetta, `SALTO/PLANA` e `ATTACCA`; Start sospende il gioco. La levetta controlla le direzioni e, in Volo radente, salto e abbassamento. In Rally Sbobba-bombe non c'è nulla da premere: basta spostare Grisbino sotto la traiettoria.
+
+Le porte hanno difficoltà crescente, dai tier 1 ai 3. Anello e disco sono gialli, con base color bronzo; dopo la vittoria le tonalità gialle sono più chiare. Il portale d'uscita principale conserva invece l'anello magenta. Prima della scoperta la mappa mostra soltanto una porta nascosta, senza rivelare il minigioco. Dopo la prima visita puoi rigiocare dalla regione corrispondente. La prima vittoria dà `25 × tier` fette. Non dà più cuori: il massimo di Grisbino è fisso a sette, quindi `grantDoorReward()` restituisce `heartGained: false` e il pannello non promette più un cuore. Ogni vittoria aggiunge anche le cariche del potere legato a quel tipo di minigioco: la prima sblocca il potere, le successive si sommano fino a 5. Le fette vinte dal menu passano al livello successivo. I replay non duplicano le fette del primo premio, ma continuano a dare cariche. Le fette bonus non contano negli obiettivi «indizi».
 
 ## Salvataggi su file `.grisb`
 
