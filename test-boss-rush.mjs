@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { World } from './src/world.js';
+import { portalStatus } from './src/progression.js';
 
 import { BOSS_KINDS } from './src/boss-attacks.js';
 import { FINAL_LEVEL } from './src/credits.js';
 import { normalizeProgress } from './src/progression.js';
 import { canonicalProgress } from './src/savefile.js';
 import {
-  BOSS_RUSH_TITLE, BOSS_RUSH_ZONE_ID, BOSS_RUSH_ZONE, BOSS_RUSH_BOSSES, BOSS_RUSH_DECK,
+  BOSS_RUSH_TITLE, BOSS_RUSH_ZONE_ID, BOSS_RUSH_ZONE, BOSS_RUSH_LEVEL, BOSS_RUSH_BOSSES, BOSS_RUSH_DECK,
   BOSS_RUSH_MUTATORS, drawMutators, mutatorSummary, mutatorEffects, bossRushFoe,
   newBossRushRun, currentBoss, beginBoss, bossPoints, registerBossDown, nextBoss,
   bossTimeout, endBossRush, bossRushStatus, bossRushWon, bossRushUnlocked,
@@ -226,6 +229,55 @@ test('pagina, stile e gioco hanno i pezzi della gabbia', () => {
   const css = read('./src/style.css');
   assert.ok(css.includes('.map-region.bonus'), 'manca lo stile della zona extra');
   assert.ok(css.includes('.bossrush-mutator'), 'mancano gli stili dei mutatori');
+});
+
+test('il primo boss si chiama SindaKa, con la K maiuscola e senza mestiere', () => {
+  assert.equal(BOSS_RUSH_BOSSES[0].name, 'SindaKa');
+  const levels = read('./src/levels.js');
+  assert.ok(levels.includes("name: 'SindaKa'"), 'la tappa di Gossolombolo chiama ancora il boss col mestiere');
+  assert.equal(levels.includes('SindaKa, la sindaca'), false, 'il nome vecchio è rimasto nella zona');
+  const codex = read('./src/codex.js');
+  assert.equal(codex.includes('SindaKa, la sindaca di Gossolombolo'), false, 'la scheda ripete ancora il nome vecchio');
+  // La grafia con la K resta quella del libro: il nome compare già così.
+  assert.ok(codex.includes('SindaKa amministra Gossolombolo'), 'la scheda ha perso il nome');
+});
+
+test('la gabbia è un ring: piazza, pedana e nessun muro', () => {
+  assert.equal(BOSS_RUSH_LEVEL.ringArena, true);
+  assert.equal(BOSS_RUSH_LEVEL.waveArena, false, 'la gabbia usa ancora i cunicoli delle ondate');
+  const world = new World(new THREE.Scene(), BOSS_RUSH_LEVEL, {});
+  assert.equal(world.walls.length, 0, 'il ring ha muri: torna a essere una gabbia');
+  assert.equal(world.gates.length, 0, 'il ring ha cancelli di zona');
+  assert.equal(world.platforms.length, 2, 'il ring deve essere due lastre, non un labirinto');
+  assert.equal(world.arena.w, 34);
+  assert.equal(world.arena.d, 34);
+  assert.ok(world.arena.w >= 30 && world.arena.d >= 30, 'il boss non ha spazio per girare intorno');
+  // Pedana a zero, piazza un gradino sotto: chi esce dal ring risale con un salto.
+  assert.equal(world.groundAt(0, 0, 1), 0);
+  assert.equal(Math.round(world.groundAt(24, 0, 0.5) * 10) / 10, -1.1);
+  assert.ok(Math.abs(world.start.x) <= 17 && Math.abs(world.start.z) <= 17, 'si parte fuori dal ring');
+  assert.ok(world.killY < -1.1, 'si muore cadendo dalla pedana alla piazza');
+});
+
+test('il primo boss che cade non chiude il gioco: nella gabbia non c è portale', () => {
+  // Il crash era questo: LEVELS[-1].rules letto mentre il primo boss cadeva.
+  assert.equal(portalStatus(undefined, { bossesLeft: 0, friendsLeft: 0, collected: 0, gemGoal: 0 }).ready, false);
+  assert.equal(portalStatus(null).ready, false);
+  // Un livello vero continua a funzionare come prima.
+  const level = { rules: {} };
+  assert.equal(portalStatus(level, { bossesLeft: 0, friendsLeft: 0, collected: 0, gemGoal: 0 }).ready, true);
+  assert.equal(portalStatus(level, { bossesLeft: 2 }).ready, false);
+  const main = read('./src/main.js');
+  assert.ok(main.includes('const def = BOSS_RUSH_LEVEL;'), 'la gabbia non usa il livello del ring');
+  assert.ok(main.includes("if (g.mode === 'waves' || g.mode === 'bossrush' || g.mode === 'daily') return { ready: false };"), 'il portale non è spento nelle modalità senza livello');
+  assert.ok(main.includes("if (g.mode === 'bossrush' && g.rushRun?.refill !== false) g.refillAmmo();"), 'il boss abbattuto non ricarica nella gabbia');
+  // La fila invece va avanti: caduto il primo, entra il secondo.
+  let run = beginBoss(newBossRushRun({ seed: 6 }));
+  run = registerBossDown(run, 12);
+  assert.equal(run.phase, 'cleared');
+  const next = nextBoss(run);
+  assert.equal(next.index, 1);
+  assert.equal(currentBoss(next).name, BOSS_RUSH_BOSSES[1].name);
 });
 
 console.log(`\n${passed} test sulla gabbia dei sette superati.`);

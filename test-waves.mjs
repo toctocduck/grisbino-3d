@@ -325,7 +325,8 @@ test('main.js collega la modalità: comando, cambio avatar, fine e ritorno', () 
   assert.ok(main.includes('progress.waves = { best'));
   assert.ok(main.includes('ui.renderWavesOver('));
   assert.ok(main.includes('else { primeAudio(); startMusic(modeMusic()); }'), 'la pausa deve riprendere la musica giusta');
-  assert.ok(main.includes("if (g.mode === 'waves' || g.mode === 'bossrush') return WAVE_LEVEL.music;"), 'modeMusic deve riconoscere ondate e gabbia');
+  assert.ok(main.includes("if (g.mode === 'waves') return WAVE_LEVEL.music;"), 'modeMusic deve riconoscere le ondate');
+  assert.ok(main.includes("if (g.mode === 'bossrush') return BOSS_RUSH_LEVEL.music;"), 'modeMusic deve riconoscere la gabbia');
 });
 
 test('il pannello delle ondate esiste, si apre dal menu e dice il nome della modalità', () => {

@@ -35,7 +35,10 @@ test('ogni boss della gabbia ha una scheda con titolo, mondo e descrizione', () 
     const slug = BOSS_CODEX_SLUGS[index];
     const lore = BOSS_LORE[slug];
     assert.ok(lore, `manca la scheda di ${boss.name}`);
-    assert.ok(lore.title.startsWith(boss.name), `il titolo non nomina ${boss.name}: ${lore.title}`);
+    // Il nome vero sta nella tabella dei boss e la scheda lo mostra accanto: il
+    // titolo può ripeterlo (Brisé) o descrivere il mestiere (Sindaca di
+    // Gossolombolo), ma deve stare in una riga.
+    assert.ok(lore.title.length >= 3 && lore.title.length <= 60, `titolo fuori misura per ${boss.name}: ${lore.title}`);
     assert.ok(lore.world && lore.world.length >= 3, `mondo mancante per ${boss.name}`);
     assert.ok(lore.lore.length >= 200, `scheda troppo corta per ${boss.name}: ${lore.lore.length}`);
     assert.ok(lore.line && lore.line.length <= 90, `battuta fuori misura per ${boss.name}`);
