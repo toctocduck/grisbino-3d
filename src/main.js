@@ -51,7 +51,7 @@ import { touchDevice, touchUi, tabletDevice, safari } from './device.js';
 import { ThirdPersonCamera } from './camera.js';
 import { StickyAim } from './camera-sticky.js';
 import { loadCameraMode, loadCameraSticky, saveCameraMode, saveCameraSticky } from './camera-prefs.js';
-import { CAMERA_MODES, dampYaw, normalizeCameraMode, topHeightFor, topPose } from './camera-top.js';
+import { CAMERA_MODES, dampYaw, normalizeCameraMode, orbitYaw, topHeightFor, topPose, topViewYaw } from './camera-top.js';
 import { RetroRenderer } from './retro.js';
 import { setDreamTime } from './dream.js';
 import { setNoirStyle, setNoirTime } from './noir.js';
@@ -550,6 +550,9 @@ const cameraMode = { id: normalizeCameraMode(loadCameraMode()) };
 // Imbardata della camera dall'alto: insegue quella del personaggio, smorzata.
 // Con la mappa delle collisioni non c'entra nulla: è solo un angolo.
 let topYaw = 0;
+// Scarto del mouse sopra quell'imbardata: il mouse gira l'inquadratura intorno
+// al personaggio, che resta il perno. Senza scarto la vista è quella di prima.
+let topOrbit = 0;
 
 /**
  * Imbardata con cui leggere i comandi.
@@ -568,6 +571,7 @@ function movementYaw() {
 /** Camera dietro al personaggio: al via, al respawn, a fine regia e al cambio modo. */
 function resetCameraBehind(position = g.player?.p, facing = g.player?.facing ?? 0) {
   topYaw = Number(facing) || 0;
+  topOrbit = 0;
   if (!position) { camYaw = 0; topYaw = 0; stickyAim.reset(camYaw); return camYaw; }
   cameraRig.reset(position, facing, cameraSticky.on);
   camYaw = cameraRig.baseYaw;
@@ -605,9 +609,10 @@ function toggleCameraMode() {
   syncCameraModeRow();
   if (cameraMode.id === 'alto') {
     topYaw = Number(g.player?.facing) || 0;
+    topOrbit = 0;
     camYaw = topYaw;
     stickyAim.reset(camYaw);
-    ui.toast('Vista dall\'alto: la telecamera guarda il personaggio dal cielo e gli gira intorno. Le direzioni restano quelle dello schermo. Si torna indietro con V o dalla pausa.', 3400);
+    ui.toast('Vista dall\'alto: la telecamera guarda il personaggio dal cielo, e il mouse le gira intorno restando su di lui. Le direzioni restano quelle dello schermo. Si torna indietro con V o dalla pausa.', 3400);
   } else {
     resetCameraBehind();
     ui.toast('Vista da dietro le spalle: la telecamera torna a filo del personaggio.', 3000);
@@ -1736,21 +1741,27 @@ function updateCamera(dt) {
     // Vista dall'alto: nessun rig, nessuno swipe, nessuna collisione. La quota
     // sale col personaggio gigante, altrimenti il modello esce dal campo visivo.
     topYaw = dampYaw(topYaw, player.facing, dt);
+    // Il mouse sposta il punto di osservazione intorno al personaggio: lo scarto
+    // si accumula e resta, come la camera libera da dietro le spalle. Il perno è
+    // `player.p`, perché la posa parte da lì e non dall'origine del mondo.
+    topOrbit = orbitYaw(topOrbit, input.yaw);
+    const viewYaw = topViewYaw(topYaw, topOrbit);
     const pose = topPose({
       x: player.p.x,
       y: player.p.y,
       z: player.p.z,
-      yaw: topYaw,
+      yaw: viewYaw,
       // La quota tiene conto del campo visivo: sul telefono è più larga, quindi
       // la telecamera scende e l'area inquadrata resta la stessa del desktop.
       height: topHeightFor(camera.fov) * (cheatScale > 1.2 ? 1.35 : cheatScale < 0.8 ? 0.8 : 1),
     });
     camera.position.set(pose.position.x, pose.position.y, pose.position.z);
-    // L'alto dello schermo è l'avanti del personaggio: è questo che rende la
-    // vista leggibile dall'alto invece di un mondo che gira a caso.
+    // L'alto dello schermo è la direzione della vista: senza scarto del mouse
+    // coincide con l'avanti del personaggio, ed è quello che rende la vista
+    // leggibile dall'alto invece di un mondo che gira a caso.
     camera.up.set(pose.up.x, pose.up.y, pose.up.z);
     camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
-    camYaw = topYaw;
+    camYaw = viewYaw;
     if (ui.shakeT > 0) {
       ui.shakeT -= dt;
       camera.position.x += (Math.random() - 0.5) * ui.shakeT;
@@ -2785,7 +2796,9 @@ function loop(now) {
   psycheTime += dt;
   dreamClock += dt; setDreamTime(dreamClock); setNoirTime(dreamClock);
   if (g.world) {
-    plates.update(camera, g.state === 'play');
+    // Dall'alto i nomi sopra la testa diventano un muro di cartellini: resta la
+    // barra vita, che serve a capire chi è a terra, e sparisce il testo.
+    plates.update(camera, g.state === 'play', { hideNames: cameraMode.id === 'alto' });
     retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });
   } else retro.clear();
   // I visori dei pannelli (amici e cimeli) hanno un loro contesto WebGL: vanno
