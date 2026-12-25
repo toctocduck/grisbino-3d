@@ -70,8 +70,8 @@ export const LOADING_TIPS = [
   },
   {
     id: 'colpo-boss',
-    title: 'Un colpo di boss pesa',
-    line: 'Un colpo del boss toglie due punti dei tre della barra. Dopo il primo sei a uno.',
+    title: 'Un colpo del boss toglie due punti',
+    line: 'La barra ha tre punti: dopo un colpo del boss ne resta uno, e il secondo costa la vita.',
     tags: ['boss'],
   },
   {
