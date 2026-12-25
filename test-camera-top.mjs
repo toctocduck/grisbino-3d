@@ -6,7 +6,7 @@
 // test resta eseguibile da solo.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAMERA_MODES, TOP_DEFAULTS, dampYaw, normalizeCameraMode, topPose } from './src/camera-top.js';
+import { CAMERA_MODES, TOP_DEFAULTS, dampYaw, normalizeCameraMode, topHeightFor, topPose } from './src/camera-top.js';
 import {
   CAMERA_PREF_KEY, loadCameraMode, loadCameraPrefs, loadCameraSticky,
   saveCameraMode, saveCameraPrefs, saveCameraSticky,
@@ -125,6 +125,31 @@ test('premendo a destra si va a destra sullo schermo, non a sinistra', () => {
     // E la destra dello schermo resta orizzontale: nessun rullo laterale.
     close(right.y, 0, 1e-12);
   }
+});
+
+test('la quota scende quando il campo visivo si allarga, così la scala resta la stessa', () => {
+  // Sul desktop il gioco usa 60°, sul telefono 74° (src/main.js, resize).
+  const desktop = topHeightFor(60);
+  const tablet = topHeightFor(66);
+  const phone = topHeightFor(74);
+  assert.ok(desktop > tablet && tablet > phone, 'più campo visivo, meno quota');
+  close(desktop, 24, 0.05);
+  // L'area inquadrata in verticale è la stessa: 2 × quota × tan(fov/2).
+  const seen = (fov) => 2 * topHeightFor(fov) * Math.tan((fov * Math.PI) / 360);
+  close(seen(60), TOP_DEFAULTS.reach, 0.02);
+  close(seen(66), TOP_DEFAULTS.reach, 0.02);
+  close(seen(74), TOP_DEFAULTS.reach, 0.02);
+  // Limiti: un fov assurdo non porta la telecamera dentro la testa.
+  assert.equal(topHeightFor(5), TOP_DEFAULTS.maxHeight);
+  assert.equal(topHeightFor(170), TOP_DEFAULTS.minHeight);
+  assert.equal(topHeightFor(undefined), topHeightFor(60), 'senza fov si usa quello del desktop');
+  assert.equal(topHeightFor(Number.NaN), topHeightFor(60));
+});
+
+test('main.js chiede la quota al modulo invece di scriverla a mano', () => {
+  const main = read('./src/main.js');
+  assert.ok(main.includes('topHeightFor(camera.fov)'), 'la quota segue il campo visivo della camera');
+  assert.equal(main.includes('TOP_DEFAULTS.height'), false, 'nessuna quota fissa rimasta nel gioco');
 });
 
 /* ---------- smorzamento dell’imbardata ---------- */

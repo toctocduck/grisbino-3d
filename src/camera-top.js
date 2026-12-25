@@ -23,6 +23,11 @@ export const TOP_DEFAULTS = Object.freeze({
   // campo visivo di 60° in verticale si vedono circa 27 unità di mondo, cioè
   // il ring intero e i nemici che stanno per arrivare addosso.
   height: 24,
+  // Quante unità di mondo si vogliono vedere in verticale. Il telefono allarga
+  // il campo visivo (74° quando lo schermo è stretto), quindi la quota si
+  // ricalcola da qui: altrimenti dall'alto il telefono vedrebbe un'area quasi
+  // doppia di quella del desktop, e il personaggio sembrerebbe una formica.
+  reach: 27.7,
   // Quanto la telecamera si sposta in avanti rispetto ai piedi: serve a
   // lasciare il personaggio un po' sotto il centro e vedere di più dove si va.
   lead: 3.2,
@@ -69,6 +74,24 @@ export function topPose(input = {}) {
     forward: { x: forwardX, y: 0, z: forwardZ },
     height,
   };
+}
+
+/**
+ * Quota che tiene costante l'area inquadrata al variare del campo visivo.
+ *
+ * In three.js il campo visivo è verticale: l'altezza visibile a terra è
+ * `2 × quota × tan(fov / 2)`, quindi la quota va divisa per la tangente per
+ * vedere sempre la stessa striscia di mondo. Restano i limiti della posa, così
+ * un fov assurdo non porta la telecamera dentro la testa del personaggio.
+ *
+ * @param {number} [fov] campo visivo in gradi (quello della camera)
+ * @param {number} [reach] unità di mondo da vedere in verticale
+ * @returns {number} quota in unità di mondo
+ */
+export function topHeightFor(fov = 60, reach = TOP_DEFAULTS.reach) {
+  const half = (clamp(finite(fov, 60), 30, 110) * Math.PI) / 360;
+  const height = finite(reach, TOP_DEFAULTS.reach) / (2 * Math.tan(half));
+  return clamp(height, TOP_DEFAULTS.minHeight, TOP_DEFAULTS.maxHeight);
 }
 
 /**

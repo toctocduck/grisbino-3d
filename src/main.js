@@ -51,7 +51,7 @@ import { touchDevice, touchUi, tabletDevice, safari } from './device.js';
 import { ThirdPersonCamera } from './camera.js';
 import { StickyAim } from './camera-sticky.js';
 import { loadCameraMode, loadCameraSticky, saveCameraMode, saveCameraSticky } from './camera-prefs.js';
-import { CAMERA_MODES, TOP_DEFAULTS, dampYaw, normalizeCameraMode, topPose } from './camera-top.js';
+import { CAMERA_MODES, dampYaw, normalizeCameraMode, topHeightFor, topPose } from './camera-top.js';
 import { RetroRenderer } from './retro.js';
 import { setDreamTime } from './dream.js';
 import { setNoirStyle, setNoirTime } from './noir.js';
@@ -1741,7 +1741,9 @@ function updateCamera(dt) {
       y: player.p.y,
       z: player.p.z,
       yaw: topYaw,
-      height: TOP_DEFAULTS.height * (cheatScale > 1.2 ? 1.35 : cheatScale < 0.8 ? 0.8 : 1),
+      // La quota tiene conto del campo visivo: sul telefono è più larga, quindi
+      // la telecamera scende e l'area inquadrata resta la stessa del desktop.
+      height: topHeightFor(camera.fov) * (cheatScale > 1.2 ? 1.35 : cheatScale < 0.8 ? 0.8 : 1),
     });
     camera.position.set(pose.position.x, pose.position.y, pose.position.z);
     // L'alto dello schermo è l'avanti del personaggio: è questo che rende la
