@@ -898,6 +898,20 @@ Tone e `@tonejs/midi` non sono in `package.json` né in `package-lock.json`, e `
 
 Il limite da dichiarare: qui non c'è browser né uscita audio, quindi la resa timbrica, la differenza percepita tra i kit e il mix non sono stati ascoltati. I test verificano struttura, routing, conteggi di eventi, cancellazione del trasporto, catena dei nodi con un Tone finto e che i campioni di due kit siano davvero diversi, non il suono. Resta anche il limite del motore di riserva: `audio.js` sintetizza gli effetti e i versi ma non conosce i kit, quindi se la CDN di Tone non risponde le musiche di livello tornano senza carattere di zona.
 
+## Confini di main.js e ui.js
+
+`main.js` non contiene più le schermate: è il bootstrap. Costruisce DOM, renderer, scena, input, audio, UI, salvataggio e stato della partita, poi crea le diciassette schermate di `src/main/` e le collega con un contratto solo, l'oggetto `api`. Ogni schermata è un file con `export function create<Schermata>Screen(api)`, un commento in testa che dice di cosa si occupa e un `return { ... }` con i nomi che mette a disposizione delle altre. Dentro un file non si importa il bootstrap e non si importa un'altra schermata: si chiede `api.<nome>`.
+
+`api` contiene tre cose: i contenitori della scena e del gioco (`scene`, `camera`, `renderer`, `ui`, `g`, `progress` e simili), le funzioni delle schermate già create, e otto variabili condivise con accessori get/set (`camYaw`, `camDistance`, `hintTimer`, `cinema`, `creditsReturn`, `panelYaw`, `discoPhase`, `discoWas`). Le variabili scalari non vengono mai copiate in un modulo: chi le legge e chi le scrive passa da `api`, quindi non esistono due copie dello stesso numero. Era il difetto da evitare spezzando un file di 2862 righe in diciassette pezzi, e `test-main-split.mjs` lo controlla nome per nome. Le funzioni non si importano fra schermate perché il grafo è ciclico (il livello chiama il game over, il game over richiama il livello): la risoluzione avviene a runtime sull'oggetto, non a tempo di import.
+
+Il bootstrap tiene tre funzioni: `step`, `resize` e `loop`, più l'avvio (`showHome()` e `requestAnimationFrame(loop)`) e i listener di tastiera, del pulsante di pausa e del modulo dei codici, che chiamano le schermate attraverso i nomi presi da `api` una volta sola, in fondo al confine. Il file è passato da 2862 a 670 righe, senza import che non usa.
+
+La UI segue la stessa regola. `src/ui.js` sono due righe che riesportano `UI` da `src/ui/index.js`; la classe pubblica è `class UI extends UICore {}` e i metodi arrivano da un mixin per schermata (`hudScreen`, `menuScreen`, `panelsScreen`, `codexScreen`, `ostScreen`, `wavesScreen`, `consoleScreen`, `cinemaScreen`, `creditsScreen`), con i helper di DOM in `src/ui/dom.js` e il costruttore in `src/ui/core.js`.
+
+I test non sono stati riscritti per il nuovo layout: leggono `main.js` e `ui.js` con `readAll` di `test-source.mjs`, che concatena il file con la directory omonima, quindi il contratto di un test resta la schermata intera invece del nome del file che la conteneva. La stessa helper espone `importsFrom(testo, nome, file)`, che accetta sia `./x.js` sia `../x.js`, così un test sulle importazioni non dipende da quale dei diciassette file contiene la riga. `test-main-split.mjs` è il test dei confini: diciassette file con un solo export, nessuna importazione fra schermate, nessun nome esportato da due file, ogni `api.<nome>` realmente esistente, le otto variabili condivise senza copie locali, nessun import inutilizzato nel bootstrap, soglia di righe, e la stessa verifica sul lato `src/ui/`.
+
+Il limite dichiarato: qui non c'è browser né bundler, quindi il comportamento a runtime del gioco unito non è verificato. La verifica è statica (confini, nomi, import, sha dei file), sintattica (`node --check` su ognuno dei diciassette moduli) e con gli 81 file di test; il primo caricamento vero lo dice solo la pagina pubblicata.
+
 ## Struttura
 
 ```
@@ -907,7 +921,13 @@ src/
   boot.js          doorman: su Android e iOS non importa il gioco e carica la pagina dei pannelli
   mobile-gate.js   riconoscimento di telefoni e tablet, puro e testabile
   mobile.js        pagina da telefono: tomo aperto e colonna sonora con i comandi, senza renderer né loop
-  main.js          ciclo di gioco, salvataggi e flusso dei minigiochi
+  main.js          bootstrap: DOM, renderer, scena, input, salvataggi, confine `api` e ciclo di gioco
+  main/            una schermata per file, tutte create dal bootstrap e collegate da `api`:
+                   audio, names, camera, save, screens, console, level, minigame, panels, system,
+                   combat, cinema, credits, gameover, waves, daily, bossrush
+  ui.js            porta d'ingresso della UI: `export { UI } from './ui/index.js'`
+  ui/              la classe UI per schermata: core (costruttore), dom (helper di DOM), hud, menu,
+                   panels, codex, ost, waves, console, cinema, credits, index (composizione dei pezzi)
   camera.js        rig in terza persona, mouse e stick destro liberi a 360°, assistente touch
   slices.js        fette come punteggio e serie «di fila»: raccolta, finestra, coda e azzeramento
   projectiles.js   colpi a distanza dei personaggi: tabella per nome, comportamenti, limiti e munizioni
@@ -975,7 +995,7 @@ src/
   audio-engine.js  banco Tone.js: batteria campionata, sub, tastiera FM, lead, filtro master
   audio-bridge.js  caricamento da CDN, gestione del fallback, musica di menu e muffling
   assets/          ritratti SVG; home-theme.mid si genera con npm run midi, non è versionato
-  ui.js, input.js, util.js, style.css
+  input.js, util.js, style.css
   (home a due porte, hub, comandi e tomo vivono in index.html + style.css)
 public/
   introduzioni.html  le due prefazioni, una sotto l'altra, in stile retro
