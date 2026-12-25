@@ -16,7 +16,7 @@ export const LEGACY_LEVELS = [
     props: ['house', 'tree'], landmarks: ['house'],
     atmosphere: { weather: 'petali', hemi: 0xfff4de, fogNear: 34, fogFar: 120 }, traps: ['topo', 'latte'],
     enemy: { kind: 'guard', name: 'Guardia comunale', color: 0x3e6ab8, weak: 'both', speed: 2.6, hp: 1, density: 0.55 },
-    boss: { kind: 'sindaca', name: 'SindaKa, la sindaca', color: 0xc24a9a, hp: 4 },
+    boss: { kind: 'sindaca', name: 'SindaKa', color: 0xc24a9a, hp: 4 },
     friends: [
       { name: 'Alex', title: 'Alex, genio informatico', color: 0x2a2f3a, line: 'Ho provato a riavviare la gabbia. Non ha funzionato. Grazie, eh.' },
       { name: 'Joe', title: 'Joe, la papera col flauto', color: 0xffd83a, line: 'Sberequak! Mi ero perso di nuovo. Qualcuno ha visto il mio flauto?' },

@@ -77,6 +77,8 @@ export class World {
     this.bossMap = def.bossMap === true;
     // Arena delle ondate: piattaforma unica, cunicoli e cancelli di zona.
     this.waveArena = def.waveArena === true;
+    // Ring del torneo: piazza e pedana, nessun muro e nessuna cella.
+    this.ringArena = def.ringArena === true;
     this.walls = [];
     this.gates = [];
     this.spawnPoints = [];
@@ -127,6 +129,12 @@ export class World {
   build() {
     const def = this.def; const rng = mulberry32(def.seed);
     // L'arena delle ondate non ha isole né boss: un piano solo, muri e cancelli.
+    if (this.ringArena) {
+      this.buildRingArena(rng);
+      this.waterY = null;
+      this.killY = -18;
+      return;
+    }
     if (this.waveArena) {
       this.buildWaveArena(rng);
       this.waterY = null;
@@ -316,6 +324,119 @@ export class World {
     const lean = porch.w >= 9 ? (rng() < 0.5 ? -1 : 1) * (0.8 + rng() * 0.6) : 0;
     this.checkpointSpot = new THREE.Vector3(porch.x + lean, porch.y, porch.z);
     this.arenaDressing(rng);
+  }
+
+  /**
+   * Ring del torneo: il ring rialzato in mezzo a una piazza, quattro pali agli
+   * angoli, due giri di corda e le tribune sui due lati lunghi. Nessun muro e
+   * nessuna cella: la gabbia dei sette si combatte a viso aperto, un boss alla
+   * volta, e chi esce dal ring scende di un gradino e risale con un salto.
+   */
+  buildRingArena(rng) {
+    const def = this.def;
+    const half = 17;
+    const gold = def.accent || 0xd8b23a;
+    const ringFloor = def.ring || 0xe8dfc8;
+    const plazaFloor = def.plaza || 0x93a08a;
+
+    // Il lastricato della piazza e la pedana: due lastre, una sopra l'altra.
+    const plaza = this.addGround(0, -1.1, 0, 74, 74);
+    plaza.top.material = mat(plazaFloor);
+    const ring = this.addGround(0, 0, 0, half * 2, half * 2);
+    ring.top.material = mat(ringFloor);
+    this.arena = ring;
+    this.start = new THREE.Vector3(0, 0.05, half - 4);
+    this.path = [ring];
+    this.walls = [];
+    this.gates = [];
+    this.spawnPoints = [];
+    this.friendSpots = [];
+    this.checkpointSpot = this.start.clone();
+
+    const box = (width, height, depth, color, x, y, z) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat(color));
+      mesh.position.set(x, y, z);
+      if (!this.lowPower) mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      return mesh;
+    };
+    const pole = (radius, height, color, x, y, z) => {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.15, height, 8), mat(color));
+      mesh.position.set(x, y, z);
+      if (!this.lowPower) mesh.castShadow = true;
+      this.group.add(mesh);
+      return mesh;
+    };
+
+    // Cornice dorata del ring e piastrelle della pedana.
+    const edge = 0.9;
+    for (const side of [-1, 1]) {
+      box(half * 2, 0.14, edge, gold, 0, 0.07, side * (half - edge / 2));
+      box(edge, 0.14, half * 2, gold, side * (half - edge / 2), 0.07, 0);
+    }
+    const tileSpan = (half * 2 - 2) / 7;
+    for (let i = -3; i <= 3; i++) {
+      box(half * 2 - 2, 0.05, 0.16, 0xb0a48c, 0, 0.03, i * tileSpan);
+      box(0.16, 0.05, half * 2 - 2, 0xb0a48c, i * tileSpan, 0.03, 0);
+    }
+    // Stemma al centro, dove entra il boss.
+    const disc = (radius, color, y) => {
+      const mesh = new THREE.Mesh(new THREE.CircleGeometry(radius, 28), mat(color));
+      mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, y, 0);
+      this.group.add(mesh);
+      return mesh;
+    };
+    disc(5.6, gold, 0.05); disc(4.4, ringFloor, 0.06); disc(1.7, 0xc84a5a, 0.07);
+
+    // Pali e corde. Non sono solidi: chi arriva al bordo ci passa in mezzo, e
+    // l'unica conseguenza è il gradino da risalire.
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        pole(0.28, 2.6, gold, sx * (half - 1), 1.3, sz * (half - 1));
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), mat(gold));
+        cap.position.set(sx * (half - 1), 2.72, sz * (half - 1));
+        this.group.add(cap);
+      }
+    }
+    for (const height of [0.8, 1.5]) {
+      const color = height > 1 ? 0xeeeeee : 0xc84a5a;
+      for (const side of [-1, 1]) {
+        const along = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, (half - 1) * 2, 6), mat(color));
+        along.rotation.z = Math.PI / 2; along.position.set(0, height, side * (half - 1));
+        this.group.add(along);
+        const across = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, (half - 1) * 2, 6), mat(color));
+        across.rotation.x = Math.PI / 2; across.position.set(side * (half - 1), height, 0);
+        this.group.add(across);
+      }
+    }
+
+    // Tribuna: tre gradoni per lato, con il pubblico seduto sopra.
+    const shirts = [0xc84a5a, 0x2a5ac8, 0xe8c04a, 0x4aa86a, 0xe8e0d8, 0x8a3ab8];
+    for (const side of [-1, 1]) {
+      for (let row = 0; row < 3; row++) {
+        const z = side * (24 + row * 3.4);
+        const seat = -1.1 + 0.45 + row * 0.9;
+        box(48, 1.6 + row * 0.9, 3.4, plazaFloor, 0, seat - 0.8 + (row * 0.45), z);
+        for (let seatIndex = 0; seatIndex < 10; seatIndex++) {
+          const x = -21 + seatIndex * 4.6 + (rng() - 0.5) * 1.6;
+          const height = 0.7 + rng() * 0.3;
+          const shirt = shirts[Math.floor(rng() * shirts.length) % shirts.length];
+          box(0.8, height, 0.7, shirt, x, seat + height / 2, z + side * 0.4);
+        }
+      }
+    }
+
+    // Aste con lo stendardo ai lati della piazza: chiudono la scena senza
+    // mettersi in mezzo al combattimento.
+    const banners = [0xc84a5a, 0x2a5ac8, 0xe8c04a, 0x4aa86a];
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2 + 0.3;
+      const x = Math.cos(angle) * 30, z = Math.sin(angle) * 30;
+      pole(0.16, 4.4, def.earth || 0xb0a48c, x, 1.1, z);
+      const flag = box(1.6, 1, 0.12, banners[i % banners.length], x + 0.85, 2.9, z);
+      flag.rotation.y = angle + Math.PI / 2;
+    }
   }
 
   /**

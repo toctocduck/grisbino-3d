@@ -40,7 +40,7 @@ import {
   registerKill, pendingSpawns, waveCleared, waveStatus, allyDown,
 } from './waves.js';
 import {
-  BOSS_RUSH_TITLE, bossRushUnlocked, drawMutators, newBossRushRun, beginBoss, mutatorSummary,
+  BOSS_RUSH_TITLE, BOSS_RUSH_LEVEL, bossRushUnlocked, drawMutators, newBossRushRun, beginBoss, mutatorSummary,
   currentBoss, registerBossDown, nextBoss, bossTimeout, endBossRush as closeBossRush,
   bossRushStatus, bossRushWon, normalizeBossRushRecord,
 } from './boss-rush.js';
@@ -388,6 +388,9 @@ const g = {
   },
   portalStatusText() { return formatPortalStatus(g.getPortalStatus()); },
   tryOpenPortal(announce = true) {
+    // Ondate, gabbia e corsa del giorno non hanno portale e non hanno un
+    // livello in LEVELS: qui `getPortalStatus` leggerebbe un undefined.
+    if (g.mode === 'waves' || g.mode === 'bossrush' || g.mode === 'daily') return { ready: false };
     const status = g.getPortalStatus();
     if (status.ready && g.portal && !g.portal.active) {
       g.portal.show(); audio.sfx('win');
@@ -398,6 +401,13 @@ const g = {
   onBossDefeated() {
     const left = g.bosses.filter((boss) => !boss.dead).length;
     if (left > 0) { audio.sfx('free'); ui.toast(`Boss sconfitto. ${left === 1 ? 'Ne resta' : 'Ne restano'} ${left}.`, 3000); return; }
+    // Nella gabbia il portale non esiste: la fila la fa andare avanti
+    // updateBossRush, e prima questa riga leggeva LEVELS[-1] e buttava giù il
+    // gioco appena cadeva il primo boss.
+    if (g.mode === 'bossrush' || g.mode === 'waves' || g.mode === 'daily') {
+      if (g.mode === 'bossrush' && g.rushRun?.refill !== false) g.refillAmmo();
+      return;
+    }
     g.bossDone = true;
     // Il boss abbattuto è un premio: munizioni piene per chi è in campo.
     g.refillAmmo();
@@ -2100,7 +2110,8 @@ function stepWaves(dt) {
  */
 function modeMusic() {
   if (g.mode === 'daily') return g.dailyDef?.music;
-  if (g.mode === 'waves' || g.mode === 'bossrush') return WAVE_LEVEL.music;
+  if (g.mode === 'waves') return WAVE_LEVEL.music;
+  if (g.mode === 'bossrush') return BOSS_RUSH_LEVEL.music;
   return LEVELS[g.levelIndex]?.music;
 }
 
@@ -2309,7 +2320,9 @@ function startBossRush() {
     return;
   }
   clearTimeout(hintTimer); audioBridge.menuMusic(false); primeAudio(); input.reset(); clearLevel();
-  const def = WAVE_LEVEL;
+  // Il ring del torneo, non l'arena a cunicoli delle ondate: qui si combatte a
+  // viso aperto e il piano è una piazza con la pedana in mezzo.
+  const def = BOSS_RUSH_LEVEL;
   const record = bossRushRecord();
   const seed = record.runs + 1;
   g.mode = 'bossrush'; g.state = 'play'; g.levelIndex = -1;
@@ -2327,7 +2340,6 @@ function startBossRush() {
   g.levelHemi = def.atmosphere.hemi;
   hemi.color.setHex(g.levelHemi); hemi.intensity = 0.9; sun.intensity = 1.2; playerLight.intensity = 0;
   g.world = new World(scene, def, { lowPower: touchDevice });
-  g.world.updateWaveGates(4);
   g.player = new Player(g.world, {
     rules: def.rules, hpMax: GRISBINO_LIVES, onHurt: playerHurt, onShield: shieldBlock,
     boots: progress.boots, bass: progress.kit.bass,
