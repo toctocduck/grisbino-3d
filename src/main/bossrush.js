@@ -57,7 +57,7 @@ function startBossRush() {
     return;
   }
   clearTimeout(api.hintTimer); audioBridge.menuMusic(false); primeAudio(); input.reset(); api.clearLevel();
-  // Il ring del torneo, non l'arena a cunicoli delle ondate: qui si combatte a
+  // Il ring del torneo, non l'arena a stanze delle ondate: qui si combatte a
   // viso aperto e il piano è una piazza con la pedana in mezzo.
   const def = BOSS_RUSH_LEVEL;
   const record = bossRushRecord();

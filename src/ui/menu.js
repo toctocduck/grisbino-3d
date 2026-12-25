@@ -371,7 +371,7 @@ export const menuScreen = {
       const ready = this.wavesReady(progress);
       waves.disabled = !ready.open;
       waves.title = ready.open
-        ? 'Ondate: l’arena a cunicoli, sbloccata a partita finita.'
+        ? 'Ondate: le quattro stanze dell’arena, sbloccate a partita finita.'
         : `Ondate: si sblocca a partita finita (${ready.done}/${ready.total} tappe).`;
       waves.setAttribute('aria-label', waves.title);
     }

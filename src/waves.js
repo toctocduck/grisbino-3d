@@ -263,7 +263,7 @@ export function waveStatus(run) {
 export const WAVE_LEVEL = {
   id: 'waves',
   name: WAVES_TITLE,
-  sub: 'Ondate a numero chiuso nell’arena a cunicoli',
+  sub: 'Ondate a numero chiuso nelle stanze del C4220',
   intro: 'Grisbino ha rotto il C4220: le ondate non finiscono più. Tieni la squadra viva il più possibile.',
   chapter: 'Ondate',
   rules: { gemGoal: 0 },

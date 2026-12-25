@@ -3,6 +3,7 @@ import { mulberry32 } from './util.js';
 import { mat } from './models.js';
 import { FIRE_LOOK, buildFireGeometryData, flameTongues, updateFirePositions } from './fire-wall.js';
 import { ARENA_DRESSING, buildArenaPlan, layoutIdFor } from './arena-layout.js';
+import { buildWaveMap, WAVE_WALL_HEIGHT } from './wave-map.js';
 import {
   EDGE_PAD_DECOR, EDGE_PAD_SOLID, DECOR_GAP, DECOR_RING_PAD, SOLID_GAP,
   SNAP_ROTATION, colliderFor, insidePlatform, isSolidProp, placementProblem, propBox, quarterOf, reservedCircles,
@@ -94,12 +95,13 @@ export class World {
     // Ostacoli della corsa del giorno: ciclo delle fiamme e piattaforme di ghiaccio.
     this.fireWalls = null;
     this.bossMap = def.bossMap === true;
-    // Arena delle ondate: piattaforma unica, cunicoli e cancelli di zona.
+    // Arena delle ondate: piattaforma unica, stanze, finestre e cancelli di zona.
     this.waveArena = def.waveArena === true;
     // Ring del torneo: piazza e pedana, nessun muro e nessuna cella.
     this.ringArena = def.ringArena === true;
     this.walls = [];
     this.gates = [];
+    this.waveMap = null;
     this.spawnPoints = [];
     // Collider dei prop solidi: sono box come quelli delle isole, ma tracciati a
     // parte per poterli controllare e spostare le entità che ci finiscono dentro.
@@ -368,6 +370,7 @@ export class World {
     this.path = [ring];
     this.walls = [];
     this.gates = [];
+    this.waveMap = null;
     this.spawnPoints = [];
     this.friendSpots = [];
     this.checkpointSpot = this.start.clone();
@@ -613,104 +616,142 @@ export class World {
   }
 
   /**
-   * Arena delle ondate: quattro quadranti a cunicoli, collegati a anello da tre
-   * cancelli. Il quadrante 1 è sempre aperto; il 2, il 3 e il 4 si sbloccano con
-   * le ondate (updateWaveGates). I muri sono solidi e entrano in `boxes`, quindi
-   * valgono per il giocatore, per gli alleati e per i nemici (blockedAt).
+   * Arena delle ondate: quattro stanze disegnate a mano, non labirinti.
+   *
+   * La pianta arriva da src/wave-map.js: quel modulo decide dove stanno i muri,
+   * le finestre, i mobili e i cancelli, e qui si costruiscono soltanto mesh e
+   * collider. La stanza 1 è sempre aperta; la 2, la 3 e la 4 si aprono con le
+   * ondate (updateWaveGates). Muri, davanzali e mobili entrano in `boxes`,
+   * quindi valgono per il giocatore e per gli alleati, e in `walls`, quindi
+   * valgono anche per i nemici (blockedAt).
    */
-  buildWaveArena(rng) {
-    const def = this.def;
+  buildWaveArena() {
+    const plan = this.waveMap = buildWaveMap();
     const ground = this.addGround(0, 0, 0, 68, 68);
     this.arena = ground;
-    this.start = new THREE.Vector3(-16, 0.05, -16);
     this.path = [];
     this.friendSpots = [];
+    this.wallHeight = WAVE_WALL_HEIGHT;
+    this.start = new THREE.Vector3(plan.start.x, plan.start.y, plan.start.z);
     this.checkpointSpot = this.start.clone();
-    this.wallHeight = 2.8;
-    // I quattro quadranti, con le due porte che li mettono in anello.
-    const plan = [
-      { cx: -16, cz: -16, zone: 1, doors: ['east', 'south'] },
-      { cx: 16, cz: -16, zone: 2, doors: ['west', 'south'] },
-      { cx: 16, cz: 16, zone: 3, doors: ['north', 'west'] },
-      { cx: -16, cz: 16, zone: 4, doors: ['east', 'north'] },
-    ];
-    for (const quad of plan) this.buildWaveQuadrant(quad, rng);
-    // I cancelli stanno nelle porte: la zona 1 non ne ha, le altre tre sì.
-    this.gates.push(this.addWaveGate({ zone: 2, axis: 'z', at: new THREE.Vector3(0, 0, -16) }));
-    this.gates.push(this.addWaveGate({ zone: 3, axis: 'x', at: new THREE.Vector3(16, 0, 0) }));
-    this.gates.push(this.addWaveGate({ zone: 4, axis: 'z', at: new THREE.Vector3(0, 0, 16) }));
+    for (const floor of plan.floors) this.addWaveFloor(floor);
+    for (const wall of plan.walls) this.addWaveWall(wall);
+    for (const sill of plan.sills) this.addWaveSill(sill);
+    for (const piece of plan.cover) this.addWaveCover(piece);
+    for (const lamp of plan.lamps) this.addWaveLamp(lamp);
+    for (const gate of plan.gates) {
+      this.gates.push(this.addWaveGate({
+        zone: gate.zone, axis: gate.axis, at: new THREE.Vector3(gate.x, 0, gate.z),
+      }));
+    }
+    this.spawnPoints = plan.spawns.map((spot) => ({ x: spot.x, y: spot.y, z: spot.z, zone: spot.zone }));
     this.spawnPoints.sort((a, b) => a.zone - b.zone || a.x - b.x || a.z - b.z);
   }
 
-  /** Un muro dell'arena: collisione, modello e traccia in `walls`. */
-  addWaveWall(x, z, w, d, height = this.wallHeight) {
-    const box = { x0: x - w / 2, x1: x + w / 2, y0: 0, y1: height, z0: z - d / 2, z1: z + d / 2, solid: true, wall: true };
+  /** Un muro dell'arena: collisione, modello, fascia chiara in cima. */
+  addWaveWall({ x, z, w, d, height = this.wallHeight, kind = 'wall' }) {
+    const box = {
+      x0: x - w / 2, x1: x + w / 2, y0: 0, y1: height,
+      z0: z - d / 2, z1: z + d / 2, solid: true, wall: true, kind,
+    };
     this.boxes.push(box); this.walls.push(box);
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, height, d), mat(this.def.earth));
+    const shell = kind === 'shell';
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, height, d), mat(shell ? 0x241c2c : 0x322841));
     mesh.position.set(x, height / 2, z);
     mesh.castShadow = !this.lowPower; mesh.receiveShadow = true;
     this.group.add(mesh);
+    // Fascia chiara in cima: dalla vista dall'alto il muro si legge subito.
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), mat(shell ? 0x6a5a7a : 0x7a6a90));
+    cap.position.set(x, height + 0.07, z);
+    this.group.add(cap);
+    box.mesh = mesh; box.cap = cap;
+    return box;
+  }
+
+  /**
+   * Finestra: l'apertura nel muro resta chiusa in basso dal davanzale, che è
+   * solido. Le assi inchiodate e l'architrave dicono a colpo d'occhio che di lì
+   * non si passa, e il nemico che compare sta un passo dentro la stanza.
+   */
+  addWaveSill(sill) {
+    // L'ingombro è alto fino alle assi: il davanzale da solo sarebbe un
+    // gradino e dalla finestra si uscirebbe dall'arena.
+    const top = sill.block || sill.height;
+    const box = {
+      x0: sill.x - sill.w / 2, x1: sill.x + sill.w / 2, y0: 0, y1: top,
+      z0: sill.z - sill.d / 2, z1: sill.z + sill.d / 2, solid: true, wall: true,
+      kind: 'sill', window: true,
+    };
+    this.boxes.push(box); this.walls.push(box);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(sill.w, sill.height, sill.d), mat(0x3a3148));
+    mesh.position.set(sill.x, sill.height / 2, sill.z);
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+    // Le assi inchiodate riempiono l'apertura dal davanzale in su: quello che
+    // si vede è quello che ferma il gatto.
+    const alongX = sill.w > sill.d;
+    const boards = 4;
+    const span = top - sill.height;
+    for (let i = 0; i < boards; i++) {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(
+        alongX ? sill.w * 0.96 : 0.2, span / boards * 0.82, alongX ? 0.2 : sill.d * 0.96,
+      ), mat(0x9a7a4a));
+      plank.position.set(sill.x, sill.height + span * (i + 0.5) / boards, sill.z);
+      if (alongX) plank.rotation.z = (i - boards / 2) * 0.05; else plank.rotation.x = (i - boards / 2) * 0.05;
+      this.group.add(plank);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(
+      alongX ? sill.w : sill.d, 0.8, alongX ? sill.d : sill.w,
+    ), mat(0x241c2c));
+    lintel.position.set(sill.x, (sill.wallHeight || WAVE_WALL_HEIGHT) - 0.4, sill.z);
+    this.group.add(lintel);
     box.mesh = mesh;
     return box;
   }
 
   /**
-   * Quadrante a cunicoli: labirinto 5×5 scavato in profondità, con le due porte
-   * al centro dei lati indicati. Deterministico perché usa il seme del livello.
+   * Mobilio solido. Sotto 1,2 è copertura: il gatto ci salta sopra, i nemici
+   * restano fuori perché blockedAt li ferma al bordo. Sopra 2 non si sale.
    */
-  buildWaveQuadrant({ cx, cz, zone, doors }, rng) {
-    const cell = 6.4, n = 5, half = (cell * n) / 2, thick = 0.9;
-    const key = (i, j) => `${i},${j}`;
-    const visited = new Set([key(0, 0)]);
-    const open = new Set();
-    const stack = [[0, 0]];
-    while (stack.length) {
-      const [i, j] = stack[stack.length - 1];
-      const options = [];
-      for (const [di, dj] of DIRS) {
-        const ni = i + di[0], nj = j + di[1];
-        if (ni < 0 || nj < 0 || ni >= n || nj >= n || visited.has(key(ni, nj))) continue;
-        options.push([ni, nj]);
-      }
-      if (!options.length) { stack.pop(); continue; }
-      const pick = options[Math.floor(rng() * options.length) % options.length];
-      const [ni, nj] = pick;
-      visited.add(key(ni, nj));
-      open.add([i, j, ni, nj].join(':'));
-      open.add([ni, nj, i, j].join(':'));
-      stack.push([ni, nj]);
-    }
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < n; j++) {
-        const x = cx - half + (i + 0.5) * cell, z = cz - half + (j + 0.5) * cell;
-        this.spawnPoints.push({ x, y: 0.05, z, zone });
-        // muro verticale a destra della cella
-        if (i < n - 1 && !open.has(key(i, j) + ':' + key(i + 1, j))) {
-          this.addWaveWall(cx - half + (i + 1) * cell, z, thick, cell, 2.8);
-        }
-        // muro orizzontale sotto la cella
-        if (j < n - 1 && !open.has(key(i, j) + ':' + key(i, j + 1))) {
-          this.addWaveWall(x, cz - half + (j + 1) * cell, cell, thick, 2.8);
-        }
-      }
-    }
-    // Perimetro con le due porte al centro dei lati: index 2 su cinque segmenti.
-    const sides = {
-      west: { axis: 'x', sign: -1, door: doors.includes('west') },
-      east: { axis: 'x', sign: 1, door: doors.includes('east') },
-      north: { axis: 'z', sign: -1, door: doors.includes('north') },
-      south: { axis: 'z', sign: 1, door: doors.includes('south') },
+  addWaveCover(piece) {
+    const box = {
+      x0: piece.x0, x1: piece.x1, y0: 0, y1: piece.height,
+      z0: piece.z0, z1: piece.z1, solid: true, wall: true, cover: true, kind: piece.kind,
     };
-    for (const [name, side] of Object.entries(sides)) {
-      for (let k = 0; k < n; k++) {
-        if (side.door && k === 2) continue;
-        if (side.axis === 'x') {
-          this.addWaveWall(cx + side.sign * half, cz - half + (k + 0.5) * cell, thick, cell, 3.2);
-        } else {
-          this.addWaveWall(cx - half + (k + 0.5) * cell, cz + side.sign * half, cell, thick, 3.2);
-        }
-      }
-    }
+    this.boxes.push(box); this.walls.push(box);
+    const palette = {
+      crate: 0x8a6a3a, bench: 0x6a4a30, machine: 0x4a5a6a, pillar: 0x3a3344,
+      shelf: 0x5a4a3a, boiler: 0x5a3a3a, pipe: 0x6a5560,
+    };
+    const body = new THREE.Mesh(new THREE.BoxGeometry(piece.w, piece.height, piece.d), mat(palette[piece.kind] || 0x5a4a3a));
+    body.position.set(piece.x, piece.height / 2, piece.z);
+    body.castShadow = !this.lowPower; body.receiveShadow = true;
+    this.group.add(body);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(piece.w + 0.08, 0.1, piece.d + 0.08), mat(0x2a2334));
+    cap.position.set(piece.x, piece.height - 0.05, piece.z);
+    this.group.add(cap);
+    box.mesh = body;
+    return box;
+  }
+
+  /** Piantana colorata di una stanza: solo colore, nessun collider. */
+  addWaveFloor({ x, z, w, d, tone, lift = 0 }) {
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), mat(tone));
+    slab.position.set(x, 0.02 + lift, z);
+    slab.receiveShadow = true;
+    this.group.add(slab);
+    return slab;
+  }
+
+  /** Lampada a muro: palo e lampadina, decorazione dell'arena. */
+  addWaveLamp({ x, z, y }) {
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.16, y, 0.16), mat(0x2a2334));
+    pole.position.set(x, y / 2, z);
+    this.group.add(pole);
+    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), new THREE.MeshBasicMaterial({ color: 0xffe6a0 }));
+    bulb.position.set(x, y, z);
+    this.group.add(bulb);
+    return bulb;
   }
 
   /** Cancello di zona: occupa una porta vera, quindi si apre e si vede. */
@@ -726,7 +767,7 @@ export class World {
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), mat(0xffe14a));
     lamp.position.set(at.x, height + 0.3, at.z);
     this.group.add(lamp);
-    return { zone, box, mesh, lamp, x: at.x, z: at.z, open: false };
+    return { zone, axis, box, mesh, lamp, x: at.x, z: at.z, open: false };
   }
 
   /** Apre i cancelli delle zone conquistate con le ondate; gli altri restano chiusi. */
@@ -750,12 +791,10 @@ export class World {
     return false;
   }
 
-  /** Zona dell'arena che contiene il punto: 1 in alto a sinistra, poi in giro. */
+  /** Zona della stanza che contiene il punto (la pianta è in src/wave-map.js). */
   zoneAt(x, z) {
-    if (x < 0 && z < 0) return 1;
-    if (x >= 0 && z < 0) return 2;
-    if (x >= 0 && z >= 0) return 3;
-    return 4;
+    if (this.waveMap) return this.waveMap.zoneAt(x, z);
+    return x < 0 && z < 0 ? 1 : x >= 0 && z < 0 ? 2 : x >= 0 && z >= 0 ? 3 : 4;
   }
 
   // Colonne e stendardi ai bordi della piazza: decorazione, nessuna collisione.

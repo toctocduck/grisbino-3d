@@ -63,7 +63,7 @@ export const BOSS_RUSH_ZONE = Object.freeze({
 });
 
 /**
- * Il livello della gabbia: non è l'arena a cunicoli delle ondate, è il ring del
+ * Il livello della gabbia: non è l'arena a stanze delle ondate, è il ring del
  * torneo. Una piazza, un ring rialzato di un gradino, quattro pali e le tribune:
  * niente muri e niente celle, perché qui si combatte uno alla volta e il boss
  * deve poter girare intorno al gatto senza finire in un corridoio.

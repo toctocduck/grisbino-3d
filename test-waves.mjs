@@ -184,16 +184,19 @@ test('ondata, comparse e uccisioni: la fase cambia solo a conto chiuso', () => {
   assert.equal(waveStatus(run).hero, 'Grisbino');
 });
 
-test('l’arena ha quattro quadranti a cunicoli, un piano e tre cancelli', () => {
+test('l’arena ha quattro stanze, un piano e tre cancelli', () => {
   const world = makeWorld();
   assert.equal(world.waveArena, true);
   assert.equal(world.platforms.length, 1, 'un solo piano, non isole');
+  // Quattro stanze, una per zona: ogni stanza ha le sue comparse, ma non sono
+  // più una per quadretto. I dettagli della pianta stanno in test-wave-map.mjs.
   const perZone = [1, 2, 3, 4].map((zone) => world.spawnPoints.filter((point) => point.zone === zone).length);
-  assert.deepEqual(perZone, [25, 25, 25, 25]);
+  assert.ok(perZone.every((count) => count >= 2), `comparse per zona: ${perZone.join(',')}`);
+  assert.ok(world.spawnPoints.length < 40, `${world.spawnPoints.length} comparse: troppe per quattro stanze`);
   assert.equal(world.gates.length, 3);
-  assert.ok(world.walls.length > 100, 'servono cunicoli veri');
-  // Tutti i muri sono solidi e non toccano il punto di partenza.
-  assert.ok(world.walls.every((wall) => wall.solid === true && wall.y1 > 1));
+  assert.ok(world.walls.length > 20, 'servono muri veri');
+  // Tutti gli ingombri sono solidi e nessuno tocca il punto di partenza.
+  assert.ok(world.walls.every((wall) => wall.solid === true && wall.y1 > 0.9));
   assert.equal(world.blockedAt(world.start.x, world.start.z, 0), false);
   // Un muro, preso dentro, blocca il passaggio; lo stesso punto senza muro no.
   const wall = world.walls.find((entry) => entry.y1 > 2.5);
@@ -217,17 +220,23 @@ test('i cancelli si aprono con le zone e restano muri finché sono chiusi', () =
   assert.ok(world.gates.every((gate) => !gate.open && gate.box.solid === true));
 });
 
-test('un’onda a cunicoli ha sempre una via d’uscita dal quadrante di partenza', () => {
+test('la stanza di partenza è chiusa ma il suo cancello è una porta, non un muro', () => {
   const world = makeWorld();
   // Il piano è unico e la partenza è sopra il terreno, non dentro un muro.
   const ground = world.groundAt(world.start.x, world.start.z, world.start.y + 1);
   assert.equal(ground, 0);
   assert.ok(Number.isFinite(world.killY));
-  // Le porte sono ai bordi dei quadranti e i cancelli occupano proprio quelle.
-  for (const gate of world.gates) {
-    assert.ok(Math.abs(gate.x) < 1 || Math.abs(gate.z) < 1, 'il cancello deve stare sul confine');
-    assert.equal(world.blockedAt(gate.x, gate.z, 0), false, 'il cancello non è un muro interno');
-  }
+  // Il primo cancello divide l'officina dalla sala macchine: le due zone si
+  // leggono ai suoi lati, e il passaggio in sé non è murato.
+  const gate = world.gates[0];
+  assert.equal(world.blockedAt(gate.x, gate.z, 0), false, 'il cancello non è un muro interno');
+  const across = gate.axis === 'z' ? 1.5 : 0;
+  const along = gate.axis === 'z' ? 0 : 1.5;
+  assert.equal(world.zoneAt(gate.x - across, gate.z - along), 1);
+  assert.equal(world.zoneAt(gate.x + across, gate.z + along), 2);
+  // Chiuso com'è all'inizio, il cancello è un collider pieno.
+  assert.equal(gate.box.solid, true);
+  assert.ok(world.boxes.includes(gate.box));
 });
 
 test('l’alleato sceglie il nemico più vicino e avanza evitando i muri', () => {

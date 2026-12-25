@@ -41,7 +41,7 @@ function wavesBest() {
 }
 
 /**
- * Ingresso nell'arena: un piano solo, quattro cunicoli, la squadra scelta e
+ * Ingresso nell'arena: un piano solo, quattro stanze, la squadra scelta e
  * la prima ondata dopo un respiro. Nessun portale, nessun cimelio, nessun boss:
  * qui si sopravvive e basta.
  */
