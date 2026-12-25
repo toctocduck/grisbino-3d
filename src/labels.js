@@ -58,10 +58,16 @@ export function plateName(name, max = PLATE_NAME_MAX) {
   return text.length > max ? `${text.slice(0, Math.max(1, max - 1))}…` : text;
 }
 
-/** Chiave usata per ridisegnare la tessera solo quando cambia qualcosa. */
+/**
+ * Chiave usata per ridisegnare la tessera solo quando cambia qualcosa. Il nome
+ * c'è o non c'è, quindi `names` entra nella chiave: la tessera senza testo e
+ * quella con il testo sono due disegni diversi, non lo stesso con una riga
+ * saltata, e senza questo pezzo la seconda non verrebbe ridisegnata.
+ */
 export function plateKey(state = {}) {
   const hp = state.hp == null ? '' : `${state.hp}/${state.hpMax}`;
-  return `${plateName(state.name)}|${hp}|${state.note || ''}|${state.tone || ''}`;
+  const names = state.names === false ? 'anon' : 'nome';
+  return `${names}|${plateName(state.name)}|${hp}|${state.note || ''}|${state.tone || ''}`;
 }
 
 /** Il cartellino è visibile solo se il personaggio è vivo e non troppo lontano. */
@@ -114,9 +120,49 @@ export function plateWidthForText(measureText, state = {}) {
   return plateWidthFor(Math.max(name, note) * PLATE_TEXT_MARGIN);
 }
 
-export function drawPlate(context, state, width = PLATE_WIDTH) {
+/** Altezza della barra vita, in pixel logici della tessera. */
+export const PLATE_BAR_HEIGHT = 12;
+/**
+ * Larghezza della tessera senza nome. Non è la tessera base vuotata: quella è
+ * quattro volte più larga che alta e sopra la testa diventerebbe un mattone.
+ * Qui la barra resta 4:1 ma occupa meno schermo, che è il motivo per cui nella
+ * vista dall'alto il testo sparisce.
+ */
+export const PLATE_COMPACT_WIDTH = 128;
+
+/**
+ * Barra vita della tessera. Estratta perché la usano due disposizioni: sotto il
+ * nome (y 42) e al centro quando il nome non c'è.
+ */
+function drawPlateBar(context, hp, hpMax, y, plateWidth) {
+  const ratio = hpRatio(hp, hpMax);
+  // La tessera compatta ha meno margine: con 24 per lato la barra resterebbe
+  // una scheggia in mezzo al vuoto.
+  const x = plateWidth <= PLATE_COMPACT_WIDTH ? 16 : 24;
+  const width = plateWidth - x * 2, height = PLATE_BAR_HEIGHT;
+  context.fillStyle = '#181018';
+  context.fillRect(x - 3, y - 3, width + 6, height + 6);
+  context.fillStyle = '#3a2a2a';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = hpColor(ratio);
+  context.fillRect(x, y, Math.round(width * ratio), height);
+  context.strokeStyle = '#fff8dc';
+  context.lineWidth = 1;
+  context.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
+}
+
+export function drawPlate(context, state, width = null) {
   const { name, hp, hpMax, note, tone } = state;
-  const plateWidth = Math.min(PLATE_MAX_WIDTH, Math.max(PLATE_WIDTH, Math.round(Number(width) || PLATE_WIDTH)));
+  // Vista dall'alto: la tessera resta, il testo no. La barra vita è informazione
+  // di gioco (chi è a terra si vede subito), il nome no: dall'alto i cartellini
+  // coprono i personaggi e il centro dello schermo.
+  const names = state.names !== false;
+  // Il minimo dipende dalla variante: la tessera senza nome è più stretta della
+  // base, e il limite a `PLATE_WIDTH` la riporterebbe al mattone da 256.
+  const minWidth = names ? PLATE_WIDTH : PLATE_COMPACT_WIDTH;
+  // `width` null vale la misura della variante: la tessera anonima non deve
+  // nascere larga 256 e poi stringersi solo perché il chiamante lo dice.
+  const plateWidth = Math.min(PLATE_MAX_WIDTH, Math.max(minWidth, Math.round(Number(width) || minWidth)));
   const center = plateWidth / 2;
   const family = PLATE_FONT_FAMILY;
   context.clearRect(0, 0, plateWidth, PLATE_HEIGHT);
@@ -129,9 +175,15 @@ export function drawPlate(context, state, width = PLATE_WIDTH) {
   context.lineWidth = 2;
   context.strokeRect(5, 5, plateWidth - 10, PLATE_HEIGHT - 10);
 
-  const label = plateName(name);
+  const label = names ? plateName(name) : '';
   // La misura serve solo a scegliere il corpo del testo: senza un contesto
   // capace di measureText (test, rasterizzatori) resta il corpo nominale.
+  if (!label) {
+    // Senza nome la barra si centra nella tessera: lasciarla a 42 la farebbe
+    // sembrare un cartellino col testo mancante invece di una barra.
+    if (hp != null) drawPlateBar(context, hp, hpMax, (PLATE_HEIGHT - PLATE_BAR_HEIGHT) / 2, plateWidth);
+    return;
+  }
   const measureAt = typeof context.measureText === 'function'
     ? (size) => {
       context.font = `700 ${size}px ${family}`;
@@ -158,19 +210,7 @@ export function drawPlate(context, state, width = PLATE_WIDTH) {
     context.fillText(text, center, hp == null ? PLATE_HEIGHT - 14 : 44);
   }
 
-  if (hp != null) {
-    const ratio = hpRatio(hp, hpMax);
-    const x = 24, y = 42, width = plateWidth - 48, height = 12;
-    context.fillStyle = '#181018';
-    context.fillRect(x - 3, y - 3, width + 6, height + 6);
-    context.fillStyle = '#3a2a2a';
-    context.fillRect(x, y, width, height);
-    context.fillStyle = hpColor(ratio);
-    context.fillRect(x, y, Math.round(width * ratio), height);
-    context.strokeStyle = '#fff8dc';
-    context.lineWidth = 1;
-    context.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
-  }
+  if (hp != null) drawPlateBar(context, hp, hpMax, 42, plateWidth);
 }
 
 function createCanvas(width, height) {
@@ -250,7 +290,9 @@ export class Nameplate {
     const key = plateKey(state);
     if (key === this.key) return false;
     this.key = key;
-    const desired = this.desiredWidth(state);
+    // Senza nome la tessera non deve allargarsi per un testo che non c'è: resta
+    // la misura base, e la barra si centra.
+    const desired = state.names === false ? PLATE_COMPACT_WIDTH : this.desiredWidth(state);
     const capped = this.externalCanvas
       ? Math.min(desired, Math.max(PLATE_WIDTH, Math.round((this.canvas?.width || PLATE_WIDTH * PLATE_SUPERSAMPLE) / PLATE_SUPERSAMPLE)))
       : desired;
@@ -301,8 +343,15 @@ export class Nameplates {
     this.entries = [];
   }
 
-  update(camera, active = true) {
+  /**
+   * @param {object} camera camera corrente, per la distanza massima
+   * @param {boolean} [active] false nasconde tutti i cartellini (menu, pausa)
+   * @param {{hideNames?: boolean}} [options] `hideNames` lascia la barra vita e
+   *   toglie il testo: è quello che serve alla vista dall'alto.
+   */
+  update(camera, active = true, options = {}) {
     this.active = active;
+    this.hideNames = options?.hideNames === true;
     for (let index = this.entries.length - 1; index >= 0; index--) {
       const entry = this.entries[index];
       const position = entry.position();
@@ -325,6 +374,7 @@ export class Nameplates {
       if (!visible) continue;
       entry.plate.sprite.position.set(position.x, position.y + (entry.offset ?? 2.1), position.z);
       entry.plate.set({
+        names: !this.hideNames,
         name: state.name ?? entry.name ?? '???',
         hp: state.hp ?? null, hpMax: state.hpMax ?? null,
         note: state.note ?? null, tone: state.tone ?? entry.tone ?? 'hero',

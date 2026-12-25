@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   PLATE_WIDTH, PLATE_HEIGHT, PLATE_MAX_WIDTH, PLATE_SCALE, PLATE_MAX_DISTANCE, PLATE_SUPERSAMPLE,
-  PLATE_NAME_MAX, PLATE_FONT, PLATE_MIN_FONT,
+  PLATE_NAME_MAX, PLATE_FONT, PLATE_MIN_FONT, PLATE_COMPACT_WIDTH, PLATE_BAR_HEIGHT,
   hpRatio, hpColor, plateName, plateKey, plateVisible, drawPlate, Nameplates,
   plateWidthFor, plateWidthForText, plateScaleFor, plateFontSize,
 } from './src/labels.js';
@@ -182,6 +182,53 @@ test('disegno su tessera larga: nome centrato e barra più lunga', () => {
   assert.equal(centered.args[1], PLATE_MAX_WIDTH / 2);
   // Il nome più lungo del gioco entra nella tessera massima senza essere accorciato.
   assert.equal(clamped.calls.some((call) => call.name === 'fillText' && call.args[0].includes('…')), false);
+});
+
+test('senza nome la tessera è compatta, senza testo e con la barra al centro', () => {
+  const context = fakeContext();
+  drawPlate(context, { names: false, name: 'Grisbino', hp: 1, hpMax: 4 });
+  assert.equal(context.calls.some((call) => call.name === 'fillText'), false, 'nessun nome disegnato');
+  assert.equal(context.calls.some((call) => call.name === 'strokeText'), false, 'nemmeno il contorno');
+  // La tessera resta 4:1 ma larga la metà: sopra la testa non è un mattone.
+  const background = context.calls.find((call) => call.name === 'fillRect' && call.args[1] === 2);
+  assert.equal(background.args[2], PLATE_COMPACT_WIDTH - 4);
+  const y = (PLATE_HEIGHT - PLATE_BAR_HEIGHT) / 2;
+  const bars = context.calls.filter((call) => call.name === 'fillRect' && call.args[1] === y);
+  const inner = PLATE_COMPACT_WIDTH - 32;
+  assert.ok(bars.some((call) => Math.round(call.args[2]) === Math.round(inner * 0.25)), 'barra al 25%, centrata');
+  // Nessuna vita: non c'è niente da mostrare, ma nemmeno un errore.
+  const empty = fakeContext();
+  drawPlate(empty, { names: false, name: 'Tom', hp: null });
+  assert.equal(empty.calls.some((call) => call.name === 'fillRect' && call.args[1] === y), false);
+  // La tessera normale continua a disegnare il nome: il default non cambia.
+  const named = fakeContext();
+  drawPlate(named, { name: 'Tom', hp: 3, hpMax: 3 });
+  assert.ok(named.calls.some((call) => call.name === 'fillText' && call.args[0] === 'Tom'));
+});
+
+test('la chiave separa il cartellino con nome da quello anonimo', () => {
+  const named = plateKey({ name: 'Grisbino', hp: 3, hpMax: 3 });
+  const anon = plateKey({ names: false, name: 'Grisbino', hp: 3, hpMax: 3 });
+  assert.notEqual(named, anon, 'due disegni diversi, due chiavi');
+  assert.equal(anon, plateKey({ names: false, name: 'Grisbino', hp: 3, hpMax: 3 }));
+});
+
+test('cartellini: hideNames toglie il testo e lascia la barra', () => {
+  const created = [];
+  const plates = new Nameplates({ createPlate: () => { const plate = fakePlate(); created.push(plate); return plate; } });
+  const player = { x: 0, y: 0, z: 0 };
+  plates.track({ name: 'Grisbino', position: () => player, state: () => ({ name: 'Grisbino', hp: 2, hpMax: 3 }) });
+  const camera = { position: { x: 0, y: 20, z: 0 } };
+  plates.update(camera, true, { hideNames: true });
+  assert.equal(created[0].state.names, false, 'la barra resta, il nome no');
+  assert.equal(created[0].state.hp, 2, 'la vita continua ad arrivare');
+  assert.equal(plates.hideNames, true);
+  plates.update(camera, true);
+  assert.equal(created[0].state.names, true, 'tornando dietro le spalle il nome riappare');
+  assert.equal(plates.hideNames, false);
+  // Un aggiornamento senza opzioni non deve lasciare la modalità appesa.
+  plates.update(camera, true, {});
+  assert.equal(created[0].state.names, true);
 });
 
 test('cartellini: posizione sopra la testa e stato aggiornato', () => {

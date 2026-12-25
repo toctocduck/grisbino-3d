@@ -6,7 +6,9 @@
 // test resta eseguibile da solo.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAMERA_MODES, TOP_DEFAULTS, dampYaw, normalizeCameraMode, topHeightFor, topPose } from './src/camera-top.js';
+import {
+  CAMERA_MODES, TOP_DEFAULTS, dampYaw, normalizeCameraMode, orbitYaw, topHeightFor, topPose, topViewYaw,
+} from './src/camera-top.js';
 import {
   CAMERA_PREF_KEY, loadCameraMode, loadCameraPrefs, loadCameraSticky,
   saveCameraMode, saveCameraPrefs, saveCameraSticky,
@@ -133,7 +135,7 @@ test('la quota scende quando il campo visivo si allarga, così la scala resta la
   const tablet = topHeightFor(66);
   const phone = topHeightFor(74);
   assert.ok(desktop > tablet && tablet > phone, 'più campo visivo, meno quota');
-  close(desktop, 24, 0.05);
+  close(desktop, TOP_DEFAULTS.height, 0.05);
   // L'area inquadrata in verticale è la stessa: 2 × quota × tan(fov/2).
   const seen = (fov) => 2 * topHeightFor(fov) * Math.tan((fov * Math.PI) / 360);
   close(seen(60), TOP_DEFAULTS.reach, 0.02);
@@ -146,10 +148,53 @@ test('la quota scende quando il campo visivo si allarga, così la scala resta la
   assert.equal(topHeightFor(Number.NaN), topHeightFor(60));
 });
 
+test('la vista è più stretta di prima: il personaggio occupa più schermo', () => {
+  // Era reach 27,7 e quota 24: la vista sembrava tirata indietro. Il taglio è
+  // di circa un terzo, e l'anticipo scala con l'area per non spingere il gatto
+  // verso il bordo.
+  assert.ok(TOP_DEFAULTS.reach <= 20, `reach ancora larga: ${TOP_DEFAULTS.reach}`);
+  assert.ok(TOP_DEFAULTS.height < 20, `quota ancora alta: ${TOP_DEFAULTS.height}`);
+  const ratio = TOP_DEFAULTS.lead / TOP_DEFAULTS.reach;
+  close(ratio, 3.2 / 27.7, 0.005);
+  // Il telefono non deve vedere un'area più larga: la quota scende col fov.
+  const seen = (fov) => 2 * topHeightFor(fov) * Math.tan((fov * Math.PI) / 360);
+  close(seen(74), TOP_DEFAULTS.reach, 0.02);
+});
+
 test('main.js chiede la quota al modulo invece di scriverla a mano', () => {
   const main = read('./src/main.js');
   assert.ok(main.includes('topHeightFor(camera.fov)'), 'la quota segue il campo visivo della camera');
   assert.equal(main.includes('TOP_DEFAULTS.height'), false, 'nessuna quota fissa rimasta nel gioco');
+});
+
+/* ---------- giro col mouse ---------- */
+
+test('il mouse accumula uno scarto di imbardata e lo riporta in [-π, π]', () => {
+  close(orbitYaw(0, 0.4), 0.4);
+  close(orbitYaw(0.4, 0.4), 0.8);
+  close(orbitYaw(0, 0), 0, 1e-12);
+  // Un giro intero non lascia l'angolo a 6,28: l'accumulo si richiude.
+  close(orbitYaw(3.1, 0.2), 3.3 - Math.PI * 2, 1e-9);
+  assert.equal(orbitYaw(Number.NaN, 'a'), 0, 'input rotto: nessuno scarto');
+  close(orbitYaw(0, 9), 9 - Math.PI * 2, 1e-9);
+});
+
+test('lo scarto del mouse si somma all’imbardata inseguita, senza perdere il perno', () => {
+  close(topViewYaw(0.5, 0.25), 0.75);
+  close(topViewYaw(0, 0), 0, 1e-12);
+  assert.equal(topViewYaw(0.5, Number.NaN), 0.5, 'delta rotto: resta l’imbardata');
+  // Girare intorno al personaggio non lo sposta: il bersaglio resta alla
+  // distanza `lead` dai piedi, qualunque sia lo scarto.
+  const player = { x: 6, y: 2, z: -3 };
+  for (const orbit of [0, 0.6, -1.4, Math.PI]) {
+    const pose = topPose({ ...player, yaw: topViewYaw(0.3, orbit) });
+    const dx = pose.target.x - player.x;
+    const dz = pose.target.z - player.z;
+    close(Math.hypot(dx, dz), TOP_DEFAULTS.lead, 1e-9);
+    close(pose.position.x, pose.target.x);
+    close(pose.position.z, pose.target.z);
+    close(pose.position.y, player.y + TOP_DEFAULTS.height);
+  }
 });
 
 /* ---------- smorzamento dell’imbardata ---------- */
@@ -312,6 +357,26 @@ test('i comandi dichiarano il tasto e la via senza tastiera', () => {
   // Chi gioca col dito o con la croce direzionale non ha V: la pausa è la via.
   assert.ok(src.includes("in pausa: la casella della vista dall'alto"), 'la croce direzionale passa dalla pausa');
   assert.ok(src.includes("keys: ['Casella pausa']"), 'il touch passa dalla pausa');
+});
+
+test('il giro del mouse è agganciato in main.js e parte da zero a ogni riavvio', () => {
+  const main = read('./src/main.js');
+  assert.ok(main.includes('orbitYaw(topOrbit, input.yaw)'), 'lo scarto del mouse si accumula');
+  assert.ok(main.includes('topViewYaw(topYaw, topOrbit)'), 'lo scarto entra nell’imbardata della vista');
+  assert.ok(main.includes('camYaw = viewYaw'), 'i comandi si leggono sulla vista girata, non su quella inseguita');
+  // Il perno: la posa parte dai piedi del personaggio, non dall'origine.
+  assert.ok(main.includes('x: player.p.x,'), 'la posa parte dal personaggio');
+  // Cambiando modo e tornando dietro le spalle lo scarto non deve restare appeso.
+  const resets = (main.match(/topOrbit = 0;/g) || []).length;
+  assert.ok(resets >= 2, `lo scarto si azzera al riavvio e al cambio modo: ${resets}`);
+});
+
+test('dall’alto i cartellini perdono il nome e tengono la barra vita', () => {
+  const main = read('./src/main.js');
+  assert.ok(
+    main.includes("plates.update(camera, g.state === 'play', { hideNames: cameraMode.id === 'alto' })"),
+    'la vista dall’alto passa hideNames al gestore dei cartellini',
+  );
 });
 
 test('il modulo della vista dall’alto resta matematica pura, senza three.js', () => {

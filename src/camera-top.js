@@ -13,6 +13,13 @@
 // premuta sembrerebbe cambiare significato da sola. `dampYaw` insegue con una
 // velocità massima, quindi un quarto di giro costa un quinto di secondo.
 //
+// Il mouse gira comunque l'inquadratura, e il perno del giro è il personaggio:
+// `orbitYaw` accumula lo spostamento del mouse in uno scarto, `topViewYaw` lo
+// somma all'imbardata inseguita, e `topPose` sposta la telecamera a partire dai
+// piedi del personaggio. Lo scarto è relativo e non assoluto: chi non tocca il
+// mouse non perde l'inseguimento della faccia, chi lo tocca guarda il mondo da
+// un altro lato senza che il personaggio si sposti dal centro dello schermo.
+//
 // Il resto della matematica è pura: niente three.js qui dentro, così la si può
 // provare in Node senza stub della scena.
 
@@ -20,21 +27,27 @@ import { shortestAngle, wrapAngle } from './camera.js';
 
 export const TOP_DEFAULTS = Object.freeze({
   // Quanto è alta la telecamera sul personaggio, in unità di mondo. Con il
-  // campo visivo di 60° in verticale si vedono circa 27 unità di mondo, cioè
-  // il ring intero e i nemici che stanno per arrivare addosso.
-  height: 24,
+  // campo visivo di 60° in verticale si vedono circa 19 unità di mondo: il
+  // gatto occupa più schermo, e si vedono comunque il ring e chi sta per
+  // arrivare addosso. Era 24/27,7 e la vista sembrava tirata indietro.
+  height: 16.5,
   // Quante unità di mondo si vogliono vedere in verticale. Il telefono allarga
   // il campo visivo (74° quando lo schermo è stretto), quindi la quota si
   // ricalcola da qui: altrimenti dall'alto il telefono vedrebbe un'area quasi
   // doppia di quella del desktop, e il personaggio sembrerebbe una formica.
-  reach: 27.7,
+  reach: 19,
   // Quanto la telecamera si sposta in avanti rispetto ai piedi: serve a
   // lasciare il personaggio un po' sotto il centro e vedere di più dove si va.
-  lead: 3.2,
+  // Resta la stessa frazione dell'area inquadrata, così accorciando la vista
+  // il personaggio non scivola verso il bordo.
+  lead: 2.2,
   // Velocità massima di rotazione, in radianti al secondo.
   turnRate: 7,
   minHeight: 12,
-  maxHeight: 40,
+  // Tetto di sicurezza: con `reach` più corto la quota normale sta a 16,5, e
+  // 40 non serviva più. Serve solo a impedire che un fov assurdo porti la
+  // telecamera a mezzo chilometro.
+  maxHeight: 30,
 });
 
 /** Le due modalità. `spalla` è quella storica, dietro al personaggio. */
@@ -115,4 +128,34 @@ export function dampYaw(current, target, dt, rate = TOP_DEFAULTS.turnRate) {
   const delta = shortestAngle(from, to);
   const turn = Math.sign(delta) * Math.min(Math.abs(delta), step);
   return wrapAngle(from + turn);
+}
+
+/**
+ * Giro manuale dell'inquadratura, accumulato dal mouse.
+ *
+ * L'offset non è un'imbardata assoluta ma uno scarto rispetto a quella del
+ * personaggio: la vista continua a inseguire la faccia, e il mouse sposta il
+ * punto di osservazione intorno al personaggio, che resta il perno. Tenere lo
+ * scarto invece dell'angolo serve a non perdere l'inseguimento: chi non tocca
+ * il mouse non vede nessuna differenza rispetto a prima.
+ *
+ * @param {number} current scarto attuale, in radianti
+ * @param {number} delta movimento del mouse nel fotogramma (quello di `input.yaw`)
+ * @returns {number} scarto nuovo, normalizzato in [-π, π]
+ */
+export function orbitYaw(current, delta = 0) {
+  return wrapAngle(finite(current) + finite(delta));
+}
+
+/**
+ * Imbardata con cui si guarda il personaggio: quella inseguita più lo scarto
+ * del mouse. Il perno resta il personaggio, perché `topPose` sposta la
+ * telecamera a partire da lui, non dall'origine del mondo.
+ *
+ * @param {number} yaw imbardata inseguita (quella del personaggio, smorzata)
+ * @param {number} [orbit] scarto accumulato dal mouse
+ * @returns {number} imbardata della vista, normalizzata in [-π, π]
+ */
+export function topViewYaw(yaw, orbit = 0) {
+  return wrapAngle(finite(yaw) + finite(orbit));
 }
