@@ -105,6 +105,23 @@ function startWaves(squadNames = []) {
   api.hintTimer = setTimeout(() => ui.show(hint, false), 9000);
 }
 
+/**
+ * Un nemico delle ondate è caduto: il conto si aggiorna subito, non a fine
+ * fotogramma. Prima si misurava la differenza di `g.kills` fra due punti del
+ * fotogramma, ma il colpo di basso e la carica uccidono prima che quella
+ * misura cominci: le uccisioni della mano del giocatore non entravano mai nel
+ * conto, l'ondata restava aperta e la mappa vuota.
+ */
+function noteWaveKill() {
+  const run = g.waveRun;
+  if (!run || run.phase !== 'play') return;
+  if (g.mode !== 'waves' || g.state !== 'play') return;
+  const next = registerKill(run, 1);
+  g.waveRun = next;
+  // L'intermezzo parte quando l'ultimo nemico cade, non un fotogramma dopo.
+  if (next.phase === 'cleared') g.waveTimer = 0;
+}
+
 /** Punto di comparsa in una zona aperta, lontano dal giocatore. */
 function wavesSpawnPoint(zones) {
   const player = g.player;
@@ -266,17 +283,13 @@ function stepWaves(dt) {
       ui.toast(`${ally.name} è ko.`, 2200);
     }
   }
-  const before = g.kills;
-  const wasCleared = g.waveRun?.phase === 'cleared';
-  for (const key of ['gems', 'enemies']) {
+  // I colpi a distanza volano anche nell'arena: senza questa riga restavano
+  // fermi a mezz'aria davanti al giocatore.
+  for (const key of ['gems', 'enemies', 'thrown']) {
     g[key].forEach((entity) => { if (!(cheats.freeze && key === 'enemies')) entity.update?.(dt, g); });
     g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
   }
   api.settleCrowd();
-  const killed = Math.max(0, g.kills - before);
-  if (killed > 0 && g.waveRun) g.waveRun = registerKill(g.waveRun, killed);
-  // L'intermezzo parte quando l'ultimo nemico cade, non un fotogramma dopo.
-  if (g.waveRun && !wasCleared && g.waveRun.phase === 'cleared') g.waveTimer = 0;
   fx.update(dt);
   if (g.state !== 'play') return;
   updateWaves(dt);
@@ -294,5 +307,8 @@ function stepWaves(dt) {
   });
   ui.setBoss(status.wave ? `Ondata ${status.wave}` : null, g.waveRun?.total ? 1 - status.remaining / g.waveRun.total : 0);
 }
+  // Ascoltatore montato una volta sola: conta i nemici che cadono e resta
+  // inerte quando l'arena non è in corso (`g.waveRun` è null).
+  g.onEnemyKilled = noteWaveKill;
   return { WAVES_CLEAR_DELAY, WAVES_READY_DELAY, announceWave, endWaves, spawnWaveFoe, startWaves, stepWaves, updateWaves, wavesBest, wavesHeroDown, wavesOpen, wavesSpawnPoint, wavesTotalLevels };
 }

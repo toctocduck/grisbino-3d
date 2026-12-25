@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { World } from './src/world.js';
 import { Enemy } from './src/entities.js';
 import { Ally } from './src/allies.js';
+import { createWavesScreen } from './src/main/waves.js';
 import { findFriend } from './src/levels.js';
 import { nearestFoe, advance, inReach } from './src/allies.js';
 import { weaponFor } from './src/weapons.js';
@@ -363,6 +364,97 @@ test('il record delle ondate entra nei salvataggi senza rompere i vecchi file', 
   assert.ok(progression.includes('waves: { best: clampInt(value.waves?.best, 0, 9999, 0) }'));
   assert.ok(savefile.includes("waves: { best: clamp(normalized.waves?.best, 0, MAX_WAVES) }"));
   assert.ok(savefile.includes('Record delle ondate fuori intervallo'));
+});
+
+/** Banco di prova dell'arena: un fotogramma vero di stepWaves, senza browser. */
+const arenaScreen = () => {
+  const scene = new THREE.Scene();
+  const world = new World(scene, WAVE_LEVEL, {});
+  const fx = { burst() {}, sweep() {}, update() {}, clear() {}, ring() {}, fart() {} };
+  const g = {
+    mode: 'waves', state: 'play', scene, world, kills: 0, gems: [], enemies: [], thrown: [], allies: [],
+    bosses: [], shots: [], crates: [], friends: [], doors: [], relics: [], hints: new Set(),
+    time: 0, activePowers: {}, waveSpawnT: 0, waveTimer: 3, streak: {}, ammo: {},
+    audio: { sfx() {} }, fx, hintOnce() {}, onBossDefeated() {}, gainAmmo() {}, collectGem() {},
+    noShotT: 0, throwCd: 0,
+  };
+  g.player = {
+    p: new THREE.Vector3(-16, 0.05, -16), facing: 0, charging: 0, hp: 3, hpMax: 3,
+    health: 3, healthMax: 3, robot: false, chargeStall: 0, stallMax: 1,
+    update() { return { slap: true }; },
+  };
+  const ui = { updateDamage() {}, clearDamage() {}, setHud() {}, setBoss() {}, toast() {}, show() {}, dialog() {} };
+  const api = {
+    g, scene, playerLight: { intensity: 0 }, sun: { intensity: 0 },
+    hemi: { color: { setHex() {} }, intensity: 0 }, hint: {},
+    input: { hit: () => false, reset() {} }, persist() {}, progress: {}, ui, fx, audio: g.audio, cheats: {},
+    updatePowers() {}, movementYaw: () => 0, chargeCollisions() {}, settleCrowd() {},
+    weaponStrike() {}, throwShot() {},
+    announceLifeLost() {}, THROW_COOLDOWN: 0.4, clearLevel() {},
+  };
+  return { g, api, screen: createWavesScreen(api) };
+};
+
+/** Ondata 1 con tutti e quattro i nemici già comparsi. */
+const armedRun = (total = waveCount(1)) => {
+  let run = beginWave(newWaveRun({ squad: [] }), 1);
+  for (let i = 0; i < total; i++) run = registerSpawn(run, 1);
+  return run;
+};
+
+test('in arena l’uccisione conta quando il nemico cade, anche col colpo di basso', () => {
+  const { g, api, screen } = arenaScreen();
+  g.waveRun = armedRun();
+  assert.equal(pendingSpawns(g.waveRun), 0, 'l’ondata deve avere tutti i nemici in scena');
+  const enemy = new Enemy(g, waveFoe('guard', 1), new THREE.Vector3(-15, 0.45, -16));
+  g.enemies.push(enemy);
+  // Il colpo di basso uccide dentro la fase di attacco, cioè prima che il
+  // vecchio conteggio a differenza di g.kills cominciasse a misurare.
+  api.weaponStrike = () => { enemy.hit(g, 'slap', 99); };
+  screen.stepWaves(1 / 60);
+  assert.equal(enemy.dead, true, 'il nemico deve cadere');
+  assert.equal(g.kills, 1);
+  assert.equal(g.waveRun.remaining, waveCount(1) - 1, 'l’uccisione deve entrare nel conto dell’ondata');
+  assert.equal(g.waveRun.phase, 'play');
+});
+
+test('in arena l’ondata si chiude a conto esaurito e la successiva parte da sola', () => {
+  const { g, api, screen } = arenaScreen();
+  const total = waveCount(1);
+  g.waveRun = armedRun(total);
+  api.weaponStrike = () => {
+    const target = g.enemies.find((enemy) => !enemy.dead);
+    if (target) target.hit(g, 'slap', 99);
+  };
+  for (let i = 0; i < total; i++) {
+    g.enemies.push(new Enemy(g, waveFoe('guard', 1), new THREE.Vector3(-15, 0.45, -16)));
+    screen.stepWaves(1 / 60);
+    assert.equal(g.waveRun.remaining, total - 1 - i, `restano ${total - 1 - i} nemici`);
+    // Con la mappa vuota e il conto aperto la partita si bloccherebbe: qui il
+    // conto si chiude insieme all’ultimo nemico.
+    if (i === total - 1) {
+      assert.equal(g.waveRun.phase, 'cleared', 'a conto zero l’ondata è chiusa');
+      assert.equal(g.waveRun.remaining, 0);
+    }
+  }
+  assert.equal(g.enemies.length, 0, 'in mappa non deve restare nessuno');
+  // L’intermezzo: dopo la pausa parte l’ondata 2, più lunga di tre.
+  for (let i = 0; i < 220 && g.waveRun.wave === 1; i++) screen.stepWaves(1 / 60);
+  assert.equal(g.waveRun.wave, 2, 'la seconda ondata deve partire da sola');
+  assert.equal(g.waveRun.remaining, waveCount(2));
+  assert.equal(g.waveRun.phase, 'play');
+});
+
+test('in arena i colpi a distanza volano e si spengono come nelle tappe', () => {
+  const { g, screen } = arenaScreen();
+  g.waveRun = armedRun();
+  const shot = { dead: false, frames: 0, update() { this.frames += 1; }, dispose() {} };
+  g.thrown.push(shot);
+  screen.stepWaves(1 / 60);
+  assert.equal(shot.frames, 1, 'il colpo deve essere aggiornato anche nell’arena');
+  shot.dead = true;
+  screen.stepWaves(1 / 60);
+  assert.equal(g.thrown.length, 0, 'un colpo spento va tolto dalla lista');
 });
 
 console.log(`\n${passed} test sulla modalità a ondate superati`);

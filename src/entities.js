@@ -300,6 +300,10 @@ export class Enemy {
   }
   die(g) {
     this.dead = true; g.fx.burst(this.pos.clone().setY(this.pos.y + 0.7), this.def.color, 14, 6); g.kills++;
+    // Chi conta le uccisioni per modalità (le ondate) lo viene a sapere qui,
+    // dove il nemico muore davvero: il conto non dipende più da chi se ne
+    // accorge e in quale punto del fotogramma.
+    g.onEnemyKilled?.(this);
     // Le fette sono punteggio, non munizioni: valgono poco e valgono uguale.
     // Prima un boss lasciava 180 fette contro obiettivi da 35-55, cioè tre
     // obiettivi in un colpo solo, e il contatore perdeva ogni significato.
