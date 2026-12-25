@@ -62,7 +62,7 @@ Chi decide cosa suona è `main.js`: `playMenuTrack(track)` scrive la richiesta n
 | codex | shader | palette seme 11, cielo del borgo |
 | collection | scene | `silicio-1` |
 | saves | shader | palette seme 23, tramonto |
-| waves | scene | l'arena a cunicoli (`WAVE_LEVEL`) |
+| waves | scene | le quattro stanze dell'arena (`WAVE_LEVEL`) |
 | commands | shader | palette seme 37, notte verde |
 | tome | none | resta l'illustrazione |
 
@@ -508,7 +508,7 @@ Ogni amico ha una natura, e ogni natura è forte contro due o tre tipi di nemico
 
 ## Modalità a ondate: «GRISBINO CI HAI ROTTO IL C4220!»
 
-A partita finita, cioè con tutte le tappe della storia completate, il menu accende il pulsante «Ondate». Il nome completo della modalità è il suo sottotitolo: Grisbino ha rotto il C4220 e le ondate non finiscono più. L'arena è un piano unico di 68 unità diviso in quattro quadranti a cunicoli, collegati a anello da tre cancelli: ogni labirinto 5×5 è scavato in profondità con un seme fisso, quindi i corridoi sono sempre gli stessi e si possono imparare. Ogni tre ondate si apre una zona in più, fino a quattro: `updateWaveGates()` in `src/world.js` rende solido o attraversabile il cancello, e il muro della zona chiusa resta un muro vero, non una decorazione. I nemici delle ondate girano al largo dai muri grazie a `blockedAt()`, che il resto del gioco non usa.
+A partita finita, cioè con tutte le tappe della storia completate, il menu accende il pulsante «Ondate». Il nome completo della modalità è il suo sottotitolo: Grisbino ha rotto il C4220 e le ondate non finiscono più. L'arena è un piano unico di 68 unità con quattro stanze che coprono tutto il lotto: l'officina della partenza (20×32), la sala macchine col C4220 in mezzo (22×32), il magazzino con tre scaffalature lunghe (20×32) e la caldaia (62×30). La pianta non è generata dal seme: sta in `src/wave-map.js` come tabella di stanze, e i muri si ricavano da lì togliendo le aperture, così non possono esistere fessure fra una stanza e l'altra. `buildWaveMap()` restituisce muri, davanzali, cancelli, mobili e punti di comparsa; `waveMapProblems()` controlla la pianta senza costruire la scena e `test-wave-map.mjs` la mette alla prova con un cammino a griglia. Le aperture sono di due tipi: i tre cancelli larghi 6,4, che riempiono esattamente il buco del muro e si aprono uno per zona con `updateWaveGates()`, e le quindici finestre, chiuse in basso da un davanzale solido con le assi inchiodate: da lì non si passa, ma il nemico compare un passo dentro la stanza. I mobili sono copertura: casse e banchi sotto 1,2 si saltano e si calpestano, scaffalature, macchina e caldaia si aggirano e fermano i nemici. Il giro attorno alla macchina della sala è il posto dove si tira il fiato, e i nemici girano al largo dai muri grazie a `blockedAt()`, che il resto del gioco non usa.
 
 Le regole sono in `src/waves.js`, tutte pure e testabili: l'ondata 1 ha quattro nemici, poi tre in più a ogni giro (7, 10, 13...), con un massimo di sette in scena alla volta e una difficoltà che sale ogni quattro ondate. La squadra si sceglie nel pannello, fino a quattro amici fra quelli liberati nella partita, e si può entrare anche da soli: i compagni sono un vantaggio, non un pedaggio. I compagni non controllati li gestisce `Ally` in `src/allies.js`: cercano il nemico più vicino, avanzano evitando i muri, colpiscono con la loro arma e l'affinità, e perdono salute a contatto con un mostro: un punto di barra per contatto, un cuore ogni barra svuotata, quindi nove contatti per un amico da tre cuori e ventuno per un gatto da sette, mentre un compagno robot perde carica e si blocca cinque secondi. Quando chi è al comando esaurisce i cuori, `heroDown()` passa il comando al compagno successivo, che lascia la CPU e diventa il giocatore con le vite della sua specie; la fila parte da Grisbino e finisce con l'ultimo amico. Quando cade anche l'ultimo, la partita si chiude: il pannello `#wavesover` mostra ondata raggiunta, nemici abbattuti e record, e il record finisce in `progress.waves.best`, che sopravvive al salvataggio `.grisb` senza sbloccare nulla da solo. L'arena resta un livello sintetico (`WAVE_LEVEL`) fuori da `LEVELS`: niente portale, niente cimeli, niente boss, solo sopravvivenza.
 
@@ -516,7 +516,7 @@ Le regole sono in `src/waves.js`, tutte pure e testabili: l'ondata 1 ha quattro 
 
 La gabbia non si sblocca a partita finita come le ondate: si sblocca con la partita davvero chiusa, cioè quando l'ultima tappa delle dieci zone, «La gara di bob», risulta completata. Fino a quel momento la zona non esiste sulla mappa: non è un segnaposto grigio con un lucchetto, è un nodo in meno. `bossRushUnlocked(progress)` in `src/boss-rush.js` guarda solo `progress.best[FINAL_LEVEL.id].done`, e `mapRegionState('bossrush', progress)` restituisce `locked: true` con zero tappe; `_buildWorldMap` in `src/ui.js` filtra le regioni con `bonus` e non la disegna affatto. Quando si sblocca compare in basso a destra con cornice dorata e stellina, ultima della fila: il clic non apre una sotto-mappa, perché non ci sono cinque tappe da mostrare, ma chiama `onBonus`, cioè il pannello della gabbia.
 
-Il piano è un ring da torneo, non una gabbia: `BOSS_RUSH_LEVEL` in `src/boss-rush.js` accende `ringArena` e `World.buildRingArena()` monta una piazza da 74, una pedana da 34 rialzata di un gradino, la cornice dorata, quattro pali con due giri di corda, le tribune sui due lati e otto aste con lo stendardo. Nessun muro, nessun cunicolo, nessun cancello: si combatte a viso aperto e il boss ha mezza pedana libera per girarti intorno. Prima era il riuso dell'arena a cunicoli delle ondate (`WAVE_LEVEL`), cioè quattro labirinti 5×5 di muri: ingiocabile, e non era una gabbia metaforica.
+Il piano è un ring da torneo, non una gabbia: `BOSS_RUSH_LEVEL` in `src/boss-rush.js` accende `ringArena` e `World.buildRingArena()` monta una piazza da 74, una pedana da 34 rialzata di un gradino, la cornice dorata, quattro pali con due giri di corda, le tribune sui due lati e otto aste con lo stendardo. Nessun muro, nessun cunicolo, nessun cancello: si combatte a viso aperto e il boss ha mezza pedana libera per girarti intorno. Prima era il riuso dell'arena delle ondate (`WAVE_LEVEL`), che allora era fatta di quattro labirinti 5×5 di muri: ingiocabile, e non era una gabbia metaforica.
 
 Le corde sono solide. `addRingRail()` mette quattro box invisibili alti 2,6 sui lati del quadrato, alla quota delle corde (16), e i pali restano dentro gli stessi box: prima erano disegno puro, si passava in mezzo e si finiva sulla piazza con un salto, che è esattamente il difetto che si vedeva giocando. Le corde non entrano in `walls`, che è la lista dei muri delle ondate: sono un'altra cosa, e `test-boss-rush.mjs` continua a pretendere zero muri e zero cancelli. Anche i tre gradoni per lato e le due panche dei giudici sono solidi, così chi scavalca le corde si ferma sul primo gradone invece di entrare dentro la folla.
 
@@ -936,6 +936,7 @@ src/
   player.js        movimento, collisioni AABB, salto/planata/TURBO/colpo, vite (`hp`), barra (`health`), carica e stallo del robot
   world.js         generatore procedurale: isole, mappe-arena, lift, trappole e atmosfere
   arena-layout.js  le otto forme delle mappe-arena: piani puri, vincoli di salto e addobbo della piazza
+  wave-map.js      la pianta dell'arena delle ondate: quattro stanze, aperture, mobili e comparse
   entities.js      gemme, casse, nemici, boss, proiettili dei boss, amici, checkpoint, portali, porte
   boss-attacks.js  repertorio dei boss per tipo: mosse, tempi, armi in mano e limiti
   levels.js        4 lezioni della zona 0, 50 livelli nuovi, 10 regioni e 5 livelli legacy
@@ -1012,7 +1013,8 @@ test-avatar.mjs   test della riserva, del cambio avatar e della catena di morte 
 test-gameover.mjs test della fine della fila, della schermata GAME OVER e del riavvio della zona
 test-zone.mjs     test della persistenza degli amici per zona, della squadra di zona e del codice «amici»
 test-affinity.mjs test delle nature, dei moltiplicatori, delle sintesi e dei consigli di squadra
-test-waves.mjs    test delle ondate, dell'arena a cunicoli, dei cancelli, degli alleati e del record
+test-waves.mjs    test delle ondate, dell'arena a stanze, dei cancelli, degli alleati e del record
+test-wave-map.mjs test della pianta dell'arena: stanze, muri, finestre, cammini e determinismo
 test-intro.mjs    test della zona 0: lezioni, stivali, TURBO, portale e consegna
 test-dream.mjs    test dello shader del sogno: GLSL, uniformi, limiti, niente velo e ripiego
 test-zone0.mjs    test del brano di apertura: note, variazioni, timbri e aggancio ai livelli
