@@ -3,6 +3,7 @@
 
 import { kitFor } from './audio-kits.js';
 import { levelMusicChart } from './midi-charts.js';
+import { MINIGAME_TYPES } from './minigame-core.js';
 
 export const LEGACY_LEVELS = [
   {
@@ -335,7 +336,9 @@ const BOSS_NAMES = {
   finale: ['Il Drone che Chiede Permesso', 'Il Drone Timido', 'Il Drone del Vicino', 'Il Drone con la Licenza'],
 };
 
-const MINIGAME_ROTATION = ['quick', 'bomb', 'air'];
+// La rotazione delle porte bonus è l'elenco dei minigiochi veri: aggiungerne uno
+// in src/minigame-core.js lo mette in giro, senza toccare i livelli.
+const MINIGAME_ROTATION = MINIGAME_TYPES;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 function mixColor(a, b, amount) {
   const t = clamp01(amount);

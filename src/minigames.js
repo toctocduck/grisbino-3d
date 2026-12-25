@@ -14,6 +14,21 @@ export const MINIGAME_CANVAS_WIDTH = 320;
 export const MINIGAME_CANVAS_HEIGHT = 180;
 export const MINIGAME_CONTEXT_SCALE = 0.5;
 
+/**
+ * Disegno per tipo di minigioco. Il metodo sta nella classe, la tabella dice
+ * quale usare: un tipo nuovo che non è qui ricade sul corridore, così la porta
+ * non resta con il canvas vuoto.
+ */
+export const MINIGAME_RENDERERS = {
+  quick: '_renderQuick',
+  bomb: '_renderBomb',
+  air: '_renderAir',
+  catch: '_renderCatch',
+  echo: '_renderEcho',
+  shell: '_renderShell',
+  tug: '_renderTug',
+};
+
 export class MinigameUI {
   constructor(audio) {
     this.audio = audio;
@@ -133,58 +148,169 @@ export class MinigameUI {
     ctx.font = '16px monospace'; ctx.fillText('Riprova o torna indietro', 320, 245);
   }
 
+  /* ---------- disegno: un metodo per minigioco ---------- */
+  // Il gioco porta i numeri, il disegno sa come si vedono. Con sette porte la
+  // catena di if diventava illeggibile, quindi ogni tipo ha il suo metodo e la
+  // tabella qui sotto fa da indice. Un tipo nuovo senza disegno ricade sul
+  // corridore, che è il disegno più generico.
+
+  _renderQuick(game) {
+    this._background('#17213a', '#6a3a6a');
+    const ctx = this.ctx;
+    ctx.fillStyle = '#2a1a2a'; ctx.fillRect(0, 280, 640, 80);
+    this._cat(180, 280, '#8d939c');
+    this._cat(460, 280, '#b84a5a', false, true);
+    ctx.textAlign = 'center'; ctx.font = 'bold 28px monospace';
+    ctx.fillStyle = game.phase === 'go' ? '#44ff88' : game.phase === 'wait' ? '#ffd23a' : '#ff8a8a';
+    ctx.fillText(game.phase === 'go' ? 'ORA!' : game.phase === 'wait' ? 'ASPETTA...' : 'ROUND FINITO', 320, 92);
+    ctx.fillStyle = '#fff'; ctx.font = '22px monospace'; ctx.fillText(`${game.playerWins} - ${game.cpuWins}`, 320, 140);
+    ctx.beginPath(); ctx.arc(320, 190, 28, 0, Math.PI * 2); ctx.fillStyle = game.phase === 'go' ? '#44ff88' : '#ffd23a'; ctx.fill();
+  }
+
+  _renderBomb(game) {
+    this._background('#5aa7d8', '#d8f3ff');
+    const ctx = this.ctx;
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.setLineDash([10, 12]); ctx.beginPath(); ctx.moveTo(0, 180); ctx.lineTo(640, 180); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#d23a3a'; ctx.fillRect(game.cpuX - game.cpuWidth / 2, 66, game.cpuWidth, 20);
+    // La racchetta è il gatto: quello che si vede è quello che para la bomba.
+    this._cat(game.playerX, game.feetY, '#8d939c');
+    ctx.fillStyle = '#2a1a10'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('CPU', game.cpuX, 52); ctx.fillText('GRISBINO', game.playerX, game.feetY + 30);
+    if (game.ball) {
+      const ball = game.ball;
+      ctx.fillStyle = '#20232b'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ball.x + 7, ball.y - 8); ctx.quadraticCurveTo(ball.x + 18, ball.y - 22, ball.x + 10, ball.y - 28); ctx.stroke();
+      ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.arc(ball.x + 10, ball.y - 29, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#2a1a10'; ctx.font = 'bold 30px monospace'; ctx.fillText(`${game.playerPoints} - ${game.cpuPoints}`, 320, 172);
+  }
+
+  _renderAir(game) {
+    const ctx = this.ctx;
+    this._background('#5a3a8a', '#ffb48a');
+    ctx.fillStyle = 'rgba(255,255,255,.18)';
+    for (let i = -1; i < 7; i++) {
+      const x = i * 130 - (game.scroll * 0.25) % 130;
+      ctx.beginPath(); ctx.arc(x, 280, 95, Math.PI, 0); ctx.fill();
+    }
+    ctx.fillStyle = '#3a2a3a'; ctx.fillRect(0, 280, 640, 80);
+    ctx.fillStyle = '#ffd23a'; ctx.fillRect(0, 276, 640, 4);
+    for (const obstacle of game.obstacles) {
+      if (obstacle.type === 'gem') {
+        ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(obstacle.x + 11, obstacle.y + 11, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d23a3a'; ctx.beginPath(); ctx.arc(obstacle.x + 11, obstacle.y + 11, 5, 0, Math.PI * 2); ctx.fill();
+      } else if (obstacle.type === 'rock') {
+        ctx.fillStyle = '#6a5a5a'; ctx.beginPath(); ctx.moveTo(obstacle.x, obstacle.y + obstacle.h); ctx.lineTo(obstacle.x + 8, obstacle.y + 8); ctx.lineTo(obstacle.x + 22, obstacle.y); ctx.lineTo(obstacle.x + obstacle.w, obstacle.y + obstacle.h); ctx.fill();
+      } else {
+        ctx.fillStyle = '#d23a3a'; ctx.fillRect(obstacle.x, obstacle.y, obstacle.w, obstacle.h);
+        ctx.fillStyle = '#fff4d6'; for (let y = obstacle.y; y < obstacle.y + obstacle.h; y += 16) ctx.fillRect(obstacle.x, y, obstacle.w, 7);
+      }
+    }
+    if (game.invuln <= 0 || Math.floor(game.time * 15) % 2 === 0) this._cat(108, game.playerY, '#8d939c', game.duck && game.onGround);
+    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(20, 20, 600, 12);
+    ctx.fillStyle = '#44ff88'; ctx.fillRect(20, 20, 600 * Math.min(1, game.distance / game.target), 12);
+  }
+
+  _renderCatch(game) {
+    const ctx = this.ctx;
+    this._background('#1a1630', '#4a2a4a');
+    ctx.fillStyle = 'rgba(255,255,255,.10)';
+    for (let i = 0; i < 5; i++) ctx.fillRect(40 + i * 140, 60, 2, 260);
+    ctx.fillStyle = '#2a1a2a'; ctx.fillRect(0, game.feetY + 7, 640, 360 - game.feetY);
+    for (const item of game.items) {
+      if (item.type === 'gem') {
+        ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d23a3a'; ctx.beginPath(); ctx.arc(item.x, item.y, item.r * 0.45, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#20232b'; ctx.beginPath(); ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(item.x + 4, item.y - item.r); ctx.quadraticCurveTo(item.x + 14, item.y - item.r - 12, item.x + 6, item.y - item.r - 18); ctx.stroke();
+        ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.arc(item.x + 6, item.y - item.r - 19, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (game.invuln <= 0 || Math.floor(game.time * 14) % 2 === 0) this._cat(game.playerX, game.feetY, '#8d939c');
+    ctx.textAlign = 'left'; ctx.font = 'bold 16px monospace';
+    ctx.fillStyle = '#ffd23a'; ctx.fillText(`Fette ${game.gems}/${game.goal}`, 20, 28);
+    ctx.fillStyle = '#ff8a8a'; ctx.fillText(`Vite ${game.lives}`, 20, 50);
+  }
+
+  _renderEcho(game) {
+    const ctx = this.ctx;
+    this._background('#241a3a', '#6a2a6a');
+    const boxes = [
+      ['left', 60, 160], ['right', 460, 160], ['jump', 260, 78], ['duck', 260, 250],
+    ];
+    const tint = { left: '#7ac6ff', right: '#ff9a5a', jump: '#8affa0', duck: '#ff7ac6' };
+    const glyph = { left: '<', right: '>', jump: '^', duck: 'v' };
+    const label = { left: 'SINISTRA', right: 'DESTRA', jump: 'SALTO', duck: 'GIU' };
+    ctx.textAlign = 'center';
+    for (const [key, x, y] of boxes) {
+      const on = game.active === key;
+      ctx.fillStyle = on ? tint[key] : 'rgba(255,255,255,.13)';
+      ctx.fillRect(x, y, 120, 56);
+      ctx.fillStyle = on ? '#1a1020' : 'rgba(255,255,255,.55)';
+      ctx.font = 'bold 32px monospace'; ctx.fillText(glyph[key], x + 60, y + 40);
+      ctx.font = '11px monospace'; ctx.fillText(label[key], x + 60, y - 6);
+    }
+    // Puntini: quanti simboli della sequenza sono già stati ripetuti.
+    for (let i = 0; i < game.sequence.length; i++) {
+      ctx.fillStyle = i < game.index ? '#44ff88' : 'rgba(255,255,255,.35)';
+      ctx.fillRect(320 - game.sequence.length * 11 + i * 22, 330, 14, 14);
+    }
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 18px monospace';
+    ctx.fillText(game.phase === 'show' ? 'GUARDA' : 'RIPETI', 320, 40);
+  }
+
+  _renderShell(game) {
+    const ctx = this.ctx;
+    this._background('#2a1a3a', '#7a4a2a');
+    // La mira indica la posizione, non la cassa: si punta dove la cassa è finita.
+    const cursorX = game.slots[game.cursor];
+    ctx.fillStyle = game.phase === 'pick' ? '#ffd23a' : 'rgba(255,255,255,.25)';
+    ctx.beginPath(); ctx.moveTo(cursorX, 306); ctx.lineTo(cursorX - 13, 324); ctx.lineTo(cursorX + 13, 324); ctx.fill();
+    for (const crate of game.crates) {
+      const top = 250 - (crate.arc || 0);
+      const open = game.phase === 'reveal' && crate === game.chosen;
+      ctx.fillStyle = '#7a4a22'; ctx.fillRect(crate.x - 42, top, 84, 56);
+      ctx.fillStyle = '#a97a4a'; ctx.fillRect(crate.x - 42, top, 84, 12);
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(crate.x - 42, top + 50, 84, 6);
+      if (open) {
+        ctx.fillStyle = '#2a1a10'; ctx.fillRect(crate.x - 46, top - 34, 92, 34);
+      }
+      const gemVisible = crate.hasGem && (game.phase === 'show' || open);
+      if (gemVisible) {
+        ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(crate.x, top - 22, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d23a3a'; ctx.beginPath(); ctx.arc(crate.x, top - 22, 6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = 'bold 18px monospace';
+    ctx.fillText(`Casse ${game.round}/${game.rounds}`, 320, 40);
+  }
+
+  _renderTug(game) {
+    const ctx = this.ctx;
+    this._background('#1a2438', '#3a5a7a');
+    ctx.fillStyle = '#2a1a2a'; ctx.fillRect(0, 300, 640, 60);
+    // La corda scorre con il segno: a destra vuol dire che sta vincendo Grisbino.
+    const markerX = 320 + game.marker * 210;
+    ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(96, 254); ctx.lineTo(544, 254); ctx.stroke();
+    ctx.fillStyle = '#ffd23a'; ctx.fillRect(markerX - 6, 234, 12, 40);
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(300, 214, 40, 80);
+    this._cat(96 - game.marker * 26, 300, '#8d939c');
+    this._cat(544 - game.marker * 26, 300, '#b84a5a', false, true);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = 'bold 20px monospace';
+    ctx.fillText(`${Math.round((game.marker + 1) * 50)}%`, 320, 70);
+    ctx.font = '13px monospace'; ctx.fillStyle = 'rgba(255,255,255,.7)';
+    ctx.fillText('alterna sinistra e destra', 320, 96);
+  }
+
   render() {
     if (!this.game || !this.def) return;
-    const ctx = this.ctx, game = this.game;
-    ctx.clearRect(0, 0, 640, 360);
-    if (this.def.type === 'quick') {
-      this._background('#17213a', '#6a3a6a');
-      ctx.fillStyle = '#2a1a2a'; ctx.fillRect(0, 280, 640, 80);
-      this._cat(180, 280, '#8d939c');
-      this._cat(460, 280, '#b84a5a', false, true);
-      ctx.textAlign = 'center'; ctx.font = 'bold 28px monospace';
-      ctx.fillStyle = game.phase === 'go' ? '#44ff88' : game.phase === 'wait' ? '#ffd23a' : '#ff8a8a';
-      ctx.fillText(game.phase === 'go' ? 'ORA!' : game.phase === 'wait' ? 'ASPETTA...' : 'ROUND FINITO', 320, 92);
-      ctx.fillStyle = '#fff'; ctx.font = '22px monospace'; ctx.fillText(`${game.playerWins} - ${game.cpuWins}`, 320, 140);
-      ctx.beginPath(); ctx.arc(320, 190, 28, 0, Math.PI * 2); ctx.fillStyle = game.phase === 'go' ? '#44ff88' : '#ffd23a'; ctx.fill();
-    } else if (this.def.type === 'bomb') {
-      this._background('#5aa7d8', '#d8f3ff');
-      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.setLineDash([10, 12]); ctx.beginPath(); ctx.moveTo(0, 180); ctx.lineTo(640, 180); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#d23a3a'; ctx.fillRect(game.cpuX - game.cpuWidth / 2, 66, game.cpuWidth, 20);
-      ctx.fillStyle = '#ffd23a'; ctx.fillRect(game.playerX - game.playerWidth / 2, 286, game.playerWidth, 20);
-      ctx.fillStyle = '#2a1a10'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
-      ctx.fillText('CPU', game.cpuX, 52); ctx.fillText('GRISBINO', game.playerX, 326);
-      if (game.ball) {
-        const ball = game.ball;
-        ctx.fillStyle = '#20232b'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ball.x + 7, ball.y - 8); ctx.quadraticCurveTo(ball.x + 18, ball.y - 22, ball.x + 10, ball.y - 28); ctx.stroke();
-        ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.arc(ball.x + 10, ball.y - 29, 4, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.fillStyle = '#2a1a10'; ctx.font = 'bold 30px monospace'; ctx.fillText(`${game.playerPoints} - ${game.cpuPoints}`, 320, 172);
-    } else {
-      this._background('#5a3a8a', '#ffb48a');
-      ctx.fillStyle = 'rgba(255,255,255,.18)';
-      for (let i = -1; i < 7; i++) {
-        const x = i * 130 - (game.scroll * 0.25) % 130;
-        ctx.beginPath(); ctx.arc(x, 280, 95, Math.PI, 0); ctx.fill();
-      }
-      ctx.fillStyle = '#3a2a3a'; ctx.fillRect(0, 280, 640, 80);
-      ctx.fillStyle = '#ffd23a'; ctx.fillRect(0, 276, 640, 4);
-      for (const obstacle of game.obstacles) {
-        if (obstacle.type === 'gem') {
-          ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(obstacle.x + 11, obstacle.y + 11, 12, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#d23a3a'; ctx.beginPath(); ctx.arc(obstacle.x + 11, obstacle.y + 11, 5, 0, Math.PI * 2); ctx.fill();
-        } else if (obstacle.type === 'rock') {
-          ctx.fillStyle = '#6a5a5a'; ctx.beginPath(); ctx.moveTo(obstacle.x, obstacle.y + obstacle.h); ctx.lineTo(obstacle.x + 8, obstacle.y + 8); ctx.lineTo(obstacle.x + 22, obstacle.y); ctx.lineTo(obstacle.x + obstacle.w, obstacle.y + obstacle.h); ctx.fill();
-        } else {
-          ctx.fillStyle = '#d23a3a'; ctx.fillRect(obstacle.x, obstacle.y, obstacle.w, obstacle.h);
-          ctx.fillStyle = '#fff4d6'; for (let y = obstacle.y; y < obstacle.y + obstacle.h; y += 16) ctx.fillRect(obstacle.x, y, obstacle.w, 7);
-        }
-      }
-      if (game.invuln <= 0 || Math.floor(game.time * 15) % 2 === 0) this._cat(108, game.playerY, '#8d939c', game.duck && game.onGround);
-      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(20, 20, 600, 12);
-      ctx.fillStyle = '#44ff88'; ctx.fillRect(20, 20, 600 * Math.min(1, game.distance / game.target), 12);
-    }
+    this.ctx.clearRect(0, 0, 640, 360);
+    const method = MINIGAME_RENDERERS[this.def.type];
+    if (method && typeof this[method] === 'function') this[method](this.game);
+    else this._renderAir(this.game);
     this._finishOverlay();
   }
 }

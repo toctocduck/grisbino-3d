@@ -94,17 +94,19 @@ test('20 porte bonus solo nei livelli 2 e 4', () => {
   }
 });
 
-test('rotazione Quick Draw/Bomb Rally/Air Grind = 7/7/6 e tier 1-7', () => {
+test('rotazione dei sette minigiochi: 3/3/3/3/3/3/2 e tier 1-3', () => {
   const doors = NEW_LEVELS.filter((l) => l.minigame).map((l) => l.minigame);
-  const counts = { quick: 0, bomb: 0, air: 0 };
+  const types = Object.keys(MINIGAMES);
+  assert.equal(types.length, 7, 'sette minigiochi diversi in rotazione');
+  const counts = {};
+  for (const type of types) counts[type] = 0;
   doors.forEach((door, index) => {
     counts[door.type]++;
-    assert.equal(door.type, ['quick', 'bomb', 'air'][index % 3]);
-    assert.equal(door.tier, Math.floor(index / 3) + 1);
-    assert.ok(MINIGAMES[door.type]);
+    assert.equal(door.type, types[index % types.length]);
+    assert.equal(door.tier, Math.floor(index / types.length) + 1);
   });
-  assert.deepEqual(counts, { quick: 7, bomb: 7, air: 6 });
-  assert.equal(doors.at(-1).tier, 7);
+  assert.deepEqual(counts, { quick: 3, bomb: 3, air: 3, catch: 3, echo: 3, shell: 3, tug: 2 });
+  assert.equal(doors.at(-1).tier, 3);
 });
 
 test('quinti livelli boss e meccaniche speciali presenti', () => {
@@ -245,11 +247,12 @@ test('Duello lampo: due partenze anticipate fanno perdere', () => {
   assert.equal(game.won, false);
 });
 
-test('Rally Sbobba-bombe: respinta, punti e vittoria a cinque', () => {
+test('Rally Sbobba-bombe: respinta dal corpo, punti e vittoria a cinque', () => {
   const game = createMinigame('bomb', 1, 11);
   game.serveTimer = 0;
   game.ball = { x: game.playerX, y: 265, vx: 0, vy: 200, r: 11 };
-  game.update(0.016, { action: true });
+  // Nessun tasto: la racchetta è il gatto, quindi basta essere lì.
+  game.update(0.016, {});
   assert.equal(game.rally, 1);
   assert.ok(game.ball.vy < 0);
   game.ball = { x: 320, y: 41, vx: 0, vy: -200, r: 11 };
@@ -267,8 +270,10 @@ test('Rally Sbobba-bombe: cinque errori fanno perdere', () => {
   const game = createMinigame('bomb', 1, 11);
   game.cpuPoints = 4;
   game.serveTimer = 0;
-  game.ball = { x: game.playerX, y: 327, vx: 0, vy: 200, r: 11 };
-  game.update(0.016, {});
+  // Bomba lontana dal corpo: passa sotto il gatto e la CPU fa punto.
+  game.playerX = 120;
+  game.ball = { x: 520, y: 330, vx: 0, vy: 200, r: 11 };
+  for (let frame = 0; frame < 12 && !game.done; frame++) game.update(1 / 60, {});
   assert.equal(game.cpuPoints, 5);
   assert.equal(game.done, true);
   assert.equal(game.won, false);

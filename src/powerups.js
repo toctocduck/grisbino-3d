@@ -31,6 +31,26 @@ export const POWERUPS = {
 
 export const MINIGAME_POWERUP = { quick: 'scudo', bomb: 'fette', air: 'vento' };
 
+// Sette porte, tre poteri. Ogni tipo di minigioco appartiene a una famiglia e la
+// famiglia decide il premio: aggiungere un gioco non deve inventare un quarto
+// potere né lasciare la porta senza ricompensa. La famiglia non tocca il gioco,
+// solo cosa si sblocca vincendolo.
+export const MINIGAME_FAMILY = {
+  quick: 'quick',
+  bomb: 'bomb',
+  air: 'air',
+  catch: 'bomb',
+  echo: 'quick',
+  shell: 'bomb',
+  tug: 'quick',
+};
+
+/** Potere che si sblocca vincendo un tipo di minigioco, o null se il tipo è ignoto. */
+export function powerForMinigame(type) {
+  const family = MINIGAME_FAMILY[type] || (MINIGAME_POWERUP[type] ? type : null);
+  return family ? MINIGAME_POWERUP[family] : null;
+}
+
 const count = (value, fallback = 0) => {
   const number = Math.floor(Number(value));
   return Number.isFinite(number) ? Math.max(0, number) : fallback;
@@ -70,7 +90,7 @@ export function chargesForWin(tier) {
  * @returns {{id:string,name:string,first:boolean,gained:number,charges:number}|null}
  */
 export function awardPower(progress, minigameType, tier = 1) {
-  const id = MINIGAME_POWERUP[minigameType];
+  const id = powerForMinigame(minigameType);
   if (!id || !progress || typeof progress !== 'object') return null;
   const powers = normalizePowers(progress.powers);
   const entry = powers[id];
