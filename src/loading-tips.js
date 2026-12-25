@@ -132,8 +132,8 @@ export const LOADING_TIPS = [
   },
   {
     id: 'robot',
-    title: 'Il robot in ricarica non si colpisce',
-    line: 'Mentre il robot ricarica nessun attacco lo prende. La percentuale sale da zero a cento.',
+    title: 'Il robot in ricarica non viene colpito',
+    line: 'Mentre il robot ricarica nessun attacco lo colpisce. La percentuale sale da zero a cento.',
     tags: ['meta'],
   },
   {
