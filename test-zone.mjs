@@ -2,7 +2,8 @@
 // nuova, chi va ko resta fuori per tutte e cinque le tappe, e la raccolta non
 // cambia. La simulazione usa le stesse funzioni pure del gioco.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 
 import {
   FRIEND_LIVES, GRISBINO_LIVES, deathOutcome, pickReserve, reserveCount, zoneEntry, zoneKeyFor,
@@ -16,7 +17,7 @@ const test = async (name, fn) => {
   passed += 1;
   console.log(`ok ${passed} - ${name}`);
 };
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 await test('la zona è il blocco: cinque tappe, un solo conto degli amici', () => {
   const first = LEVEL_BLOCKS[0].levels[0];
@@ -155,14 +156,14 @@ await test('gli amici in gabbia non contano, nemmeno dopo un ko', () => {
 
 await test('main.js tiene i caduti nella zona e trasporta le vite con un +1 per tappa', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("deathOutcome") && main.includes("from './avatar.js';"), 'main deve leggere le regole degli avatar');
+  assert.ok(importsFrom(main, 'deathOutcome', './avatar.js'), 'main deve leggere le regole degli avatar');
   assert.ok(main.includes('fallenAvatars: [], zoneKey: '), 'manca lo stato di zona');
   assert.ok(main.includes('const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });'));
   assert.ok(main.includes('g.zoneKey = zone.key; g.fallenAvatars = zone.fallen;'));
   assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'), 'la tappa deve ereditare i caduti della zona');
   // Le vite si trasportano con un +1 per tappa, ma solo dentro la zona: la
   // tappa nuova non riparte da sette, riparte da quelle rimaste più una.
-  const start = main.slice(main.indexOf('function startLevel('), main.indexOf('function swapToReserve('));
+  const start = main.slice(main.indexOf('function startLevel('), main.indexOf('function failLevel('));
   assert.ok(!start.includes('g.usedAvatars = [];'), 'il vecchio azzeramento per tappa non deve restare');
   assert.ok(start.includes('hpMax: grisbinoLives'), 'il gatto entra con le vite trasportate');
   assert.ok(start.includes("g.player.applySpecies('Grisbino', grisbinoLives);"), 'Grisbino entra con le vite della tappa');
@@ -174,7 +175,7 @@ await test('main.js tiene i caduti nella zona e trasporta le vite con un +1 per 
   assert.ok(main.includes('g.zoneLives = g.player ? { name: g.zoneAvatar'), 'la tappa chiusa registra le vite rimaste');
 
   // L'amico in campo che esaurisce i cuori finisce tra i caduti della zona.
-  const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('function applyPowerEffects()'));
+  const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('return { availableFriends'));
   const recordAt = death.indexOf('const fallenNow = inField && !g.fallenAvatars.includes(inField) ? inField : null;');
   const pushAt = death.indexOf('if (fallenNow) g.fallenAvatars.push(fallenNow);');
   const outcomeAt = death.indexOf('deathOutcome(availableFriends(), g.usedAvatars, cagedFriends())');
@@ -199,7 +200,7 @@ await test('main.js tiene i caduti nella zona e trasporta le vite con un +1 per 
   assert.ok(again.includes("startLevel(index >= 0 ? index : g.levelIndex, { force: true });"));
 
   // All’ingresso in una zona nuova si annuncia la dotazione.
-  assert.ok(main.includes('reserveCount(availableFriends(), g.usedAvatars, cagedFriends())'));
+  assert.ok(main.includes('reserveCount(api.availableFriends(), g.usedAvatars, api.cagedFriends())'));
   assert.ok(main.includes('Chi va ko resta fuori per tutta la zona.'));
 });
 

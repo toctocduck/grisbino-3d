@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { BASS_WEAPON, GENERIC_WEAPON, WEAPONS, weaponFor, weaponOwners, withinWeapon, weaponArc } from './src/weapons.js';
 import { CHARACTERS } from './src/levels.js';
@@ -14,7 +15,7 @@ function test(name, callback) {
   passed++;
   console.log(`ok ${passed} - ${name}`);
 }
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const makeWorld = () => ({ start: new THREE.Vector3(0, 0, 0), boxes: [], killY: -20 });
 const idleInput = (press = false) => {
   let armed = press;
@@ -165,7 +166,7 @@ test('ogni prop usato dalle armi si costruisce senza errori', () => {
 
 test('il gioco usa l’arma dell’avatar al posto del solo Colpo di basso', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { BASS_WEAPON, weaponFor, withinWeapon } from './weapons.js';"));
+  assert.ok(importsFrom(main, 'BASS_WEAPON', './weapons.js') && importsFrom(main, 'withinWeapon', './weapons.js'));
   assert.ok(main.includes('g.player.weapon = BASS_WEAPON;'));
   assert.ok(main.includes('function weaponStrike()'));
   assert.ok(main.includes('fx.sweep(pos, player.facing, weapon);'));

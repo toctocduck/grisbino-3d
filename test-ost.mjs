@@ -8,6 +8,7 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import { LEVELS, LEVEL_BLOCKS, INTRO_BLOCK } from './src/levels.js';
 import { KITS, kitFor } from './src/audio-kits.js';
 import { ZONE0_BPM, ZONE0_LENGTH, ZONE0_VARIANTS } from './src/zone0-chart.js';
@@ -23,7 +24,7 @@ import {
   ostPlaySpec, ostSeconds, ostTrack, ostTrackByName,
 } from './src/ost.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 let passed = 0;
 function test(name, fn) {
   fn();
@@ -344,7 +345,7 @@ test('main.js apre, suona e ferma l OST dalle stesse strade del gioco', () => {
   assert.match(main, /spec\.kind === 'remix'/, 'playOstTrack non conosce il remix');
   assert.match(main, /audioBridge\.menuRemix\(true\)/, 'il remix non passa dal bridge');
   assert.match(main, /ui\.openOst\(\{/, 'openPanel non apre il pannello');
-  assert.match(main, /onPlay: \(track\) => \{ ostPlayer\.play\(ostIndexOf\(track\)\); \}/, 'la riga non passa dal player');
+  assert.match(main, /onPlay: \(track\) => \{ ostPlayer\.play\(api\.ostIndexOf\(track\)\); \}/, 'la riga non passa dal player');
   assert.match(main, /onToggle: \(\) => \{ ostPlayer\.toggle\(\); \}/, 'il play non passa dal player');
   assert.match(main, /onNext: \(\) => \{ ostPlayer\.next\(\); \}/, 'avanti non passa dal player');
   assert.match(main, /onPrev: \(\) => \{ ostPlayer\.back\(\); \}/, 'indietro non passa dal player');

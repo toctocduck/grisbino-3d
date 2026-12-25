@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import { LEVELS } from './src/levels.js';
 import {
   versusScript, versusAt, shotCamera, VERSUS_SHOTS,
@@ -16,7 +17,7 @@ function test(name, callback) {
 const tutorial = LEVELS.filter((level) => level.tutorial === true);
 const withBoss = LEVELS.filter((level) => level.rules?.skipBoss !== true && level.boss?.kind);
 const playable = LEVELS.filter((level) => !level.tutorial && level.rules?.skipBoss !== true && (level.friends || []).length > 0);
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 test('solo le tappe con boss e amico hanno la scenetta', () => {
   for (const level of LEVELS) {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { STICK_IDLE, sectorOf, sectorHeading, StickyAim } from './src/camera-sticky.js';
 import { CAMERA_PREF_KEY, loadCameraSticky, saveCameraSticky } from './src/camera-prefs.js';
@@ -13,7 +14,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const close = (actual, expected, tolerance = 1e-6) => {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} non è vicino a ${expected}`);
 };
@@ -250,7 +251,7 @@ test('il pannello della pausa ha una casella sotto i pulsanti, non un pulsante i
 
 test('main legge l’ancora per il movimento e passa la modalità al rig', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { StickyAim } from './camera-sticky.js'"));
+  assert.ok(importsFrom(main, 'StickyAim', './camera-sticky.js'));
   assert.ok(main.includes("const cameraSticky = { on: loadCameraSticky() }"));
   assert.ok(main.includes('player.update(dt, input, movementYaw())'), 'il movimento usa l’ancora');
   assert.equal((main.match(/player\.update\(dt, input, camYaw\)/g) || []).length, 0, 'nessun passo resta sulla camera cruda');

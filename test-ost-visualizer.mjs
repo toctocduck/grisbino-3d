@@ -6,13 +6,14 @@
 // schermo: qui non c'è browser, quindi la resa si guarda nel gioco.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import {
   OST_VIS_BARS, OST_VIS_HEIGHT, OST_VIS_WIDTH, VIS_PALETTE,
   createOstVisualizer, visBarGeometry, visBars, visColorIndex, visPeaks, visScanlines,
 } from './src/ost-visualizer.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 let passed = 0;
 function test(name, fn) {
   fn();

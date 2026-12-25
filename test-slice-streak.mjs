@@ -1,14 +1,15 @@
 // Il contatore laterale della serie di fette: pura aritmetica sulla serie
 // (finestra, chiusura, azzeramento) e un HUD finto per vedere cosa compare.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import {
   createSliceStreak, sliceStreakCollect, sliceStreakTick, sliceStreakLive,
   sliceStreakShown, sliceStreakReset, sliceStreakLabel,
   STREAK_WINDOW, STREAK_LINGER, STREAK_MIN_SHOWN,
 } from './src/slices.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 let passed = 0;
 function test(name, callback) {

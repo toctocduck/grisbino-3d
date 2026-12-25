@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import {
   POWERUPS, POWERUP_IDS, POWERUP_MAX_CHARGES, MINIGAME_POWERUP,
@@ -15,7 +16,7 @@ function test(name, callback) {
   passed++;
   console.log(`ok ${passed} - ${name}`);
 }
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const fresh = () => normalizeProgress(null);
 const makeWorld = () => ({ start: new THREE.Vector3(0, 0, 0), boxes: [], killY: -20 });
 const makeInput = ({ jump = false, move = { x: 0, y: 1 } } = {}) => ({
@@ -214,7 +215,7 @@ test('main, HUD e comandi collegano cariche, tasti e fine del potere', () => {
   assert.ok(main.includes('g.activePowers = emptyActive()'));
   assert.ok(main.includes('powerups: powerupHud(progress, g.activePowers)'));
   assert.ok(main.includes('slicesInfinite: powers.infiniteAmmo'), 'il potere mostra le fette infinite sull’unico contatore');
-  assert.ok(main.includes('onShield: shieldBlock'));
+  assert.ok(main.includes('onShield: api.shieldBlock'));
   assert.ok(ui.includes('setPowerups(state.powerups)'));
   assert.ok(ui.includes('this.onPower?.(power.id)'));
   assert.ok(ui.includes('hudIcon(power.icon'));

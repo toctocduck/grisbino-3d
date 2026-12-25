@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import { CHARACTERS } from './src/levels.js';
 import { Sound } from './src/audio.js';
 import {
@@ -13,7 +14,7 @@ import {
 
 let passed = 0;
 const test = (name, callback) => { callback(); passed++; console.log(`ok ${passed} - ${name}`); };
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 const names = Object.values(CHARACTERS).map((character) => character.name);
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import {
   RETRO_COLOR_LEVELS, retroUniforms, retroResolution,
@@ -109,7 +110,7 @@ test('render target Nearest, post-processing colore e doppia passata', () => {
 });
 
 test('integrazione PSX, font SNES, canvas 320×180 e layout scorrevole', () => {
-  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const read = (path) => readAll(new URL(path, import.meta.url));
   const html = read('./index.html'), css = read('./src/style.css'), main = read('./src/main.js');
   const minigames = read('./src/minigames.js'), ui = read('./src/ui.js');
   assert.ok(html.includes('family=Silkscreen:wght@400;700'));

@@ -3,7 +3,8 @@
 // comportamenti sono davvero diversi, che i colpi restano universali come la
 // vecchia fetta e che le munizioni sono una risorsa separata dal punteggio.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { CHARACTERS } from './src/levels.js';
 import {
@@ -18,7 +19,7 @@ function test(name, callback) {
   passed++;
   console.log(`ok ${passed} - ${name}`);
 }
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const fold = (value) => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 function makeGame() {

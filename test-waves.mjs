@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { World } from './src/world.js';
 import { Enemy } from './src/entities.js';
@@ -17,7 +18,7 @@ import {
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed += 1; console.log(`ok ${passed} - ${name}`); };
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 const makeWorld = () => {
   const scene = new THREE.Scene();
@@ -313,7 +314,7 @@ test('in arena i gatti hanno sette cuori, gli altri tre, il robot la carica', ()
 
 test('main.js collega la modalità: comando, cambio avatar, fine e ritorno', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("from './waves.js'"));
+  assert.ok(importsFrom(main, 'waveSpec', './waves.js'));
   assert.ok(main.includes('function startWaves(squadNames = [])'));
   assert.ok(main.includes("g.mode = 'waves'"), 'la partita deve entrare in modalità ondate');
   assert.ok(main.includes('function stepWaves(dt)'));
@@ -324,7 +325,7 @@ test('main.js collega la modalità: comando, cambio avatar, fine e ritorno', () 
   assert.ok(main.includes('function endWaves()'));
   assert.ok(main.includes('progress.waves = { best'));
   assert.ok(main.includes('ui.renderWavesOver('));
-  assert.ok(main.includes('else { primeAudio(); startMusic(modeMusic()); }'), 'la pausa deve riprendere la musica giusta');
+  assert.ok(main.includes('else { primeAudio(); api.startMusic(api.modeMusic()); }'), 'la pausa deve riprendere la musica giusta');
   assert.ok(main.includes("if (g.mode === 'waves') return WAVE_LEVEL.music;"), 'modeMusic deve riconoscere le ondate');
   assert.ok(main.includes("if (g.mode === 'bossrush') return BOSS_RUSH_LEVEL.music;"), 'modeMusic deve riconoscere la gabbia');
 });

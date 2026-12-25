@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 
 class MockClassList {
   constructor(element) { this.element = element; }
@@ -79,7 +80,7 @@ const progress = normalizeProgress({
   friends: ['Alex', 'Joe'],
   collectibles: { 'band/plettro': true, 'west/distintivo': true },
 });
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const flatText = (node) => [node._textContent, ...node.children.map(flatText)].join(' ');
 
 let passed = 0;

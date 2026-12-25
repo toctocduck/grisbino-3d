@@ -2,7 +2,8 @@
 // quattro livelli del primo blocco che restano dopo l'apertura della zona 1,
 // con i timbri che cambiano da un livello all'altro.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import {
   ZONE0_BPM, ZONE0_BARS, ZONE0_LENGTH, ZONE0_BLOCK, ZONE0_VARIANTS,
   zone0Music, zone0Variant, zone0Events,
@@ -12,7 +13,7 @@ import { ROSSO_MARTE } from './src/marte-remix.js';
 import { EPIC_BATTLE } from './src/finale-epic.js';
 import { NOIR_CUE } from './src/noir-jazz.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 let passed = 0;
 function test(name, callback) {

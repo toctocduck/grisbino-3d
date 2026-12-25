@@ -7,7 +7,8 @@
 // scena, e che scenetta, cutscene e resoconto dicano il nome giusto.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import {
   LEVELS, NEW_LEVELS, LEVEL_BLOCKS, CHARACTERS, GRISBINO_PRISONER, findFriend,
 } from './src/levels.js';
@@ -16,7 +17,7 @@ import { versusScript } from './src/versus.js';
 import { cutsceneFor, hasScriptedCutscene } from './src/cutscenes.js';
 import { PANEL_ART } from './src/cutscene-art.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 let passed = 0;
 function test(name, callback) {
   callback();
