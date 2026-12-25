@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 
 import {
   BOOK_CHAPTERS, BOOK_EPILOGUES, BOOK_INTRODUCTIONS, BOOK_ZONES, BOOK_ZONE_RANGES, BOOK_FINAL_ZONE,
@@ -11,7 +12,7 @@ import { fittingByChars, CENSOR_NOTE, CENSOR_LAW, REDACTED_MARK } from './src/bo
 import { LEVEL_BLOCKS } from './src/levels.js';
 import { newGameProgress, normalizeProgress } from './src/progression.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const html = read('./index.html');
 const css = read('./src/style.css');
 const main = read('./src/main.js');
@@ -217,8 +218,8 @@ test('il menu ha il pulsante del libro e il pannello del lettore', () => {
   }
   assert.ok(ui.includes('async openLibrary(progress)'));
   // Il libro si carica al primo clic: 300 KB di testo fuori dal bundle iniziale.
-  assert.ok(ui.includes("import('./book-viewer.js')"));
-  assert.ok(ui.includes("import('./book.js')"));
+  assert.ok(ui.includes("import('../book-viewer.js')"), "il libro si carica dai pezzi di src/ui/");
+  assert.ok(ui.includes("import('../book.js')"));
   assert.ok(ui.includes('closeLibrary()'));
   assert.ok(main.includes("openPanel('library')"));
   assert.ok(main.includes("g.state === 'library'"));

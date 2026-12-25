@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import { buildSampleBank, DRUM_MAP } from './src/audio-samples.js';
 import {
   LEGACY_PATTERNS,
@@ -20,7 +21,7 @@ const test = async (name, callback) => {
   passed++;
   console.log(`ok ${passed} - ${name}`);
 };
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 /* ---------- finto Tone.js: registra le chiamate, non suona ---------- */
 

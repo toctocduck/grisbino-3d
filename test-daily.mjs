@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import * as THREE from 'three';
 
 import { World } from './src/world.js';
@@ -14,7 +15,7 @@ import {
   normalizeDailyRecord, dailyRecordFor, recordDailyRun,
 } from './src/daily.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 let passed = 0;
 function test(name, fn) {
@@ -282,14 +283,14 @@ test('il tempo si legge in minuti e decimi', () => {
 
 test('il gioco conosce la modalità, il pulsante e il pannello', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { dailyCode, dailyLabel, dailyTime, dailyRecordFor, planDaily, recordDailyRun, worldPlan } from './daily.js';"), 'main.js non importa la corsa');
+  assert.ok(importsFrom(main, 'planDaily', './daily.js') && importsFrom(main, 'recordDailyRun', './daily.js'), 'main.js non importa la corsa');
   assert.ok(main.includes('function startDaily()'), 'manca l’ingresso nella corsa');
   assert.ok(main.includes('function stepDaily(dt)'), 'manca il fotogramma della corsa');
   assert.ok(main.includes('function finishDaily(win, reason = \'\')'), 'manca la fine della corsa');
   assert.ok(main.includes("g.mode = 'daily'"), 'la modalità non viene mai accesa');
   assert.ok(main.includes("g.mode === 'daily' ? stepDaily : step"), 'il ciclo non chiama la corsa');
   assert.ok(main.includes("if (g.mode === 'daily') return g.dailyDef?.music;"), 'la corsa non ha la sua musica');
-  assert.ok(main.includes("document.getElementById('btn-daily')?.addEventListener('click', () => launchDaily());"), 'il pulsante non parte');
+  assert.ok(main.includes("document.getElementById('btn-daily')?.addEventListener('click', () => api.launchDaily());"), 'il pulsante non parte');
   // Il pulsante passa dal caricamento: `launchDaily` è il giro con la barra.
   assert.ok(main.includes('function launchDaily()'), 'manca il caricamento della corsa');
   assert.ok(main.includes('finishDaily(true)'), 'il traguardo non chiude la corsa');
@@ -299,7 +300,7 @@ test('il gioco conosce la modalità, il pulsante e il pannello', () => {
   assert.ok(html.includes('id="daily-note"'), 'manca la riga del record sul pulsante');
   const ui = read('./src/ui.js');
   assert.ok(ui.includes('renderDaily(result = {}, onRetry, onMenu)'), 'manca il pannello di fine corsa');
-  assert.ok(ui.includes("import { dailyCode, dailyLabel, dailyTime, dailyRecordFor } from './daily.js';"), 'ui.js non conosce la corsa');
+  assert.match(ui, /import \{[^}]*dailyCode[^}]*\} from '\.\.\/daily\.js';/, 'ui.js non conosce la corsa');
   assert.ok(ui.includes('friendsHidden === true'), 'il contatore amici non si può nascondere');
   const progression = read('./src/progression.js');
   assert.ok(progression.includes('daily: normalizeDailyRecord(value.daily)'), 'il progresso non normalizza la corsa');

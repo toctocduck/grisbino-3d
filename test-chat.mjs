@@ -3,7 +3,8 @@
 // un verso diverso dal camioncino di Matteo. Questi test girano in Node: three
 // costruisce la geometria senza WebGL, quindi la sagoma si può misurare.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import { buildFriend, buildFriendAvatar } from './src/models.js';
 import { CHARACTERS } from './src/levels.js';
 import { weaponFor } from './src/weapons.js';
@@ -16,7 +17,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const chat = CHARACTERS.chat;
 
 // Il pacchetto three di questo repository è uno stub senza Box3: gli ingombri

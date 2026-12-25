@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import { CHARACTERS } from './src/levels.js';
 import {
   ENEMY_KIND_LABELS, NATURES, FRIEND_NATURES, AFFINITY_MULTIPLIER,
@@ -9,7 +10,7 @@ import {
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed += 1; console.log(`ok ${passed} - ${name}`); };
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 const enemyKinds = Object.keys(ENEMY_KIND_LABELS);
 
@@ -74,11 +75,11 @@ test('i compagni consigliati mettono davanti chi è forte contro il tipo', () =>
 test('main.js e ui.js chiedono l’affinità invece di ricalcolarla', () => {
   const main = read('./src/main.js');
   const ui = read('./src/ui.js');
-  assert.ok(main.includes("from './affinity.js'"));
+  assert.ok(importsFrom(main, 'natureSummary', './affinity.js'));
   assert.ok(main.includes('affinityMultiplier(player.avatar, enemy.def?.kind)'), 'il colpo non applica l’affinità');
   assert.ok(main.includes('enemy.hit(g, \'slap\', power)'), 'il danno non passa il moltiplicatore');
   assert.ok(main.includes('natureSummary(reserve.name)'), 'la scheda del cambio avatar non dice la natura');
-  assert.ok(ui.includes("from './affinity.js'"));
+  assert.ok(ui.includes("from '../affinity.js'"), 'la raccolta legge l affinità dai pezzi di src/ui/');
   assert.ok(ui.includes('natureSummary(entry.name)'), 'la raccolta non mostra la natura');
 });
 

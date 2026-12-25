@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import { CHARACTERS, GRISBINO_PRISONER } from './src/levels.js';
 import { PanelViewer } from './src/panel-viewer.js';
 import { FRIEND_LORE, HIDDEN_TEXT, codexEntry, codexComplete, hiddenCodexEntry } from './src/codex.js';
 import { LEVELS } from './src/levels.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 let passed = 0;
 function test(name, callback) {
@@ -182,7 +183,7 @@ test('il visore si aggiorna anche fuori dal play e mostra la sagoma dei bloccati
 
 test('la vista non stampa nome, mondo né scheda degli amici non liberati', () => {
   const ui = read('./src/ui.js');
-  assert.ok(ui.includes("import { codexEntry, hiddenCodexEntry, bossCodexEntries } from './codex.js';"));
+  assert.match(ui, /import \{[^}]*codexEntry[^}]*\} from '\.\.\/codex\.js';/);
   assert.ok(ui.includes("const shown = entry.freed ? entry : hiddenCodexEntry(entry);"));
   assert.ok(ui.includes("element('span', 'codex-name', shown.name)"));
   assert.ok(ui.includes("detail.appendChild(element('h3', '', shown.title));"));

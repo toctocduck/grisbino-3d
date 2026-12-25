@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import { bodyRadius, crowdMove, pairPush, CROWD_GAP, CROWD_HEIGHT, CROWD_STEP, PLAYER_RADIUS } from './src/colliders.js';
 
 let passed = 0;
@@ -8,7 +9,7 @@ function test(name, callback) {
   passed++;
   console.log(`ok ${passed} - ${name}`);
 }
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 test('il raggio del corpo viene dalla scala del modello', () => {
@@ -73,7 +74,7 @@ test('nessuno viene teletrasportato: lo spostamento è limitato', () => {
 
 test('main separa i corpi davvero, in zona e nelle ondate', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { bodyRadius, crowdMove, PLAYER_RADIUS } from './colliders.js';"), 'main deve usare i colliders');
+  assert.ok(importsFrom(main, 'crowdMove', './colliders.js') && importsFrom(main, 'PLAYER_RADIUS', './colliders.js'), 'main deve usare i colliders');
   assert.ok(main.includes('function settleCrowd()'), 'manca la separazione dei corpi');
   const calls = main.match(/settleCrowd\(\);/g) || [];
   assert.equal(calls.length, 3, 'un giro in campagna, uno nelle ondate e uno nella gabbia');

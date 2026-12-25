@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { World } from './src/world.js';
 import { LEVELS } from './src/levels.js';
@@ -197,14 +198,14 @@ test('l’addobbo della piazza cambia con la struttura', () => {
 });
 
 test('il codice di riferimento è collegato: modulo, import e catena dei test', () => {
-  const world = readFileSync(new URL('./src/world.js', import.meta.url), 'utf8');
+  const world = readAll(new URL('./src/world.js', import.meta.url));
   assert.match(world, /from '\.\/arena-layout\.js'/);
   assert.match(world, /buildArenaPlan\(layoutId, rng, def\)/);
   assert.match(world, /this\.layoutId = layoutId/);
   assert.match(world, /ARENA_DRESSING\[this\.layoutId\]/);
-  const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+  const pkg = JSON.parse(readAll(new URL('./package.json', import.meta.url)));
   assert.match(pkg.scripts.test, /test-arena-layout\.mjs/);
-  const readme = readFileSync(new URL('./README.md', import.meta.url), 'utf8');
+  const readme = readAll(new URL('./README.md', import.meta.url));
   assert.match(readme, /arena-layout\.js/);
 });
 

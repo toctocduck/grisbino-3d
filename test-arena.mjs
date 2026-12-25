@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import {
   World, TRAP_BAIT_Z, TRAP_BOARD, TRAP_HAMMER_PIVOT_Z, TRAP_HAMMER_RADIUS, TRAP_SNAP_ANGLE,
@@ -216,7 +217,7 @@ test("la trappola per topi scatta lungo il lato lungo, verso l'esca", () => {
   assert.ok(tipZ < TRAP_BOARD.length / 2, 'la sbarra esce dalla tavoletta');
   assert.ok(TRAP_BAIT_Z - tipZ < 0.35, "la sbarra si ferma lontano dall'esca");
   assert.ok(tipY > 0, 'la sbarra finisce sotto la tavoletta');
-  const source = readFileSync(new URL('./src/world.js', import.meta.url), 'utf8');
+  const source = readAll(new URL('./src/world.js', import.meta.url));
   assert.ok(!/rotation\.x = -\s*TRAP_SNAP_ANGLE/.test(source), "lo scatto è ancora all'indietro");
 });
 
@@ -293,15 +294,15 @@ test('le atmosfere sono differenziate tra le zone', () => {
 });
 
 test('nebbia e luce leggono l’atmosfera, il giocatore legge lo scivolamento', () => {
-  const main = readFileSync(new URL('./src/main.js', import.meta.url), 'utf8');
+  const main = readAll(new URL('./src/main.js', import.meta.url));
   assert.match(main, /def\.atmosphere/);
   assert.match(main, /mood\.fogNear/);
   assert.match(main, /mood\.fogFar/);
   assert.match(main, /hemi\.color\.setHex\(g\.levelHemi\)/);
   assert.match(main, /hemi\.color\.setHex\(g\.levelHemi \?\? 0xffffff\)/);
-  const player = readFileSync(new URL('./src/player.js', import.meta.url), 'utf8');
+  const player = readAll(new URL('./src/player.js', import.meta.url));
   assert.match(player, /slipScaleAt/);
-  const world = readFileSync(new URL('./src/world.js', import.meta.url), 'utf8');
+  const world = readAll(new URL('./src/world.js', import.meta.url));
   assert.match(world, /buildBossMap/);
   assert.match(world, /setupLifts/);
   assert.match(world, /setupTraps/);

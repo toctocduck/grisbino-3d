@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import { LEVELS } from './src/levels.js';
 import { cutsceneFor } from './src/cutscenes.js';
 import { versusScript } from './src/versus.js';
@@ -17,7 +18,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const playable = LEVELS.filter((level) => !level.tutorial && level.rules?.skipBoss !== true && (level.friends || []).length > 0);
 const withPanels = playable.filter((level) => (cutsceneFor(level)?.panels?.length || 0) >= 2);
 const level = withPanels[0];
@@ -289,7 +290,7 @@ test('i simboli seguono il racconto: cambiano da pannello a pannello', () => {
 
 test('main.js apre una regia sola e riporta la camera dietro Grisbino', () => {
   const source = read('./src/main.js');
-  assert.match(source, /import \{ cinemaScript, createCinemaRunner \} from '\.\/cinema\.js';/);
+  assert.ok(importsFrom(source, 'cinemaScript', './cinema.js') && importsFrom(source, 'createCinemaRunner', './cinema.js'), 'manca la regia');
   assert.match(source, /function startCinema\(def, onDone\)/);
   assert.match(source, /function updateCinema\(dt\)/);
   assert.match(source, /function finishCinema\(\)/);
@@ -298,14 +299,14 @@ test('main.js apre una regia sola e riporta la camera dietro Grisbino', () => {
   assert.match(source, /else if \(g\.state === 'cinema'\) updateCinema\(dt\);/);
   assert.match(source, /startCinema\(def, beginPlay\);/);
   assert.match(source, /ui\.renderCinema\(script, \{ onNext: \(\) => advanceCinema\(\), onSkip: \(\) => finishCinema\(\) \}\)/);
-  assert.match(source, /ui\.show\(hint, true\);\n  \/\/ Camera di nuovo dietro Grisbino[^\n]*\n  if \(g\.player\) resetCameraBehind\(\);/);
+  assert.match(source, /ui\.show\(hint, true\);\n  \/\/ Camera di nuovo dietro Grisbino[^\n]*\n  if \(g\.player\) api\.resetCameraBehind\(\);/);
   // Alla fine del filmato tornano HUD e suggerimento, senza pad touch.
   assert.match(source, /ui\.show\(ui\.hud, true\); ui\.show\(hint, true\);/);
   assert.equal(source.includes('touchControls'), false, 'il sito web non ha più il pad touch');
   // La nebbia dei livelli si allarga per la ripresa aerea e poi torna com'era.
   assert.match(source, /scene\.fog\.near = aerial \? Math\.max\(active\.fog\.near, 45\) : active\.fog\.near;/);
   // L'ultimo fotogramma chiude la regia: niente nebbia né comparse dopo la fine.
-  assert.match(source, /if \(cinema !== active\) return;/);
+  assert.match(source, /if \(api\.cinema !== active\) return;/);
   assert.match(source, /scene\.fog\.near = fog\.near; scene\.fog\.far = fog\.far;/);
   // I personaggi già in scena si muovono anche durante il filmato.
   assert.match(source, /g\.player\?\.idle\?\.\(dt\);/);

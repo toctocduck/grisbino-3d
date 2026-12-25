@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { ThirdPersonCamera, CAMERA_DEFAULTS, shortestAngle, wrapAngle } from './src/camera.js';
 
@@ -166,7 +167,7 @@ test('camera agganciata: nessun ingresso manuale di imbardata da swipe o stick',
 });
 
 test('main passa al rig la modalità mouse libera e persistente', () => {
-  const main = readFileSync(new URL('./src/main.js', import.meta.url), 'utf8');
+  const main = readAll(new URL('./src/main.js', import.meta.url));
   assert.ok(main.includes('player.charging > 0, input.freeMouseLook'));
 });
 

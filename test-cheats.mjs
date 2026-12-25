@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import {
   CHEAT_COMMANDS, CHEAT_FAMILIES, CHEAT_FLAGS, allFriendNames, applyCheatMods, cheatCatalog,
@@ -17,7 +18,7 @@ function test(name, callback) {
   passed++;
   console.log(`ok ${passed} - ${name}`);
 }
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const makeWorld = () => ({ start: new THREE.Vector3(0, 0, 0), boxes: [], killY: -20 });
 const idleInput = () => ({
   movement: () => ({ x: 0, y: 0 }),
@@ -361,7 +362,7 @@ test('la console è collegata al gioco: tasto, pausa e codice in esecuzione', ()
 test('gigante e piccolo sistemano anche la telecamera', () => {
   const main = read('./src/main.js');
   assert.ok(main.includes('const cameraHeight = cameraRig.options.height;'));
-  assert.ok(main.includes('cameraRig.options.distance = camDistance * (cheatScale > 1.2'));
+  assert.ok(main.includes('cameraRig.options.distance = api.camDistance * (cheatScale > 1.2'));
   assert.ok(main.includes('cameraRig.options.height = cameraHeight *'));
 });
 

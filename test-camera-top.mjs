@@ -2,10 +2,10 @@
 // dell'imbardata, la preferenza salvata e i quattro punti in cui la modalità si
 // aggancia al resto del gioco (main.js, index.html, commands.js).
 //
-// Il file legge i sorgenti con readFileSync: niente helper condivisi, così il
-// test resta eseguibile da solo.
+// Il file legge i sorgenti con readAll: main.js e le sue schermate sono un
+// unico contratto, quindi il test guarda l'insieme.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import {
   CAMERA_MODES, TOP_DEFAULTS, dampYaw, normalizeCameraMode, orbitYaw, topHeightFor, topPose, topViewYaw,
 } from './src/camera-top.js';
@@ -21,7 +21,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const close = (actual, expected, tolerance = 1e-9) => {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} non è vicino a ${expected}`);
 };
@@ -293,7 +293,7 @@ test('preferenza rotta o assente non rompe il gioco', () => {
 
 test('main.js importa il modulo e usa la posa calcolata, non una camera a mano', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("from './camera-top.js'"), 'import del modulo');
+  assert.ok(importsFrom(main, 'topPose', './camera-top.js'), 'import del modulo');
   assert.ok(main.includes('loadCameraMode'), 'legge la preferenza');
   assert.ok(main.includes('saveCameraMode'), 'la salva');
   assert.ok(main.includes('cameraMode.id === \'alto\'') || main.includes("cameraMode.id === 'alto'"), 'c\'è un ramo per la modalità');

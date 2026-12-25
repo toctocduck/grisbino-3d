@@ -3,7 +3,8 @@
 // qualche secondo con un giocatore finto e si controlla che il colpo arrivi
 // davvero, che sia quello del suo tipo e che si veda arrivare.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { LEVELS, INTRO_LEVELS } from './src/levels.js';
 import { World } from './src/world.js';
@@ -19,7 +20,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const count = (text, needle) => text.split(needle).length - 1;
 const BOSS_LEVEL = LEVELS.find((level) => level.bossMap === true && level.boss);
 

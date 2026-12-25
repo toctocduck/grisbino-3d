@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { World } from './src/world.js';
 import { portalStatus } from './src/progression.js';
@@ -16,7 +17,7 @@ import {
   normalizeBossRushRecord,
 } from './src/boss-rush.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 let passed = 0;
 function test(name, fn) {
@@ -222,7 +223,7 @@ test('pagina, stile e gioco hanno i pezzi della gabbia', () => {
   }
   assert.ok(main.includes("g.mode === 'bossrush' ? stepBossRush : g.mode === 'daily' ? stepDaily : step"), 'il ciclo non gioca la gabbia');
   assert.ok(main.includes("new Boss(g, { kind: foe.kind"), 'il boss della fila non viene creato');
-  assert.ok(main.includes("ui.renderMenu(progress, launchLevel, launchMinigame, openBossRushPanel)"), 'la mappa non riceve il pannello della gabbia');
+  assert.ok(main.includes("ui.renderMenu(progress, api.launchLevel, api.launchMinigame, api.openBossRushPanel)"), 'la mappa non riceve il pannello della gabbia');
   // Il clic sulla gabbia deve sopravvivere al giro mappa → zona → mappa.
   assert.equal((ui.match(/this\.renderMenu\(progress, onPlay, onMinigame, onBonus\);/g) || []).length, 2, 'la mappa perde il clic sulla gabbia');
   assert.ok(main.includes('ui.showWorldMap(progress, launchLevel, launchMinigame, openBossRushPanel)'), 'la scorciatoia della mappa non conosce la gabbia');

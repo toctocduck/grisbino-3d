@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import { CREDITS, FINAL_LEVEL, isFinaleLevel, creditsFor, creditsLines } from './src/credits.js';
 import { LEVELS, ARCHIVE_START, NEW_START, NEW_LEVEL_COUNT } from './src/levels.js';
 import { OPENING_TUNE, TRACK_TITLES, trackTitles } from './src/track-names.js';
@@ -12,7 +13,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const all = creditsLines().join(' \n ');
 
 test('i titoli di coda arrivano solo dopo l’ultima tappa delle dieci zone', () => {
@@ -96,7 +97,7 @@ test('la pagina ha il pannello dei titoli e la UI lo riempie', () => {
   assert.match(ui, /credits-section/);
   assert.match(ui, /this\.credits = \$\('credits'\)/);
   const main = read('./src/main.js');
-  assert.match(main, /import \{ CREDITS, creditsFor \} from '\.\/credits\.js';/);
+  assert.ok(importsFrom(main, 'creditsFor', './credits.js') && importsFrom(main, 'CREDITS', './credits.js'));
   assert.match(main, /function openCredits\(credits, stats = \{\}\)/);
   assert.match(main, /if \(credits\) \{ openCredits\(credits, stats\); return; \}/);
   assert.match(main, /g\.state = 'credits'/);
@@ -138,7 +139,7 @@ test('i crediti si aprono dal menu, non solo a fine avventura', () => {
   const main = read('./src/main.js');
   assert.match(main, /function openCreditsPanel\(\)/);
   assert.match(main, /function closeCreditsPanel\(\)/);
-  assert.match(main, /getElementById\('btn-credits-home'\)\?\.addEventListener\('click', openCreditsPanel\)/);
+  assert.match(main, /getElementById\('btn-credits-home'\)\?\.addEventListener\('click', api\.openCreditsPanel\)/);
   assert.match(main, /getElementById\('btn-credits-hub'\)/);
   assert.match(main, /g\.state === 'credits' && creditsReturn/);
   // Dal menu il pannello non finge una partita finita.

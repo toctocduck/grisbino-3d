@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { Player } from './src/player.js';
 import { buildFriend, buildFriendAvatar } from './src/models.js';
@@ -12,7 +13,7 @@ function test(name, callback) {
   passed++;
   console.log(`ok ${passed} - ${name}`);
 }
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const makeWorld = () => ({ start: new THREE.Vector3(0, 0, 0), boxes: [], killY: -20 });
 const idleInput = () => ({
   movement: () => ({ x: 0, y: 0 }),
@@ -212,8 +213,8 @@ test('l’animazione gira su un avatar senza zampe e senza coda reale', () => {
 
 test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("deathOutcome") && main.includes("from './avatar.js';"), 'main deve leggere le regole degli avatar');
-  assert.ok(main.includes("import { buildFriendAvatar, buildCat } from './models.js';"));
+  assert.ok(importsFrom(main, 'deathOutcome', './avatar.js'), 'main deve leggere le regole degli avatar');
+  assert.ok(importsFrom(main, 'buildFriendAvatar', './models.js'), 'gli amici entrano in campo dal loro modello');
   assert.ok(main.includes('if (player.hp <= 0) handleDeath();'));
   // La caduta costa una vita ma non cambia avatar: se le vite sono finite si
   // passa al compagno, come per un colpo subito.

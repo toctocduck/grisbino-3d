@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { importsFrom, readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { damageScreenVector, damageDirection } from './src/damage.js';
 import { Player, cameraRelativeMovement } from './src/player.js';
@@ -12,7 +13,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `expected ${expected}, got ${actual}`);
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const makeWorld = () => ({ start: new THREE.Vector3(0, 0, 0), boxes: [], killY: -20 });
 
 test('le quattro sorgenti cardinali sono corrette con camera a yaw zero', () => {
@@ -116,15 +117,15 @@ test('UI attiva un solo bordo, lo sostituisce e lo spegne allo scadere', () => {
 
 test('main collega sorgenti, yaw camera, caduta e pulizia dell’indicatore', () => {
   const main = read('./src/main.js');
-  assert.ok(main.includes("import { damageDirection } from './damage.js';"));
-  assert.ok(main.includes('onHurt: playerHurt'));
-  assert.ok(main.includes('damageDirection(fromX, fromZ, g.player.p.x, g.player.p.z, camYaw)'));
+  assert.ok(importsFrom(main, 'damageDirection', './damage.js'));
+  assert.ok(main.includes('onHurt: api.playerHurt'));
+  assert.ok(main.includes('damageDirection(fromX, fromZ, g.player.p.x, g.player.p.z, api.camYaw)'));
   assert.ok(main.includes('if (side) ui.showDamage(side);'));
   assert.ok(main.includes('ui.updateDamage(dt);'));
   assert.ok(main.includes("ui.showDamage('bottom');"));
   assert.ok(main.includes('if (on) ui.clearDamage();'));
   assert.ok(main.includes("g.state = 'minigame'; document.exitPointerLock?.();"));
-  assert.ok(main.includes('primeAudio(); input.reset(); stopMusic(); ui.clearDamage();'));
+  assert.ok(main.includes('primeAudio(); input.reset(); api.stopMusic(); ui.clearDamage();'));
 });
 
 test('HTML e CSS definiscono quattro gradienti leggeri senza intercettare input', () => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 
 import { FINAL_LEVEL } from './src/credits.js';
 import { normalizeProgress } from './src/progression.js';
@@ -10,7 +11,7 @@ import { bossKit } from './src/boss-attacks.js';
 import { BOSS_MODEL_SCALE, buildBossModel } from './src/models.js';
 import { PanelViewer, VIEWER_FRAMES } from './src/panel-viewer.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 let passed = 0;
 function test(name, fn) {

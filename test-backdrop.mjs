@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import {
   BACKDROP_PALETTES, BACKDROP_WIDTH, BACKDROP_HEIGHT, BACKDROP_FPS, BACKDROP_MODES,
   BACKDROP_COLOR_LEVELS, BACKDROP_SKY_BANDS, Backdrop, backdropModeFor, backdropScreenFor,
@@ -13,7 +14,7 @@ function test(name, callback) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 /** Un fotogramma completo del fondale, come lo vede il canvas. */
 const frame = (options = {}) => {

@@ -2,7 +2,8 @@
 // uno nel tomo, tutti con lo stesso disegno e lo stesso stato. Il test usa un
 // DOM finto come gli altri test dei pannelli, quindi non serve un browser.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 
 class MockClassList {
   constructor(element) { this.element = element; }
@@ -72,7 +73,7 @@ globalThis.document = {
 
 const { UI } = await import('./src/ui.js');
 const ui = new UI();
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 
 let passed = 0;
 function test(name, callback) {

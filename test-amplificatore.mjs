@@ -3,11 +3,12 @@
 // Il test guarda il comportamento del Checkpoint e controlla che nel gioco non
 // resti nessun aggancio alla vecchia velocità a 1,5x.
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { Checkpoint } from './src/entities.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const here = (path) => new URL(path, import.meta.url);
 
 let passed = 0;

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 
 import { World, FIRE_BAND } from './src/world.js';
@@ -16,7 +17,7 @@ import {
   hazardLabel, hazardRules, hazardSeed, pickHazards,
 } from './src/daily-hazards.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readAll(new URL(path, import.meta.url));
 const probe = (def) => worldPlan(new World(new THREE.Scene(), def, { lowPower: true }));
 const build = (def) => new World(new THREE.Scene(), def, { lowPower: true });
 const codeOf = (day) => {
@@ -381,7 +382,7 @@ test('main.js popola la corsa, punta il vento contro e accende lo shader', () =>
   assert.ok(main.includes('wind: events.wind, windEnabled: Boolean(player.rules?.wind)'), 'manca il vento nell’HUD');
   // I nemici della corsa si abbattono con le armi di sempre.
   const daily = main.slice(main.indexOf('function stepDaily(dt)'), main.indexOf('function stepDaily(dt)') + 2600);
-  assert.ok(daily.includes('if (events.slap) weaponStrike()'), 'nella corsa il basso non colpisce');
+  assert.ok(daily.includes('if (events.slap) api.weaponStrike()'), 'nella corsa il basso non colpisce');
   assert.ok(daily.includes('fartAttack(g, player)'), 'nella corsa il TURBO non colpisce');
   assert.ok(main.includes("g.player.weapon = BASS_WEAPON;"), 'la corsa non dà un’arma al gatto');
   const pkg = JSON.parse(read('./package.json'));
