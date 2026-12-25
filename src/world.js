@@ -25,6 +25,25 @@ const WEATHER = {
   polvere: { color: 0xe8d8c0, size: 0.16, fall: 0.2, drift: 1.0, count: 100 },
 };
 
+// Il pubblico del ring: razze diverse per sagoma e testa, non per numero di
+// pezzi. Chi guarda deve riconoscere il tipo da lontano, come nelle arene dei
+// giochi di lotta: uno con le antenne, uno con un occhio solo, un robot, uno
+// peloso, uno cornuto, un gigante, un bambino, un vecchio.
+const FAN_RACES = [
+  { id: 'umano', skin: 0xf0c9a0, hair: 0x3a2a18 },
+  { id: 'umano2', skin: 0xd8a878, hair: 0x1a1410 },
+  { id: 'antenna', skin: 0x6ac86a, antennae: true },
+  { id: 'occhio', skin: 0xd8e0e8, oneEye: true },
+  { id: 'robot', skin: 0xc8ccd6, metal: true },
+  { id: 'peloso', skin: 0x9a6a3a, ears: true, muzzle: true },
+  { id: 'cornuto', skin: 0xc84a5a, horns: true },
+  { id: 'verde', skin: 0x8ad0a0, hair: 0x2a5a3a, tall: true },
+  { id: 'basso', skin: 0xa87a4a, hair: 0x4a3a2a, small: true },
+  { id: 'vecchio', skin: 0xf0d8c0, grey: true, stoop: true },
+];
+const FAN_SHIRTS = [0xc84a5a, 0x2a5ac8, 0xe8c04a, 0x4aa86a, 0xe8e0d8, 0x8a3ab8, 0x2a8a8a, 0xe8863a, 0x5a4a7a];
+const FAN_PANTS = [0x2a2632, 0x3a3040, 0x40485a, 0x5a4a3a, 0x2f3a2f];
+
 /** Spec del meteo per nome: petali, foglie, neve, sabbia, pioggia... o null. */
 export function weatherSpec(name) {
   return WEATHER[name] || null;
@@ -389,8 +408,10 @@ export class World {
     };
     disc(5.6, gold, 0.05); disc(4.4, ringFloor, 0.06); disc(1.7, 0xc84a5a, 0.07);
 
-    // Pali e corde. Non sono solidi: chi arriva al bordo ci passa in mezzo, e
-    // l'unica conseguenza è il gradino da risalire.
+    // Pali e corde. Le corde adesso sono solide: il ring è chiuso e chi arriva
+    // al bordo sbatte invece di scivolare giù nella piazza. I collider sono
+    // invisibili e alti come i pali, altrimenti si passerebbe sotto le corde
+    // con un salto basso.
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
         pole(0.28, 2.6, gold, sx * (half - 1), 1.3, sz * (half - 1));
@@ -411,18 +432,33 @@ export class World {
       }
     }
 
-    // Tribuna: tre gradoni per lato, con il pubblico seduto sopra.
-    const shirts = [0xc84a5a, 0x2a5ac8, 0xe8c04a, 0x4aa86a, 0xe8e0d8, 0x8a3ab8];
+    // Quattro lati di corda più i pali: un box per lato, alto come i pali.
+    const railHeight = 2.6, railThick = 0.6, railSpan = (half - 1) * 2 + 0.8;
+    for (const side of [-1, 1]) {
+      this.addRingRail(0, side * (half - 1), railSpan, railThick, railHeight);
+      this.addRingRail(side * (half - 1), 0, railThick, railSpan, railHeight);
+    }
+    // Panche dei giudici fuori dal quadrato: si vedono e non si attraversano.
+    // Stanno di fianco, non davanti alla pedana, per non coprire l'ingresso.
+    for (const side of [-1, 1]) {
+      box(9, 0.7, 1.6, def.earth || 0xb0a48c, side * 20.5, -0.4, side * 11);
+      this.boxes.push({ x0: side * 20.5 - 4.5, x1: side * 20.5 + 4.5, z0: side * 11 - 0.8, z1: side * 11 + 0.8, y0: -1.2, y1: -0.05, solid: true, bench: true });
+    }
+
+    // Tribuna: tre gradoni per lato, solidi, con il pubblico in piedi sopra.
+    // I gradoni entrano in `boxes` perché chi scavalca le corde non deve
+    // infilarsi dentro la folla: si ferma sul primo gradone.
     for (const side of [-1, 1]) {
       for (let row = 0; row < 3; row++) {
         const z = side * (24 + row * 3.4);
-        const seat = -1.1 + 0.45 + row * 0.9;
-        box(48, 1.6 + row * 0.9, 3.4, plazaFloor, 0, seat - 0.8 + (row * 0.45), z);
-        for (let seatIndex = 0; seatIndex < 10; seatIndex++) {
-          const x = -21 + seatIndex * 4.6 + (rng() - 0.5) * 1.6;
-          const height = 0.7 + rng() * 0.3;
-          const shirt = shirts[Math.floor(rng() * shirts.length) % shirts.length];
-          box(0.8, height, 0.7, shirt, x, seat + height / 2, z + side * 0.4);
+        const stepTop = -0.7 + row * 0.9;
+        const stepBottom = -3;
+        const height = stepTop - stepBottom;
+        box(48, height, 3.4, plazaFloor, 0, stepBottom + height / 2, z);
+        this.boxes.push({ x0: -24, x1: 24, z0: z - 1.7, z1: z + 1.7, y0: stepBottom, y1: stepTop, solid: true, stand: true });
+        for (let seatIndex = 0; seatIndex < 12; seatIndex++) {
+          const x = -19.8 + seatIndex * 3.6 + (rng() - 0.5) * 1.2;
+          this.buildFan(rng, x, stepTop, z + side * 0.2, side > 0 ? Math.PI : 0);
         }
       }
     }
@@ -442,6 +478,138 @@ export class World {
     // un impianto suo. Sul ring un po' di roba che cade serve a dire che è una
     // festa, non un cortile.
     this.buildWeather(rng);
+  }
+
+  /**
+   * Una corda solida del ring: box invisibile, alto come i pali, che ferma
+   * giocatore, boss e nemici. Non entra in `walls` perché non è un muro da
+   * ondate: è il bordo del quadrato, e le ondate non c'entrano.
+   */
+  addRingRail(cx, cz, w, d, height) {
+    const box = {
+      x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2,
+      y0: -0.4, y1: height, solid: true, rail: true,
+    };
+    this.boxes.push(box);
+    return box;
+  }
+
+  /**
+   * Uno spettatore in piedi sul gradone: gambe, torso, testa, due braccia
+   * snodate. La razza cambia testa, pelle e proporzioni, non il numero di pezzi,
+   * così l'animazione è una regola sola per tutta la folla. Il modello è basso
+   * di proposito: da lontano conta la sagoma, non il dettaglio.
+   */
+  buildFan(rng, x, y, z, faceY) {
+    const group = new THREE.Group();
+    const race = FAN_RACES[Math.floor(rng() * FAN_RACES.length) % FAN_RACES.length];
+    const shirt = FAN_SHIRTS[Math.floor(rng() * FAN_SHIRTS.length) % FAN_SHIRTS.length];
+    const pants = FAN_PANTS[Math.floor(rng() * FAN_PANTS.length) % FAN_PANTS.length];
+    const put = (geometry, color, px, py, pz, parent = group) => {
+      const mesh = new THREE.Mesh(geometry, mat(color));
+      mesh.position.set(px, py, pz);
+      if (!this.lowPower && parent === group) mesh.castShadow = true;
+      parent.add(mesh);
+      return mesh;
+    };
+    // Gambe unite in un blocco: due gambe separate sarebbero dodici triangoli
+    // in più per spettatore e non si vedono dalla pista.
+    put(new THREE.BoxGeometry(0.3, 0.36, 0.2), pants, 0, 0.18, 0);
+    const torso = put(new THREE.BoxGeometry(0.4, 0.44, 0.24), shirt, 0, 0.58, 0);
+    if (race.stoop) torso.rotation.x = 0.16;
+    // Braccia: gruppi snodati alla spalla, così alzare le braccia è una
+    // rotazione e non una sostituzione di modello.
+    const arm = (sx) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(sx * 0.25, 0.74, 0);
+      group.add(pivot);
+      put(new THREE.BoxGeometry(0.11, 0.34, 0.11), shirt, 0, -0.15, 0, pivot);
+      put(new THREE.SphereGeometry(0.065, 6, 4), race.skin, 0, -0.33, 0, pivot);
+      return pivot;
+    };
+    const armL = arm(-1), armR = arm(1);
+    const headY = race.tall ? 0.96 : 0.9;
+    const head = put(new THREE.SphereGeometry(0.165, 8, 6), race.skin, 0, headY, 0);
+    head.scale.set(1, race.tall ? 1.05 : 1, 1);
+    if (race.metal) {
+      // Robot: testa a scatola, visiera accesa e antenna corta.
+      head.visible = false;
+      put(new THREE.BoxGeometry(0.3, 0.26, 0.26), 0xb8c0cc, 0, headY, 0);
+      put(new THREE.BoxGeometry(0.22, 0.06, 0.03), 0x6ae0ff, 0, headY + 0.02, 0.135);
+      put(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 4), 0x8a94a4, 0, headY + 0.2, 0);
+    } else if (race.antennae) {
+      for (const sx of [-1, 1]) {
+        put(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 4), race.skin, sx * 0.07, headY + 0.2, 0).rotation.z = sx * 0.24;
+        put(new THREE.SphereGeometry(0.035, 5, 4), 0x2a4a2a, sx * 0.1, headY + 0.31, 0);
+      }
+    } else if (race.horns) {
+      for (const sx of [-1, 1]) {
+        put(new THREE.ConeGeometry(0.05, 0.18, 5), 0xf0e0c8, sx * 0.11, headY + 0.16, 0).rotation.z = sx * 0.35;
+      }
+    } else if (race.ears) {
+      for (const sx of [-1, 1]) {
+        put(new THREE.ConeGeometry(0.07, 0.14, 5), race.skin, sx * 0.11, headY + 0.12, 0).rotation.z = sx * 0.3;
+      }
+      put(new THREE.BoxGeometry(0.15, 0.11, 0.1), 0xe0c8a8, 0, headY - 0.05, 0.14);
+    } else if (race.grey) {
+      put(new THREE.BoxGeometry(0.24, 0.09, 0.22), 0xe8e8e8, 0, headY + 0.14, 0);
+    } else if (race.hair != null) {
+      const hair = put(new THREE.SphereGeometry(0.175, 8, 6), race.hair, 0, headY + 0.04, -0.01);
+      hair.scale.set(1, 0.7, 1);
+    }
+    if (race.oneEye) {
+      put(new THREE.SphereGeometry(0.085, 8, 6), 0xffd23a, 0, headY, 0.14);
+      put(new THREE.SphereGeometry(0.035, 6, 4), 0x181018, 0, headY, 0.21);
+    }
+    group.scale.setScalar((race.small ? 0.78 : race.tall ? 1.16 : 1) * (0.94 + rng() * 0.12));
+    group.position.set(x, y, z);
+    group.rotation.y = faceY;
+    this.group.add(group);
+    if (!this.crowd) this.crowd = [];
+    this.crowd.push({
+      group, baseY: y, face: faceY, armL, armR,
+      phase: rng() * Math.PI * 2, speed: 1.4 + rng() * 1.8,
+      rand: rng(), next: 1 + rng() * 5, cheer: 0,
+    });
+  }
+
+  /**
+   * Animazione della folla: ondeggio continuo, braccia che si alzano quando il
+   * pubblico si scalda, salti corti sul posto. `cheerCrowd` accende tutti
+   * insieme (un colpo andato a segno, il boss che cade), il resto è gente che
+   * si scalda per conto suo, con tempi diversi, altrimenti la folla sembra un
+   * unico corpo che pulsa.
+   */
+  updateCrowd(dt) {
+    const crowd = this.crowd;
+    if (!crowd || !crowd.length) return;
+    const t = this.time;
+    let all = this.crowdCheer || 0;
+    if (all > 0) { all = Math.max(0, all - dt * 0.6); this.crowdCheer = all; }
+    for (const fan of crowd) {
+      let hype = all;
+      if (fan.cheer > 0) {
+        fan.cheer = Math.max(0, fan.cheer - dt);
+        hype = Math.max(hype, Math.min(1, fan.cheer * 1.6));
+      } else {
+        fan.next -= dt;
+        if (fan.next <= 0) { fan.cheer = 0.5 + fan.rand * 0.9; fan.next = 2.4 + fan.rand * 7; }
+      }
+      const wave = Math.sin(t * fan.speed + fan.phase);
+      const bounce = Math.abs(Math.sin(t * fan.speed * 2.6 + fan.phase));
+      fan.group.position.y = fan.baseY + wave * 0.015 + bounce * hype * 0.14;
+      fan.group.rotation.y = fan.face + wave * 0.09;
+      const lift = 0.12 + hype * 2.15;
+      fan.armL.rotation.x = -lift * (0.9 + Math.max(0, wave) * 0.2);
+      fan.armR.rotation.x = -lift * (0.9 + Math.max(0, -wave) * 0.2);
+      fan.armL.rotation.z = 0.12 + hype * 0.25;
+      fan.armR.rotation.z = -0.12 - hype * 0.25;
+    }
+  }
+
+  /** Il pubblico esulta: si somma all'onda e scende da sola in un secondo. */
+  cheerCrowd(amount = 1) {
+    this.crowdCheer = Math.min(1, (this.crowdCheer || 0) + amount);
   }
 
   /**
@@ -1214,6 +1382,7 @@ export class World {
     }
     this.updateTraps(dt, g);
     this.updateFireWalls(dt, g);
+    this.updateCrowd(dt);
     this.updateWeather(dt);
   }
 

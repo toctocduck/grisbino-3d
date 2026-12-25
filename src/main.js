@@ -399,6 +399,9 @@ const g = {
     return status;
   },
   onBossDefeated() {
+    // Il pubblico del ring esulta: fuori dal ring non c'è folla e la chiamata
+    // non fa niente.
+    g.world?.cheerCrowd?.(1);
     const left = g.bosses.filter((boss) => !boss.dead).length;
     if (left > 0) { audio.sfx('free'); ui.toast(`Boss sconfitto. ${left === 1 ? 'Ne resta' : 'Ne restano'} ${left}.`, 3000); return; }
     // Nella gabbia il portale non esiste: la fila la fa andare avanti
@@ -1578,6 +1581,8 @@ function weaponStrike() {
     const power = player.avatar ? affinityMultiplier(player.avatar, enemy.def?.kind) : 1;
     if (power > 1) g.hintOnce(`Affinità: ${natureSummary(player.avatar)} Contro questo nemico il colpo vale il doppio.`);
     enemy.hit(g, 'slap', power);
+    // Ogni colpo andato a segno scalda il pubblico del ring.
+    if (enemy.boss) g.world?.cheerCrowd?.(0.3);
   });
   g.crates.forEach((crate) => { if (!crate.dead && reach(crate, 0.95)) crate.smash(g); });
   g.friends.forEach((friend) => { if (!friend.freed && reach(friend)) friend.free(g); });
