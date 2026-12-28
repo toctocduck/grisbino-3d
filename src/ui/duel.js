@@ -461,10 +461,14 @@ export const duelScreen = {
         button.classList.toggle('boss', Boolean(card.boss));
       }
       const frame = element('div', 'duel-card-frame');
-      const portrait = card.boss ? null : this.duelPortraits?.portrait?.({ name: card.name, color: card.color });
+      // Il modello è quello vero, amico o boss: `card.boss` porta il tipo, e il
+      // ritratto sa inquadrare anche una creatura alta il doppio di un amico.
+      const portrait = this.duelPortraits?.portrait?.({
+        name: card.name, color: card.color, boss: card.boss || null,
+      });
       if (portrait) {
-        // Il modello è lo stesso della collezione: per i chiusi il CSS lo
-        // annerisce, così la sagoma è la sua, non un cerchio qualunque.
+        // Per i chiusi il CSS annerisce il modello, così la sagoma è la sua,
+        // non un cerchio qualunque: vale anche per i boss mai battuti.
         frame.classList.toggle('silhouette', hidden);
         frame.appendChild(portrait);
       } else {
@@ -544,7 +548,10 @@ export const duelScreen = {
     pip.setAttribute('aria-label', `${slot.name}: ${slot.state === 'active' ? 'sul ring' : slot.state === 'bench' ? 'in panchina' : 'fuori'}`);
     const frame = element('span', 'duel-pip-frame');
     const card = this.duelInfo?.roster?.find((entry) => entry.name === slot.name);
-    const portrait = card && !card.boss ? this.duelPortraits?.portrait?.({ name: card.name, color: card.color }) : null;
+    // Anche il boss in squadra ha la sua faccia in HUD, non un rettangolo grigio.
+    const portrait = card
+      ? this.duelPortraits?.portrait?.({ name: card.name, color: card.color, boss: card.boss || null })
+      : null;
     if (portrait) frame.appendChild(portrait);
     else frame.appendChild(element('span', 'duel-pip-fallback'));
     frame.appendChild(heartIcon());

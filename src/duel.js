@@ -50,7 +50,7 @@ const done = (progress, id) => progress?.best?.[id]?.done === true;
  * pannello. Ogni voce: nome, titolo, colore, i dati del modello per i boss e
  * `locked`, che vale vero per chi non è ancora entrato in squadra. L'ordine è
  * stabile: prima Grisbino, poi gli amici nell'ordine delle schede, infine i
- * boss già battuti nell'ordine delle tappe.
+ * boss di tutte le tappe, battuti o no.
  *
  * Serve perché il pannello deve mostrare anche chi non c'è ancora, come fa la
  * collezione degli amici: sagoma nera e tre punti interrogativi, nessun nome e
@@ -87,18 +87,20 @@ export function duelGallery(progress) {
       boss: null,
     }, !freed.has(character.name));
   }
-  // I boss entrano in vetrina solo da battuti: sono sessanta, e sessanta sagome
-  // nere in fondo alla griglia non aiuterebbero nessuno. Il posto dei chiusi è
-  // quello dei personaggi, che sono trenta e si incontrano tutti nella storia.
+  // I boss entrano in vetrina tutti, battuti o no: sono sessanta e stanno in
+  // fondo, ognuno col suo modello (`buildBossModel`, lo stesso del campo). Chi
+  // non è ancora stato battuto resta al buio come gli amici da liberare, ma la
+  // sagoma è la sua, non un cerchio: senza il modello il giocatore non
+  // saprebbe che quel posto esiste, e la gabbia dei boss resterebbe invisibile.
   for (const level of LEVELS) {
     const boss = level?.boss;
-    if (!boss?.name || !done(progress, level.id)) continue;
+    if (!boss?.name) continue;
     push({
       name: boss.name,
       title: `${boss.name} · boss di ${level.name}`,
       color: Number(boss.color) || 0x888888,
-      boss: { kind: boss.kind, name: boss.name, color: Number(boss.color) || 0x888888 },
-    }, false);
+      boss: { kind: boss.kind || 'guard', name: boss.name, color: Number(boss.color) || 0x888888 },
+    }, !done(progress, level.id));
   }
   return cards;
 }

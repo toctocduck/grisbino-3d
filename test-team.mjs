@@ -188,6 +188,34 @@ test('un personaggio si disegna una volta sola: i clic successivi rimettono lo s
   assert.equal(other.drawn.length, 1);
 });
 
+test('il ritratto di un boss usa il modello del boss e l inquadratura larga', () => {
+  const doc = fakeDocument();
+  const portraits = new TeamPortraits({ document: doc });
+  const friend = portraits.portrait({ name: 'SindaKa', color: 0xc24a9a });
+  assert.ok(friend, 'manca il ritratto dell omonimo amico');
+  const boss = portraits.portrait({
+    name: 'SindaKa', color: 0xc24a9a, boss: { kind: 'sindaca', name: 'SindaKa', color: 0xc24a9a },
+  });
+  assert.ok(boss, 'il boss resta senza ritratto');
+  assert.notEqual(boss, friend, 'boss e amico finiscono nello stesso disegno');
+  assert.equal(portraits.cache.size, 2, 'la cache confonde il boss con l amico');
+  assert.equal(portraits.kind, 'boss', 'il boss è inquadrato come un amico');
+  assert.equal(portraits.camera.position.z, 6.9, 'la camera resta addosso al boss');
+  assert.ok(portraits.camera.position.y > 1.5, 'il bersaglio del boss non si alza');
+  assert.ok(portraits.portrait({ name: 'SindaKa', color: 0xc24a9a, boss: { kind: 'sindaca' } }) === boss, 'il boss si ridisegna');
+  // Tornando a un amico la camera rientra: l inquadratura non resta larga.
+  portraits.portrait({ name: 'Alex', color: 0x2a2f3a });
+  assert.equal(portraits.kind, 'friend');
+  assert.equal(portraits.camera.position.z, 3.4);
+});
+
+test('il ritratto del boss passa dal modello del campo, non da un avatar', () => {
+  const source = read('./src/team-portraits.js');
+  assert.ok(source.includes('buildBossModel'), 'team-portraits.js non costruisce il modello del boss');
+  assert.match(source, /PORTRAIT_FRAMES\s*=\s*Object\.freeze\(\{[\s\S]*boss:/, 'manca l inquadratura del boss');
+  assert.ok(source.includes('boss:${name}'), 'la cache non separa boss e amici');
+});
+
 test('senza documento (o senza WebGL) il ritratto è null e la scheda usa la sagoma', () => {
   const portraits = new TeamPortraits({ document: { createElement() { throw new Error('niente canvas'); } } });
   assert.equal(portraits.portrait({ name: 'Alex', color: 0x2a2f3a }), null);

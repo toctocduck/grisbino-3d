@@ -57,14 +57,33 @@ test('il roster aperto resta la sola lista che si può schierare', () => {
   assert.deepEqual(duelTeamAdd(['Grisbino'], 'Alex', duelRoster(PROGRESS)), ['Grisbino', 'Alex']);
 });
 
-test('i boss entrano in vetrina solo da battuti', () => {
+test('i boss entrano in vetrina tutti, col loro modello', () => {
   const fresh = duelGallery({});
-  assert.equal(fresh.filter((card) => card.boss).length, 0, 'un boss mai battuto sta in vetrina');
-  assert.equal(fresh.filter((card) => card.locked && card.boss).length, 0, 'le sagome dei boss riempiono la griglia');
+  const bosses = fresh.filter((card) => card.boss);
+  const names = new Set(LEVELS.filter((level) => level.boss?.name).map((level) => level.boss.name));
+  const inGallery = new Set(fresh.map((card) => card.name));
+  for (const name of names) assert.ok(inGallery.has(name), `manca ${name} dalla vetrina`);
+  // Chi è già una scheda (Marie Antoine) resta una voce sola, senza il modello
+  // del boss: in quei casi la tessera è quella dell'amico.
+  const merged = [...names].filter((name) => Object.values(CHARACTERS).some((entry) => entry.name === name)).length;
+  assert.equal(bosses.length, names.size - merged, 'la vetrina non elenca tutti i boss della storia');
+  assert.equal(new Set(bosses.map((card) => card.name)).size, bosses.length, 'un boss due volte in vetrina');
+  // Ogni voce porta il tipo del modello: senza `kind` il pannello non sa che
+  // creatura disegnare e resta il cerchio grigio.
+  assert.ok(bosses.every((card) => card.boss.kind), 'una voce di boss non porta il tipo del modello');
+  assert.ok(bosses.every((card) => card.locked), 'un boss mai battuto si può già schierare');
+  // In fondo, dopo i personaggi: la compagnia prima, la gabbia poi.
+  const firstBoss = fresh.findIndex((card) => card.boss);
+  assert.ok(firstBoss > 0, 'i boss stanno in testa alla vetrina');
+  assert.ok(fresh.slice(firstBoss).every((card) => card.boss), 'un personaggio finisce fra i boss');
   const beaten = LEVELS[BOSS_LEVEL].boss.name;
   const later = duelGallery(PROGRESS);
-  assert.ok(later.map((card) => card.name).includes(beaten), 'il boss battuto non entra in vetrina');
-  assert.equal(later.filter((card) => card.boss).length, 1, 'i boss in vetrina non sono quelli battuti');
+  const card = later.find((entry) => entry.name === beaten);
+  assert.ok(card, 'il boss battuto non entra in vetrina');
+  assert.equal(card.locked, false, 'il boss battuto resta al buio');
+  assert.equal(card.boss.kind, LEVELS[BOSS_LEVEL].boss.kind, 'il boss battuto non porta il suo tipo');
+  assert.ok(duelRoster(PROGRESS).some((entry) => entry.name === beaten), 'il boss battuto non si può schierare');
+  assert.ok(!duelRoster({}).some((entry) => entry.boss), 'un boss mai battuto entra nel roster');
 });
 
 test('Marie Antoine, scheda e boss insieme, resta una voce sola', () => {
@@ -146,6 +165,40 @@ test('chi è aperto si clicca e si vede col suo nome', () => {
   assert.deepEqual(ui.duelInfo.teams.a, ['Grisbino']);
   const again = gridOf().find((node) => node.dataset?.name === 'Grisbino');
   assert.equal(again.classList.contains('picked'), true, 'il posto scelto non si segna');
+});
+
+test('la griglia chiede il modello del boss, chiuso o aperto', () => {
+  const ui = new UI();
+  ui.openDuel({ friends: [], best: {} }, { pads: 0 });
+  const asked = [];
+  ui.duelPortraits = { portrait: (card) => { asked.push(card); return null; } };
+  ui.renderDuelPanel();
+  const bosses = asked.filter((card) => card.boss);
+  const expected = duelGallery({}).filter((card) => card.boss).length;
+  assert.equal(bosses.length, expected, `la griglia salta i boss: ${bosses.length} su ${expected}`);
+  // I chiusi di ogni tipo passano di lì: il boss mai battuto mostra la sua
+  // sagoma, non un cerchio grigio con la scritta boss.
+  assert.ok(bosses.every((card) => card.boss.kind), 'la scheda chiede un boss senza tipo di modello');
+  assert.equal(asked.length, gridOf().length - 1, 'una tessera non chiede il ritratto');
+  // Chi è chiuso non porta il nome nel DOM, ma il modello sì.
+  const lockedBoss = duelGallery({}).find((card) => card.locked && card.boss);
+  const card = asked.find((entry) => entry.name === lockedBoss.name);
+  assert.ok(card?.boss, `manca la sagoma del boss chiuso ${lockedBoss.name}`);
+});
+
+test('il boss in squadra ha la sua faccia anche in HUD', () => {
+  const ui = new UI();
+  const beaten = LEVELS[BOSS_LEVEL].boss.name;
+  ui.openDuel(PROGRESS, { pads: 0 });
+  ui.toggleDuelPick(beaten);
+  const asked = [];
+  ui.duelPortraits = { portrait: (card) => { asked.push(card); return null; } };
+  ui.duelHud({
+    a: { name: beaten, ratio: 1, slots: [{ name: beaten, state: 'active' }] },
+    b: { name: 'Nessuno', ratio: 1, slots: [{ name: 'Nessuno', state: 'active' }] },
+  });
+  const pip = asked.find((card) => card.name === beaten);
+  assert.ok(pip?.boss, 'il posto del boss in HUD chiede un ritratto senza modello');
 });
 
 test('la tessera non è più un riquadro', () => {
