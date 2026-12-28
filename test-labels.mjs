@@ -82,7 +82,7 @@ test('i nomi veri restano interi, i puntini solo oltre il limite di sicurezza', 
   const longest = 'Il Campione delle Quattro Ganasce';
   assert.equal(plateName(longest), longest);
   assert.equal(plateName(longest).includes('…'), false);
-  assert.equal(plateName('Il Capobanda del Gattone'), 'Il Capobanda del Gattone');
+  assert.equal(plateName('Il Capobanda dei Bravi'), 'Il Capobanda dei Bravi');
   const absurd = 'x'.repeat(PLATE_NAME_MAX + 10);
   assert.equal(plateName(absurd).length, PLATE_NAME_MAX);
   assert.ok(plateName(absurd).endsWith('…'));

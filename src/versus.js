@@ -36,8 +36,8 @@ const LEVEL_LINES = {
   },
   'band-5': {
     friend: 'Il Capobanda vuole l’hamburger di Paolone e io sono in gabbia con la spada in panchina. Che figura.',
-    taunt: 'La specialità del Gattone esce solo per la banda. Tu hai la faccia di chi ordina acqua.',
-    retort: 'Ordino il conto: hamburger a Paolone, banda fuori e Tom libero.',
+    taunt: 'La specialità del Gattone esce solo per i bravi. Tu hai la faccia di chi ordina acqua.',
+    retort: 'Ordino il conto: hamburger a Paolone, bravi fuori e Tom libero.',
   },
   'lodigiani-1': {
     friend: 'Mi hanno chiuso tra i manoscritti. Il Custode dice che li leggo troppo forte. Sfogliami l’uscita.',

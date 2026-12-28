@@ -163,14 +163,14 @@ const BLOCK_DEFS = [
     id: 'band', name: 'La band di Borgotrebbia', ruleName: 'Alterna colpo di basso e TURBO', rules: { alternateWeak: true },
     sky: [0x7fc8ff, 0xffe9b8], fog: 0xcfeaff, grass: 0x69c24a, earth: 0x8a5a3a, props: ['house', 'tree', 'lantern'], islands: 8,
     enemy: { kind: 'guard', name: 'Guardia', color: 0x3e6ab8, weak: 'both', speed: 2.5, hp: 1, density: 0.48 },
-    boss: { kind: 'guard', name: 'Il Capobanda del Gattone', color: 0x8a3a3a, hp: 7 }, music: { root: 55, bpm: 112, pat: 0 },
+    boss: { kind: 'guard', name: 'Il Capobanda dei Bravi', color: 0x8a3a3a, hp: 7 }, music: { root: 55, bpm: 112, pat: 0 },
     atmosphere: { weather: 'petali', hemi: 0xfff4de, fogNear: 34, fogFar: 120 }, traps: ['topo', 'latte'],
     levels: [
       { name: 'Il basso di Grisbino', sub: 'Il palco e le prime prove', chapter: 'I', friend: 'alex', landmarks: ['stage'], intro: 'Grisbino riunisce Alex a Borgotrebbia sul palco delle prime prove. Libera Alex e inizia a rimettere in piedi la band.' },
       { name: 'Furto a Borgotrebbia', sub: 'Il bottino e le guardie', chapter: 'II', friend: 'joe', weak: 'slap', landmarks: ['loot'], intro: 'Dopo il furto a Borgotrebbia, Grisbino deve attraversare le isole e liberare Joe.' },
       { name: 'Il mega hamburger di Paolone', sub: 'L’hamburger nel ristorante di Paolone', chapter: 'XI', friend: 'paolone', friend2: 'povia', weak: 'charge', landmarks: ['hamburger', 'restaurant'], intro: 'Paolone ha preparato un hamburger gigantesco nel suo ristorante. Povia suonava sul palco: libera tutti e due e sconfiggi i loro avversari.' },
       { name: 'Il sogno del preside', sub: 'Ciriaco e la scuola dei ladri', chapter: 'XVII', friend: 'ciriaco', weak: 'both', landmarks: ['school'], boss: { kind: 'principal', name: 'Il preside', color: 0x6a4a8a }, intro: 'Ciriaco sogna una scuola per ladri. Sconfiggi il preside nelle isole oniriche e liberalo.' },
-      { name: 'La specialità del Gattone', sub: 'L’hamburger e il Capobanda del Gattone', chapter: 'XXI', friend: 'tom', friend2: 'paolone', weak: 'slap', landmarks: ['hamburger'], intro: 'La banda vuole portar via l’hamburger di Paolone. Ferma il Capobanda del Gattone e libera Paolone e Tom.' },
+      { name: 'La specialità del Gattone', sub: 'L’hamburger e il Capobanda dei Bravi', chapter: 'XXI', friend: 'tom', friend2: 'paolone', weak: 'slap', landmarks: ['hamburger'], intro: 'La banda dei bravi vuole portar via l’hamburger di Paolone. Ferma il Capobanda e libera Paolone e Tom.' },
     ],
   },
   {
@@ -325,7 +325,7 @@ const BLOCK_DEFS = [
 // c'era niente da citare, il nome è inventato apposta.
 const BOSS_NAMES = {
   band: ['Sergio, la Guardia Semplice', 'Il Buttafuori in Ferie', 'Norberto del Terzo Piano', 'Gedeone, Maresciallo Bombardino'],
-  lodigiani: ['Osvaldo, Custode del Custode', 'La Contessa Senza Piano', 'Il Bibliotecario Col Torcicollo', 'Ruggero, Terzo in Comando di Nessuno'],
+  lodigiani: ['Osvaldo, Custode del Custode', 'Il Maggiordomo Col Candeliere', 'Il Bibliotecario Col Torcicollo', 'Ruggero, Terzo in Comando di Nessuno'],
   natale: ['Il Coccodrillo Premuroso', 'Ferdinando in Doppiopetto', 'La Zia del Coccodrillo', 'Il Panettone Traditore'],
   sogni: ['Anselmo, Creatura di Riporto', 'L’Orso che Non Ricorda', 'Il Bosco in Persona', 'La Creatura Col Maglione'],
   west: ['Calamity Bruna', 'Il Bandito con lo Scontrino', 'Ranger Duccio', 'Il Coyote Assicurato'],
