@@ -68,15 +68,30 @@ test('un clic schiera e un altro toglie, senza doppioni', () => {
   assert.deepEqual(team, ['Grisbino'], 'chi non è liberato non entra');
 });
 
-test('il posto di Grisbino non si libera, né da solo né in compagnia', () => {
+test('Grisbino esce solo se resta qualcuno in squadra', () => {
   const pool = teamPool(PROGRESS);
   assert.deepEqual(toggleTeamMember(['Grisbino'], 'Grisbino', pool), ['Grisbino'], 'da solo resta');
   const two = toggleTeamMember(toggleTeamMember(teamDefault(), 'Alex', pool), 'Grisbino', pool);
-  assert.deepEqual(two, ['Grisbino', 'Alex'], 'con un altro in squadra resta lo stesso');
-  // La ragione è quella di sempre: in campo ci va lui, e un via spento con
-  // cinque posti pieni era un vicolo cieco, non una scelta.
-  assert.equal(teamComplete(two), false, 'due membri non bastano');
-  assert.equal(teamStatus(two).hero, true);
+  assert.deepEqual(two, ['Alex'], 'con un altro in squadra il clic lo toglie');
+  // Senza di lui la squadra non parte, e la pagina lo dice: la sua scheda è
+  // lì e lo rimette, quindi non è un vicolo cieco ma uno stato da cui si esce.
+  assert.equal(teamComplete(two), false, 'senza Grisbino la squadra non parte');
+  assert.equal(teamStatus(two).hero, false);
+  assert.deepEqual(toggleTeamMember(two, TEAM_HERO, pool), ['Grisbino', 'Alex'], 'la scheda lo rimette davanti');
+});
+
+test('senza Grisbino il quinto posto resta libero, e la sua scheda lo riporta', () => {
+  const pool = teamPool(PROGRESS);
+  let team = toggleTeamMember(toggleTeamMember(teamDefault(), 'Alex', pool), 'Grisbino', pool);
+  for (const name of ['Joe', 'Tom', 'Ciriaco']) team = toggleTeamMember(team, name, pool);
+  assert.deepEqual(team, ['Alex', 'Joe', 'Tom', 'Ciriaco'], 'senza Grisbino si arriva a quattro');
+  assert.equal(toggleTeamMember(team, 'Luca', pool).length, 4, 'il quinto posto non si chiude senza di lui');
+  assert.equal(randomTeamMember(team, pool, () => 0.5), null, 'e non si pesca nemmeno a caso');
+  const status = teamStatus(team);
+  assert.equal(status.full, true, 'a quattro la squadra è chiusa');
+  assert.equal(status.complete, false, 'ma non è completa');
+  assert.deepEqual(toggleTeamMember(team, TEAM_HERO, pool),
+    ['Grisbino', 'Alex', 'Joe', 'Tom', 'Ciriaco'], 'la scheda di Grisbino chiude il posto che era suo');
 });
 
 test('cinque posti pieni: il sesto clic non entra', () => {
@@ -292,19 +307,39 @@ test('arrivati a cinque, il sesto clic non entra e la sua scheda è spenta', () 
   assert.ok(!ui.teamNames.includes('Luca'));
 });
 
-test('Grisbino resta in squadra e il suo posto non ha la ×', () => {
+test('il posto di Grisbino ha la × quando resta qualcuno, e non da solo', () => {
   const ui = new UI();
   ui.openTeam(PROGRESS, { mode: 'waves' });
   const heroRow = () => document.getElementById('team-slots').children[0];
   const dropIn = (row) => row.children.find((node) => node.className === 'team-slot-drop') || null;
-  assert.equal(dropIn(heroRow()), null, 'il posto di Grisbino ha ancora la ×');
-  fire(card(document.getElementById('team-grid'), 'Grisbino'));
-  assert.deepEqual(ui.teamNames, ['Grisbino'], 'da solo non si toglie');
+  assert.equal(dropIn(heroRow()), null, 'da solo il posto di Grisbino sparisce senza nessuno da schierare');
   fire(card(document.getElementById('team-grid'), 'Alex'));
+  const drop = dropIn(heroRow());
+  assert.ok(drop, 'con un compagno la × deve comparire');
+  assert.match(drop.attributes['aria-label'], /Grisbino/);
+  fire(drop);
+  assert.deepEqual(ui.teamNames, ['Alex'], 'la × toglie Grisbino');
+  // Il via resta spento, ma la scheda di Grisbino lo rimette in testa.
+  assert.equal(document.getElementById('btn-team-start').disabled, true);
   fire(card(document.getElementById('team-grid'), 'Grisbino'));
-  assert.deepEqual(ui.teamNames, ['Grisbino', 'Alex'], 'con un altro in squadra si toglie lo stesso');
-  // La × resta sugli altri posti, che sono le riserve vere.
+  assert.deepEqual(ui.teamNames, ['Grisbino', 'Alex'], 'la scheda lo rimette davanti');
   assert.ok(dropIn(document.getElementById('team-slots').children[1]), 'manca la × del secondo posto');
+});
+
+test('senza Grisbino la sua scheda resta l’unica accesa, e riporta la squadra a cinque', () => {
+  const ui = new UI();
+  ui.openTeam(PROGRESS, { mode: 'waves' });
+  const grid = () => document.getElementById('team-grid');
+  for (const name of ['Alex', 'Joe', 'Tom', 'Ciriaco']) fire(card(grid(), name));
+  fire(card(grid(), 'Grisbino'));
+  assert.deepEqual(ui.teamNames, ['Alex', 'Joe', 'Tom', 'Ciriaco'], 'Grisbino è uscito');
+  assert.equal(card(grid(), 'Luca').disabled, true, 'il quinto posto non si riempie');
+  const hero = card(grid(), 'Grisbino');
+  assert.equal(hero.disabled, false, 'la scheda di Grisbino deve restare cliccabile');
+  assert.equal(document.getElementById('btn-team-start').disabled, true, 'senza di lui non si parte');
+  fire(hero);
+  assert.deepEqual(ui.teamNames, ['Grisbino', 'Alex', 'Joe', 'Tom', 'Ciriaco']);
+  assert.equal(document.getElementById('btn-team-start').disabled, false, 'rimesso lui, si parte');
 });
 
 test('il via dice cosa fa anche da spento, e il perché sta nel titolo', () => {
@@ -408,11 +443,53 @@ test('la squadra scelta arriva in campo come riserva, in qualunque zona', () => 
   const level = read('./src/main/level.js');
   const gameover = read('./src/main/gameover.js');
   assert.ok(level.includes('g.teamPick = [...new Set(teamSquad(options.team))].slice(0, WAVES_SQUAD_MAX);'));
-  assert.ok(level.includes('g.zoneFreed = [...new Set([...g.teamPick, ...g.zoneFreed])]'), 'la squadra scelta deve contare come liberata');
   assert.ok(gameover.includes('const picked = Array.isArray(g.teamPick) ? g.teamPick : [];'));
   assert.ok(gameover.includes('[...new Set([...picked, ...zonePool(g.zoneFreed, roster)])]'), 'la squadra scelta non è filtrata dal roster della tappa');
   const main = read('./src/main.js');
   assert.ok(main.includes('teamPick: []'), 'lo stato della squadra deve esistere dall’avvio');
+});
+
+test('la squadra scelta sopravvive alla tappa dopo e non si mescola ai liberati', () => {
+  const level = read('./src/main/level.js');
+  const main = read('./src/main.js');
+  // Il conflitto da cui nasce la regola: la scelta veniva riscritta a ogni
+  // tappa, quindi alla successiva spariva e restavano solo gli amici della
+  // gabbia di quel livello.
+  assert.ok(level.includes('if (Array.isArray(options.team)) {'), 'la scelta esplicita non è distinta dall’eredità');
+  assert.ok(level.includes('} else if (options.keepTeam !== true) {'), 'senza eredità la squadra resterebbe appesa alla sessione');
+  assert.ok(level.includes('g.teamPick = [];'), 'una rigiocata vecchia non si spegne mai');
+  assert.ok(!level.includes('g.zoneFreed = [...new Set([...g.teamPick, ...g.zoneFreed])]'),
+    'la squadra scelta non deve entrare nei liberati della zona, o toglierla dal pannello non la toglierebbe dalle riserve');
+  // Chi eredita: il «via» della fine tappa, la riprova dopo una sconfitta, la
+  // zona che riparte dopo un game over. Chi non eredita: la home.
+  assert.ok(main.includes('launchLevel(next, { keepTeam: true })'), 'la tappa dopo non eredita la squadra');
+  assert.ok(main.includes('launchLevel(g.levelIndex, { keepTeam: true })'), 'la riprova butta la squadra scelta');
+  assert.ok(main.includes('{ force: true, keepTeam: true }'), 'il game over butta la squadra scelta');
+  assert.ok(main.includes('launchLevel(resumeLevelIndex(progress))'), 'il pulsante «Gioca» della home deve restare senza eredità');
+  assert.ok(main.includes("g.zoneAvatar = null; g.zoneLives = null; g.teamPick = [];"), 'azzerare i progressi deve azzerare la squadra scelta');
+});
+
+test('riaprendo il pannello si riparte dalla squadra di prima', () => {
+  const ui = new UI();
+  let started = null;
+  ui.openTeam(PROGRESS, { mode: 'level', team: ['Grisbino', 'Alex', 'Joe'], onStart: (team) => { started = team; } });
+  assert.deepEqual(ui.teamNames, ['Grisbino', 'Alex', 'Joe'], 'la scelta precedente non viene dimenticata');
+  assert.equal(ui.teamFocus, 'Grisbino');
+  const start = document.getElementById('btn-team-start');
+  assert.equal(start.disabled, true, 'tre membri non bastano: mancano due posti');
+  fire(card(document.getElementById('team-grid'), 'Tom'));
+  fire(card(document.getElementById('team-grid'), 'Ciriaco'));
+  start.onclick();
+  assert.deepEqual(started, ['Grisbino', 'Alex', 'Joe', 'Tom', 'Ciriaco']);
+});
+
+test('una selezione di prima senza Grisbino riapre così com’era', () => {
+  const ui = new UI();
+  // Una scelta con Grisbino fuori non è partita, ma il pannello non deve
+  // rimetterlo dentro da solo: quello che si è scelto resta scelto.
+  ui.openTeam(PROGRESS, { mode: 'level', team: ['Alex', 'Joe'] });
+  assert.deepEqual(ui.teamNames, ['Alex', 'Joe']);
+  assert.equal(document.getElementById('btn-team-start').disabled, true);
 });
 
 test('pagina, stile e schermate si parlano: pannello, posti, schede e chiusura', () => {

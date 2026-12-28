@@ -118,7 +118,7 @@ await test('il game over non è un livello fallito e lascia ripartire la zona', 
   assert.ok(again.includes('zoneFirstLevelIndex(LEVELS, current)'), 'manca la prima tappa della zona');
   assert.ok(again.includes('g.zoneAvatar = null;'), 'la zona deve ripartire dal gatto');
   assert.ok(again.includes('g.zoneFreed = []; g.fallenAvatars = []; g.usedAvatars = []; g.zoneKey = \'\';'), 'la squadra deve ripartire vuota');
-  assert.ok(again.includes('{ force: true }'), 'il riavvio deve ignorare il blocco delle tappe');
+  assert.ok(again.includes('{ force: true, keepTeam: true }'), 'il riavvio deve ignorare il blocco delle tappe e tenersi la squadra scelta');
 
   // La pausa non deve sovrapporsi alla schermata di sconfitta.
   // setPause chiude la schermata delle schermate: il ritaglio arriva alla

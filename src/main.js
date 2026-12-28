@@ -309,7 +309,7 @@ const g = {
     if (credits) { openCredits(credits, stats); return; }
     const next = nextLevelIndex(g.levelIndex, progress);
     ui.renderComplete(stats, next >= 0,
-      () => { ui.show(ui.done, false); launchLevel(next); },
+      () => { ui.show(ui.done, false); launchLevel(next, { keepTeam: true }); },
       () => { ui.show(ui.done, false); toMenu(); });
     ui.show(ui.done, true);
   },

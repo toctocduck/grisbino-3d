@@ -93,15 +93,30 @@ export function toggleTeamMember(team, name, pool = null) {
   if (Array.isArray(pool) && !pool.includes(name)) return list;
   const index = list.indexOf(name);
   if (index >= 0) {
-    // Il posto di Grisbino non si libera: senza di lui la squadra non parte, e
-    // lasciarlo togliere voleva dire lasciare il pannello in un vicolo cieco
-    // con cinque posti pieni e il via spento.
-    if (name === TEAM_HERO) return list;
+    // Grisbino esce se resta qualcun altro: da solo lascerebbe la squadra
+    // vuota, e il suo posto è quello di chi va comunque in campo. Con almeno
+    // un compagno il clic lo toglie come toglie gli altri, e si rimette
+    // cliccando la sua scheda.
+    if (name === TEAM_HERO && list.length < 2) return list;
     list.splice(index, 1);
     return list;
   }
-  if (list.length >= TEAM_SIZE) return list;
+  // Senza Grisbino il quinto posto resta libero: è il suo, e chiuderlo
+  // lascerebbe una squadra piena che non può partire e nessun posto per lui.
+  // A lui invece il posto si apre sempre, anche se è l'unico modo di uscire da
+  // quella squadra senza Grisbino.
+  const room = name === TEAM_HERO ? list.length < TEAM_SIZE : list.length < teamSeats(list);
+  if (!room) return list;
   return normalizeTeam([...list, name], pool);
+}
+
+/**
+ * Quanti posti si possono riempire adesso: cinque, o quattro finché Grisbino
+ * è fuori, perché il quinto è il suo e aspetta lui.
+ * @param {string[]} team squadra attuale
+ */
+export function teamSeats(team) {
+  return (Array.isArray(team) ? team : []).includes(TEAM_HERO) ? TEAM_SIZE : TEAM_SIZE - 1;
 }
 
 /**
@@ -114,7 +129,8 @@ export function toggleTeamMember(team, name, pool = null) {
  */
 export function randomTeamMember(team, pool, rng = Math.random) {
   const list = normalizeTeam(team, pool);
-  if (list.length >= TEAM_SIZE) return null;
+  // Con Grisbino fuori il quinto posto non si pesca: aspetta lui.
+  if (list.length >= teamSeats(list)) return null;
   const free = (Array.isArray(pool) ? pool : []).filter((name) => typeof name === 'string' && !list.includes(name));
   if (!free.length) return null;
   const roll = Number(rng());
@@ -138,7 +154,9 @@ export function teamStatus(team) {
   return {
     size: list.length,
     max: TEAM_SIZE,
-    full: missing === 0,
+    // Pieno vuol dire «non entra più nessuno»: con Grisbino fuori il quinto
+    // posto è suo, quindi a quattro la squadra è già chiusa.
+    full: list.length >= teamSeats(list),
     hero: list.includes(TEAM_HERO),
     missing,
     complete: missing === 0 && list.includes(TEAM_HERO),

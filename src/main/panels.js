@@ -92,6 +92,9 @@ function openPanel(name, back = null, options = {}) {
     const def = LEVELS[index];
     ui.openTeam(progress, {
       mode: 'level',
+      // Si riparte da com'era la squadra l'ultima volta: la rigiocata continua,
+      // non ricomincia da capo a ogni tappa scelta dalla mappa.
+      team: Array.isArray(g.teamPick) ? [...g.teamPick] : [],
       note: def ? `${def.name} · ${def.sub}` : '',
       // Lo stato torna al menu prima di entrare: la barra di caricamento si
       // apre con lo stato di sempre, non con uno che aspetta una scelta.

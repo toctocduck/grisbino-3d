@@ -2,7 +2,7 @@ import { $, element } from './dom.js';
 import { natureSummary } from '../affinity.js';
 import { WAVES_TITLE } from '../waves.js';
 import {
-  TEAM_HERO, TEAM_SIZE, randomTeamMember, teamCharacters, teamComplete, teamDefault,
+  TEAM_HERO, TEAM_SIZE, normalizeTeam, randomTeamMember, teamCharacters, teamComplete, teamDefault,
   teamStatus, toggleTeamMember,
 } from '../team.js';
 import { TeamPortraits } from '../team-portraits.js';
@@ -35,8 +35,11 @@ export const teamScreen = {
       characters,
       onStart: typeof info.onStart === 'function' ? info.onStart : null,
     };
-    this.teamNames = teamDefault();
-    this.teamFocus = TEAM_HERO;
+    // La selezione di prima, se c'è, è il punto di partenza: riaprire il
+    // pannello per la tappa dopo non deve rimettere in fila la squadra da zero.
+    const seeded = normalizeTeam(Array.isArray(info.team) ? info.team : [], this.teamPoolNames());
+    this.teamNames = seeded.length ? seeded : teamDefault();
+    this.teamFocus = this.teamNames.includes(TEAM_HERO) ? TEAM_HERO : this.teamNames[0];
     if (!this.teamPortraits) {
       try { this.teamPortraits = new TeamPortraits(); } catch { this.teamPortraits = null; }
     }
@@ -190,10 +193,9 @@ export const teamScreen = {
         row.appendChild(element('span', 'team-slot-seat', String(seat + 1)));
         row.appendChild(element('span', 'team-slot-name', name));
         if (name === TEAM_HERO) row.appendChild(element('span', 'team-slot-hero', 'in campo'));
-        // Il posto di Grisbino non ha la ×: senza di lui la squadra non parte, e
-        // un pulsante che lascia il pannello in un vicolo cieco è un tranello.
-        // Restano toglibili gli altri quattro, che sono le riserve vere.
-        if (name !== TEAM_HERO) {
+        // Grisbino ha la × come gli altri, ma solo quando resta qualcuno:
+        // toglierlo da solo lascerebbe la squadra vuota e nessuno da schierare.
+        if (name !== TEAM_HERO || names.length > 1) {
           const drop = element('button', 'team-slot-drop', '×');
           drop.type = 'button';
           drop.setAttribute('aria-label', `Togli ${name} dalla squadra`);
@@ -212,7 +214,7 @@ export const teamScreen = {
       } else if (status.hero) {
         readiness.textContent = status.missing === 1 ? 'Manca un posto.' : `Mancano ${status.missing} posti.`;
       } else {
-        readiness.textContent = 'Grisbino è fuori: il suo posto resta libero, perché in campo ci va lui.';
+        readiness.textContent = 'Grisbino è fuori: senza di lui la tappa non parte. Rimettilo dalla sua scheda.';
       }
     }
     const grid = $('team-grid');
@@ -234,7 +236,9 @@ export const teamScreen = {
         card.type = 'button';
         card.dataset.teamName = character.name;
         card.setAttribute('aria-pressed', picked ? 'true' : 'false');
-        card.disabled = !picked && status.full;
+        // La scheda di Grisbino resta sempre cliccabile: è la via d'uscita da
+        // una squadra senza di lui, che non può partire.
+        card.disabled = !picked && status.full && !character.hero;
         const frame = element('span', 'team-card-frame');
         setVar(frame, '--card', hex(character.color));
         const portrait = this.teamPortraits?.portrait(character);

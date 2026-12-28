@@ -78,7 +78,7 @@ function confirmProgressReset() {
   // La sessione non deve portarsi dietro gli amici liberati e la zona in corso
   // della partita appena cancellata.
   g.zoneKey = ''; g.zoneFreed = []; g.fallenAvatars = []; g.usedAvatars = [];
-  g.zoneAvatar = null; g.zoneLives = null;
+  g.zoneAvatar = null; g.zoneLives = null; g.teamPick = [];
   g.levelIndex = 0; g.slices = 0; g.kills = 0; g.time = 0;
   persist();
   ui.setResetConfirm(false);

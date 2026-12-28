@@ -99,7 +99,9 @@ function restartZone() {
   const index = zoneFirstLevelIndex(LEVELS, current);
   g.zoneAvatar = null; g.zoneLives = null;
   g.zoneFreed = []; g.fallenAvatars = []; g.usedAvatars = []; g.zoneKey = '';
-  api.startLevel(index >= 0 ? index : g.levelIndex, { force: true });
+  // La zona riparte da capo, la squadra scelta no: è la preparazione della
+  // rigiocata, non un amico salvato in questa zona.
+  api.startLevel(index >= 0 ? index : g.levelIndex, { force: true, keepTeam: true });
 }
 
 /**

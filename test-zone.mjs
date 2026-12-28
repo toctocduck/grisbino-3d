@@ -197,7 +197,8 @@ await test('main.js tiene i caduti nella zona e trasporta le vite con un +1 per 
   const again = main.slice(main.indexOf('function restartZone()'), main.indexOf('function handleDeath()'));
   assert.ok(again.includes('g.zoneAvatar = null;'), 'la zona nuova deve ripartire dal gatto');
   assert.ok(again.includes('g.zoneFreed = []; g.fallenAvatars = []; g.usedAvatars = []; g.zoneKey = \'\';'));
-  assert.ok(again.includes("startLevel(index >= 0 ? index : g.levelIndex, { force: true });"));
+  assert.ok(again.includes("startLevel(index >= 0 ? index : g.levelIndex, { force: true, keepTeam: true });"),
+    'la zona riparte da capo ma la squadra scelta resta');
 
   // All’ingresso in una zona nuova si annuncia la dotazione.
   assert.ok(main.includes('reserveCount(api.availableFriends(), g.usedAvatars, api.cagedFriends())'));

@@ -549,10 +549,10 @@ test('main.js apre ogni tappa con il caricamento, non solo la prima', () => {
   // scelta della squadra, poi entra dal solito api.launchLevel, barra compresa.
   assert.ok(main.includes('ui.renderMenu(progress, api.playLevel, api.launchMinigame, api.openBossRushPanel)'), 'la mappa salta la barra');
   assert.ok(main.includes('ui.showWorldMap(progress, launchLevel, launchMinigame, openBossRushPanel)'), 'la scorciatoia mappa salta la barra');
-  assert.ok(main.includes('launchLevel(g.levelIndex)'), 'la riprova dopo il game over salta la barra');
+  assert.ok(main.includes('launchLevel(g.levelIndex, { keepTeam: true })'), 'la riprova dopo il game over salta la barra');
   assert.ok(main.includes('launchDaily()'), 'la corsa del giorno salta la barra');
   // La zona che riparte dopo la morte non ricarica: si è già lì.
-  assert.ok(main.includes('startLevel(index >= 0 ? index : g.levelIndex, { force: true });'), 'il riavvio della zona non deve ricaricare');
+  assert.ok(main.includes('startLevel(index >= 0 ? index : g.levelIndex, { force: true, keepTeam: true });'), 'il riavvio della zona non deve ricaricare');
 });
 
 test('la barra non mente: il livello parte a barra piena', () => {

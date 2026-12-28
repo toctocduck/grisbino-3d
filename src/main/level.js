@@ -199,12 +199,20 @@ function startLevel(index, options = {}) {
   // aprono le gabbie.
   if (zone.reset) { g.zoneFreed = []; g.zoneAvatar = null; g.zoneLives = null; }
   // La squadra scelta dal pannello (solo a partita finita, vedi playLevel in
-  // src/main/panels.js) viaggia con la tappa: i quattro amici sono le riserve
-  // di questa partita anche se non appartengono alla zona, e restano in
-  // panchina fino alla fine del livello. Senza squadra scelta il campo è
-  // vuoto, come sempre.
-  g.teamPick = [...new Set(teamSquad(options.team))].slice(0, WAVES_SQUAD_MAX);
-  if (g.teamPick.length) g.zoneFreed = [...new Set([...g.teamPick, ...g.zoneFreed])];
+  // src/main/panels.js) viaggia con la tappa e con quella dopo: i quattro
+  // amici sono le riserve della partita anche se non appartengono alla zona, e
+  // la scelta si eredita finché qualcuno non ne fa un'altra. Senza scelta e
+  // senza eredità il campo torna pulito, come sempre: la home e il «nuovo giro»
+  // passano da qui e non devono trascinarsi la squadra di una rigiocata.
+  if (Array.isArray(options.team)) {
+    g.teamPick = [...new Set(teamSquad(options.team))].slice(0, WAVES_SQUAD_MAX);
+  } else if (options.keepTeam !== true) {
+    g.teamPick = [];
+  }
+  // I liberati della zona restano quelli delle gabbie: la squadra scelta non
+  // entra in `zoneFreed`, altrimenti toglierla dal pannello non la toglierebbe
+  // dalle riserve. Chi legge le riserve somma i due elenchi (availableFriends
+  // in src/main/gameover.js).
   // Vite in ingresso: dotazione piena della specie all'ingresso in zona, poi una
   // in più rispetto a quelle rimaste alla fine della tappa precedente (chi chiude
   // la tappa 1 con tre vite comincia la 2 con quattro e la barra piena).
@@ -337,7 +345,7 @@ function failLevel(reason) {
   ui.hideTutorial(); ui.setTutorialGoal(null);
   ui.clearDamage();
   ui.show(hint, false); ui.setBoss(null);
-  ui.renderFailure(reason, () => { ui.show(ui.done, false); launchLevel(g.levelIndex); }, () => { ui.show(ui.done, false); api.toMenu(); });
+  ui.renderFailure(reason, () => { ui.show(ui.done, false); launchLevel(g.levelIndex, { keepTeam: true }); }, () => { ui.show(ui.done, false); api.toMenu(); });
   ui.show(ui.done, true);
 }
 
