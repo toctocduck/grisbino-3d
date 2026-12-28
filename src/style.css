@@ -650,7 +650,9 @@ kbd { box-shadow: 2px 2px 0 var(--ink); font-family: inherit; }
 /* La riga di spiegazione resta in minuscolo e in peso normale: in maiuscolo e
    in grassetto diventava un blocco unico da leggere tutto d'un fiato. */
 .pause-check-note { font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; line-height: 1.4; opacity: .9; }
-.pause-check.active { color: var(--y); }
+/* Anche la casella attiva sta su un pannello chiaro: stesso giallo illeggibile,
+   stesso rosso del bordo del ritaglio. */
+.pause-check.active { color: var(--r); }
 .pause-check:focus-within { outline: 2px solid var(--y); outline-offset: 2px; }
 
 /* ---------- raccolta amici e collezionabili ---------- */
@@ -941,7 +943,9 @@ kbd { box-shadow: 2px 2px 0 var(--ink); font-family: inherit; }
   .waves-friend small { font-size: 10px; }
 }
 
-.codex-affinity { margin: 4px 0 8px; color: #ffe14a; font-size: 12px; }
+/* La natura dell'amico sta sulla scheda chiara: il giallo #ffe14a su crema non
+   si legge, quindi usa il rosso del bordo del ritaglio, che è già nel pannello. */
+.codex-affinity { margin: 4px 0 8px; color: var(--r); font-size: 12px; }
 
 /* ---------- il libro: ebook reader dentro il gioco ---------- */
 /* Le pagine hanno misure fisse in px, non percentuali: l'impaginazione le

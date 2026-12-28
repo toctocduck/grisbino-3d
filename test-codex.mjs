@@ -235,4 +235,21 @@ test('un disegno che esplode non ferma il loop: il visore si spegne', () => {
   assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
 });
 
+test('sui pannelli chiari il testo non è giallo: usa il rosso del ritaglio', () => {
+  const css = read('./src/style.css');
+  const ruleOf = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.ok(start >= 0, `manca la regola ${selector}`);
+    return css.slice(start, css.indexOf('}', start));
+  };
+  // Il giallo #ffe14a va bene sul buio, non sulla scheda chiara: lì sparisce.
+  for (const selector of ['.codex-affinity', '.pause-check.active']) {
+    const body = ruleOf(selector);
+    assert.equal(/color:\s*(#ffe14a|var\(--y\))/.test(body), false, `${selector} ha ancora il testo giallo sul chiaro`);
+    assert.match(body, /color: var\(--r\)/, `${selector} non usa il rosso leggibile`);
+  }
+  // Il rosso è quello che si vede già nel pannello, non un colore nuovo.
+  assert.match(ruleOf('.codex-line'), /border-left: 4px solid var\(--r\)/, 'il ritaglio non ha più il bordo rosso');
+});
+
 console.log(`\n${passed} test sulla raccolta amici superati`);
