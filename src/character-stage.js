@@ -158,6 +158,11 @@ export class CharacterStage {
     }
     const source = this.renderer.domElement || this.renderer.canvas;
     try {
+      // La copia è in source-over: il render ha lo sfondo trasparente, e i suoi
+      // pixel vuoti lascerebbero intatto il disegno di prima. Senza questa
+      // pulizia ogni scheda su cui passa il puntatore resta appesa sopra la
+      // precedente, e il riquadro diventa un mucchio di personaggi.
+      this.ctx.clearRect?.(0, 0, this.canvas.width, this.canvas.height);
       this.ctx.drawImage(source, 0, 0, this.canvas.width, this.canvas.height);
     } catch {
       return null;

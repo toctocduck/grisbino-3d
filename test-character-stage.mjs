@@ -73,6 +73,30 @@ test('lo stesso personaggio non si ricostruisce a ogni disegno', () => {
   assert.notEqual(turned, 0);
 });
 
+test('la tela si pulisce prima di ogni copia: i personaggi non si accatastano', () => {
+  // Il render ha lo sfondo trasparente e la copia è in source-over: senza la
+  // pulizia i pixel vuoti lasciano intatto il disegno precedente, e il riquadro
+  // diventa un mucchio di avatar uno sopra l'altro.
+  const { stage, canvas } = stageWith();
+  const calls = [];
+  stage.ctx = {
+    canvas,
+    clearRect: () => calls.push('clear'),
+    drawImage: () => calls.push('draw'),
+  };
+  stage.show(GRISBINO);
+  stage.show(JOE);
+  stage.show(BOSS);
+  assert.deepEqual(calls, ['clear', 'draw', 'clear', 'draw', 'clear', 'draw'], 'la copia non è preceduta dalla pulizia');
+  // Un contesto senza `clearRect` (test, browser strani) non deve rompere il disegno.
+  const only = [];
+  stage.ctx = { canvas, drawImage: () => only.push('draw') };
+  assert.equal(stage.show(GRISBINO), canvas, 'senza clearRect il disegno si è fermato');
+  assert.deepEqual(only, ['draw']);
+  const code = read('./src/character-stage.js');
+  assert.ok(code.indexOf('clearRect') < code.indexOf('ctx.drawImage'), 'la pulizia arriva dopo la copia');
+});
+
 test('un boss ha il suo modello e la sua inquadratura', () => {
   const { stage } = stageWith();
   stage.show(BOSS);

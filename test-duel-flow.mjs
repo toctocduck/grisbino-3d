@@ -256,6 +256,21 @@ test('il modello in evidenza si gira da tastiera, dai pulsanti e col dito', () =
   assert.equal(document.getElementById('duel-preview-canvas').classList.contains('hidden'), false);
 });
 
+test('il ritratto fermo si copia: la scheda non resta senza faccia', () => {
+  // Senza WebGL il riquadro grande mostra il ritratto in cache, che è già dentro
+  // una scheda: appeso così com'è si sposterebbe, e la scheda resterebbe vuota.
+  const ui = new UI();
+  const source = document.createElement('canvas');
+  source.width = 132; source.height = 168;
+  const copy = ui.dvStillCopy(source);
+  assert.ok(copy, 'la copia non è stata fatta');
+  assert.notEqual(copy, source, 'il riquadro si è preso il canvas della scheda');
+  assert.equal(copy.width, 132);
+  assert.equal(copy.height, 168);
+  assert.equal(ui.dvStillCopy(null), null);
+  assert.ok(read('./src/ui/duel-stage.js').includes('this.dvStillCopy('), 'il riquadro non usa la copia');
+});
+
 test('il via si preme una volta sola e la scelta confermata si ritrova', () => {
   let calls = 0;
   const ui = new UI();

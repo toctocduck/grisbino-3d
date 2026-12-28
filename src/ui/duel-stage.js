@@ -115,6 +115,29 @@ export const duelStageScreen = {
     return true;
   },
 
+  /**
+   * Il ritratto fermo, copiato. Il canvas che torna dai ritratti è quello in
+   * cache, già dentro la scheda: appeso qui si sposterebbe, lasciando la scheda
+   * senza faccia e il riquadro con un disegno solo. La copia tiene ognuno al suo
+   * posto, e vale anche quando WebGL manca e il palco non disegna.
+   */
+  dvStillCopy(source) {
+    if (!source) return null;
+    const doc = typeof document === 'undefined' ? null : document;
+    if (!doc?.createElement) return null;
+    const copy = doc.createElement('canvas');
+    copy.width = Number(source.width) || 0;
+    copy.height = Number(source.height) || 0;
+    const ctx = copy.getContext?.('2d');
+    if (!ctx) return null;
+    try {
+      ctx.drawImage(source, 0, 0);
+    } catch {
+      return null;
+    }
+    return copy;
+  },
+
   /** Il riquadro grande: modello girato, nome, titolo e cosa succede se lo tocchi. */
   dvRenderPreview() {
     const info = this.duelInfo, frame = $('duel-preview-frame');
@@ -134,7 +157,7 @@ export const duelStageScreen = {
     }
     const still = painted || !card
       ? null
-      : this.duelPortraits?.portrait?.({ name: card.name, color: card.color, boss: card.boss || null });
+      : this.dvStillCopy(this.duelPortraits?.portrait?.({ name: card.name, color: card.color, boss: card.boss || null }));
     if (still) {
       still.className = 'duel-preview-still';
       frame.appendChild(still);
