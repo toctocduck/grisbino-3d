@@ -23,6 +23,9 @@ export class UICore {
     this.homeHandlers = {}; this.homePlayerId = null;
     this.seekHandlers = {}; this.seekRatios = {}; this.seeking = {};
     this.teamPanel = $('team'); this.wavesover = $('wavesover');
+    // Duello Mandello: pannello, HUD, regia e schermata finale.
+    this.duelPanel = $('duel'); this.duelHudBox = $('duel-hud'); this.duelCinema = $('duel-cinema');
+    this.duelBanner = $('duel-banner'); this.duelResult = $('duel-result'); this.duelPause = $('duel-pause');
     this.bossrush = $('bossrush'); this.bossrushover = $('bossrushover');
     this.cinema = $('cinema'); this.credits = $('credits');
     // Zona 0: pannello della prova e relativo contatore in HUD.
@@ -34,6 +37,7 @@ export class UICore {
     this.bookViewer = null; this.summarizeLibrary = null; this.libraryToken = 0;
     this.collectionButtons = []; this.collectionProgress = null;
     this.teamNames = []; this.teamInfo = null; this.teamFocus = ''; this.teamPortraits = null;
+    this.duelInfo = null; this.duelPortraits = null; this.duelHandlers = null; this.duelLast = null;
     this.bossRushInfo = null;
     this.cut = null; this.cutIndex = 0;
     this.cinemaScript = null; this.cinemaKey = null;

@@ -20,7 +20,7 @@ const raw = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 const SCREENS = [
   'audio', 'names', 'camera', 'save', 'screens', 'console', 'level', 'minigame', 'panels',
-  'system', 'combat', 'cinema', 'credits', 'gameover', 'waves', 'daily', 'bossrush', 'tutorial',
+  'system', 'combat', 'cinema', 'credits', 'gameover', 'waves', 'daily', 'bossrush', 'tutorial', 'duel',
 ];
 const SHARED = ['camYaw', 'camDistance', 'hintTimer', 'cinema', 'creditsReturn', 'panelYaw', 'discoPhase', 'discoWas'];
 // `main` è il contratto intero (bootstrap più schermate), `boot` è il solo
@@ -31,7 +31,7 @@ const capital = (name) => name[0].toUpperCase() + name.slice(1);
 
 /* ---------- i file delle schermate ---------- */
 
-test('le diciotto schermate esistono, una per file, con un solo export', () => {
+test('le diciannove schermate esistono, una per file, con un solo export', () => {
   for (const name of SCREENS) {
     const code = raw(`./src/main/${name}.js`);
     assert.ok(code.startsWith('// Schermata: '), `${name}.js non dichiara la sua schermata`);

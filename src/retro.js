@@ -216,6 +216,40 @@ export class RetroRenderer {
     this.renderer.render(this.postScene, this.postCamera);
   }
 
+  /**
+   * Schermo diviso: una camera per colonna, tutte sullo stesso fotogramma, poi
+   * il filtro retro sopra. Il disegno va nel target una metà alla volta, con
+   * viewport e scissor; il passaggio finale resta uno solo, quindi il filtro
+   * costa quanto prima e le due metà non si scuriscono a vicenda.
+   * @param {THREE.Scene} scene
+   * @param {THREE.PerspectiveCamera[]} cameras da sinistra a destra
+   * @param {{psychedelic?:number, time?:number}} options
+   */
+  renderSplit(scene, cameras = [], options = {}) {
+    if (options.psychedelic != null) this.setPsychedelic(options.psychedelic, options.time);
+    const width = this.size.width, height = this.size.height;
+    const count = Math.max(1, cameras.length);
+    const step = Math.max(1, Math.floor(width / count));
+    const r = this.renderer;
+    r.setRenderTarget(this.target);
+    r.setScissorTest(true);
+    cameras.forEach((camera, index) => {
+      const slice = index === count - 1 ? Math.max(1, width - step * (count - 1)) : step;
+      const x = step * index;
+      if (camera) {
+        camera.aspect = slice / height;
+        camera.updateProjectionMatrix?.();
+      }
+      r.setViewport(x, 0, slice, height);
+      r.setScissor(x, 0, slice, height);
+      r.clear?.(true, true, true);
+      if (camera) r.render(scene, camera);
+    });
+    r.setScissorTest(false);
+    r.setRenderTarget(null);
+    r.render(this.postScene, this.postCamera);
+  }
+
   clear() {
     this.renderer.setRenderTarget(this.target);
     this.renderer.clear();

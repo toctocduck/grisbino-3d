@@ -229,6 +229,10 @@
           <button id="btn-collection" class="hub-item" type="button">Collezionabili</button>
           <button id="btn-saves" class="hub-item" type="button">Salvataggi</button>
           <button id="btn-waves" class="hub-item" type="button" disabled>Ondate</button>
+          <button id="btn-duel" class="hub-item hub-item-duel" type="button">
+            <span class="hub-duel-label">Duello Mandello</span>
+            <span class="hub-duel-note" id="duel-hub-note">PLAYER vs CPU · fino a cinque per lato</span>
+          </button>
           <button id="btn-daily" class="hub-item hub-item-daily" type="button">
             <span class="hub-daily-label">Corsa del giorno</span>
             <span class="hub-daily-note" id="daily-note">Pista di oggi</span>
@@ -594,6 +598,101 @@
       <div class="panel-actions">
         <button id="btn-team-clear" type="button">Svuota</button>
         <button id="btn-team-start" type="button">Squadra 1/5</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="duel" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="duel-title">
+    <div class="panel duel-panel">
+      <header class="panel-head">
+        <h2 id="duel-title">Duello Mandello</h2>
+        <button id="btn-duel-close" class="close-x" type="button" aria-label="Chiudi il Duello Mandello">Chiudi</button>
+      </header>
+      <p id="duel-note" class="duel-note"></p>
+      <div class="duel-modes" role="group" aria-label="Modalità del duello">
+        <button id="duel-mode-cpu" class="duel-mode" type="button">PLAYER vs CPU</button>
+        <button id="duel-mode-pvp" class="duel-mode" type="button">PLAYER vs PLAYER</button>
+      </div>
+      <div id="duel-diff-row" class="duel-diff" role="group" aria-label="Difficoltà della CPU">
+        <button type="button" data-diff="facile">Facile</button>
+        <button type="button" data-diff="normale">Normale</button>
+        <button type="button" data-diff="duro">Duro</button>
+      </div>
+      <p id="duel-pads" class="duel-pads"></p>
+      <div class="duel-teams">
+        <div class="duel-team" data-side="a">
+          <h3>Squadra 1 <span id="duel-count-a">0/5</span></h3>
+          <ol id="duel-slots-a" class="duel-slots"></ol>
+        </div>
+        <div class="duel-team" data-side="b">
+          <h3>Squadra 2 <span id="duel-count-b">0/5</span></h3>
+          <ol id="duel-slots-b" class="duel-slots"></ol>
+        </div>
+      </div>
+      <div class="duel-picker">
+        <div class="duel-picker-head">
+          <p id="duel-picker-label" class="duel-picker-label"></p>
+          <button id="btn-duel-swap" class="duel-swap" type="button">Cambia squadra</button>
+        </div>
+        <div id="duel-grid" class="duel-grid" role="group" aria-label="Personaggi selezionabili"></div>
+      </div>
+      <div class="duel-arena-head">
+        <h3>Arena del duello</h3>
+        <p id="duel-arena-name" class="duel-arena-name"></p>
+      </div>
+      <div id="duel-arenas" class="duel-arenas" role="group" aria-label="Arene disponibili"></div>
+      <div class="panel-actions">
+        <button id="btn-duel-clear" type="button">Svuota</button>
+        <button id="btn-duel-start" type="button">Squadre 1/5 e 1/5 per partire</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="duel-hud" class="duel-hud hidden" aria-hidden="true">
+    <div class="duel-hud-side" data-side="a">
+      <p id="duel-name-a" class="duel-hud-name"></p>
+      <div class="duel-hud-bar"><span id="duel-bar-a"></span></div>
+      <ol id="duel-pips-a" class="duel-pips"></ol>
+    </div>
+    <div class="duel-hud-side right" data-side="b">
+      <p id="duel-name-b" class="duel-hud-name"></p>
+      <div class="duel-hud-bar"><span id="duel-bar-b"></span></div>
+      <ol id="duel-pips-b" class="duel-pips"></ol>
+    </div>
+  </div>
+  <div id="duel-banner" class="duel-banner" aria-live="polite"></div>
+  <div id="duel-cinema" class="duel-cinema hidden" aria-hidden="true">
+    <div class="duel-cinema-side">
+      <b id="duel-cinema-a"></b>
+    </div>
+    <div id="duel-cinema-vs" class="duel-cinema-vs">VS</div>
+    <div class="duel-cinema-side right">
+      <b id="duel-cinema-b"></b>
+    </div>
+    <p id="duel-cinema-line" class="duel-cinema-line"></p>
+  </div>
+
+  <div id="duel-result" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="duel-result-title">
+    <div class="panel small duel-result-panel">
+      <p id="duel-result-name" class="duel-result-name"></p>
+      <h2 id="duel-result-title" class="gameover-title"></h2>
+      <p id="duel-result-text" class="duel-result-text"></p>
+      <ol id="duel-result-team" class="duel-result-team"></ol>
+      <div class="panel-actions">
+        <button id="btn-duel-replay" type="button">Rivincita</button>
+        <button id="btn-duel-teams" type="button">Cambio squadra</button>
+        <button id="btn-duel-home" type="button">Torna alla home</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="duel-pause" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="duel-pause-title">
+    <div class="panel small">
+      <h2 id="duel-pause-title">Duello in pausa</h2>
+      <p>La lotta è ferma. Riprendete quando siete pronti.</p>
+      <div class="panel-actions">
+        <button id="btn-duel-resume" type="button">Riprendi</button>
+        <button id="btn-duel-quit" type="button">Esci dal duello</button>
       </div>
     </div>
   </div>

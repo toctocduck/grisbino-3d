@@ -4,17 +4,22 @@
 // niente di più: se il gioco tocca altro, il test lo scopre.
 
 class FakeClassList {
-  constructor() { this.set = new Set(); }
-  add(...names) { names.forEach((name) => name && this.set.add(name)); }
-  remove(...names) { names.forEach((name) => this.set.delete(name)); }
+  // `owner` serve a tenere allineati classList e className come nel browser: chi
+  // scrive `node.className = 'a b'` deve poter chiedere `classList.contains('a')`
+  // e viceversa, altrimenti i test passano per il motivo sbagliato.
+  constructor(owner = null) { this.owner = owner; this.set = new Set(); }
+  sync() { if (this.owner) this.owner._className = [...this.set].join(' '); }
+  add(...names) { names.forEach((name) => name && this.set.add(name)); this.sync(); }
+  remove(...names) { names.forEach((name) => this.set.delete(name)); this.sync(); }
   toggle(name, on) {
     const value = on === undefined ? !this.set.has(name) : Boolean(on);
     if (value) this.set.add(name); else this.set.delete(name);
+    this.sync();
     return value;
   }
   contains(name) { return this.set.has(name); }
   get value() { return [...this.set].join(' '); }
-  replace(from, to) { if (this.set.delete(from)) this.set.add(to); }
+  replace(from, to) { if (this.set.delete(from)) this.set.add(to); this.sync(); }
 }
 
 /** Contesto 2D/WebGL: qualunque metodo è un no-op, i create* tornano un oggetto. */
@@ -41,7 +46,7 @@ export class FakeNode {
   constructor(tag = 'div', namespace = null) {
     this.tagName = String(tag).toUpperCase();
     this.namespace = namespace;
-    this.classList = new FakeClassList();
+    this.classList = new FakeClassList(this);
     this.dataset = {};
     this.style = new Proxy({}, { get: (bag, key) => (key in bag ? bag[key] : ''), set: (bag, key, value) => { bag[key] = value; return true; } });
     this.children = [];
@@ -54,7 +59,7 @@ export class FakeNode {
     this.hidden = false;
     this.disabled = false;
     this.id = '';
-    this.className = '';
+    this._className = '';
     this.width = 320;
     this.height = 180;
     this.clientWidth = 320;
@@ -64,6 +69,11 @@ export class FakeNode {
     this.parentNode = null;
     this.listeners = new Map();
     this.context = null;
+  }
+  get className() { return this._className; }
+  set className(value) {
+    this._className = String(value ?? '');
+    this.classList.set = new Set(this._className.split(/\s+/).filter(Boolean));
   }
   getContext() { if (!this.context) this.context = contextStub(this); return this.context; }
   get firstChild() { return this.children[0] || null; }

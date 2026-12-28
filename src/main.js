@@ -55,6 +55,7 @@ import { createWavesScreen } from './main/waves.js';
 import { createDailyScreen } from './main/daily.js';
 import { createBossrushScreen } from './main/bossrush.js';
 import { createTutorialScreen } from './main/tutorial.js';
+import { createDuelScreen } from './main/duel.js';
 
 const canvas = document.getElementById('c');
 const hint = document.getElementById('hint');
@@ -401,6 +402,7 @@ const screens = {
   daily: createDailyScreen(api),
   bossrush: createBossrushScreen(api),
   tutorial: createTutorialScreen(api),
+  duel: createDuelScreen(api),
 };
 for (const screen of Object.values(screens)) Object.assign(api, screen);
 // Le schermate si vedono solo adesso: le poche cose che una deve dire a
@@ -608,6 +610,7 @@ function loop(now) {
   if (g.state === 'play') { (g.mode === 'waves' ? stepWaves : g.mode === 'bossrush' ? stepBossRush : g.mode === 'daily' ? stepDaily : step)(tick); updateCamera(tick); }
   else if (g.state === 'cinema') updateCinema(dt);
   else if (g.state === 'minigame') minigames.update(dt, input);
+  else if (g.state === 'duel-fight') api.duelUpdate(dt);
   // «Disco» colora le luci esistenti: nessuna geometry in più, solo luce a caso.
   if (cheats.disco && g.world) {
     discoPhase += dt * 0.9; discoWas = true;
@@ -630,7 +633,7 @@ function loop(now) {
     // Dall'alto i nomi sopra la testa diventano un muro di cartellini: resta la
     // barra vita, che serve a capire chi è a terra, e sparisce il testo.
     plates.update(camera, g.state === 'play', { hideNames: cameraMode.id === 'alto' });
-    retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });
+    if (!api.duelPaint(scene, camera, { psychedelic: psyche, time: psycheTime })) retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });
   } else retro.clear();
   // Il mirino legge la matrice della camera appena usata dal disegno.
   updateReticle();

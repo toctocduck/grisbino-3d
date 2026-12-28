@@ -6,6 +6,7 @@ import { codexScreen } from './codex.js';
 import { ostScreen } from './ost.js';
 import { wavesScreen } from './waves.js';
 import { teamScreen } from './team.js';
+import { duelScreen } from './duel.js';
 import { consoleScreen } from './console.js';
 import { cinemaScreen } from './cinema.js';
 import { creditsScreen } from './credits.js';
@@ -16,4 +17,4 @@ import { settingsScreen } from './settings.js';
 // costruttore resta in core.js. Se un metodo finisce nel file sbagliato si
 // vede dal nome del file, non dal numero di riga.
 export class UI extends UICore {}
-Object.assign(UI.prototype, hudScreen, menuScreen, panelsScreen, codexScreen, ostScreen, wavesScreen, teamScreen, consoleScreen, cinemaScreen, creditsScreen, tutorialScreen, settingsScreen);
+Object.assign(UI.prototype, hudScreen, menuScreen, panelsScreen, codexScreen, ostScreen, wavesScreen, teamScreen, duelScreen, consoleScreen, cinemaScreen, creditsScreen, tutorialScreen, settingsScreen);

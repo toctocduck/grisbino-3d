@@ -78,6 +78,12 @@ function openPanel(name, back = null, options = {}) {
       onStart: (team) => api.startWaves(teamSquad(team)),
     });
   }
+  else if (name === 'duel') {
+    // Duello Mandello: due squadre, un'arena, un vincitore. Il pannello sa
+    // leggere i controller da solo; qui si dice solo dove tornare.
+    g.state = 'duel';
+    api.duelOpen();
+  }
   else if (name === 'team') {
     // Rigiocata di una tappa a storia finita: la squadra scelta entra come
     // riserva in quella partita (vedi `options.team` in src/main/level.js).
@@ -98,6 +104,7 @@ function closePanel() {
   if (g.state === 'ost') api.ostPlayer.stop();
   ui.show(ui.ost, false);
   ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.teamPanel, false);
+  ui.show(ui.duelPanel, false); ui.closeDuel();
   ui.show(ui.bossrush, false);
   ui.show(ui.commands, false);
   ui.show(ui.settings, false);
@@ -131,6 +138,7 @@ document.getElementById('btn-codex')?.addEventListener('click', () => openPanel(
 document.getElementById('btn-collection')?.addEventListener('click', () => openPanel('collection'));
 document.getElementById('btn-saves')?.addEventListener('click', () => openPanel('saves'));
 document.getElementById('btn-waves')?.addEventListener('click', () => openPanel('waves'));
+document.getElementById('btn-duel')?.addEventListener('click', () => { if (g.state === 'menu') openPanel('duel'); });
 document.getElementById('btn-team-close')?.addEventListener('click', closePanel);
 // La corsa del giorno parte dritta dal suo pulsante: non c'è niente da scegliere.
 document.getElementById('btn-daily')?.addEventListener('click', () => api.launchDaily());
