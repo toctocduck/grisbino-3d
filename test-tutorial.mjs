@@ -282,7 +282,7 @@ test('l avviso è un pannello HTML, non un canvas', () => {
   assert.match(index, /\.\/tutorial\.js/);
 });
 
-test('il boss della prova è amichevole ma conta i colpi', () => {
+test('il boss del duello si trattiene ma conta i colpi', () => {
   const trial = INTRO_LEVELS[4];
   assert.equal(trial.boss.harmless, true);
   assert.equal(trial.boss.invincible, true);
@@ -294,6 +294,28 @@ test('il boss della prova è amichevole ma conta i colpi', () => {
   assert.match(entities, /if \(!this\.harmless\) return g\.player\.hurt/);
   const main = read('./src/main.js');
   assert.match(main, /g\.onHarmlessHit = |onHarmlessHit/);
+});
+
+test('il duello si annuncia come un duello, non come una finta', () => {
+  const trial = INTRO_LEVELS[4];
+  const texts = [trial.name, trial.sub, trial.intro, trial.ruleName].join(' ');
+  // La lore regge solo se la sfida è vera: niente «prova», niente «per finta».
+  for (const word of ['prova', 'finta', 'non fa male', 'far finta', 'rehearsal']) {
+    assert.ok(!texts.toLowerCase().includes(word), `il duello non deve dire «${word}»`);
+  }
+  assert.match(trial.name, /duello/i);
+  assert.match(trial.intro, /ti sfida/);
+  // La promessa resta quella giusta: attacchi veri, danni no.
+  assert.equal(trial.boss.harmless, true);
+  const cutscenes = read('./src/cutscenes.js');
+  const line = cutscenes.split('\n').find((row) => row.startsWith("  'intro-5':"));
+  assert.ok(line, 'manca la scena del duello');
+  assert.match(line, /Ora dovrai batterti con me/);
+  assert.match(line, /cercherò di non farti male/);
+  assert.match(line, /Se riuscirai a battermi/, 'la sfida dice cosa succede se vince il giocatore');
+  for (const word of ['per finta', 'prova generale', 'non tolgono niente', 'nessuno sarebbe morto']) {
+    assert.ok(!line.includes(word), `la scena non deve dire «${word}»`);
+  }
 });
 
 test('ogni lezione si può finire con i suoi segnali e basta', () => {
@@ -386,7 +408,7 @@ test('a schermata vera: l avviso blocca, il tasto chiude e non diventa un salto'
   assert.equal(run.screen.tutorialLeft(), false);
 });
 
-test('a schermata vera: la prova generale si gioca tutta e finisce sul portale', () => {
+test('a schermata vera: il duello si gioca tutto e finisce sul portale', () => {
   const run = fakeGame(INTRO_LEVELS[4]);
   assert.equal(run.g.trainingPowers, true, 'i poteri della lezione sono di prova');
   assert.equal(run.screen.tutorialLeft(), true);
@@ -404,7 +426,7 @@ test('a schermata vera: la prova generale si gioca tutta e finisce sul portale',
   run.close();
   run.fire('boostJump');
   run.close();
-  // Il boss amichevole: `tryHurt` chiama questo aggancio invece di togliere vita.
+  // Il boss che si trattiene: `tryHurt` chiama questo aggancio invece di togliere vita.
   run.g.onHarmlessHit(run.g);
   run.screen.updateTutorial(0.016);
   assert.equal(run.g.tutorial.finished, true, 'sei prove su sei');

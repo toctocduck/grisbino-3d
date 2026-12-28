@@ -464,7 +464,7 @@ export const LEVEL_BLOCKS = BLOCK_DEFS.map((block, blockIndex) => ({
 // lo guida e nelle prime quattro lezioni recupera uno stivale per volta: il
 // primo è solo un accessorio, il secondo accende il TURBO, il terzo e il quarto
 // completano il modello. Alla quarta Marie Antoine consegna anche basso e
-// fondina, e la quinta è la prova generale: nessuno stivale, il boss amichevole
+// fondina, e la quinta è il duello: nessuno stivale, il boss che si trattiene
 // e le cose che nei livelli prima non si potevano provare (colpo di basso, tasti
 // 1-2-3, tiro).
 // Zona 0 come campione di stili: cinque lezioni, cinque ambientazioni, un solo
@@ -565,10 +565,10 @@ const INTRO_DEFS = [
     enemy: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, weak: 'charge', speed: 2.6, hp: 1, density: 0.55 },
   },
   {
-    name: 'La prova generale',
-    sub: 'Marie Antoine attacca, ma non fa male a nessuno',
-    intro: 'Ultima lezione, e nessuno stivale da raccogliere: Marie Antoine sale sul palco e fa la boss. Attacca per davvero, però i suoi colpi non tolgono salute, quindi si può sbagliare quanto serve. Due guardie di scena restano ai bordi per le prove con lo scudo. In fondo all’arena il portale si apre solo a prove finite.',
-    ruleName: 'Marie Antoine attacca senza fare danno: prova tutto',
+    name: 'Il duello del cortile',
+    sub: 'Marie Antoine scende in campo, e si trattiene',
+    intro: 'Ultima lezione e nessuno stivale da raccogliere: li hai tutti e quattro. Marie Antoine sale sul palco e ti sfida: le stelline arrivano, il pupazzo arriva, e lei si trattiene quanto basta per lasciarti leggere le pose. Due guardie le stanno ai lati, e quelle non si trattengono. In fondo all’arena il portale si apre a duello finito.',
+    ruleName: 'Marie Antoine ti sfida: i suoi colpi non tolgono la vita',
     traps: [],
     rules: { noEnemies: true },
     boss: { kind: 'mago', name: 'Marie Antoine', color: 0x5a3a8a, hp: 9, harmless: true, invincible: true },

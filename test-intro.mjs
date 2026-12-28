@@ -28,7 +28,7 @@ const main = readAll(new URL('./src/main.js', import.meta.url));
 const uiSource = readAll(new URL('./src/ui.js', import.meta.url));
 const done = (progress, level) => { progress.best[level.id] = { gems: 0, friends: 0, done: true }; };
 
-test('cinque lezioni in fila, quattro stivali e una prova generale senza regalo', () => {
+test('cinque lezioni in fila, quattro stivali e un duello senza regalo', () => {
   assert.equal(INTRO_LEVEL_COUNT, 5);
   assert.equal(INTRO_BLOCK.id, 'intro');
   assert.equal(INTRO_BLOCK.levels, INTRO_LEVELS);
@@ -38,7 +38,7 @@ test('cinque lezioni in fila, quattro stivali e una prova generale senza regalo'
   // Quattro stivali nelle prime quattro lezioni, nessuno nella quinta.
   assert.deepEqual(INTRO_LEVELS.map((level) => Number(level.rules.boot) || 0), [1, 2, 3, 4, 0]);
   assert.deepEqual(INTRO_LEVELS.slice(0, 4).map((level) => level.bootLine.length > 40), [true, true, true, true]);
-  assert.equal(INTRO_LEVELS[4].bootLine, undefined, 'la prova generale non regala stivali');
+  assert.equal(INTRO_LEVELS[4].bootLine, undefined, 'il duello non regala stivali');
   for (const level of INTRO_LEVELS) {
     assert.equal(level.blockIndex, -1);
     assert.equal(level.legacy, false);
@@ -54,10 +54,10 @@ test('cinque lezioni in fila, quattro stivali e una prova generale senza regalo'
     assert.ok(level.atmosphere.weather, level.id);
     assert.ok(level.name && level.sub && level.intro && level.ruleName, level.id);
   }
-  // La quinta è il palco: boss amichevole e invincibile, niente nemici di trama.
+  // La quinta è il palco: boss che si trattiene e non muore, niente nemici di trama.
   const trial = INTRO_LEVELS[4];
   assert.equal(trial.rules.noEnemies, true);
-  assert.equal(trial.rules.skipBoss, undefined, 'la prova generale ha il suo boss');
+  assert.equal(trial.rules.skipBoss, undefined, 'il duello ha il suo boss');
   assert.equal(trial.boss.kind, 'mago');
   assert.equal(trial.boss.name, 'Marie Antoine');
   assert.equal(trial.boss.harmless, true, 'il boss di prova non fa danno');
