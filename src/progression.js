@@ -93,6 +93,19 @@ export function newGameProgress() {
   return normalizeProgress({ boots: 0, kit: { bass: false, slices: false } });
 }
 
+/**
+ * Azzera un progresso sul posto: si svuota l'oggetto invece di sostituirlo,
+ * perché mezza applicazione lo tiene per riferimento (`progress` è condiviso da
+ * tutte le schermate). Restituisce lo stesso oggetto, ora con i valori di una
+ * partita appena cominciata.
+ */
+export function resetProgressInPlace(progress) {
+  const target = progress && typeof progress === 'object' && !Array.isArray(progress) ? progress : {};
+  for (const key of Object.keys(target)) delete target[key];
+  Object.assign(target, newGameProgress());
+  return target;
+}
+
 const done = (progress, id) => progress.best?.[id]?.done === true;
 
 export function levelLock(index, progress) {

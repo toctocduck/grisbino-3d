@@ -4,6 +4,7 @@
 // contenitori delle scene, funzioni delle altre schermate). Qui dentro non
 // c'è nessun riferimento al bootstrap: se serve qualcosa, si aggiunge ad api.
 import { buildSaveFile, parseSaveFile, saveFileName } from '../savefile.js';
+import { resetProgressInPlace } from '../progression.js';
 
 export function createSaveScreen(api) {
   const { g, persist, progress, ui } = api;
@@ -47,5 +48,51 @@ saveFileInput?.addEventListener('change', () => {
   importSaveFile(file);
   saveFileInput.value = '';
 });
-  return { completedCount, downloadSave, saveFileInput };
+
+/* ---------- azzeramento dei progressi ---------- */
+// Tre passaggi e non uno: il primo pulsante apre l'avviso, «Annulla» lo
+// richiude, solo «Sì, cancella tutto» tocca i dati. Un pulsante unico che
+// cancella al primo clic è il modo più facile di perdere una partita intera.
+const resetAskButton = document.getElementById('btn-progress-reset');
+const resetYesButton = document.getElementById('btn-progress-reset-yes');
+const resetNoButton = document.getElementById('btn-progress-reset-no');
+const resetConfirmBox = document.getElementById('progress-reset-confirm');
+
+function askProgressReset() {
+  ui.setResetConfirm(true);
+  // Il fuoco va su «Annulla»: chi preme Invio due volte non cancella niente.
+  resetNoButton?.focus?.();
+  ui.setSaveStatus('Conferma l’azzeramento o annulla: finora non è stato cancellato nulla.', '');
+}
+
+function cancelProgressReset() {
+  ui.setResetConfirm(false);
+  ui.setSaveStatus('Nessun progresso cancellato.', '');
+  resetAskButton?.focus?.();
+}
+
+function confirmProgressReset() {
+  // Si azzera l'oggetto condiviso, non la variabile: `progress` è lo stesso
+  // riferimento in tutte le schermate e nel salvataggio rapido.
+  resetProgressInPlace(progress);
+  // La sessione non deve portarsi dietro gli amici liberati e la zona in corso
+  // della partita appena cancellata.
+  g.zoneKey = ''; g.zoneFreed = []; g.fallenAvatars = []; g.usedAvatars = [];
+  g.zoneAvatar = null; g.zoneLives = null;
+  g.levelIndex = 0; g.slices = 0; g.kills = 0; g.time = 0;
+  persist();
+  ui.setResetConfirm(false);
+  ui.setSaveStatus('Progressi azzerati: si riparte dalla prima lezione, con Grisbino scalzo.', 'ok');
+  // Il menu dietro al pannello deve dire la verità subito: niente «Continua»,
+  // niente ondate accese, contatori a zero.
+  ui.renderMenu(progress, api.launchLevel, api.launchMinigame, api.openBossRushPanel);
+  resetAskButton?.focus?.();
+}
+
+resetAskButton?.addEventListener('click', askProgressReset);
+resetNoButton?.addEventListener('click', cancelProgressReset);
+resetYesButton?.addEventListener('click', confirmProgressReset);
+
+  return { completedCount, downloadSave, saveFileInput, askProgressReset, cancelProgressReset, confirmProgressReset,
+    resetAskButton, resetYesButton, resetNoButton, resetConfirmBox };
 }

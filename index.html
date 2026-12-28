@@ -387,6 +387,21 @@
       </div>
       <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
       <p class="saves-note">L’hash blocca modifiche accidentali e pasticci manuali, non un attaccante che riscrive il codice: il gioco gira nel browser e non ha segreti da custodire. Il caricamento controlla comunque che l’avanzamento sia coerente con le regole dei livelli.</p>
+      <div class="saves-reset">
+        <p class="saves-reset-title">Ricomincia da zero</p>
+        <p class="saves-reset-text">Cancella dal browser tutto il progresso: tappe completate, amici liberati, cimeli, poteri, porte bonus, record delle ondate e della corsa del giorno. I file <code>.grisb</code> già scaricati restano dove sono e si possono ricaricare.</p>
+        <div class="saves-actions">
+          <button id="btn-progress-reset" class="saves-danger" type="button">Azzera i progressi</button>
+        </div>
+        <div id="progress-reset-confirm" class="saves-confirm hidden" role="alertdialog" aria-labelledby="progress-reset-warning" aria-describedby="progress-reset-note">
+          <p id="progress-reset-warning" class="saves-confirm-warning">Sicuro? Si perde tutto il progresso salvato in questo browser.</p>
+          <p id="progress-reset-note" class="saves-confirm-note">Non si torna indietro: l’unico modo per recuperarlo è caricare un file <code>.grisb</code> scaricato prima.</p>
+          <div class="saves-actions">
+            <button id="btn-progress-reset-yes" class="saves-danger" type="button">Sì, cancella tutto</button>
+            <button id="btn-progress-reset-no" type="button">Annulla</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

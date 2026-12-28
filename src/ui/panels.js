@@ -127,7 +127,25 @@ export const panelsScreen = {
   /** Quante tappe della storia sono completate: serve al lucchetto del menu. */,
   openSaves(progress, info = {}) {
     this.setSaveStatus(info.text || 'Scarica il salvataggio per conservarlo, oppure carica un file .grisb ricevuto da qualcun altro.', info.tone || '');
+    // La conferma dell'azzeramento non deve restare aperta da una visita
+    // precedente: il pannello si apre sempre sul primo passo.
+    this.setResetConfirm(false);
     this.show(this.saves, true);
+  }
+
+  /**
+   * Conferma dell'azzeramento progressi: chiusa di default, il primo clic sul
+   * pulsante la apre e non cancella niente. `true` la mostra, `false` la
+   * richiude; il ruolo è di avviso, quindi lo stato resta leggibile anche a
+   * chi usa un lettore di schermo.
+   */,
+  setResetConfirm(on) {
+    const node = $('progress-reset-confirm');
+    const active = on === true;
+    if (!node) return active;
+    node.classList.toggle('hidden', !active);
+    node.setAttribute('aria-hidden', active ? 'false' : 'true');
+    return active;
   }
 
   /* ---------- il libro: letto dal gioco, capitolo per capitolo ---------- */
