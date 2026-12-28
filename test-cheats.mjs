@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import {
-  CHEAT_COMMANDS, CHEAT_FAMILIES, CHEAT_FLAGS, allFriendNames, applyCheatMods, cheatCatalog,
+  CHEAT_COMMANDS, CHEAT_FAMILIES, CHEAT_FLAGS, allFriendNames, applyCheatMods, cheatCatalog, cheatCatalogData,
   cheatHelp, cheatMods, cheatSaveCommands, cheatTimeScale, createCheatState, findCommand,
   findFriendName, findLevelIndex, freeFriendsForLevels, friendsNeededForLevels,
   parseCheat, resetCheats, runCheat, unlockAllLevels,
@@ -161,6 +161,38 @@ test('bignamino stampa ogni codice con famiglia, effetto e alias', () => {
   assert.ok(result.text.split('\n').length > CHEAT_COMMANDS.length, 'l elenco deve essere su più righe');
   assert.equal(runCheat('comandi', context()).text, result.text, '«comandi» resta alias del bignamino');
   assert.equal(runCheat('help', context()).text, result.text);
+});
+
+test('il bignamino ha una versione a schede, e nasce dagli stessi dati del testo', () => {
+  const data = cheatCatalogData();
+  assert.ok(data.note.includes(String(CHEAT_COMMANDS.length)), 'la nota non conta i codici');
+  assert.ok(data.footer.includes('grimaldello'), 'il fondo non dice chi scrive nel salvataggio');
+  // Le famiglie restano nell'ordine dichiarato e nessuna è vuota.
+  assert.deepEqual(data.families.map((family) => family.id), CHEAT_FAMILIES.map((family) => family.id));
+  // Ogni codice compare una volta sola, con uso, effetto e alias separati.
+  const seen = data.families.flatMap((family) => family.items);
+  assert.equal(seen.length, CHEAT_COMMANDS.length, 'schede mancanti o doppie');
+  for (const command of CHEAT_COMMANDS) {
+    const item = seen.filter((entry) => entry.id === command.id);
+    assert.equal(item.length, 1, `${command.id}: ${item.length} schede`);
+    assert.equal(item[0].usage, command.usage);
+    assert.equal(item[0].summary, command.summary);
+    assert.deepEqual(item[0].aliases, [...command.aliases]);
+  }
+  // Il testo resta la stessa cosa letta in fila: nota, famiglie, fondo.
+  const catalog = cheatCatalog();
+  let cursor = -1;
+  for (const family of data.families) {
+    const at = catalog.indexOf(`${family.title}:`);
+    assert.ok(at > cursor, `la famiglia ${family.id} è fuori ordine nel testo`);
+    cursor = at;
+    for (const item of family.items) assert.ok(catalog.includes(item.usage));
+  }
+  const result = runCheat('bignamino', context());
+  assert.equal(result.catalog.families.length, CHEAT_FAMILIES.length, 'runCheat non passa le schede');
+  assert.equal(result.catalog.families.flatMap((family) => family.items).length, CHEAT_COMMANDS.length);
+  // Gli altri codici non portano schede: restano una riga di testo.
+  assert.equal(runCheat('nanna', context()).catalog, null);
 });
 
 test('riga vuota e codice sconosciuto non rompono la console', () => {
@@ -380,6 +412,16 @@ test('console e interfaccia esistono nel DOM e nei fogli di stile', () => {
   const css = read('./src/style.css');
   assert.ok(css.includes('#cheat-console'));
   assert.ok(css.includes('.console-log'));
+  // L'elenco dei codici non è più un paragrafo incolonnato con gli spazi: ha
+  // schede vere, con la griglia a fare le colonne.
+  assert.ok(ui.includes('consoleCatalog('), 'manca il disegno a schede del bignamino');
+  for (const rule of ['.console-note', '.console-family', '.console-codes', '.console-code', '.console-usage', '.console-summary', '.console-alias']) {
+    assert.ok(css.includes(`${rule} {`), `manca la regola ${rule}`);
+  }
+  assert.match(css, /\.console-code \{[^}]*grid-template-columns/, 'le colonne non sono una griglia');
+  const consoleMain = read('./src/main/console.js');
+  assert.ok(consoleMain.includes('if (result.catalog) ui.consoleCatalog(result.catalog);'), 'la console non usa le schede');
+  assert.ok(consoleMain.includes("else if (result.text) ui.consoleWrite(result.text"), 'il testo deve restare per gli altri codici');
 });
 
 test('il README documenta la console, i codici e il bignamino', () => {

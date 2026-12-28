@@ -762,6 +762,8 @@ I nomi vengono dalla saga e servono solo come parola da digitare: la riga del `b
 
 Il codice `bignamino` stampa l'elenco completo nel registro della console: un blocco per famiglia, una riga per codice con uso, effetto e alias. È il modo per non dover consultare questa tabella mentre si gioca.
 
+Il bignamino a schermo non è più un paragrafo incolonnato con gli spazi. Il testo resta (`cheatCatalog()`), ma la console disegna la versione a schede di `cheatCatalogData()`: ogni famiglia è un'intestazione con il numero dei codici, ogni codice è una riga di griglia con l'uso in Courier nella colonna da 150 pixel e l'effetto accanto, gli alias sotto in piccolo. Il motivo è che nessuna famiglia dell'interfaccia è a spaziatura fissa: con `String.padEnd` le colonne cadevano una sull'altra e ogni voce diventava un blocco che andava a capo sotto il nome. Sotto i 700 pixel la griglia si chiude in una colonna sola, con l'uso sopra l'effetto. `test-cheats.mjs` controlla che ogni codice abbia una scheda sola, che le famiglie restino nell'ordine e che le regole CSS esistano.
+
 La console non è una sequenza di tasti alla PlayStation: è una riga di testo, quindi i codici si leggono e si correggono. `src/cheats.js` contiene il registro dei comandi; `main.js` fornisce le azioni sul mondo (salto di tappa, avatar, grandine di fette), `player.js` legge i moltiplicatori di fisica e `ui.js` disegna il pannello.
 
 | Codice | Effetto | Scrive nel salvataggio |

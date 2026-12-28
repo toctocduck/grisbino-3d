@@ -26,8 +26,41 @@ export const consoleScreen = {
   }
 ,
   consoleClear() { this.consoleLog?.replaceChildren(); }
-
-  /** Storico dei comandi, con frecce su e giù come in un terminale. */,
+,
+  /**
+   * Il bignamino come elenco vero: una famiglia per volta, una scheda per
+   * codice con l'uso in colonna a sinistra e l'effetto a destra. Il testo
+   * incolonnato con gli spazi si sfasciava con il carattere scelto, perché
+   * nessuna famiglia dell'interfaccia è a spaziatura fissa.
+   */
+  consoleCatalog(catalog) {
+    const log = this.consoleLog;
+    if (!log || !catalog) return null;
+    if (catalog.note) log.appendChild(element('p', 'console-note', catalog.note));
+    for (const family of catalog.families || []) {
+      const head = element('div', 'console-family');
+      head.appendChild(element('span', 'console-family-name', family.title));
+      head.appendChild(element('span', 'console-family-count', String(family.items?.length || 0)));
+      log.appendChild(head);
+      const list = element('div', 'console-codes');
+      for (const item of family.items || []) {
+        const row = element('div', 'console-code');
+        row.appendChild(element('code', 'console-usage', item.usage));
+        const body = element('div', 'console-code-body');
+        body.appendChild(element('span', 'console-summary', item.summary));
+        if (item.aliases?.length) body.appendChild(element('span', 'console-alias', `alias: ${item.aliases.join(', ')}`));
+        row.appendChild(body);
+        list.appendChild(row);
+      }
+      log.appendChild(list);
+    }
+    if (catalog.footer) log.appendChild(element('p', 'console-note', catalog.footer));
+    while (log.children.length > 120) log.firstChild.remove();
+    log.scrollTop = log.scrollHeight;
+    return catalog;
+  }
+,
+  /** Storico dei comandi, con frecce su e giù come in un terminale. */
   consoleRemember(line) {
     const text = String(line ?? '').trim();
     if (!text) return;

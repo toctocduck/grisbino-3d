@@ -124,7 +124,10 @@ function submitCheat(line) {
   ui.consoleRemember(raw);
   ui.consoleWrite(raw, 'in');
   const result = runCheat(raw, cheatContext());
-  if (result.text) ui.consoleWrite(result.text, result.ok ? 'out' : 'err');
+  // Il bignamino ha una versione a schede: il testo resta per la copia, ma a
+  // schermo si legge l'elenco, non il paragrafo incolonnato con gli spazi.
+  if (result.catalog) ui.consoleCatalog(result.catalog);
+  else if (result.text) ui.consoleWrite(result.text, result.ok ? 'out' : 'err');
   // Solo i codici che toccano l'avanzamento scrivono su disco.
   if (result.save) persist();
   applyCheatMods(g.player, cheats);

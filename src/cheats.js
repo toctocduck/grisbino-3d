@@ -156,7 +156,7 @@ export const CHEAT_COMMANDS = Object.freeze([
   {
     id: 'bignamino', aliases: ['comandi', 'help', 'aiuto', 'elenco', '?'], usage: 'bignamino', family: 'console',
     summary: 'stampa questo elenco: uso, effetto e alias di ogni codice, divisi per famiglia',
-    run: () => ok(cheatCatalog()),
+    run: () => ({ ok: true, text: cheatCatalog(), catalog: cheatCatalogData() }),
   },
   {
     id: 'grimaldello', aliases: ['sblocca', 'unlock', 'sbloccatutto'], usage: 'grimaldello', family: 'conti', saves: true,
@@ -397,9 +397,12 @@ export function runCheat(line, ctx = {}) {
   const text = typeof result === 'string' ? result : result?.text;
   const close = typeof result === 'object' && result?.close === true;
   const valid = result?.ok !== false;
+  // Il bignamino porta anche la versione a schede: la console la disegna come
+  // elenco, tutto il resto resta una riga di testo.
+  const catalog = (typeof result === 'object' && result?.catalog) || null;
   // `save` dice a main se il comando ha toccato l'avanzamento: solo quelli
   // scrivono nel salvataggio, i trucchi di fisica restano nella sessione.
-  return { ok: valid, text: String(text ?? ''), close, save: valid && command.saves === true };
+  return { ok: valid, text: String(text ?? ''), close, catalog, save: valid && command.saves === true };
 }
 
 /** Le famiglie del bignamino, nell'ordine in cui vanno lette. */
@@ -419,27 +422,51 @@ export function cheatHelp() {
 }
 
 /**
- * Elenco completo per la console: famiglie, uso, effetto e alias di ogni
- * codice. Una riga per codice più le intestazioni, così il registro della
- * console resta leggibile anche quando scorre.
+ * Lo stesso elenco in forma di dati, per la console: famiglie in ordine, una
+ * scheda per codice con uso, effetto e alias separati. Serve perché il testo
+ * incolonnato con gli spazi si sfascia con un carattere proporzionale: qui
+ * l'impaginazione la fa il CSS, e ogni pezzo ha il suo nodo.
+ */
+export function cheatCatalogData() {
+  return {
+    note: `Bignamino dei codici: ${CHEAT_COMMANDS.length} codici, uso ed effetto. «interruttore» vuol dire che lo stesso codice lo spegne.`,
+    footer: 'I codici restano nella sessione e spariscono al ricaricamento. Scrive nel salvataggio solo «grimaldello».',
+    families: CHEAT_FAMILIES
+      .map((family) => ({
+        id: family.id,
+        title: family.title,
+        items: CHEAT_COMMANDS
+          .filter((command) => command.family === family.id)
+          .map((command) => ({
+            id: command.id,
+            usage: command.usage,
+            summary: command.summary,
+            aliases: [...command.aliases],
+          })),
+      }))
+      .filter((family) => family.items.length > 0),
+  };
+}
+
+/**
+ * Elenco completo per la console in testo: famiglie, uso, effetto e alias di
+ * ogni codice. Resta per chi legge il registro come un terminale e per i
+ * controlli automatici, ma nasce dagli stessi dati della versione a schede.
  */
 export function cheatCatalog() {
+  const data = cheatCatalogData();
   const width = CHEAT_COMMANDS.reduce((max, command) => Math.max(max, command.usage.length), 0);
-  const lines = [
-    `Bignamino dei codici: ${CHEAT_COMMANDS.length} codici, uso ed effetto. «interruttore» vuol dire che lo stesso codice lo spegne.`,
-  ];
-  for (const family of CHEAT_FAMILIES) {
-    const items = CHEAT_COMMANDS.filter((command) => command.family === family.id);
-    if (!items.length) continue;
+  const lines = [data.note];
+  for (const family of data.families) {
     lines.push('');
     lines.push(`${family.title}:`);
-    for (const command of items) {
-      const alias = command.aliases.length ? ` [alias: ${command.aliases.join(', ')}]` : '';
-      lines.push(`  ${command.usage.padEnd(width, ' ')}  ${command.summary}${alias}`);
+    for (const item of family.items) {
+      const alias = item.aliases.length ? ` [alias: ${item.aliases.join(', ')}]` : '';
+      lines.push(`  ${item.usage.padEnd(width, ' ')}  ${item.summary}${alias}`);
     }
   }
   lines.push('');
-  lines.push('I codici restano nella sessione e spariscono al ricaricamento. Scrive nel salvataggio solo «grimaldello».');
+  lines.push(data.footer);
   return lines.join('\n');
 }
 
