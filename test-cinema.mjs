@@ -131,9 +131,22 @@ test('la regia gira con camera e UI finte: racconto, tre battute, VS, fine', () 
   assert.equal(runner.closed, false);
   runner.update(0);
   assert.ok(Array.isArray(camera.position.values), 'la camera deve essere posizionata subito');
-  let step = 0;
-  while (!runner.closed && step < 900) { runner.update(0.1); step++; }
+  // Nessuna pressione: il tempo si ferma sul minimo e la regia aspetta lì.
+  for (let step = 0; step < 400; step++) runner.update(0.1);
+  assert.equal(runner.closed, false, 'la regia si è chiusa da sola');
+  assert.equal(runner.index, 0, 'la riga è cambiata senza un tasto');
+  assert.equal(runner.frame.progress, 1, 'la barra non arriva al minimo');
+  assert.equal(runner.ready, true, 'arrivati al minimo il tasto deve contare');
+  // Da lì in poi serve una pressione per riga: nessuna riga salta da sola.
+  let presses = 0;
+  while (!runner.closed && presses < 200) {
+    runner.update(60);
+    assert.equal(runner.ready, true, `riga ${runner.index} avanzata prima del minimo`);
+    runner.advance();
+    presses++;
+  }
   assert.equal(runner.closed, true);
+  assert.equal(presses, script.segments.length, `pressioni: ${presses}`);
   assert.equal(done, 1, 'la fine deve arrivare una volta sola');
   assert.equal(camera.looks.length, painted.length, 'camera e UI restano allineate');
   const changes = painted.filter((value, index) => index === 0 || value !== painted[index - 1]);
@@ -149,15 +162,67 @@ test('la regia gira con camera e UI finte: racconto, tre battute, VS, fine', () 
   assert.equal(runner.finish(), false);
 });
 
-test('avanti salta al segmento dopo senza aspettare il tempo di lettura', () => {
+test('prima del minimo il tasto non conta e la riga resta dov’è', () => {
   const script = full();
   const ui = { painted: [], paintCinema(frame) { this.painted.push(frame.phase); } };
   const runner = createCinemaRunner({ script, targets: null, camera: null, ui, onDone: null });
-  runner.update(0.1);
-  const first = runner.frame.index;
-  const frame = runner.advance();
-  assert.ok(frame.index > first, 'avanti non ha cambiato segmento');
-  assert.ok(frame.phase === 'narration' || frame.phase === 'line');
+  const first = runner.update(0.2);
+  assert.equal(first.ready, false, 'il minimo è già finito dopo 0,2 s');
+  assert.equal(first.waiting, true);
+  const blocked = runner.advance();
+  assert.equal(blocked.index, 0, 'la pressione ha cambiato riga prima del minimo');
+  assert.equal(blocked.blocked, true, 'la pressione va segnalata come bloccata');
+  assert.equal(runner.index, 0);
+  assert.equal(runner.closed, false);
+  // Insistere non aiuta: il minimo è tempo, non numero di pressioni.
+  for (let step = 0; step < 10; step++) runner.advance();
+  assert.equal(runner.index, 0, 'dieci pressioni hanno sfondato il minimo');
+  assert.equal(ui.painted.length, 1, 'la card è stata ridisegnata per una pressione ignorata');
+});
+
+test('dopo il minimo ogni tasto porta avanti di una riga sola', () => {
+  const script = full();
+  let done = 0;
+  const runner = createCinemaRunner({ script, targets: null, camera: null, ui: null, onDone: () => done++ });
+  for (let step = 0; step < script.segments.length; step++) {
+    runner.update(script.segments[step].seconds + 1);
+    assert.equal(runner.index, step, `la riga ${step} non è quella attesa`);
+    assert.equal(runner.ready, true);
+    const frame = runner.advance();
+    assert.equal(frame.index, step + 1);
+    if (step < script.segments.length - 1) {
+      assert.equal(runner.closed, false, `chiusa alla riga ${step}`);
+      assert.equal(runner.frame.ready, false, 'la riga nuova parte già sbloccata');
+    }
+  }
+  assert.equal(runner.closed, true);
+  assert.equal(done, 1);
+  assert.equal(runner.frame.phase, 'done');
+});
+
+test('il pulsante resta spento finché il minimo non è finito', () => {
+  const ui = read('./src/ui/cinema.js');
+  assert.match(ui, /const ready = frame\.phase === 'done' \? false : frame\.ready === true;/, 'la UI non legge il minimo');
+  assert.match(ui, /:\$\{ready \? 'go' : 'wait'\}/, 'il cambio di stato non ridisegna la card');
+  assert.match(ui, /next\.disabled = !ready;/, 'il pulsante Avanti resta acceso prima del minimo');
+  assert.match(ui, /next\.setAttribute\('aria-disabled', String\(!ready\)\)/, 'manca aria-disabled sul pulsante');
+  assert.match(ui, /\$\{ready \? ' ready' : ''\}/, 'manca la classe ready sul riquadro');
+  const css = read('./src/style.css');
+  assert.match(css, /#cinema-next:disabled \{[^}]*opacity: \.45/, 'il pulsante spento non si distingue');
+  assert.match(css, /\.cinema:not\(\.ready\) \.cinema-hint \{[^}]*opacity: \.5/, 'la riga promette un tasto che non conta');
+  assert.match(css, /\.cinema\.ready \.cinema-hint \{ animation/, 'la riga deve pulsare solo dal minimo in poi');
+  // Una sola via per il tasto: se anche il keydown avanza, si salta una riga.
+  const boot = read('./src/main.js');
+  const at = boot.indexOf("g.state === 'cinema' && !event.repeat");
+  assert.ok(at > 0, 'manca il ramo della regia nel keydown');
+  const block = boot.slice(at, boot.indexOf('}', at));
+  assert.ok(block.includes('event.preventDefault()'), 'il tasto non blocca lo scorrimento');
+  assert.ok(!block.includes('advanceCinema'), 'il keydown chiama ancora advanceCinema');
+  assert.ok(!block.includes('finishCinema'), 'il keydown chiama ancora finishCinema');
+  const system = read('./src/main/system.js');
+  assert.match(system, /input\.hit\('Space', 'Enter'\)/);
+  assert.match(system, /api\.advanceCinema\(\)/);
+  assert.match(system, /api\.finishCinema\(\)/);
 });
 
 test('saltare a metà chiude una volta sola e la regia non riparte', () => {

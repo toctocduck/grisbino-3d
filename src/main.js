@@ -415,12 +415,12 @@ ui.applyFont(loadSettings().font);
 // const, non cambiano mai, e il resto del file resta leggibile senza prefissi.
 const {
   BOSS_RUSH_CLEAR_DELAY, BOSS_RUSH_READY_DELAY, STAGE_STATES, THROW_COOLDOWN, WAVES_CLEAR_DELAY,
-  WAVES_READY_DELAY, advanceCinema, animateCinemaCast, announceLifeLost, announceWave,
+  WAVES_READY_DELAY, animateCinemaCast, announceLifeLost, announceWave,
   announceWeapon, applyPowerEffects, availableFriends, bossRushOpen, bossRushRecord, cagedFriends,
   cameraHeight, cameraMode, cameraRig, cameraSticky, chargeCollisions, cheatActions, cheatContext,
   clearLevel, clearScreens, closeConsole, closeCreditsPanel, closePanel, completedCount,
   controllerStatus, currentWeapon, dailyGoalReached, dailyIslandCount, dailyPlayerRules,
-  downloadSave, driftPanelCamera, endWaves, failLevel, finishBossRush, finishCinema, finishDaily,
+  downloadSave, driftPanelCamera, endWaves, failLevel, finishBossRush, finishDaily,
   gameOver, handleDeath, handleSystemInput, hintThrowOnce, homePlayer, launchDaily, launchLevel,
   launchMinigame, loading, mapCenter, modeMusic, movementYaw, openBossRushPanel, openConsole,
   openCredits, openCreditsPanel, openPanel, ostIndexOf, ostPlayer, ostSpectrum, plates,
@@ -563,10 +563,10 @@ addEventListener('keydown', (event) => {
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
   if (event.code === 'Escape' && !event.repeat && g.state === 'credits' && creditsReturn) { closeCreditsPanel(); return; }
   if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library', 'commands', 'ost', 'settings'].includes(g.state)) { closePanel(); return; }
+  // Durante la regia il tasto lo consuma handleSystemInput, una volta sola: da
+  // qui si blocca solo lo scorrimento della pagina.
   if (g.state === 'cinema' && !event.repeat && ['Space', 'Enter', 'Escape'].includes(event.code)) {
-    event.preventDefault();
-    if (event.code === 'Escape') finishCinema(); else advanceCinema();
-    return;
+    event.preventDefault(); return;
   }
   if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) {
     if (g.state === 'play' || g.state === 'minigame') setPause(true);

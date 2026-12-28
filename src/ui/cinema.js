@@ -35,12 +35,16 @@ export const cinemaScreen = {
    */,
   paintCinema(frame) {
     if (!this.cinema || !frame) return null;
-    const key = `${frame.index}:${frame.phase}`;
+    // Il minimo di lettura è una soglia, non una scadenza: `ready` cambia una
+    // volta sola per riga e va nella chiave, se no il pulsante resterebbe
+    // spento anche quando il tasto ricomincia a contare.
+    const ready = frame.phase === 'done' ? false : frame.ready === true;
+    const key = `${frame.index}:${frame.phase}:${ready ? 'go' : 'wait'}`;
     const fill = $('cinema-progress-fill');
     if (fill) fill.style.width = `${Math.round((frame.progress || 0) * 100)}%`;
     if (key === this.cinemaKey) return frame;
     this.cinemaKey = key;
-    this.cinema.className = `cinema shot-${frame.shot || 'wide'} phase-${frame.phase || 'done'}`;
+    this.cinema.className = `cinema shot-${frame.shot || 'wide'} phase-${frame.phase || 'done'}${ready ? ' ready' : ''}`;
     const script = this.cinemaScript;
     const name = $('cinema-name'), text = $('cinema-text');
     if (name) name.textContent = frame.phase === 'done' ? '' : (frame.name || '');
@@ -74,7 +78,13 @@ export const cinemaScreen = {
     if (left) left.textContent = script?.friendName || 'Grisbino';
     if (right) right.textContent = script?.bossName || '';
     const next = $('cinema-next');
-    if (next) next.textContent = frame.phase === 'narration' ? 'Avanti' : 'Dopo';
+    if (next) {
+      next.textContent = frame.phase === 'narration' ? 'Avanti' : 'Dopo';
+      // Spento prima del minimo: il tasto non conta, e un pulsante acceso che
+      // non risponde è peggio di un pulsante spento.
+      next.disabled = !ready;
+      next.setAttribute('aria-disabled', String(!ready));
+    }
     // Come si va avanti lo dice la card, non il README: la riga cambia con il
     // dispositivo e con il segmento, e si spegne quando la regia chiude.
     const hint = $('cinema-hint');

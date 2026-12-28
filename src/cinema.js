@@ -110,56 +110,69 @@ const dotState = (index, current) => {
   return index === current ? 'now' : 'next';
 };
 
+/** Il fotogramma vuoto: regia chiusa, niente da leggere. */
+function emptyFrame(script, index) {
+  const segments = script?.segments || [];
+  return {
+    phase: 'done', kind: 'done', index, count: segments.length,
+    shot: null, step: index, steps: segments.length, elapsed: 0, seconds: 0, progress: 1,
+    total: script?.seconds || 0, dots: segments.map((segment) => ({ kind: segment.kind, state: 'done' })),
+    name: '', who: '', text: '', scene: null, level: null, palette: null, panelKey: null,
+    ready: false, waiting: false,
+  };
+}
+
 /**
- * Fotogramma al tempo `t`.
- * `phase` vale 'narration' (racconto), 'line' (battuta), 'vs' (cartello) o
- * 'done'. `elapsed` è il tempo dentro il segmento: la camera lo usa per
- * muoversi, così ogni inquadratura respira invece di stare ferma.
+ * Fotogramma del segmento `index` con `elapsed` secondi già letti.
+ * `ready` dice se il minimo di lettura è finito, cioè se il tasto adesso conta:
+ * prima di quel momento la riga resta a schermo e il tempo scorre verso il
+ * minimo, mai oltre. Il minimo non è una scadenza, è una soglia.
+ */
+export function cinemaSegmentFrame(script, index, elapsed = 0) {
+  const segment = script?.segments?.[index];
+  if (!segment) return emptyFrame(script, index);
+  const shown = Math.max(0, Math.min(segment.seconds, Number(elapsed) || 0));
+  const dots = script.segments.map((entry, at) => ({ kind: entry.kind, state: dotState(at, index) }));
+  return {
+    phase: segment.kind,
+    kind: segment.kind,
+    index,
+    count: script.segments.length,
+    shot: segment.shot,
+    step: index,
+    steps: script.segments.length,
+    name: segment.name,
+    who: segment.who,
+    text: segment.text,
+    scene: segment.scene || null,
+    level: segment.level || null,
+    palette: segment.palette || null,
+    panelKey: segment.panelKey || null,
+    elapsed: shown,
+    seconds: segment.seconds,
+    progress: segment.seconds > 0 ? Math.min(1, shown / segment.seconds) : 1,
+    total: script.seconds,
+    dots,
+    ready: shown >= segment.seconds - 1e-6,
+    waiting: shown < segment.seconds - 1e-6,
+  };
+}
+
+/**
+ * Fotogramma al tempo `t` della timeline intera: serve alle anteprime e ai
+ * test che leggono la sceneggiatura come un nastro. Il runner non usa più
+ * questo tempo assoluto, perché si ferma sul minimo di ogni riga.
  */
 export function cinemaAt(script, t) {
-  if (!script || !script.segments.length) {
-    return {
-      phase: 'done', kind: 'done', index: -1, count: 0, shot: null, elapsed: 0,
-      progress: 1, total: 0, dots: [], text: '', name: '', who: '',
-      scene: null, level: null, palette: null, panelKey: null,
-    };
-  }
+  if (!script || !script.segments.length) return emptyFrame(script, 0);
   const time = Math.max(0, Number(t) || 0);
-  const dots = script.segments.map((segment) => ({ kind: segment.kind, state: 'next' }));
   for (let index = 0; index < script.segments.length; index++) {
     const segment = script.segments[index];
     if (time < segment.start + segment.seconds) {
-      const elapsed = time - segment.start;
-      dots[index].state = 'now';
-      return {
-        phase: segment.kind,
-        kind: segment.kind,
-        index,
-        count: script.segments.length,
-        shot: segment.shot,
-        step: index,
-        steps: script.segments.length,
-        name: segment.name,
-        who: segment.who,
-        text: segment.text,
-        scene: segment.scene || null,
-        level: segment.level || null,
-        palette: segment.palette || null,
-        panelKey: segment.panelKey || null,
-        elapsed,
-        seconds: segment.seconds,
-        progress: segment.seconds > 0 ? Math.min(1, elapsed / segment.seconds) : 1,
-        total: script.seconds,
-        dots,
-      };
+      return cinemaSegmentFrame(script, index, time - segment.start);
     }
   }
-  dots.forEach((dot) => { dot.state = 'done'; });
-  return {
-    phase: 'done', kind: 'done', index: script.segments.length, count: script.segments.length,
-    shot: null, elapsed: 0, seconds: 0, progress: 1, total: script.seconds, dots,
-    name: '', who: '', text: '', scene: null, level: null, palette: null, panelKey: null,
-  };
+  return emptyFrame(script, script.segments.length);
 }
 
 /** Il primo istante utile per saltare al segmento dopo. */
@@ -187,14 +200,25 @@ export function cinemaHint(phase, touch = false) {
  * Motore della regia: tempo, camera e riga a schermo.
  * `targets` è una mappa per nome di inquadratura ({ hero, friend, boss, aerial,
  * sweep, wide, vs }) con `{ pos, facing }`; chi manca ricade su `hero`.
- * `advance()` salta al segmento successivo (racconto o battuta): la lettura non
- * è obbligatoria, quindi chi non tocca nulla arriva comunque in fondo.
+ *
+ * La riga non passa da sola. `seconds` di ogni segmento è il tempo MINIMO di
+ * lettura: finché non è finito il tasto non conta e `advance()` risponde
+ * `blocked`, poi ogni tasto porta avanti di una riga. La regia si chiude solo
+ * quando l'ultima riga viene avanzata, o con `finish()` per saltare tutto.
  */
 export function createCinemaRunner({ script, targets, camera, ui, onDone } = {}) {
-  let time = 0;
+  let index = 0;
+  let elapsed = 0;
   let closed = false;
-  let frame = cinemaAt(script, 0);
+  let frame = script ? cinemaSegmentFrame(script, 0, 0) : emptyFrame(null, 0);
   let lastShot = null;
+
+  const segment = () => script?.segments?.[index] || null;
+  const isReady = () => {
+    const current = segment();
+    if (!current) return false;
+    return elapsed >= current.seconds - 1e-6;
+  };
 
   const targetFor = (shot) => (targets && (targets[shot] || targets.hero)) || { pos: { x: 0, y: 0, z: 0 }, facing: 0 };
   const point = (value) => ({
@@ -231,24 +255,42 @@ export function createCinemaRunner({ script, targets, camera, ui, onDone } = {})
   };
 
   const runner = {
-    get time() { return time; },
+    get time() {
+      const current = segment();
+      return current ? current.start + elapsed : (script?.seconds || 0);
+    },
     get closed() { return closed; },
     get frame() { return frame; },
+    get index() { return index; },
+    get ready() { return isReady(); },
     update(dt) {
       if (closed || !script) return frame;
-      time += Math.max(0, Number(dt) || 0);
-      frame = cinemaAt(script, time);
+      const current = segment();
+      if (!current) return frame;
+      // Il tempo si ferma sul minimo: da lì in poi aspetta il tasto.
+      elapsed = Math.min(current.seconds, elapsed + Math.max(0, Number(dt) || 0));
+      frame = cinemaSegmentFrame(script, index, elapsed);
       apply();
-      if (frame.phase === 'done') runner.finish();
       return frame;
     },
     advance() {
       if (closed || !script) return frame;
-      const next = nextSegmentTime(script, time);
-      time = Math.max(time, next);
-      frame = cinemaAt(script, time + 0.001);
+      if (!segment()) return frame;
+      // Prima del minimo il tasto è ignorato: la riga è ancora quella da leggere.
+      if (!isReady()) {
+        frame = { ...frame, ready: false, waiting: true, blocked: true };
+        return frame;
+      }
+      index += 1;
+      elapsed = 0;
+      if (index >= script.segments.length) {
+        frame = emptyFrame(script, index);
+        apply();
+        runner.finish();
+        return frame;
+      }
+      frame = cinemaSegmentFrame(script, index, 0);
       apply();
-      if (frame.phase === 'done') runner.finish();
       return frame;
     },
     finish() {
