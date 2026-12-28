@@ -38,6 +38,11 @@ export class UICore {
     this.collectionButtons = []; this.collectionProgress = null;
     this.teamNames = []; this.teamInfo = null; this.teamFocus = ''; this.teamPortraits = null;
     this.duelInfo = null; this.duelPortraits = null; this.duelHandlers = null; this.duelLast = null;
+    // Passo del pannello (squadre, scenario, conferma), scheda in evidenza e
+    // disegnatore delle arene: tre cose che restano fra un disegno e l'altro.
+    this.duelStage = 'teams'; this.duelFocus = ''; this.duelShots = null;
+    // Il palco del personaggio in evidenza e il lucchetto del via: si parte una volta sola.
+    this.duelStage3d = null; this.duelStarting = false;
     this.bossRushInfo = null;
     this.cut = null; this.cutIndex = 0;
     this.cinemaScript = null; this.cinemaKey = null;

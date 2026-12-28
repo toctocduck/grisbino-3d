@@ -6,35 +6,14 @@ import {
   duelTeamReady, duelTeamRemove, duelTeamSquad,
 } from '../duel.js';
 
-// Pannello del Duello Mandello: modalità, due squadre, arena, avvio. In lotta
-// la stessa schermata gestisce HUD, cartello VS, avvisi e schermata finale.
-// Nessuna regola vive qui: le regole stanno in src/duel.js e il combattimento in
-// src/main/duel.js. Qui c'è solo la pagina.
+// Pannello del Duello Mandello: modalità, due squadre e avvio, in tre passi
+// (squadre, scenario, conferma). La lotta, l'HUD e il cartello della regia
+// stanno in src/ui/duel-hud.js, le pagine dello scenario e della conferma in
+// src/ui/duel-arena.js. Nessuna regola vive qui: le regole stanno in
+// src/duel.js, il combattimento in src/main/duel.js.
 
-const hex = (value) => `#${(Number(value) || 0).toString(16).padStart(6, '0')}`;
-
-/** Il lucchetto delle arene chiuse: disegnato, non un carattere emoji. */
-function lockIcon() {
-  const svg = svgElement('svg', { class: 'duel-lock', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
-  svg.appendChild(svgElement('path', {
-    d: 'M7 10V7a5 5 0 0 1 10 0v3',
-    fill: 'none', stroke: '#ff3b3b', 'stroke-width': '2.4', 'stroke-linecap': 'round',
-  }));
-  svg.appendChild(svgElement('rect', {
-    x: '4.5', y: '10', width: '15', height: '11', rx: '2', fill: '#ff3b3b',
-  }));
-  return svg;
-}
-
-/** Cuore del posto in HUD: disegnato, così il colore lo decide il CSS. */
-function heartIcon() {
-  const svg = svgElement('svg', { class: 'duel-heart', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
-  svg.appendChild(svgElement('path', {
-    d: 'M12 21s-7.6-4.7-9.5-8.8C.9 8.6 2.9 5.4 6.4 5.4c2.1 0 3.4 1.2 4 2.1.6-.9 1.9-2.1 4-2.1 3.5 0 5.5 3.2 3.9 6.8C19.6 16.3 12 21 12 21z',
-    fill: 'currentColor',
-  }));
-  return svg;
-}
+/** I tre passi, nell'ordine in cui si attraversano. */
+export const DUEL_STEPS = Object.freeze(['teams', 'arena', 'confirm']);
 
 /** Le sei palline della manopola di riordino: disegnate, non un carattere. */
 function gripDots() {
@@ -49,9 +28,10 @@ export const duelScreen = {
   /* ---------- apertura e chiusura ---------- */
 
   /**
-   * Apre il pannello. `options.pads` è il numero di controller collegati, letto
-   * dal chiamante: la modalità PLAYER vs PLAYER si accende solo con almeno un
-   * pad, perché due persone sulla stessa tastiera non ci stanno.
+   * Apre il pannello sul primo passo. `options.pads` è il numero di controller
+   * collegati, letto dal chiamante: la modalità PLAYER vs PLAYER si accende
+   * solo con almeno un pad, perché due persone sulla stessa tastiera non ci
+   * stanno.
    */
   openDuel(progress, options = {}) {
     this.duelWire();
@@ -86,6 +66,14 @@ export const duelScreen = {
     if (!this.duelPortraits) {
       try { this.duelPortraits = new TeamPortraits(); } catch { this.duelPortraits = null; }
     }
+    this.duelStage = 'teams';
+    this.duelStarting = false;
+    // Si riapre sul personaggio dell'ultimo duello confermato, come chiede la
+    // regola della selezione: chi rientra ritrova la sua scelta, non la prima
+    // scheda della griglia.
+    const last = this.duelLast?.teams?.a?.[0];
+    const known = last && gallery.some((card) => card.name === last && !card.locked);
+    this.duelFocus = known ? last : '';
     this.renderDuelPanel();
     this.show(this.duelPanel, true);
     this.show(this.duelHudBox, false);
@@ -96,6 +84,8 @@ export const duelScreen = {
   },
 
   closeDuel() {
+    this.duelStopDrag();
+    this.dvStageStop();
     this.show(this.duelPanel, false);
     this.show(this.duelHudBox, false);
     this.show(this.duelResult, false);
@@ -109,6 +99,50 @@ export const duelScreen = {
     const info = this.duelInfo;
     if (!info) return false;
     return duelTeamReady(info.teams.a) && duelTeamReady(info.teams.b);
+  },
+
+  /* ---------- i tre passi ---------- */
+
+  /**
+   * Cambia pagina. Si esce dalle squadre solo quando ci sono entrambe: dal
+   * passo 2 e 3 si torna sempre indietro, perché le squadre sono già chiuse.
+   */
+  duelGoStep(step) {
+    const info = this.duelInfo;
+    if (!info) return false;
+    const wanted = DUEL_STEPS.includes(step) ? step : 'teams';
+    if (wanted !== 'teams' && !this.duelReady()) {
+      this.toast('Servono almeno un personaggio per squadra.', 2400);
+      return false;
+    }
+    this.duelStage = wanted;
+    this.duelRenderStage();
+    return true;
+  },
+
+  /** Il passo dopo: squadre → scenario → conferma. Dall'ultimo non si va oltre. */
+  duelNext() {
+    const at = DUEL_STEPS.indexOf(this.duelStage);
+    return this.duelGoStep(DUEL_STEPS[Math.min(DUEL_STEPS.length - 1, at + 1)]);
+  },
+
+  /** Mostra una pagina sola, segna il passo acceso e spegne quelli non ancora aperti. */
+  duelRenderStage() {
+    const info = this.duelInfo;
+    if (!info) return;
+    const stage = DUEL_STEPS.includes(this.duelStage) ? this.duelStage : 'teams';
+    this.duelStage = stage;
+    for (const name of DUEL_STEPS) this.show($(`duel-page-${name}`), name === stage);
+    const ready = this.duelReady();
+    for (const button of [...($('duel-steps')?.children || [])]) {
+      const step = button.dataset?.step || '';
+      const picked = step === stage;
+      button.classList.toggle('picked', picked);
+      if (picked) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute?.('aria-current');
+      button.disabled = !picked && step !== 'teams' && !ready;
+    }
+    if (stage === 'confirm') this.dvRenderConfirm();
   },
 
   /* ---------- scelte ---------- */
@@ -161,6 +195,7 @@ export const duelScreen = {
     // giocatore non decida di cambiarla: la mano umana vince sempre.
     if (info.mode === 'cpu' && side === 'b') return false;
     info.teams[side] = team.includes(name) ? duelTeamRemove(team, name) : duelTeamAdd(team, name, info.roster);
+    this.duelFocus = name;
     this.renderDuelPanel();
     return true;
   },
@@ -172,6 +207,7 @@ export const duelScreen = {
     if (info.mode === 'cpu' && info.side === 'b') return false;
     const before = info.teams[info.side];
     info.teams[info.side] = duelTeamRandom(before, info.roster);
+    this.duelFocus = info.teams[info.side][info.teams[info.side].length - 1] || '';
     this.renderDuelPanel();
     return info.teams[info.side].length > before.length;
   },
@@ -309,10 +345,16 @@ export const duelScreen = {
     this.duelDrag = null;
   },
 
-  /** Avvio: riempie la CPU se serve e passa la configurazione al combattimento. */
+  /**
+   * Avvio: riempie la CPU se serve e passa la configurazione al combattimento.
+   * Il pulsante vive solo nella pagina di conferma, quindi non c'è un secondo
+   * controllo sul passo: chi arriva qui ha già le due squadre.
+   */
   startDuelFromPanel() {
     const info = this.duelInfo;
     if (!info) return false;
+    // Doppio clic, o clic mentre la lotta sta già partendo: non si entra due volte.
+    if (this.duelStarting) return false;
     if (info.mode === 'cpu') {
       if (!duelTeamReady(info.teams.b)) info.teams.b = duelTeamForCpu(info.roster, info.teams.a);
     }
@@ -328,6 +370,8 @@ export const duelScreen = {
       cards: info.roster,
       pads: info.pads,
     };
+    this.duelStarting = true;
+    this.dvStageStop();
     this.show(this.duelPanel, false);
     this.duelLast = { ...config, arena: info.arena, difficulty: info.difficulty };
     this.duelHandlers.onStart(config);
@@ -415,17 +459,29 @@ export const duelScreen = {
     }
     this.dvRenderGrid();
     this.dvRenderArenas();
+    this.dvRenderPreview();
+    this.dvStageLoop();
+    const ready = this.duelReady();
     const start = $('btn-duel-start');
     if (start) {
-      const ready = this.duelReady();
       start.disabled = !ready;
-      start.textContent = ready ? 'Avvia il duello' : 'Squadre 1/5 e 1/5 per partire';
+      start.textContent = ready ? 'Combatti' : 'Squadre 1/5 e 1/5 per partire';
     }
     const clear = $('btn-duel-clear');
     if (clear) clear.disabled = info.mode === 'cpu' && info.side === 'b';
+    const next = $('btn-duel-next');
+    if (next) {
+      next.disabled = !ready;
+      next.title = ready ? '' : 'Prima chiudi le due squadre.';
+    }
+    this.duelRenderStage();
   },
 
-  /** La griglia delle schede: prima la carta «?», poi tutti i personaggi. */
+  /**
+   * La griglia delle schede: prima la carta «?», poi tutti i personaggi. Chi
+   * passa col puntatore o col fuoco finisce nel riquadro grande, come nella
+   * selezione dei picchiaduro.
+   */
   dvRenderGrid() {
     const info = this.duelInfo, grid = $('duel-grid');
     if (!info || !grid) return;
@@ -459,6 +515,11 @@ export const duelScreen = {
         button.dataset.name = card.name;
         button.classList.toggle('picked', team.includes(card.name));
         button.classList.toggle('boss', Boolean(card.boss));
+        button.classList.toggle('focused', this.duelFocus === card.name);
+        // Due modi per dire «questo è quello che vedi grande»: il puntatore e
+        // il fuoco da tastiera. Il clic schiera e lascia il riquadro su di lui.
+        button.addEventListener('mouseenter', () => this.duelFocusCard(card.name));
+        button.addEventListener('focus', () => this.duelFocusCard(card.name));
       }
       const frame = element('div', 'duel-card-frame');
       // Il modello è quello vero, amico o boss: `card.boss` porta il tipo, e il
@@ -482,147 +543,16 @@ export const duelScreen = {
     }
   },
 
-  /** Le arene: miniatura col cielo del livello, lucchetto rosso se chiusa. */
-  dvRenderArenas() {
-    const info = this.duelInfo, grid = $('duel-arenas');
-    if (!info || !grid) return;
-    grid.replaceChildren();
-    let chosen = null;
-    for (const arena of info.arenas) {
-      if (arena.index === info.arena) chosen = arena;
-      const card = element('button', 'duel-arena' + (arena.locked ? ' locked' : '') + (arena.index === info.arena ? ' picked' : ''));
-      card.type = 'button';
-      card.disabled = arena.locked;
-      card.dataset.index = String(arena.index);
-      const thumb = element('span', 'duel-arena-thumb');
-      thumb.style.background = `linear-gradient(160deg, ${hex(arena.sky?.[0] ?? 0x7fc8ff)}, ${hex(arena.sky?.[1] ?? 0xffe9b8)})`;
-      card.appendChild(thumb);
-      if (arena.locked) {
-        card.appendChild(lockIcon());
-        card.appendChild(element('span', 'duel-arena-name', '???'));
-        card.appendChild(element('span', 'duel-arena-sub', 'Bloccata: completa la tappa'));
-      } else {
-        card.appendChild(element('span', 'duel-arena-name', arena.name));
-        card.appendChild(element('span', 'duel-arena-sub', arena.zone));
-      }
-      card.addEventListener('click', () => this.setDuelArena(arena.index));
-      grid.appendChild(card);
+  /** Il personaggio in evidenza passa nel riquadro grande, senza ridisegnare la griglia. */
+  duelFocusCard(name) {
+    if (typeof name !== 'string' || name === this.duelFocus) return false;
+    this.duelFocus = name;
+    const grid = $('duel-grid');
+    for (const node of [...(grid?.children || [])]) {
+      if (node.dataset?.name) node.classList.toggle('focused', node.dataset.name === name);
     }
-    const label = $('duel-arena-name');
-    if (label) label.textContent = chosen ? `${chosen.name} · ${chosen.sub || ''}` : 'Scegli dove combattere';
-  },
-
-  /* ---------- in lotta ---------- */
-
-  /** HUD della lotta: due lati, barra del combattente attivo e i cinque posti. */
-  duelHud(state) {
-    if (!this.duelHudBox || !state) return;
-    this.show(this.duelHudBox, true);
-    const key = JSON.stringify({
-      a: state.a && [state.a.name, Math.round(state.a.ratio * 100), state.a.slots],
-      b: state.b && [state.b.name, Math.round(state.b.ratio * 100), state.b.slots],
-    });
-    if (key === this._duelHudKey) return;
-    this._duelHudKey = key;
-    for (const side of ['a', 'b']) {
-      const data = state[side];
-      const name = $(`duel-name-${side}`), bar = $(`duel-bar-${side}`), pips = $(`duel-pips-${side}`);
-      if (name && data) name.textContent = data.name || '';
-      if (bar && data) {
-        bar.style.width = `${Math.round(Math.max(0, Math.min(1, data.ratio)) * 100)}%`;
-        bar.classList.toggle('low', data.ratio <= 0.34);
-      }
-      if (pips && data) {
-        pips.replaceChildren();
-        for (const slot of data.slots || []) {
-          pips.appendChild(this.dvPip(slot));
-        }
-      }
-    }
-  },
-
-  /** Un posto della squadra in HUD: ritratto, cuore (pieno, in panchina, spento). */
-  dvPip(slot) {
-    const pip = element('li', `duel-pip ${slot.state}`);
-    pip.title = slot.name;
-    pip.setAttribute('aria-label', `${slot.name}: ${slot.state === 'active' ? 'sul ring' : slot.state === 'bench' ? 'in panchina' : 'fuori'}`);
-    const frame = element('span', 'duel-pip-frame');
-    const card = this.duelInfo?.roster?.find((entry) => entry.name === slot.name);
-    // Anche il boss in squadra ha la sua faccia in HUD, non un rettangolo grigio.
-    const portrait = card
-      ? this.duelPortraits?.portrait?.({ name: card.name, color: card.color, boss: card.boss || null })
-      : null;
-    if (portrait) frame.appendChild(portrait);
-    else frame.appendChild(element('span', 'duel-pip-fallback'));
-    frame.appendChild(heartIcon());
-    pip.appendChild(frame);
-    pip.appendChild(element('span', 'duel-pip-name', slot.name));
-    return pip;
-  },
-
-  hideDuelHud() {
-    this._duelHudKey = null;
-    this.show(this.duelHudBox, false);
-  },
-
-  /** Avviso centrale: «Entra Joe», «Squadra 2 a terra», e simili. */
-  showDuelBanner(text, ms = 1800) {
-    const banner = this.duelBanner || $('duel-banner');
-    if (!banner) return;
-    this.duelBanner = banner;
-    banner.textContent = text || '';
-    banner.classList.add('show');
-    clearTimeout(this._duelBannerT);
-    this._duelBannerT = setTimeout(() => banner.classList.remove('show'), Math.max(300, ms));
-  },
-
-  hideDuelBanner() {
-    clearTimeout(this._duelBannerT);
-    this.duelBanner?.classList.remove('show');
-  },
-
-  /** Regia: cartello con i due nomi, la battuta del momento e il VS. */
-  showDuelCinema({ a = '', b = '', text = '', vs = false } = {}) {
-    const overlay = this.duelCinema || $('duel-cinema');
-    if (!overlay) return;
-    this.duelCinema = overlay;
-    this.show(overlay, true);
-    overlay.classList.toggle('versus', vs);
-    const nameA = $('duel-cinema-a'), nameB = $('duel-cinema-b'), line = $('duel-cinema-line'), card = $('duel-cinema-vs');
-    if (nameA) nameA.textContent = a;
-    if (nameB) nameB.textContent = b;
-    if (line) line.textContent = text;
-    if (card) card.textContent = vs ? 'VS' : '';
-    card?.classList.toggle('show', vs);
-  },
-
-  hideDuelCinema() {
-    this.show(this.duelCinema || $('duel-cinema'), false);
-  },
-
-  /** Fine del duello: vincitore, frase, squadra superstite e tre vie d'uscita. */
-  showDuelResult({ title = '', text = '', team = [], name = '' } = {}) {
-    const panel = this.duelResult || $('duel-result');
-    if (!panel) return;
-    this.duelResult = panel;
-    this.show(panel, true);
-    const heading = $('duel-result-title'), body = $('duel-result-text'), list = $('duel-result-team');
-    if (heading) heading.textContent = title;
-    if (body) body.textContent = text;
-    if (list) {
-      list.replaceChildren();
-      for (const entry of team) list.appendChild(element('li', '', entry));
-    }
-    const kicker = $('duel-result-name');
-    if (kicker) kicker.textContent = name;
-  },
-
-  hideDuelResult() {
-    this.show(this.duelResult || $('duel-result'), false);
-  },
-
-  showDuelPause(on) {
-    this.show(this.duelPause || $('duel-pause'), Boolean(on));
+    this.dvRenderPreview();
+    return true;
   },
 
   /* ---------- fili della pagina ---------- */
@@ -633,6 +563,7 @@ export const duelScreen = {
     this.duelPanel = $('duel'); this.duelHudBox = $('duel-hud'); this.duelResult = $('duel-result');
     this.duelPause = $('duel-pause'); this.duelCinema = $('duel-cinema');
     this.duelBanner = $('duel-banner'); this.duelDiffButtons = [...document.querySelectorAll?.('[data-diff]') || []];
+    this.dvStageWire();
     $('duel-mode-cpu')?.addEventListener('click', () => this.setDuelMode('cpu'));
     $('duel-mode-pvp')?.addEventListener('click', () => this.setDuelMode('pvp'));
     for (const button of this.duelDiffButtons) button.addEventListener('click', () => this.setDuelDifficulty(button.dataset.diff));
@@ -640,6 +571,14 @@ export const duelScreen = {
     $('btn-duel-clear')?.addEventListener('click', () => this.clearDuelSide());
     $('btn-duel-close')?.addEventListener('click', () => this.duelHandlers?.onClose?.());
     $('btn-duel-start')?.addEventListener('click', () => this.startDuelFromPanel());
+    $('btn-duel-next')?.addEventListener('click', () => this.duelNext());
+    $('btn-duel-back-teams')?.addEventListener('click', () => this.duelGoStep('teams'));
+    $('btn-duel-next-confirm')?.addEventListener('click', () => this.duelGoStep('confirm'));
+    $('btn-duel-back-arena')?.addEventListener('click', () => this.duelGoStep('arena'));
+    // I tre passi in cima sono anche pulsanti: si torna indietro cliccandoli.
+    for (const button of [...($('duel-steps')?.children || [])]) {
+      button.addEventListener('click', () => this.duelGoStep(button.dataset?.step));
+    }
     $('btn-duel-replay')?.addEventListener('click', () => this.duelHandlers?.onReplay?.());
     $('btn-duel-teams')?.addEventListener('click', () => this.duelHandlers?.onTeams?.());
     $('btn-duel-home')?.addEventListener('click', () => this.duelHandlers?.onHome?.());

@@ -233,9 +233,10 @@ test('i due livelli arrivano al foglio davvero, non solo nei token', () => {
   assert.deepEqual([...used].sort(), ['--r-control', '--r-panel']);
   const panelUse = [...css.matchAll(/border-radius:\s*var\(--r-panel\)/g)].length;
   const controlUse = [...css.matchAll(/border-radius:\s*var\(--r-control\)/g)].length;
-  // Sette superfici di sempre più le quattro del Duello Mandello: HUD dei due
-  // lati, cartello della regia, avviso centrale e riga della battuta.
-  assert.equal(panelUse, 11, `pannelli col token: ${panelUse}`);
+  // Sette superfici di sempre più le sei del Duello Mandello: HUD dei due lati,
+  // cartello della regia, avviso centrale, riga della battuta e i due riquadri
+  // grandi, quello dello scenario e quello della conferma.
+  assert.equal(panelUse, 13, `pannelli col token: ${panelUse}`);
   assert.ok(controlUse >= 28, `controlli col token: ${controlUse}`);
 });
 

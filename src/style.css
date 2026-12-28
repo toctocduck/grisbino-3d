@@ -1880,7 +1880,9 @@ body[data-stage="scene"] #settings.overlay { background: rgba(10, 7, 16, .34) no
 .duel-slot { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: calc(12px + var(--text-boost)); border: 0; border-bottom: 1px dashed rgba(24, 16, 24, .25); }
 .duel-slot.filled { font-weight: 800; }
 .duel-slot.drop-target { background: rgba(248, 216, 0, .45); }
-.duel-slot-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* I nomi vanno a capo invece di sparire dietro i puntini: con il testo
+   cresciuto di sei punti, un nome lungo tagliato era illeggibile. */
+.duel-slot-name { flex: 1 1 auto; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .duel-slot-empty { padding-left: 30px; font-size: calc(11px + var(--text-boost)); opacity: .55; }
 /* La manopola del riordino: una presa sul fianco del posto, non un pulsante
    del gioco. Sta a sinistra perché è lì che la mano la cerca. */
@@ -1892,6 +1894,36 @@ body[data-stage="scene"] #settings.overlay { background: rgba(10, 7, 16, .34) no
 .duel-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 6px; }
 .duel-picker-label { margin: 0; font-size: calc(12px + var(--text-boost)); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
 .duel-swap { padding: 5px 12px; font-size: calc(11px + var(--text-boost)); font-weight: 800; background: #fffdf0; border: 2px solid var(--ink); border-radius: var(--r-control); cursor: pointer; }
+/* I tre passi in cima al pannello: squadre, scenario, conferma. Sono anche
+   pulsanti, perché tornare indietro è sempre concesso. */
+.duel-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.duel-step { padding: 5px 12px; font-size: calc(11px + var(--text-boost)); font-weight: 800; letter-spacing: .6px; background: #fffdf0; border: 2px solid var(--ink); border-radius: var(--r-control); cursor: pointer; }
+.duel-step.picked { background: var(--y); box-shadow: inset 0 0 0 2px var(--ink); }
+.duel-step:disabled { opacity: .45; cursor: not-allowed; }
+/* Le tre pagine: una visibile per volta, la classe .hidden spegne le altre. */
+.duel-page { display: block; }
+/* La griglia dei personaggi accanto al riquadro grande: la selezione dei
+   picchiaduro, dove quello che guardi lo vedi in grande. */
+.duel-browser { display: grid; grid-template-columns: minmax(0, 172px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.duel-preview { display: flex; flex-direction: column; gap: 4px; padding: 8px; text-align: center; background: #fffdf0; border: 3px solid var(--ink); border-radius: var(--r-control); }
+.duel-preview-kicker { margin: 0; font-size: calc(10px + var(--text-boost)); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; opacity: .7; }
+/* Il palco del personaggio: 4:5 come il disegno, ombra di contatto sotto i
+   piedi e fondo dipinto, perché il modello arriva su tela trasparente. */
+.duel-preview-frame { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; background: radial-gradient(120% 55% at 50% 100%, rgba(24, 16, 24, .3), rgba(24, 16, 24, 0) 72%), #efe7d2; overflow: hidden; cursor: grab; touch-action: none; }
+.duel-preview-frame:active { cursor: grabbing; }
+.duel-preview-frame:focus-visible { outline: 3px solid #44ddff; outline-offset: 2px; }
+.duel-preview-canvas, .duel-preview-still { display: block; width: 100%; height: 100%; }
+.duel-preview-still { position: absolute; inset: 0; }
+.duel-preview-fallback { position: absolute; left: 50%; bottom: 12%; display: block; width: 46%; aspect-ratio: 1; transform: translateX(-50%); background: #8a8a8a; border-radius: 50%; }
+.duel-preview-fallback.empty { background: #cfc6b4; }
+/* I due comandi per girare: sempre visibili sotto il modello, come chiede la
+   ricetta della selezione (schieramento, giro e una sola conferma a vista). */
+.duel-rotate { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 0 2px 2px; pointer-events: none; }
+.duel-rotate-btn { pointer-events: auto; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; font-size: calc(10px + var(--text-boost)); line-height: 1; background: #fffdf0; border: 2px solid var(--ink); border-radius: var(--r-control); cursor: pointer; }
+.duel-rotate-btn:hover { background: var(--y); }
+.duel-preview-name { margin: 0; font-size: calc(14px + var(--text-boost)); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.duel-preview-title { margin: 0; font-size: calc(11px + var(--text-boost)); line-height: 1.3; opacity: .8; overflow-wrap: anywhere; }
+.duel-preview-line { margin: 0; font-size: calc(11px + var(--text-boost)); line-height: 1.4; }
 .duel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: 34vh; overflow: auto; padding: 2px; }
 /* La vetrina non ha schede: il personaggio sta sulla griglia e il nome è
    l'unica cornice che si concede. Chi non è ancora entrato è una sagoma nera
@@ -1901,6 +1933,9 @@ body[data-stage="scene"] #settings.overlay { background: rgba(10, 7, 16, .34) no
 .duel-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; font-size: calc(11px + var(--text-boost)); text-align: center; background: none; border: 0; box-shadow: none; cursor: pointer; }
 .duel-card.picked .duel-card-name { padding: 0 5px; background: var(--y); border-radius: var(--r-control); }
 .duel-card.picked .duel-card-frame { filter: drop-shadow(0 0 6px rgba(248, 216, 0, .95)); }
+/* La scheda che sta nel riquadro grande: si illumina senza riquadri. */
+.duel-card.focused .duel-card-frame { filter: drop-shadow(0 0 8px rgba(24, 16, 24, .55)); }
+.duel-card.focused.picked .duel-card-frame { filter: drop-shadow(0 0 8px rgba(248, 216, 0, .95)); }
 .duel-card:hover:not(:disabled) .duel-card-frame { transform: translateY(-2px); }
 .duel-card:disabled { cursor: not-allowed; }
 .duel-card.locked { opacity: .55; }
@@ -1914,20 +1949,44 @@ body[data-stage="scene"] #settings.overlay { background: rgba(10, 7, 16, .34) no
 /* Il ritratto dei chiusi è il loro modello, annerito: la sagoma è quella vera,
    con le orecchie e gli attrezzi che il personaggio si porta addosso. */
 .duel-card-frame.silhouette canvas { filter: brightness(0); }
-.duel-card-name { font-size: calc(12px + var(--text-boost)); font-weight: 800; }
-.duel-card-line { font-size: calc(10px + var(--text-boost)); line-height: 1.3; opacity: .85; }
+.duel-card-name { font-size: calc(12px + var(--text-boost)); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.duel-card-line { font-size: calc(10px + var(--text-boost)); line-height: 1.3; opacity: .85; overflow-wrap: anywhere; }
 .duel-card.boss .duel-card-line { color: var(--r); font-weight: 800; opacity: 1; }
 .duel-arena-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 14px 0 6px; }
 .duel-arena-head h3 { margin: 0; font-size: calc(12px + var(--text-boost)); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
-.duel-arena-name { margin: 0; font-size: calc(11px + var(--text-boost)); font-weight: 800; color: var(--r); text-align: right; }
+.duel-arena-title { margin: 0; font-size: calc(11px + var(--text-boost)); font-weight: 800; color: var(--r); text-align: right; overflow-wrap: anywhere; }
+/* L'arena scelta, in grande: il ring visto di fianco, con la sua scheda. */
+.duel-arena-show { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: start; margin-bottom: 10px; }
+.duel-arena-shot { position: relative; aspect-ratio: 16 / 9; background: #cfe6f7; border: 3px solid var(--ink); border-radius: var(--r-panel); overflow: hidden; }
+.duel-arena-facts { display: flex; flex-direction: column; gap: 4px; }
+.duel-arena-zone { margin: 0; font-size: calc(10px + var(--text-boost)); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--r); overflow-wrap: anywhere; }
+.duel-arena-line { margin: 0; font-size: calc(11px + var(--text-boost)); line-height: 1.45; }
 .duel-arenas { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; max-height: 26vh; overflow: auto; padding: 2px; }
 .duel-arena { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 6px; font-size: calc(11px + var(--text-boost)); text-align: left; background: #fffdf0; border: 2px solid var(--ink); border-radius: var(--r-control); cursor: pointer; }
 .duel-arena.picked { background: var(--y); box-shadow: inset 0 0 0 2px var(--ink); }
 .duel-arena.locked { filter: grayscale(1); opacity: .6; cursor: not-allowed; }
-.duel-arena-thumb { display: block; height: 44px; border: 2px solid var(--ink); border-radius: var(--r-control); }
-.duel-arena-name { font-weight: 800; }
-.duel-arena-sub { opacity: .75; }
-.duel-lock { position: absolute; right: 10px; top: 56px; width: 24px; height: 24px; }
+/* La miniatura è il disegno del ring, non una barra di colore: 16:9 come una
+   foto, così il palco si riconosce prima di leggerne il nome. */
+.duel-arena-thumb { display: block; width: 100%; aspect-ratio: 16 / 9; background: #cfe6f7; border: 2px solid var(--ink); border-radius: var(--r-control); overflow: hidden; }
+.duel-shot-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.duel-arena-name { font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.duel-arena-sub { font-size: calc(10px + var(--text-boost)); line-height: 1.3; opacity: .75; overflow-wrap: anywhere; }
+.duel-arena-facts .duel-arena-sub { font-size: calc(12px + var(--text-boost)); opacity: .9; }
+.duel-lock { position: absolute; right: 8px; top: 34px; width: 24px; height: 24px; }
+/* La conferma: due squadre in fila, l'arena in mezzo, il riepilogo sotto. */
+.duel-confirm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+.duel-confirm-side { padding: 8px 10px; background: #fffdf0; border: 3px solid var(--ink); border-radius: var(--r-control); }
+.duel-confirm-side h3 { margin: 0 0 6px; font-size: calc(12px + var(--text-boost)); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.duel-confirm-side.right .duel-confirm-row { flex-direction: row-reverse; }
+.duel-confirm-list { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.duel-confirm-row { display: flex; align-items: baseline; gap: 6px; font-size: calc(12px + var(--text-boost)); }
+.duel-confirm-rank { flex: 0 0 auto; font-weight: 800; opacity: .6; }
+.duel-confirm-name { flex: 1 1 auto; min-width: 0; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.duel-confirm-empty { font-size: calc(11px + var(--text-boost)); opacity: .6; }
+.duel-confirm-mid { display: flex; flex-direction: column; gap: 6px; }
+.duel-confirm-shot { aspect-ratio: 16 / 9; background: #cfe6f7; border: 3px solid var(--ink); border-radius: var(--r-panel); overflow: hidden; }
+.duel-confirm-arena { margin: 0; font-size: calc(11px + var(--text-boost)); font-weight: 800; text-align: center; overflow-wrap: anywhere; }
+.duel-confirm-line { margin: 10px 0 0; font-size: calc(12px + var(--text-boost)); line-height: 1.45; }
 .hub-item-duel { display: flex; flex-direction: column; gap: 2px; }
 .hub-duel-note { font-size: calc(10px + var(--text-boost)); font-weight: 700; opacity: .8; }
 
@@ -1950,7 +2009,7 @@ body[data-stage="scene"] #settings.overlay { background: rgba(10, 7, 16, .34) no
 .duel-pip.bench .duel-heart { color: #ffb04a; }
 .duel-pip.out .duel-pip-frame { filter: grayscale(1) brightness(.55); }
 .duel-pip.out .duel-heart { color: #6a6270; }
-.duel-pip-name { display: block; margin-top: 2px; font-size: calc(8px + var(--text-boost)); font-weight: 800; line-height: 1.1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-pip-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 2px; font-size: calc(8px + var(--text-boost)); font-weight: 800; line-height: 1.15; text-align: center; overflow: hidden; overflow-wrap: anywhere; }
 
 .duel-banner { position: fixed; left: 50%; top: 36%; z-index: 61; padding: 10px 22px; font-size: calc(20px + var(--text-boost)); font-weight: 800; background: var(--y); border: 4px solid var(--ink); border-radius: var(--r-panel); opacity: 0; transform: translate(-50%, 0) scale(.92); transition: opacity .18s, transform .18s; pointer-events: none; }
 .duel-banner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
@@ -1971,6 +2030,15 @@ body[data-stage="scene"] #settings.overlay { background: rgba(10, 7, 16, .34) no
 
 @media (max-width: 760px) {
   .duel-teams { grid-template-columns: 1fr; }
+  /* Sotto i 760 pixel l'anteprima sale sopra la griglia e la conferma diventa
+     una colonna sola: due riquadri affiancati non ci stanno. */
+  .duel-browser { grid-template-columns: 1fr; }
+  .duel-preview { flex-direction: row; flex-wrap: wrap; align-items: center; text-align: left; }
+  .duel-preview-frame { flex: 0 0 96px; width: 96px; }
+  .duel-preview-kicker { flex: 1 1 100%; }
+  .duel-arena-show { grid-template-columns: 1fr; }
+  .duel-confirm { grid-template-columns: 1fr; }
+  .duel-confirm-side.right .duel-confirm-row { flex-direction: row; }
   .duel-grid { max-height: 30vh; }
   .duel-arenas { max-height: 22vh; }
   .duel-hud-side { width: min(46vw, 300px); }

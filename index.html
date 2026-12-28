@@ -614,46 +614,107 @@
         <h2 id="duel-title">Duello Mandello</h2>
         <button id="btn-duel-close" class="close-x" type="button" aria-label="Chiudi il Duello Mandello">Chiudi</button>
       </header>
-      <p id="duel-note" class="duel-note"></p>
-      <div class="duel-modes" role="group" aria-label="Modalità del duello">
-        <button id="duel-mode-cpu" class="duel-mode" type="button">PLAYER vs CPU</button>
-        <button id="duel-mode-pvp" class="duel-mode" type="button">PLAYER vs PLAYER</button>
-      </div>
-      <div id="duel-diff-row" class="duel-diff" role="group" aria-label="Difficoltà della CPU">
-        <button type="button" data-diff="facile">Facile</button>
-        <button type="button" data-diff="normale">Normale</button>
-        <button type="button" data-diff="duro">Difficile</button>
-      </div>
-      <p id="duel-pads" class="duel-pads"></p>
-      <div class="duel-teams">
-        <div class="duel-team" data-side="a">
-          <h3>Squadra 1 <span id="duel-count-a">0/5</span></h3>
-          <ol id="duel-slots-a" class="duel-slots"></ol>
+
+      <nav id="duel-steps" class="duel-steps" aria-label="Passi del duello">
+        <button id="duel-step-teams" class="duel-step picked" type="button" data-step="teams" aria-current="step">1 · Squadre</button>
+        <button id="duel-step-arena" class="duel-step" type="button" data-step="arena">2 · Scenario</button>
+        <button id="duel-step-confirm" class="duel-step" type="button" data-step="confirm">3 · Conferma</button>
+      </nav>
+
+      <section id="duel-page-teams" class="duel-page" aria-label="Selezione delle squadre">
+        <p id="duel-note" class="duel-note"></p>
+        <div class="duel-modes" role="group" aria-label="Modalità del duello">
+          <button id="duel-mode-cpu" class="duel-mode" type="button">PLAYER vs CPU</button>
+          <button id="duel-mode-pvp" class="duel-mode" type="button">PLAYER vs PLAYER</button>
         </div>
-        <div class="duel-team" data-side="b">
-          <h3>Squadra 2 <span id="duel-count-b">0/5</span></h3>
-          <ol id="duel-slots-b" class="duel-slots"></ol>
+        <div id="duel-diff-row" class="duel-diff" role="group" aria-label="Difficoltà della CPU">
+          <button type="button" data-diff="facile">Facile</button>
+          <button type="button" data-diff="normale">Normale</button>
+          <button type="button" data-diff="duro">Difficile</button>
         </div>
-      </div>
-      <div class="duel-picker">
-        <div class="duel-picker-head">
-          <p id="duel-picker-label" class="duel-picker-label"></p>
-          <button id="btn-duel-swap" class="duel-swap" type="button">Cambia squadra</button>
+        <p id="duel-pads" class="duel-pads"></p>
+        <div class="duel-teams">
+          <div class="duel-team" data-side="a">
+            <h3>Squadra 1 <span id="duel-count-a">0/5</span></h3>
+            <ol id="duel-slots-a" class="duel-slots"></ol>
+          </div>
+          <div class="duel-team" data-side="b">
+            <h3>Squadra 2 <span id="duel-count-b">0/5</span></h3>
+            <ol id="duel-slots-b" class="duel-slots"></ol>
+          </div>
         </div>
-        <div id="duel-grid" class="duel-grid" role="group" aria-label="Personaggi selezionabili"></div>
-      </div>
-      <div class="duel-arena-head">
-        <h3>Arena del duello</h3>
-        <p id="duel-arena-name" class="duel-arena-name"></p>
-      </div>
-      <div id="duel-arenas" class="duel-arenas" role="group" aria-label="Arene disponibili"></div>
-      <div class="panel-actions">
-        <button id="btn-duel-clear" type="button">Svuota</button>
-        <button id="btn-duel-start" type="button">Squadre 1/5 e 1/5 per partire</button>
-      </div>
+        <div class="duel-picker">
+          <div class="duel-picker-head">
+            <p id="duel-picker-label" class="duel-picker-label"></p>
+            <button id="btn-duel-swap" class="duel-swap" type="button">Cambia squadra</button>
+          </div>
+          <div class="duel-browser">
+            <div class="duel-preview">
+              <p class="duel-preview-kicker">In evidenza</p>
+              <div id="duel-preview-frame" class="duel-preview-frame" tabindex="0" role="group" aria-label="Modello in evidenza: trascinalo o usa le frecce per girarlo">
+                <canvas id="duel-preview-canvas" class="duel-preview-canvas hidden" aria-hidden="true"></canvas>
+                <span id="duel-preview-empty" class="duel-preview-fallback empty"></span>
+                <div class="duel-rotate">
+                  <button id="duel-preview-left" class="duel-rotate-btn" type="button" aria-label="Gira il personaggio a sinistra">&#9664;</button>
+                  <button id="duel-preview-right" class="duel-rotate-btn" type="button" aria-label="Gira il personaggio a destra">&#9654;</button>
+                </div>
+              </div>
+              <p id="duel-preview-name" class="duel-preview-name" aria-live="polite">Passa su una scheda</p>
+              <p id="duel-preview-title" class="duel-preview-title"></p>
+              <p id="duel-preview-line" class="duel-preview-line"></p>
+            </div>
+            <div id="duel-grid" class="duel-grid" role="group" aria-label="Personaggi selezionabili"></div>
+          </div>
+        </div>
+        <div class="panel-actions">
+          <button id="btn-duel-clear" type="button">Svuota</button>
+          <button id="btn-duel-next" type="button">Scegli lo scenario</button>
+        </div>
+      </section>
+
+      <section id="duel-page-arena" class="duel-page hidden" aria-label="Selezione dello scenario">
+        <div class="duel-arena-head">
+          <h3>Scenario</h3>
+          <p id="duel-arena-name" class="duel-arena-title"></p>
+        </div>
+        <div class="duel-arena-show">
+          <div id="duel-arena-shot" class="duel-arena-shot"></div>
+          <div class="duel-arena-facts">
+            <p id="duel-arena-zone" class="duel-arena-zone"></p>
+            <p id="duel-arena-sub" class="duel-arena-sub"></p>
+            <p id="duel-arena-line" class="duel-arena-line"></p>
+          </div>
+        </div>
+        <div id="duel-arenas" class="duel-arenas" role="group" aria-label="Arene disponibili"></div>
+        <div class="panel-actions">
+          <button id="btn-duel-back-teams" type="button">Indietro</button>
+          <button id="btn-duel-next-confirm" type="button">Conferma le squadre</button>
+        </div>
+      </section>
+
+      <section id="duel-page-confirm" class="duel-page hidden" aria-label="Conferma del duello">
+        <div class="duel-confirm">
+          <div class="duel-confirm-side">
+            <h3>Squadra 1</h3>
+            <ol id="duel-confirm-a" class="duel-confirm-list"></ol>
+          </div>
+          <div class="duel-confirm-mid">
+            <div id="duel-confirm-shot" class="duel-confirm-shot"></div>
+            <p id="duel-confirm-arena" class="duel-confirm-arena"></p>
+          </div>
+          <div class="duel-confirm-side right">
+            <h3>Squadra 2</h3>
+            <ol id="duel-confirm-b" class="duel-confirm-list"></ol>
+          </div>
+        </div>
+        <p id="duel-confirm-line" class="duel-confirm-line"></p>
+        <div class="panel-actions">
+          <button id="btn-duel-back-arena" type="button">Cambia scenario</button>
+          <button id="btn-duel-start" type="button">Squadre 1/5 e 1/5 per partire</button>
+        </div>
+      </section>
     </div>
   </div>
-
   <div id="duel-hud" class="duel-hud hidden" aria-hidden="true">
     <div class="duel-hud-side" data-side="a">
       <p id="duel-name-a" class="duel-hud-name"></p>

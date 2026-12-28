@@ -123,17 +123,29 @@ export function duelRoster(progress) {
  * completate restano in elenco ma chiuse: il pannello le disegna grigie, col
  * lucchetto e il nome nascosto. L'arena dei boss non dipende dalla zona bonus:
  * si apre anche se la gabbia non è mai stata sbloccata.
+ *
+ * Ogni voce porta anche i tre colori che il campo usa per il ring (`ring`), la
+ * piazza sotto (`plaza`) e i dettagli (`accent`). Sono gli stessi che `ringDef`
+ * in src/main/duel.js passa al mondo: se cambiano qui e non là, il disegno del
+ * pannello non somiglia più all'arena che si combatte.
  * @param {object} progress salvataggio della partita
- * @returns {{index:number,id:string,name:string,sub:string,zone:string,sky:number[],locked:boolean}[]}
+ * @returns {{index:number,id:string,name:string,sub:string,zone:string,sky:number[],
+ *   ring:number,plaza:number,accent:number,locked:boolean}[]}
  */
 export function duelArenas(progress) {
+  const paint = (base) => ({
+    ring: base.ring ?? 0xe8dfc8,
+    plaza: base.plaza ?? base.grass ?? 0x93a08a,
+    accent: base.accent ?? 0xd8b23a,
+  });
   const list = [{
     index: -1,
     id: BOSS_RUSH_LEVEL.id,
     name: 'Arena dei boss',
     sub: 'La gabbia del torneo, la pedana in mezzo alla piazza',
     zone: 'Zona extra',
-    sky: [...BOSS_RUSH_LEVEL.sky],
+    sky: [...(BOSS_RUSH_LEVEL.sky || [0x7fc8ff, 0xffe9b8])],
+    ...paint(BOSS_RUSH_LEVEL),
     locked: false,
   }];
   LEVELS.forEach((level, index) => {
@@ -146,6 +158,7 @@ export function duelArenas(progress) {
       sub: level.sub,
       zone,
       sky: [...(level.sky || [0x7fc8ff, 0xffe9b8])],
+      ...paint(level),
       locked: !done(progress, level.id),
     });
   });
