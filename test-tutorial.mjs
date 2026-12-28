@@ -83,8 +83,13 @@ test('soglie: un salto, tre ripetizioni per le azioni, due secondi di cammino', 
   for (const id of ['salto', 'doppio-salto', 'planata', 'scudo', 'vento', 'colpo-di-marie']) {
     assert.equal(byId[id].need, 1, `${id}: basta una volta`);
   }
-  for (const id of ['turbo', 'colpo-di-basso', 'tiro', 'colpi-illimitati']) {
+  for (const id of ['turbo', 'colpo-di-basso', 'tiro']) {
     assert.equal(byId[id].need, 3, `${id}: tre ripetizioni`);
+  }
+  // I tre tasti dei poteri si provano una volta sola: premerli non è una
+  // ripetizione da muscolo, è una dimostrazione.
+  for (const id of ['scudo', 'colpi-illimitati', 'vento']) {
+    assert.equal(byId[id].need, 1, `${id}: basta una volta`);
   }
   assert.equal(byId['muoviti'].need, 2);
   assert.equal(byId['muoviti'].seconds, true, 'il cammino si conta in secondi');
@@ -422,7 +427,7 @@ test('a schermata vera: il duello si gioca tutto e finisce sul portale', () => {
   assert.equal(run.g.tutorialGuards.filter((guard) => !guard.dead).length, 2);
   run.fire('shieldBlock');
   run.close();
-  for (let i = 0; i < 3; i++) run.fire('freeShot');
+  run.fire('freeShot');
   run.close();
   run.fire('boostJump');
   run.close();

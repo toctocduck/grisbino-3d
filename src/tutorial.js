@@ -111,9 +111,9 @@ export const TUTORIAL_STEPS = {
     {
       id: 'colpi-illimitati',
       title: 'Tasto 2 · Colpi illimitati',
-      short: 'Premi 2 e spara tre volte',
-      text: 'Premi 2: per quindici secondi i tiri non consumano munizioni. Spara tre volte e guarda il contatore dei colpi, che resta fermo. Qui le cariche sono infinite: sono di prova, e restano nel cortile.',
-      on: ['freeShot'], need: 3,
+      short: 'Premi 2 e spara',
+      text: 'Premi 2: per quindici secondi i tiri non consumano munizioni. Spara una volta e guarda il contatore dei colpi, che resta fermo. Qui le cariche sono infinite: sono di prova, e restano nel cortile.',
+      on: ['freeShot'], need: 1,
     },
     {
       id: 'vento',
