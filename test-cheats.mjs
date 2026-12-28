@@ -395,4 +395,27 @@ test('il README documenta la console, i codici e il bignamino', () => {
   }
 });
 
+test('le descrizioni dicono l effetto, non il personaggio', () => {
+  // Il bignamino è un elenco di comandi, non un almanacco: la riga deve dire
+  // cosa cambia. I nomi dei personaggi restano nei codici da digitare, non
+  // nelle descrizioni.
+  const vietati = ['Brisé', 'Paolone', 'Ciriaco', 'Rapa Nui', 'Frate Ivan', 'babà',
+    'Dream Saloon', 'Navi', 'Fantasma', 'ladro gentiluomo', 'AntiRazzoPupazzo', 'night club'];
+  for (const command of CHEAT_COMMANDS) {
+    for (const word of vietati) {
+      assert.equal(command.summary.includes(word), false, `${command.id}: la descrizione nomina «${word}»`);
+    }
+    // Una descrizione utile dice un numero (×2,4, 30, 1-999) o se il codice è
+    // un interruttore: senza uno dei due non si sa cosa aspettarsi.
+    const number = /\d|×/.test(command.summary);
+    const toggle = command.summary.includes('interruttore');
+    const speciale = command.id === 'bignamino' || command.id === 'nanna';
+    assert.ok(speciale || number || toggle, `${command.id}: né un numero né «interruttore»`);
+  }
+  // Il catalogo stampa gli alias fra parentesi quadre, così non si confondono
+  // con le parentesi delle descrizioni.
+  assert.ok(cheatCatalog().includes('[alias: '));
+  assert.equal(cheatCatalog().includes('(alias: '), false);
+});
+
 console.log(`\n${passed} test sui codici superati`);

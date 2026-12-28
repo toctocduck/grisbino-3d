@@ -714,7 +714,7 @@ La pausa mostra tutti i comandi in tre gruppi (tastiera e mouse, controller, men
 
 Il gioco ha una pseudo console come quella di certi RPG enormi: si preme `\` e il gioco va in pausa, con una riga di comando pronta. Scrivi il codice, `Invio` esegue, `Esc`, `\` o `nanna` riportano al punto di prima. Le frecce su e giù richiamano i codici già scritti; il registro resta a schermo finché non ricarichi la pagina. Su telefono e tablet la console si apre dal pannello pausa con il pulsante `Codici`, perché il tasto `\` non esiste.
 
-I nomi vengono dalla saga, non dal manuale di istruzioni: il grimaldello del ladro gentiluomo apre le tappe, la gattabuia si svuota di amici, la sbobbapizza è la valuta del punteggio, non più le munizioni, Sindacopo il barbalbero fa crescere, il lumachino Ciriaco rimpicciolisce, l'AntiRazzoPupazzo dà la gravità di Marte, il babà del re dei sogni rallenta tutto, il Fantasma del Natale glassato ferma i nemici nella glassa, il night club accende le luci. Ogni nome resta agganciato all'effetto: nessun codice è una parola a caso, e nessuno richiede di ricordare cosa fa.
+I nomi vengono dalla saga e servono solo come parola da digitare: la riga del `bignamino` e la colonna della tabella dicono cosa cambia, con i numeri, e non raccontano il personaggio dietro il nome. Un codice che si accende e si spegne è marcato «interruttore»; uno che sforna, cura o teletrasporta no, e ripeterlo rifà l'operazione.
 
 Il codice `bignamino` stampa l'elenco completo nel registro della console: un blocco per famiglia, una riga per codice con uso, effetto e alias. È il modo per non dover consultare questa tabella mentre si gioca.
 
@@ -722,31 +722,31 @@ La console non è una sequenza di tasti alla PlayStation: è una riga di testo, 
 
 | Codice | Effetto | Scrive nel salvataggio |
 |---|---|---|
-| `bignamino` | elenca tutti i codici divisi per famiglia, con gli alias | no |
-| `grimaldello` | apre tutte le 59 tappe e le dieci zone, liberando gli amici che le ultime tappe richiedono, e assegna i quattro stivali con basso e fondina | sì |
-| `gattabuia` | svuota la gattabuia per la sessione: mostra e arruola tutti e 30 gli amici, senza toccare il salvataggio | no |
-| `sbobbapizza` | sbobbapizza infinita: i tiri non consumano le fette raccolte (interruttore) | no |
-| `guanti` | i guanti di Brisé: invulnerabilità, le cadute nel vuoto non tolgono vite (interruttore) | no |
-| `gattone` | il pranzo di Paolone: barra della salute piena, senza toccare le sette vite | no |
-| `forno [numero]` | il forno di Paolone: fette di punteggio, non munizioni (default 30) | no |
-| `frateivan` | pax et sbobbapizza: barra della salute piena e trenta fette in mano, subito | no |
-| `sindacopo` | Sindacopo il barbalbero: Grisbino alto ×2,4, con salto più lungo (interruttore) | no |
-| `lumachino` | il lumachino Ciriaco: Grisbino ×0,34, più rapido ma con salto più corto (interruttore) | no |
-| `antirazzo` | l'AntiRazzoPupazzo: salto ×2,2 e gravità ×0,45 (interruttore) | no |
-| `rapa` | testa da rapa di Rapa Nui: testa ×2,1, il resto del corpo invariato (interruttore) | no |
-| `stivali` | gli stivali di Grisbino: velocità ×2,5 (interruttore) | no |
-| `glassato` | il Fantasma del Natale glassato: ferma i nemici dove sono (interruttore) | no |
-| `baba` | il babà del re dei sogni: tempo al 35 per cento (interruttore) | no |
-| `nightclub` | il night club di Rapa Nui: luci da festa sulla scena (interruttore) | no |
-| `grandine [numero]` | grandine di sbobbapizza: fette che cadono dall'alto (default 24) | no |
-| `doppelganger <nome>` | Navi il doppelganger: giochi con un amico, con la sua arma | no |
-| `saloon <numero o nome>` | il Dream Saloon di Pittolo: salta a una tappa, anche bloccata | no |
-| `esorcismo` | spegne tutti i codici attivi, sblocchi esclusi | no |
+| `bignamino` | stampa l'elenco: uso, effetto e alias di ogni codice, divisi per famiglia | no |
+| `grimaldello` | completa tutte e 59 le tappe, porta gli amici liberati ad almeno 5, assegna i quattro stivali e il kit completo (basso e fondina) | sì |
+| `gattabuia` | mostra e arruola tutti e 30 gli amici nella sessione; il salvataggio resta invariato | no |
+| `sbobbapizza` | munizioni infinite: i colpi non consumano il caricatore, durata e recupero del tiro restano uguali (interruttore) | no |
+| `guanti` | nessun danno da nemici o da cadute: la barra non scende e le vite restano (interruttore) | no |
+| `gattone` | riempie al 100% la barra della salute della vita in corso, senza cambiare il numero di vite | no |
+| `forno [numero]` | aggiunge N fette di punteggio, non munizioni (1-999, default 30) | no |
+| `frateivan` | barra piena, 30 fette e colpi ricaricati subito; le vite non cambiano | no |
+| `sindacopo` | scala ×2,4, velocità ×1,2 e salto ×1,25; spegne `lumachino` (interruttore) | no |
+| `lumachino` | scala ×0,34, velocità ×1,4 e salto ×0,9; spegne `sindacopo` (interruttore) | no |
+| `antirazzo` | salto ×2,2 e gravità ×0,45: si sale più in alto e si scende piano (interruttore) | no |
+| `rapa` | testa ×2,1, il resto del corpo invariato (interruttore) | no |
+| `stivali` | velocità ×2,5, moltiplicata per quella di `sindacopo` o `lumachino` (interruttore) | no |
+| `glassato` | ferma nemici e boss dove sono: non si muovono, non inseguono, non attaccano; fette, casse e portali continuano (interruttore) | no |
+| `baba` | tempo del gioco al 35 per cento: fisica, nemici e animazioni rallentano, l'interfaccia no (interruttore) | no |
+| `nightclub` | ruota i colori delle due luci della scena, senza aggiungere geometria (interruttore) | no |
+| `grandine [numero]` | fa cadere N fette dall'alto, da raccogliere saltando (1-80, default 24) | no |
+| `doppelganger <nome>` | sostituisce Grisbino con uno dei 30 amici della raccolta, con il suo modello e la sua arma | no |
+| `saloon <numero o nome>` | carica una tappa per numero (1-59), id o pezzo di nome, anche se bloccata | no |
+| `esorcismo` | spegne i 10 interruttori attivi; sblocchi, amici e salvataggio restano | no |
 | `nanna` | chiude la console e riprende il gioco | no |
 
 Ogni codice ha anche alias inglesi e nomi banali accettati come scorciatoia: `sblocca`, `amici`, `fette`, `dio`, `cuori`, `pizza`, `vai`, `gigante`, `piccolo`, `luna`, `testa`, `turbo`, `congelati`, `lento`, `disco`, `pioggia`, `avatar`, `miracolo`, `reset`, `chiudi`, `comandi` e `help`. `findCommand` risolve entrambi i nomi verso lo stesso comando, e il bignamino stampa gli alias accanto a ogni codice.
 
-Due famiglie, come nei platform 3D a 64 bit. I codici dei conti sistemano i numeri: `grimaldello` segna completate tutte e 59 le tappe, quindi anche le quattro lezioni, libera gli amici che la tappa finale pretende e mette `progress.boots` a 4 con `kit` completo, quindi le dieci zone si aprono a cascata perché ogni blocco guarda l'ultima tappa del precedente; `gattabuia` svela tutti e trenta per la sessione, senza scriverli nella raccolta; `sbobbapizza` toglie il consumo delle munizioni; `gattone` riempie la barra della salute della vita in corso senza toccare i cuori. I codici di fisica cambiano misure e tempo: `sindacopo` e `lumachino` si escludono a vicenda, `antirazzo` alza il salto e abbassa la gravità, `rapa` ingrandisce solo la testa, `stivali` moltiplica la velocità, `baba` rallenta il tempo del gioco e non l'interfaccia, `glassato` ferma solo i nemici lasciando attive fette, casse e portali, `nightclub` colora le luci esistenti senza aggiungere geometria.
+Due famiglie, come nei platform 3D a 64 bit. I codici dei conti sistemano i numeri: `grimaldello` segna completate tutte e 59 le tappe, quindi anche le quattro lezioni, libera gli amici che la tappa finale pretende e mette `progress.boots` a 4 con `kit` completo, quindi le dieci zone si aprono a cascata perché ogni blocco guarda l'ultima tappa del precedente; `gattabuia` svela tutti e trenta per la sessione, senza scriverli nella raccolta; `sbobbapizza` toglie il consumo delle munizioni; `gattone` riempie la barra della salute della vita in corso senza toccare i cuori. I codici di fisica cambiano misure e tempo: `sindacopo` e `lumachino` si escludono a vicenda, `antirazzo` alza il salto e abbassa la gravità, `rapa` ingrandisce solo la testa, `stivali` moltiplica la velocità, `baba` rallenta il tempo del gioco e non l'interfaccia, `glassato` ferma nemici e boss lasciando attive fette, casse e portali, `nightclub` colora le luci esistenti senza aggiungere geometria.
 
 Le regole di persistenza sono esplicite: i codici di fisica vivono nella sessione e spariscono al ricaricamento, mentre `grimaldello` scrive nel salvataggio perché il suo mestiere è cambiare l'avanzamento. `runCheat` restituisce `save: true` solo per quello, e `main.js` chiama `persist()` solo in quel caso. `gattabuia` sta nel mezzo: accende `state.revealFriends`, quindi il codice mostra e arruola tutti e trenta nella sessione, ma `progress.friends` non viene toccato, e alla partita dopo la raccolta torna ai soli amici davvero liberati. Anche la schermata della raccolta legge una copia con gli amici svelati, non il salvataggio. Il codice `saloon` forza l'ingresso anche in una tappa bloccata, senza sbloccare il resto; `doppelganger` riusa `buildFriendAvatar` e l'arma personale dell'amico, quindi non inventa modelli.
 
@@ -958,7 +958,7 @@ src/
   waves.js         regole delle ondate: conteggi, zone, squadra, cambio comando e record
   allies.js        compagni CPU dell'arena: inseguimento, attacco, vite per specie, carica e caduta
   progression.js   migrazione, sblocchi, requisiti del portale e ricompense
-  cheats.js        console dei codici: registro con nomi dalla saga, bignamino, moltiplicatori e sblocchi
+  cheats.js        console dei codici: registro con effetto dichiarato, bignamino, moltiplicatori e sblocchi
   commands.js      elenco unico dei comandi, usato dal riepilogo in pausa
   codex.js         schede dei 30 amici, derivate dalla lore del libro
   intro.js         regole della zona 0: stivali per lezione, posto dello stivale, sogno
