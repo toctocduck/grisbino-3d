@@ -1878,7 +1878,10 @@ body[data-stage="scene"] #settings.overlay { background: rgba(10, 7, 16, .34) no
 .duel-team h3 span { color: var(--r); }
 .duel-slots { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .duel-slot { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: calc(12px + var(--text-boost)); border: 0; border-bottom: 1px dashed rgba(24, 16, 24, .25); }
-.duel-slot.filled { font-weight: 800; }
+.duel-slot.filled { font-weight: 800; cursor: pointer; }
+/* Il posto occupato è anche un modo per riguardare quel personaggio: si vede
+   che risponde al puntatore, e la × e la manopola tengono i loro cursori. */
+.duel-slot.filled:hover { background: rgba(24, 16, 24, .07); border-radius: var(--r-control); }
 .duel-slot.drop-target { background: rgba(248, 216, 0, .45); }
 /* I nomi vanno a capo invece di sparire dietro i puntini: con il testo
    cresciuto di sei punti, un nome lungo tagliato era illeggibile. */

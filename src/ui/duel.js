@@ -423,6 +423,13 @@ export const duelScreen = {
           item.dataset.name = name;
           item.dataset.index = String(index);
           item.setAttribute('aria-label', `Posto ${index + 1}: ${name}`);
+          // Il posto occupato è anche una scorciatoia: chi ci passa sopra vede
+          // quel personaggio nel riquadro grande, chi ci clicca ce lo lascia,
+          // senza togliere nessuno dalla squadra. Il puntatore sul posto è
+          // l'unico modo di rigirare un membro già schierato che non sia
+          // cercarlo di nuovo nella griglia.
+          item.addEventListener('mouseenter', () => this.duelFocusCard(name));
+          item.addEventListener('click', (event) => this.duelSlotWatch(name, event));
           // La manopola sta sul fianco del posto: da lì si cambia l'ordine
           // d'ingresso, trascinando o con le frecce. L'ordine è la lista.
           if (editable) {
@@ -553,6 +560,19 @@ export const duelScreen = {
     }
     this.dvRenderPreview();
     return true;
+  },
+
+  /**
+   * Il clic su un posto occupato: quel personaggio resta nel riquadro grande.
+   * La squadra non si tocca, la × e la manopola fanno il loro lavoro come
+   * prima, e un secondo clic sullo stesso posto non fa niente di nuovo.
+   */
+  duelSlotWatch(name, event = null) {
+    if (typeof name !== 'string' || !name) return false;
+    const from = event?.target;
+    if (from?.closest?.('.duel-slot-grip, .duel-slot-remove')) return false;
+    if (this.duelFocus === name) { this.dvRenderPreview(); return true; }
+    return this.duelFocusCard(name);
   },
 
   /* ---------- fili della pagina ---------- */

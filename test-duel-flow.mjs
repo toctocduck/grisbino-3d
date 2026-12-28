@@ -167,6 +167,38 @@ test('il personaggio sotto il puntatore finisce nel riquadro grande', () => {
   assert.equal(text('duel-preview-name'), 'Grisbino');
 });
 
+test('il posto in squadra porta il suo personaggio nel riquadro e ce lo tiene', () => {
+  const ui = new UI();
+  ui.openDuel(PROGRESS, { pads: 0 });
+  const grid = document.getElementById('duel-grid');
+  fire(cardIn(grid, 'Grisbino'));
+  fire(cardIn(grid, 'Alex'));
+  const slots = document.getElementById('duel-slots-a');
+  const slot = (name) => slots.children.find((node) => node.dataset?.name === name) || null;
+  assert.ok(slot('Alex'), 'manca il posto di Alex');
+  // Il puntatore sul posto: il personaggio passa nel riquadro grande.
+  fire(slot('Alex'), 'mouseenter');
+  assert.equal(ui.duelFocus, 'Alex');
+  assert.equal(text('duel-preview-name'), 'Alex');
+  assert.equal(cardIn(grid, 'Alex').classList.contains('focused'), true, 'la scheda non si segna');
+  assert.equal(cardIn(grid, 'Grisbino').classList.contains('focused'), false);
+  // Il clic ce lo lascia, e la squadra resta com'era.
+  const remove = slot('Alex').children.find((node) => node.classList.contains('duel-slot-remove'));
+  assert.ok(remove, 'manca la × del posto');
+  fire(slot('Alex'));
+  assert.equal(text('duel-preview-name'), 'Alex');
+  assert.deepEqual(ui.duelInfo.teams.a, ['Grisbino', 'Alex'], 'il clic sul posto ha toccato la squadra');
+  // Anche il secondo posto si guarda, e ci resta anche dopo un ridisegno.
+  fire(slot('Grisbino'), 'mouseenter');
+  fire(slot('Grisbino'));
+  ui.dvRenderPreview();
+  assert.equal(text('duel-preview-name'), 'Grisbino');
+  // La × continua a togliere: il posto guardato non è diventato un pulsante solo.
+  fire(remove);
+  assert.deepEqual(ui.duelInfo.teams.a, ['Grisbino']);
+  assert.equal(slot('Alex'), null, 'il posto di Alex è rimasto');
+});
+
 test('il riquadro grande dice anche cosa succede toccando la scheda', () => {
   const ui = readyPanel();
   const grid = document.getElementById('duel-grid');
