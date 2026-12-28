@@ -19,7 +19,11 @@ class FakeRenderer {
   constructor() {
     this.canvas = {}; this.pixelRatio = 1; this.renderTarget = null;
     this.targets = []; this.renders = []; this.clears = [];
+    this.viewports = []; this.scissors = []; this.scissorStates = [];
   }
+  setViewport(x, y, width, height) { this.viewports.push({ x, y, width, height }); }
+  setScissor(x, y, width, height) { this.scissors.push({ x, y, width, height }); }
+  setScissorTest(on) { this.scissorStates.push(Boolean(on)); }
   setPixelRatio(value) { this.pixelRatio = value; }
   setSize(width, height, updateStyle = true) {
     this.canvas.width = Math.floor(width * this.pixelRatio);
@@ -27,7 +31,9 @@ class FakeRenderer {
     this.updateStyle = updateStyle;
   }
   setRenderTarget(target) { this.renderTarget = target; this.targets.push(target); }
-  render(scene, camera) { this.renders.push({ scene, camera, target: this.renderTarget }); }
+  render(scene, camera) {
+    this.renders.push({ scene, camera, target: this.renderTarget, viewport: this.viewports[this.viewports.length - 1] || null });
+  }
   clear() { this.clears.push(this.renderTarget); }
 }
 
@@ -161,6 +167,46 @@ test('shader psichedelico: uniformi, clamp e percorso spento', () => {
   assert.equal(renderer.renders.length, 2);
   assert.equal(renderer.renders[0].target, retro.target);
   assert.equal(renderer.renders[1].target, null);
+});
+
+test('schermo diviso: il filtro finale torna su tutta la tela, non sull\'ultima colonna', () => {
+  // Il difetto visto nel duello: il viewport dell'ultima camera restava attivo
+  // anche sul passaggio finale, che è un quad a schermo intero. Il fotogramma
+  // usciva quindi in un rettangolo di 242x272 in basso a sinistra, in pixel del
+  // bersaglio e non della tela, e il resto del canvas restava nero.
+  const renderer = new FakeRenderer();
+  const retro = new RetroRenderer(renderer);
+  retro.setSize(1600, 900);
+  assert.deepEqual(retro.surface, { width: 1600, height: 900 });
+  assert.equal(retro.target.width, 484); assert.equal(retro.target.height, 272);
+
+  const scene = new THREE.Scene();
+  const camA = new THREE.PerspectiveCamera(62, 1), camB = new THREE.PerspectiveCamera(62, 1);
+  retro.renderSplit(scene, [camA, camB]);
+  // Due colonne dentro il bersaglio, poi un solo fotogramma sullo schermo.
+  assert.deepEqual(renderer.viewports.slice(0, 2), [
+    { x: 0, y: 0, width: 242, height: 272 },
+    { x: 242, y: 0, width: 242, height: 272 },
+  ]);
+  assert.deepEqual(renderer.viewports[2], { x: 0, y: 0, width: 1600, height: 900 });
+  assert.equal(renderer.viewports.length, 3, 'il viewport non è mai tornato intero');
+  assert.equal(renderer.scissorStates.at(-1), false, 'lo scissor è rimasto acceso sul filtro');
+  const post = renderer.renders.at(-1);
+  assert.equal(post.scene, retro.postScene);
+  assert.equal(post.target, null);
+  assert.deepEqual(post.viewport, { x: 0, y: 0, width: 1600, height: 900 });
+  assert.equal(renderer.renders.length, 3);
+
+  // Una sola camera: metà schermo largo, comunque filtro intero.
+  renderer.viewports.length = 0; renderer.renders.length = 0;
+  retro.renderSplit(scene, [camA]);
+  assert.deepEqual(renderer.viewports[0], { x: 0, y: 0, width: 484, height: 272 });
+  assert.deepEqual(renderer.viewports.at(-1), { x: 0, y: 0, width: 1600, height: 900 });
+
+  // Dopo un duello il campo torna a disegnarsi intero anche col render normale.
+  renderer.viewports.length = 0;
+  retro.render(scene, camA);
+  assert.deepEqual(renderer.viewports.at(-1), { x: 0, y: 0, width: 1600, height: 900 });
 });
 
 console.log(`\n${passed} test rendering retro superati.`);

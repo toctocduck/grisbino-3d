@@ -146,6 +146,9 @@ export class RetroRenderer {
     this.shortSide = shortSide;
     this.longSide = longSide;
     this.size = { width: 1, height: 1 };
+    // Il disegno sullo schermo, in pixel del buffer (il pixel ratio è 1): serve
+    // a rimettere il viewport intero dopo lo schermo diviso.
+    this.surface = { width: 1, height: 1 };
     this.target = new THREE.WebGLRenderTarget(1, 1, {
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
@@ -186,6 +189,27 @@ export class RetroRenderer {
     retroUniforms.uRetroResolution.value.set(this.size.width, this.size.height);
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height, false);
+    this.surface = {
+      width: Math.max(1, Math.round(Number(width) || 1)),
+      height: Math.max(1, Math.round(Number(height) || 1)),
+    };
+  }
+
+  /**
+   * Rimette il viewport su tutto lo schermo.
+   *
+   * Serve perché il viewport non si azzera da solo: `renderSplit` lo stringe
+   * all'ultima colonna, e il passaggio finale del filtro è un quad a schermo
+   * intero disegnato dentro il viewport ancora attivo. Senza questa chiamata il
+   * fotogramma usciva solo nel rettangolo dell'ultima camera, in basso a
+   * sinistra, e tutto il resto del canvas restava nero: è il difetto visto nel
+   * duello, dove il campo sembrava spento e si vedeva solo un riquadro.
+   */
+  fullViewport() {
+    const width = this.surface.width || 1;
+    const height = this.surface.height || 1;
+    this.renderer.setViewport?.(0, 0, width, height);
+    return { width, height };
   }
 
   /**
@@ -213,6 +237,8 @@ export class RetroRenderer {
     this.renderer.setRenderTarget(this.target);
     this.renderer.render(scene, camera);
     this.renderer.setRenderTarget(null);
+    // Anche qui: dopo uno schermo diviso il viewport resterebbe quello stretto.
+    this.fullViewport();
     this.renderer.render(this.postScene, this.postCamera);
   }
 
@@ -247,6 +273,10 @@ export class RetroRenderer {
     });
     r.setScissorTest(false);
     r.setRenderTarget(null);
+    // Il passaggio finale è un quad a schermo intero: prima di disegnarlo il
+    // viewport torna a tutta la tela, altrimenti resta quello dell'ultima
+    // colonna (in pixel del bersaglio, non della tela) e il resto è nero.
+    this.fullViewport();
     r.render(this.postScene, this.postCamera);
   }
 
