@@ -8,9 +8,10 @@ import { wavesScreen } from './waves.js';
 import { consoleScreen } from './console.js';
 import { cinemaScreen } from './cinema.js';
 import { creditsScreen } from './credits.js';
+import { tutorialScreen } from './tutorial.js';
 
 // La classe pubblica si compone di pezzi: ogni schermata è un file, e il
 // costruttore resta in core.js. Se un metodo finisce nel file sbagliato si
 // vede dal nome del file, non dal numero di riga.
 export class UI extends UICore {}
-Object.assign(UI.prototype, hudScreen, menuScreen, panelsScreen, codexScreen, ostScreen, wavesScreen, consoleScreen, cinemaScreen, creditsScreen);
+Object.assign(UI.prototype, hudScreen, menuScreen, panelsScreen, codexScreen, ostScreen, wavesScreen, consoleScreen, cinemaScreen, creditsScreen, tutorialScreen);

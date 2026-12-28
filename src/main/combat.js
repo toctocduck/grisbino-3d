@@ -26,24 +26,27 @@ function currentWeapon() {
 }
 
 function weaponStrike() {
-  const player = g.player; if (!player) return;
+  const player = g.player; if (!player) return 0;
   const weapon = currentWeapon();
   const pos = player.p.clone();
   audio.sfx(weapon.sfx);
   fx.sweep(pos, player.facing, weapon);
   fx.burst(pos.clone().setY(pos.y + 0.9), weapon.color, touchDevice ? 4 : 7, 4);
   const reach = (entity, scale = 1) => withinWeapon(weapon, player.p, player.facing, entity.pos, { range: weapon.range * scale });
+  // Colpi andati a segno sui nemici: la lezione conta questi, non il gesto.
+  let hits = 0;
   g.enemies.forEach((enemy) => {
     if (enemy.dead || !reach(enemy, enemy.boss ? 1.5 : 1)) return;
     // L'affinità vale solo per gli amici: Grisbino colpisce sempre duro uguale.
     const power = player.avatar ? affinityMultiplier(player.avatar, enemy.def?.kind) : 1;
     if (power > 1) g.hintOnce(`Affinità: ${natureSummary(player.avatar)} Contro questo nemico il colpo vale il doppio.`);
-    enemy.hit(g, 'slap', power);
+    if (enemy.hit(g, 'slap', power)) hits += 1;
     // Ogni colpo andato a segno scalda il pubblico del ring.
     if (enemy.boss) g.world?.cheerCrowd?.(0.3);
   });
   g.crates.forEach((crate) => { if (!crate.dead && reach(crate, 0.95)) crate.smash(g); });
   g.friends.forEach((friend) => { if (!friend.freed && reach(friend)) friend.free(g); });
+  return hits;
 }
 
 function announceWeapon(weapon, owner = null) {
@@ -61,16 +64,17 @@ function announceWeapon(weapon, owner = null) {
  * zona 0.
  */
 function throwShot() {
-  if (!g.player || g.throwCd > 0) return;
+  if (!g.player || g.throwCd > 0) return false;
   if (progress.kit.slices !== true) {
     if (g.noShotT <= 0) { audio.sfx('clang'); ui.toast('La fondina arriva alla fine della zona 0: per ora il colpo a distanza non parte.', 2400); g.noShotT = 2.5; }
-    return;
+    return false;
   }
   const name = g.player.avatar || 'Grisbino';
   const shot = shotFor(name);
   // Con «Colpi illimitati», o col codice «fette», le munizioni non scendono: il
   // potere resta lo stesso, è la risorsa che rende infinita a essere cambiata.
-  if (!effectState(g.activePowers).infiniteAmmo && !cheats.infiniteAmmo) {
+  const freeShot = effectState(g.activePowers).infiniteAmmo || cheats.infiniteAmmo;
+  if (!freeShot) {
     const spent = spendAmmo(g.ammoOf(name));
     if (!spent.fired) {
       if (g.noShotT <= 0) {
@@ -78,7 +82,7 @@ function throwShot() {
         ui.toast(`Colpi finiti: ${shot.name} si ricarica ai checkpoint e abbattendo nemici.`, 2200);
         g.noShotT = 2.5;
       }
-      return;
+      return false;
     }
     g.setAmmoOf(name, spent.ammo);
   }
@@ -86,6 +90,10 @@ function throwShot() {
   g.thrown.push(new Shot(g, g.player, shot));
   audio.sfx('throw');
   fx.ring(g.player.p.clone().setY(g.player.p.y + 1), shot.color, 1.1, 0.22);
+  // La lezione distingue il tiro normale da quello a munizioni infinite: sono
+  // due prove diverse, e il segnale lo sa solo chi ha appena sparato.
+  api.tutorialEvent?.(freeShot ? 'freeShot' : 'shot');
+  return true;
 }
 function chargeCollisions() {
   const player = g.player; if (player.charging <= 0) return;
@@ -117,11 +125,16 @@ function updatePowers(dt) {
 /** Spende una carica e accende il potere; le cariche restano nel salvataggio. */
 function tryActivatePower(id) {
   if (g.state !== 'play' || !g.player) return;
-  const result = usePower(progress, id, g.activePowers);
+  // Nella lezione di prova i tre tasti funzionano senza sblocchi e senza
+  // consumare cariche: la prova non tocca il salvataggio.
+  const training = g.trainingPowers === true;
+  const result = usePower(progress, id, g.activePowers, { training });
   if (!result.ok) { ui.toast(result.reason, 1800); return; }
   g.activePowers = result.active;
   applyPowerEffects();
-  persist();
+  if (!training) persist();
+  // Nessun segnale alla lezione: la prova conta l'effetto (il colpo assorbito,
+  // il tiro gratis, il salto col vento), non il tasto premuto.
   const def = POWERUPS[id];
   audio.sfx('powerup');
   fx.burst(g.player.p.clone().setY(g.player.p.y + 1), def.color, touchDevice ? 8 : 14, 5);
@@ -129,6 +142,8 @@ function tryActivatePower(id) {
 }
 
 function shieldBlock() {
+  // La lezione dello scudo conta il colpo assorbito, non il rumore.
+  api.tutorialEvent?.('shieldBlock');
   if (g.shieldNoise > 0) return;
   g.shieldNoise = 2.2;
   audio.sfx('clang');

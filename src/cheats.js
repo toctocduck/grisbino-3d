@@ -160,7 +160,7 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'grimaldello', aliases: ['sblocca', 'unlock', 'sbloccatutto'], usage: 'grimaldello', family: 'conti', saves: true,
-    summary: 'completa tutte e 59 le tappe, porta gli amici liberati ad almeno 5, assegna i quattro stivali e il kit completo; scrive nel salvataggio',
+    summary: 'completa tutte e 60 le tappe, porta gli amici liberati ad almeno 5, assegna i quattro stivali e il kit completo; scrive nel salvataggio',
     run: (ctx) => {
       const opened = unlockAllLevels(ctx.progress);
       const friends = freeFriendsForLevels(ctx.progress);
@@ -337,7 +337,7 @@ export const CHEAT_COMMANDS = Object.freeze([
   },
   {
     id: 'saloon', aliases: ['vai', 'goto', 'teletrasporto'], usage: 'saloon <numero o nome>', family: 'mondo',
-    summary: 'carica una tappa per numero (1-59), id o pezzo di nome, anche se bloccata',
+    summary: 'carica una tappa per numero (1-60), id o pezzo di nome, anche se bloccata',
     run: (ctx, args) => {
       if (!ctx.actions?.jumpToLevel) return fail('Serve il gioco avviato: la tappa si cambia dal vivo.');
       const index = findLevelIndex(args.join(' '));

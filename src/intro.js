@@ -7,7 +7,7 @@
 
 import { setDreamStyle } from './dream.js';
 
-/** Le quattro lezioni, in ordine. Serve a tradurre `levelInBlock` in un numero. */
+/** Le cinque lezioni, in ordine. Serve a tradurre `levelInBlock` in un numero. */
 export const INTRO_LESSONS = [1, 2, 3, 4];
 
 /**
@@ -21,8 +21,10 @@ export const INTRO_LESSONS = [1, 2, 3, 4];
 export function bootsShownFor(def, progress) {
   const total = Math.max(0, Math.min(4, Math.floor(Number(progress?.boots) || 0)));
   if (def?.tutorial !== true) return total;
-  const lesson = Math.max(1, Math.min(4, Math.floor(Number(def.levelInBlock) || 1)));
-  return Math.min(total, lesson - 1);
+  // La lezione N si gioca con N-1 stivali. La quinta non ne dà: si gioca con
+  // tutti e quattro, quindi il tetto è il numero di stivali, non la lezione.
+  const lesson = Math.max(1, Math.min(5, Math.floor(Number(def.levelInBlock) || 1)));
+  return Math.min(total, Math.min(4, lesson - 1));
 }
 
 /** Stivali addosso subito dopo aver raccolto quello della lezione N. */
@@ -30,8 +32,8 @@ export function bootsAfterPickup(def, progress, order) {
   const picked = Math.max(1, Math.min(4, Math.floor(Number(order) || 1)));
   const total = Math.max(picked, Math.max(0, Math.min(4, Math.floor(Number(progress?.boots) || 0))));
   if (def?.tutorial !== true) return total;
-  const lesson = Math.max(1, Math.min(4, Math.floor(Number(def.levelInBlock) || 1)));
-  return Math.max(picked, lesson);
+  const lesson = Math.max(1, Math.min(5, Math.floor(Number(def.levelInBlock) || 1)));
+  return Math.min(4, Math.max(picked, lesson));
 }
 
 /**

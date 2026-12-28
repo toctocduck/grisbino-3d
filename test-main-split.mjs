@@ -20,7 +20,7 @@ const raw = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 const SCREENS = [
   'audio', 'names', 'camera', 'save', 'screens', 'console', 'level', 'minigame', 'panels',
-  'system', 'combat', 'cinema', 'credits', 'gameover', 'waves', 'daily', 'bossrush',
+  'system', 'combat', 'cinema', 'credits', 'gameover', 'waves', 'daily', 'bossrush', 'tutorial',
 ];
 const SHARED = ['camYaw', 'camDistance', 'hintTimer', 'cinema', 'creditsReturn', 'panelYaw', 'discoPhase', 'discoWas'];
 // `main` è il contratto intero (bootstrap più schermate), `boot` è il solo
@@ -31,7 +31,7 @@ const capital = (name) => name[0].toUpperCase() + name.slice(1);
 
 /* ---------- i file delle schermate ---------- */
 
-test('le diciassette schermate esistono, una per file, con un solo export', () => {
+test('le diciotto schermate esistono, una per file, con un solo export', () => {
   for (const name of SCREENS) {
     const code = raw(`./src/main/${name}.js`);
     assert.ok(code.startsWith('// Schermata: '), `${name}.js non dichiara la sua schermata`);
@@ -182,7 +182,7 @@ test('src/ui.js è solo la porta, la classe vive in src/ui/', () => {
 
 test('la UI si compone per schermata: un file per pezzo, il costruttore in core', () => {
   const index = raw('./src/ui/index.js');
-  const pieces = ['hud', 'menu', 'panels', 'codex', 'ost', 'waves', 'console', 'cinema', 'credits'];
+  const pieces = ['hud', 'menu', 'panels', 'codex', 'ost', 'waves', 'console', 'cinema', 'credits', 'tutorial'];
   for (const piece of pieces) {
     assert.ok(index.includes(`import { ${piece}Screen } from './${piece}.js';`), `index.js non importa ${piece}`);
     assert.ok(index.includes(`${piece}Screen`), `index.js non monta ${piece}`);
@@ -196,7 +196,7 @@ test('la UI si compone per schermata: un file per pezzo, il costruttore in core'
 });
 
 test('nessun pezzo di UI importa il bootstrap o la porta d’ingresso', () => {
-  for (const file of ['core', 'hud', 'menu', 'panels', 'codex', 'ost', 'waves', 'console', 'cinema', 'credits', 'dom']) {
+  for (const file of ['core', 'hud', 'menu', 'panels', 'codex', 'ost', 'waves', 'console', 'cinema', 'credits', 'tutorial', 'dom']) {
     const code = raw(`./src/ui/${file}.js`);
     const paths = [...code.matchAll(/from '([^']+)'/g)].map((match) => match[1]);
     for (const path of paths) {

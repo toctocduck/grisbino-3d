@@ -162,14 +162,16 @@ export const hudScreen = {
   _powerChip(power) {
     const active = Number(power.remaining) > 0;
     const charges = Math.max(0, Math.floor(Number(power.charges) || 0));
+    // Nella lezione di prova le cariche non esistono: il chip mostra l'infinito.
+    const unlimited = power.unlimited === true;
     const button = element('button', `power power-${power.id}`);
     button.type = 'button';
     button.dataset.power = power.id;
     button.tabIndex = -1;
     button.classList.toggle('active', active);
-    button.classList.toggle('off', !active && charges === 0);
+    button.classList.toggle('off', !active && charges === 0 && !unlimited);
     button.appendChild(hudIcon(power.icon || 'shield', `power-icon-${power.id}`));
-    button.appendChild(element('span', 'power-count', active ? `${Math.ceil(Number(power.remaining))}s` : String(charges)));
+    button.appendChild(element('span', 'power-count', active ? `${Math.ceil(Number(power.remaining))}s` : unlimited ? '∞' : String(charges)));
     button.setAttribute('aria-label', String(power.label || power.id));
     button.title = String(power.label || power.id);
     button.addEventListener?.('click', () => { button.blur?.(); this.onPower?.(power.id); });

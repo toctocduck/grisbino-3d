@@ -170,7 +170,7 @@ test('il gioco usa l’arma dell’avatar al posto del solo Colpo di basso', () 
   assert.ok(main.includes('g.player.weapon = BASS_WEAPON;'));
   assert.ok(main.includes('function weaponStrike()'));
   assert.ok(main.includes('fx.sweep(pos, player.facing, weapon);'));
-  assert.ok(main.includes("if (events.slap) weaponStrike();"));
+  assert.ok(main.includes("if (events.slap && weaponStrike() > 0) tutorialEvent('slap');"));
   assert.ok(main.includes('player.setAvatar(buildFriendAvatar(reserve.name, reserve.color, weapon), reserve.name);'));
   assert.ok(main.includes('player.weapon = weapon;'));
   assert.ok(main.includes('player.weapon = BASS_WEAPON;'));

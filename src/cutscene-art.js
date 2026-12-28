@@ -608,6 +608,7 @@ export const PANEL_ART = {
   'intro-2': ['cassa', 'stivale'],
   'intro-3': ['guardia', 'stivale'],
   'intro-4': ['portale', 'basso'],
+  'intro-5': ['mago', 'guardia', 'portale'],
   'band-1': ['basso', 'gabbia'],
   'band-2': ['guardia', 'basso'],
   'band-3': ['pizza', 'gabbia'],

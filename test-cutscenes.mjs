@@ -22,8 +22,8 @@ test('esistono scene grafiche con palette completa', () => {
   }
 });
 
-test('tutti i 59 livelli hanno una cutscene scritta con almeno due pannelli', () => {
-  assert.equal(LEVELS.length, 59);
+test('tutti i 60 livelli hanno una cutscene scritta con almeno due pannelli', () => {
+  assert.equal(LEVELS.length, 60);
   for (const level of LEVELS) {
     assert.equal(hasScriptedCutscene(level.id), true, `manca il testo di ${level.id}`);
     const cut = cutsceneFor(level);

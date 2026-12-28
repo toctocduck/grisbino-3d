@@ -434,7 +434,7 @@ export const NEW_LEVELS = BLOCK_DEFS.flatMap((block, blockIndex) => block.levels
       bpm: block.music.bpm + levelIndex * 3,
       pat: (block.music.pat + levelIndex) % 3,
       kit: kitFor(block.id).id,
-      // Il brano di apertura (zone0-chart.js) tiene le quattro lezioni e i
+      // Il brano di apertura (zone0-chart.js) tiene le cinque lezioni e i
       // quattro livelli del primo blocco che restano dopo l'apertura della zona
       // 1; il primo livello della zona 1 suona "gto" e le altre zone possono
       // pescare "gto" o "gt" (midi-charts.js). Il banco di sample è sempre
@@ -460,15 +460,18 @@ export const LEVEL_BLOCKS = BLOCK_DEFS.map((block, blockIndex) => ({
   levels: NEW_LEVELS.slice(blockIndex * 5, blockIndex * 5 + 5),
 }));
 
-// Zona 0: quattro lezioni, non cinque tappe. Grisbino è scalzo, Marie Antoine
-// lo guida e a ogni lezione recupera uno dei quattro stivali: il primo è solo
-// un accessorio, il secondo accende il TURBO, il terzo e il quarto completano
-// il modello. Alla fine Marie Antoine consegna basso e fondina per il colpo a
-// distanza, quindi Colpo di basso e tiro arrivano soltanto nella zona 1.
-// Zona 0 come campione di stili: quattro lezioni, quattro ambientazioni, un
-// solo shader del sogno (src/dream.js) che cambia carattere per lezione. Il
-// cortile pastello dell'alba, il giardino di mezzanotte, la serra di zucchero,
-// il cielo cosmico: la stessa geometria di tutorial, letta in quattro modi.
+// Zona 0: cinque lezioni, non cinque tappe. Grisbino è scalzo, Marie Antoine
+// lo guida e nelle prime quattro lezioni recupera uno stivale per volta: il
+// primo è solo un accessorio, il secondo accende il TURBO, il terzo e il quarto
+// completano il modello. Alla quarta Marie Antoine consegna anche basso e
+// fondina, e la quinta è la prova generale: nessuno stivale, il boss amichevole
+// e le cose che nei livelli prima non si potevano provare (colpo di basso, tasti
+// 1-2-3, tiro).
+// Zona 0 come campione di stili: cinque lezioni, cinque ambientazioni, un solo
+// shader del sogno (src/dream.js) che cambia carattere per lezione. Il cortile
+// pastello dell'alba, il giardino di mezzanotte, la serra di zucchero, il cielo
+// cosmico, il cortile delle prove al tramonto: la stessa geometria di tutorial,
+// letta in quattro modi più uno.
 // Il sogno comune è "memoria morbida": fuoco appena largo, bilanciamento caldo,
 // ombre aperte solo nei neri, luce che sbava sulle zone luminose. Nessuna onda,
 // nessun pulviscolo e nessun velo piatto sopra l'immagine. `glow` dice quanta
@@ -514,6 +517,16 @@ const INTRO_STYLES = [
     dream: { id: 'cielo-sogno', name: 'Cielo di sogno', mode: 3, amount: 0.52, glow: 1.15, tint: 0xe0d0ff },
     islands: 7,
   },
+  {
+    // V. Cortile delle prove: tramonto violetto, lanterne di scena e braci che
+    // salgono come applausi. È il cortile del primo giorno, montato per lo
+    // spettacolo: stessa isola di arrivo, otto piattaforme, arena in fondo.
+    sky: [0x3a2a5a, 0xffb86a], fog: 0x7a5a8a, grass: 0xb8a0d8, earth: 0x5a3a6a,
+    props: ['lantern', 'tree'], water: null, landmarks: ['stage'],
+    atmosphere: { weather: 'braci', hemi: 0xffd8b0, fogNear: 34, fogFar: 120 },
+    dream: { id: 'cortile-prove', name: 'Cortile delle prove', mode: 0, amount: 0.44, glow: 1.2, tint: 0xffdeb0 },
+    islands: 8,
+  },
 ];
 
 const INTRO_DEFS = [
@@ -551,6 +564,15 @@ const INTRO_DEFS = [
     traps: ['latte', 'topo'], rules: { boot: 4, bootAt: 'last' },
     enemy: { kind: 'guard', name: 'Guardia in addestramento', color: 0x3e6ab8, weak: 'charge', speed: 2.6, hp: 1, density: 0.55 },
   },
+  {
+    name: 'La prova generale',
+    sub: 'Marie Antoine attacca, ma non fa male a nessuno',
+    intro: 'Ultima lezione, e nessuno stivale da raccogliere: Marie Antoine sale sul palco e fa la boss. Attacca per davvero, però i suoi colpi non tolgono salute, quindi si può sbagliare quanto serve. Due guardie di scena restano ai bordi per le prove con lo scudo. In fondo all’arena il portale si apre solo a prove finite.',
+    ruleName: 'Marie Antoine attacca senza fare danno: prova tutto',
+    traps: [],
+    rules: { noEnemies: true },
+    boss: { kind: 'mago', name: 'Marie Antoine', color: 0x5a3a8a, hp: 9, harmless: true, invincible: true },
+  },
 ];
 
 export const INTRO_LEVELS = INTRO_DEFS.map((level, index) => {
@@ -560,7 +582,7 @@ export const INTRO_LEVELS = INTRO_DEFS.map((level, index) => {
     name: level.name,
     sub: level.sub,
     intro: level.intro,
-    chapter: `Lezione ${['I', 'II', 'III', 'IV'][index]}`,
+    chapter: `Lezione ${['I', 'II', 'III', 'IV', 'V'][index]}`,
     ruleName: level.ruleName,
     rules: { ...level.rules },
     tutorial: true,
@@ -591,8 +613,9 @@ export const INTRO_LEVELS = INTRO_DEFS.map((level, index) => {
       bpm: 104 + index * 2,
       pat: index % 3,
       kit: kitFor('band').id,
-      // Le quattro lezioni aprono la zona 0: suonano lo stesso brano dei
-      // cinque livelli del primo blocco, con le prime quattro variazioni.
+      // Le cinque lezioni aprono la zona 0: suonano lo stesso brano dei cinque
+      // livelli del primo blocco, una variazione a testa. La quinta è quella
+      // «boss», che è esattamente il ruolo di Marie Antoine.
       chart: 'zone0',
       variant: index,
     },
@@ -607,6 +630,12 @@ export const INTRO_BLOCK = {
 };
 
 export const INTRO_LEVEL_COUNT = INTRO_LEVELS.length;
+/**
+ * La lezione che consegna il basso e la fondina: la quarta, non l'ultima. La
+ * quinta serve proprio a provare quello che il basso accende, quindi i due
+ * regali non possono arrivare insieme alla fine della zona.
+ */
+export const GIFT_LESSON = 4;
 /** Indice del primo livello delle dieci zone nuove. */
 export const NEW_START = INTRO_LEVEL_COUNT;
 /** Indice del primo livello dell'Archivio. */

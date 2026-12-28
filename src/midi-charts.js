@@ -832,7 +832,7 @@ export function chartRoll(levelId = '', seed = sessionSeed) {
 }
 
 /**
- * Brano di un livello. La zona 0 (quattro lezioni) e il primo blocco restano
+ * Brano di un livello. La zona 0 (cinque lezioni) e il primo blocco restano
  * sul brano di apertura, con la variazione del livello: il primo livello del
  * blocco 0 è però la prima uscita della zona 1 e suona "gto". Dalla zona 2 in
  * poi ogni livello sorteggia: una fetta da 5 su cento per "gto", una per "gt",

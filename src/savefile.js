@@ -155,7 +155,7 @@ export function validateProgress(progress) {
   }
   // Invariante di gioco: un livello nuovo è raggiungibile solo se la regione
   // precedente è stata chiusa, e la quinta tappa richiede le prime quattro.
-  // La zona 0 ha quattro lezioni in fila, senza tappa finale.
+  // La zona 0 ha cinque lezioni in fila, senza tappa finale.
   const best = source.best || {};
   for (let order = 2; order <= INTRO_LEVEL_COUNT; order++) {
     const level = INTRO_LEVELS[order - 1];

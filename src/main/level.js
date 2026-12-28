@@ -83,6 +83,11 @@ function settleCrowd() {
 
 function clearLevel() {
   ui.clearDamage();
+  // La lezione di una tappa non vive in quella dopo: contatore e avviso spariti
+  // finché non si entra in una lezione nuova.
+  ui.hideTutorial(); ui.setTutorialGoal(null);
+  g.tutorial = null; g.tutorialQueue = []; g.tutorialGuards = []; g.tutorialPrompt = null;
+  g.trainingPowers = false;
   for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'doors', 'thrown', 'relics', 'shots']) {
     g[key].forEach((entity) => entity.dispose?.(g)); g[key] = [];
   }
@@ -296,6 +301,9 @@ function startLevel(index, options = {}) {
       ui.toast('Zona nuova: si parte senza amici in panchina. Quelli liberati qui restano in squadra fino alla fine della zona.', 5200);
     }
     api.startMusic(def.music); g.state = 'play'; g.tryOpenPortal(false);
+    // Zona 0: la prima prova si apre subito, con il gioco fermo. Fuori dalla
+    // zona 0 questa chiamata spegne soltanto gli avvisi rimasti.
+    api.startTutorial(def);
     api.hintTimer = setTimeout(() => ui.show(hint, false), 9000);
   };
   // Apertura: racconto, battute e cartello VS sono un'unica regia, con la
@@ -305,6 +313,9 @@ function startLevel(index, options = {}) {
 function failLevel(reason) {
   if (g.state !== 'play') return;
   g.state = 'failed'; input.reset(); api.stopMusic(); document.exitPointerLock?.();
+  // La lezione non sopravvive alla sconfitta: al riavvio riparte da capo, e
+  // l'avviso aperto non deve restare sopra la schermata di game over.
+  ui.hideTutorial(); ui.setTutorialGoal(null);
   ui.clearDamage();
   ui.show(hint, false); ui.setBoss(null);
   ui.renderFailure(reason, () => { ui.show(ui.done, false); launchLevel(g.levelIndex); }, () => { ui.show(ui.done, false); api.toMenu(); });

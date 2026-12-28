@@ -87,7 +87,7 @@ test('le fette non sono più una risorsa da spendere, nei sorgenti', () => {
   assert.ok(main.includes('g.ammoOf(name)'), 'il tiro guarda i colpi del personaggio');
   assert.ok(main.includes('new Shot(g, g.player, shot)'), 'il tiro lancia il colpo del personaggio');
   assert.ok(main.includes('const THROW_COOLDOWN = 0.45;'));
-  assert.ok(main.includes('if (!g.player || g.throwCd > 0) return;'));
+  assert.ok(main.includes('if (!g.player || g.throwCd > 0) return false;'));
   assert.ok(main.includes('Colpi finiti: ${shot.name} si ricarica ai checkpoint e abbattendo nemici.'));
   assert.ok(main.includes('slices: g.slices, slicesInfinite: powers.infiniteAmmo || cheats.infiniteAmmo'));
   assert.ok(main.includes('hintThrowOnce();'));

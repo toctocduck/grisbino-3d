@@ -104,23 +104,31 @@ export function awardPower(progress, minigameType, tier = 1) {
 
 /**
  * Spende una carica e accende il potere per la sua durata.
- * @returns {{ok:boolean, reason?:string, id?:string, duration?:number, remaining?:number, active?:object}}
+ *
+ * `options.training` è la lezione 5 della zona 0: lì i tre poteri sono di prova,
+ * quindi non serve averli sbloccati, la carica non si consuma e il salvataggio
+ * non cambia. Fuori da quella lezione il quarto argomento non serve e il
+ * comportamento è quello di sempre.
+ * @returns {{ok:boolean, reason?:string, id?:string, duration?:number, remaining?:number, active?:object, training?:boolean}}
  */
-export function activatePower(progress, id, active = emptyActive()) {
+export function activatePower(progress, id, active = emptyActive(), options = {}) {
   const def = POWERUPS[id];
   if (!def) return { ok: false, reason: 'Potere sconosciuto.' };
+  const training = options?.training === true;
   const powers = normalizePowers(progress?.powers);
   const entry = powers[id];
   const running = Math.max(0, Number(active?.[id]) || 0);
   if (running > 0) return { ok: false, reason: `${def.name} è già attivo.` };
-  if (!entry.unlocked) return { ok: false, reason: `${def.name} non è ancora sbloccato: vinci una porta di ${def.door}.` };
-  if (entry.charges <= 0) return { ok: false, reason: `Nessuna carica di ${def.name}: rivinci un minigioco.` };
-  entry.charges -= 1;
-  if (progress && typeof progress === 'object') progress.powers = powers;
+  if (!training && !entry.unlocked) return { ok: false, reason: `${def.name} non è ancora sbloccato: vinci una porta di ${def.door}.` };
+  if (!training && entry.charges <= 0) return { ok: false, reason: `Nessuna carica di ${def.name}: rivinci un minigioco.` };
+  if (!training) {
+    entry.charges -= 1;
+    if (progress && typeof progress === 'object') progress.powers = powers;
+  }
   const next = { ...emptyActive(), ...(active && typeof active === 'object' ? active : {}) };
   for (const key of POWERUP_IDS) next[key] = Math.max(0, Number(next[key]) || 0);
   next[id] = def.duration;
-  return { ok: true, id, duration: def.duration, remaining: entry.charges, active: next };
+  return { ok: true, id, duration: def.duration, remaining: entry.charges, active: next, training };
 }
 
 /** Avanza i cronometri dei poteri attivi e segnala quelli scaduti. */
@@ -149,8 +157,13 @@ export function effectState(active) {
   };
 }
 
-/** Righe per l'HUD: solo i poteri sbloccati, con cariche e secondo residuo. */
-export function powerupHud(progress, active) {
+/**
+ * Righe per l'HUD: solo i poteri sbloccati, con cariche e secondo residuo.
+ * Nella lezione di prova arrivano tutti e tre con `unlimited`, così il chip
+ * mostra il simbolo dell'infinito invece di un numero di cariche che non esiste.
+ */
+export function powerupHud(progress, active, options = {}) {
+  const training = options?.training === true;
   const powers = normalizePowers(progress?.powers);
   const current = active && typeof active === 'object' ? active : {};
   return POWERUP_IDS.map((id) => {
@@ -159,12 +172,15 @@ export function powerupHud(progress, active) {
     const remaining = Math.max(0, Number(current[id]) || 0);
     const label = remaining > 0
       ? `${def.name} attivo: ${Math.ceil(remaining)} secondi`
-      : entry.charges > 0
-        ? `${def.name}: ${entry.charges} ${entry.charges === 1 ? 'carica' : 'cariche'}, tasto ${def.keyLabel}`
-        : `${def.name}: nessuna carica`;
+      : training
+        ? `${def.name}: prova, tasto ${def.keyLabel}`
+        : entry.charges > 0
+          ? `${def.name}: ${entry.charges} ${entry.charges === 1 ? 'carica' : 'cariche'}, tasto ${def.keyLabel}`
+          : `${def.name}: nessuna carica`;
     return {
       id, icon: def.icon, name: def.name, keyLabel: def.keyLabel,
-      unlocked: entry.unlocked, charges: entry.charges, remaining, label,
+      unlocked: training || entry.unlocked, charges: training ? 0 : entry.charges,
+      remaining, training, unlimited: training, label,
     };
   });
 }

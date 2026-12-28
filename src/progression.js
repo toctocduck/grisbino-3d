@@ -53,7 +53,9 @@ export function normalizeProgress(raw) {
   const best = value.best && typeof value.best === 'object' && !Array.isArray(value.best) ? value.best : {};
   // Il salvataggio vecchio non ha il campo stivali: vale il gatto completo.
   const lessons = INTRO_LEVELS.filter((level) => best[level.id]?.done === true).length;
-  const boots = Math.max(lessons, clampInt(value.boots, 0, 4, 4));
+  // Gli stivali sono quattro e le lezioni cinque: la quinta non ne dà, quindi il
+  // conto si ferma a quattro anche con la zona 0 finita tutta.
+  const boots = Math.max(Math.min(lessons, 4), clampInt(value.boots, 0, 4, 4));
   const rawKit = value.kit && typeof value.kit === 'object' && !Array.isArray(value.kit) ? value.kit : null;
   // Basso e fondina arrivano con la consegna finale: senza i quattro stivali
   // non possono esistere. Un salvataggio senza campo vale come vecchio.
@@ -111,7 +113,7 @@ const done = (progress, id) => progress.best?.[id]?.done === true;
 export function levelLock(index, progress) {
   if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length) return { locked: true, reason: 'Livello inesistente.' };
   const level = LEVELS[index];
-  // Zona 0: quattro lezioni in fila, sempre aperte a chi è indietro.
+  // Zona 0: cinque lezioni in fila, sempre aperte a chi è indietro.
   if (level.tutorial) {
     const order = Math.max(1, Number(level.levelInBlock) || 1);
     if (order > 1) {
@@ -132,7 +134,7 @@ export function levelLock(index, progress) {
   const levelInBlock = Math.max(1, Number(level.levelInBlock) || 1);
   const block = LEVEL_BLOCKS[blockIndex];
   if (blockIndex === 0 && !introComplete(progress)) {
-    return { locked: true, reason: 'Prima finisci la zona 0: «La consegna» di Marie Antoine.', tutorial: true };
+    return { locked: true, reason: `Prima finisci la zona 0: «${INTRO_LEVELS[INTRO_LEVEL_COUNT - 1].name}» di Marie Antoine.`, tutorial: true };
   }
   if (blockIndex > 0) {
     const previous = LEVEL_BLOCKS[blockIndex - 1];
@@ -207,9 +209,12 @@ export function portalStatus(def, state = {}) {
   // Nella zona 0 il portale resta chiuso finché lo stivale della lezione non è
   // raccolto: senza questo vincolo si potrebbe saltare il tutorial correndo.
   const bootLeft = rules.boot ? Math.max(0, state.bootLeft || 0) : 0;
+  // Nella lezione di prova il portale aspetta la fine delle prove: senza questo
+  // vincolo si potrebbe entrare mentre un obiettivo è ancora aperto.
+  const tutorialLeft = state.tutorialLeft ? 1 : 0;
   return {
-    ready: Boolean(def) && bossesLeft === 0 && friendsLeft === 0 && gemsLeft === 0 && bootLeft === 0,
-    bossesLeft, friendsLeft, gemsLeft, gemGoal, bootLeft,
+    ready: Boolean(def) && bossesLeft === 0 && friendsLeft === 0 && gemsLeft === 0 && bootLeft === 0 && tutorialLeft === 0,
+    bossesLeft, friendsLeft, gemsLeft, gemGoal, bootLeft, tutorialLeft,
   };
 }
 
@@ -220,6 +225,7 @@ export function portalStatusText(status) {
   if (status.bossesLeft) missing.push(`ancora ${status.bossesLeft} ${status.bossesLeft === 1 ? 'boss' : 'boss'} da battere`);
   if (status.gemsLeft) missing.push(`ancora ${status.gemsLeft} ${status.gemsLeft === 1 ? 'fetta-indizio' : 'fette-indizio'} da raccogliere`);
   if (status.bootLeft) missing.push('ancora lo stivale della lezione');
+  if (status.tutorialLeft) missing.push('ancora le prove della lezione');
   return `Portale chiuso: ${missing.join(', ')}!`;
 }
 

@@ -25,7 +25,7 @@ export const CREDITS = {
       lines: [
         'Ideazione, codice, livelli, testi e bilanciamento: Tommaso Croce.',
         'Modelli 3D, animazioni, scene, interfaccia e shader sono generati dal codice del progetto: nessun modello o texture di terzi.',
-        '59 tappe, 20 porte bonus, 30 amici, 60 cimeli e quattro lezioni nella zona 0.',
+        '60 tappe, 20 porte bonus, 30 amici, 60 cimeli e cinque lezioni nella zona 0.',
       ],
     },
     {

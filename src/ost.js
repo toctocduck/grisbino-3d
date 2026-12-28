@@ -281,7 +281,7 @@ const zoneGroups = () => LEVEL_BLOCKS.map((block, index) => ({
 const introGroup = () => ({
   id: 'zona-0',
   label: `Zona 0 · ${INTRO_BLOCK.name}`,
-  note: 'Le quattro lezioni suonano «Jingle Balls» con le prime quattro variazioni: qui ogni riga è la tappa, e le variazioni per intero stanno sotto «Brani trascritti».',
+  note: 'Le cinque lezioni suonano «Jingle Balls» con le cinque variazioni: qui ogni riga è la tappa, e le variazioni per intero stanno sotto «Brani trascritti».',
   tracks: LEVELS.slice(0, INTRO_LEVEL_COUNT).map(levelTrack),
 });
 

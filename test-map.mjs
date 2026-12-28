@@ -54,7 +54,7 @@ test('le regioni coprono le 55 tappe e la zona 0 resta fuori dalla mappa', () =>
   assert.equal(indexes.length, LEVELS.length - INTRO_LEVEL_COUNT);
   assert.equal(new Set(indexes).size, LEVELS.length - INTRO_LEVEL_COUNT);
   assert.deepEqual([...indexes].sort((a, b) => a - b), Array.from({ length: LEVELS.length - INTRO_LEVEL_COUNT }, (_, index) => INTRO_LEVEL_COUNT + index));
-  assert.deepEqual(INTRO_LEVELS.map((level) => regionIdForLevel(LEVELS.indexOf(level))), ['intro', 'intro', 'intro', 'intro']);
+  assert.deepEqual(INTRO_LEVELS.map((level) => regionIdForLevel(LEVELS.indexOf(level))), ['intro', 'intro', 'intro', 'intro', 'intro']);
 });
 
 test('i path collegano le regioni nell’ordine e la deviazione porta all’Archivio', () => {
@@ -142,12 +142,13 @@ test('Archivio e Marte conservano il requisito dei cinque amici', () => {
 test('gli indici livello restano collegati alla regione corretta', () => {
   assert.equal(regionIdForLevel(0), 'intro');
   assert.equal(regionIdForLevel(3), 'intro');
-  assert.equal(regionIdForLevel(4), 'band');
-  assert.equal(regionIdForLevel(53), 'finale');
-  assert.equal(regionIdForLevel(54), 'archive');
-  assert.equal(regionIdForLevel(58), 'archive');
+  assert.equal(regionIdForLevel(4), 'intro');
+  assert.equal(regionIdForLevel(5), 'band');
+  assert.equal(regionIdForLevel(54), 'finale');
+  assert.equal(regionIdForLevel(55), 'archive');
+  assert.equal(regionIdForLevel(59), 'archive');
   assert.equal(regionIdForLevel(-1), null);
-  assert.equal(regionIdForLevel(59), null);
+  assert.equal(regionIdForLevel(60), null);
   assert.equal(getMapRegion('archive').legacy, true);
   assert.throws(() => getMapRegion('missing'), /sconosciuta/);
 });

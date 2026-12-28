@@ -111,17 +111,19 @@ test('il brano tiene il tempo scritto, senza moltiplicatori', () => {
   assert.ok(!main.includes('boostMusic'), 'l’amplificatore non tocca il tempo');
 });
 
-test('anche le quattro lezioni di apertura suonano il brano', () => {
-  assert.equal(INTRO_LEVELS.length, 4);
-  assert.deepEqual(INTRO_LEVELS.map((level) => level.music.chart), ['zone0', 'zone0', 'zone0', 'zone0']);
-  assert.deepEqual(INTRO_LEVELS.map((level) => level.music.variant), [0, 1, 2, 3]);
+test('anche le cinque lezioni di apertura suonano il brano', () => {
+  assert.equal(INTRO_LEVELS.length, 5);
+  assert.deepEqual(INTRO_LEVELS.map((level) => level.music.chart), ['zone0', 'zone0', 'zone0', 'zone0', 'zone0']);
+  assert.deepEqual(INTRO_LEVELS.map((level) => level.music.variant), [0, 1, 2, 3, 4]);
   for (const level of INTRO_LEVELS) assert.equal(level.music.kit, 'paese', 'kit della zona 0');
-  // In campagna i primi nove livelli sono i quattro tutorial più il primo blocco.
-  const campaign = LEVELS.slice(0, 9);
+  // La quinta è il palco: usa la variazione più carica, quella del boss.
+  assert.equal(INTRO_LEVELS[4].music.variant, ZONE0_VARIANTS.length - 1);
+  // In campagna i primi dieci livelli sono i cinque tutorial più il primo blocco.
+  const campaign = LEVELS.slice(0, 10);
   assert.deepEqual(campaign.map((level) => level.id),
-    ['intro-1', 'intro-2', 'intro-3', 'intro-4', 'band-1', 'band-2', 'band-3', 'band-4', 'band-5']);
+    ['intro-1', 'intro-2', 'intro-3', 'intro-4', 'intro-5', 'band-1', 'band-2', 'band-3', 'band-4', 'band-5']);
   assert.deepEqual(campaign.map((level) => level.music.chart),
-    ['zone0', 'zone0', 'zone0', 'zone0', 'gto', 'zone0', 'zone0', 'zone0', 'zone0'],
+    ['zone0', 'zone0', 'zone0', 'zone0', 'zone0', 'gto', 'zone0', 'zone0', 'zone0', 'zone0'],
     'la zona 1 apre con il suo brano, il resto della zona 0 resta com’era');
 });
 

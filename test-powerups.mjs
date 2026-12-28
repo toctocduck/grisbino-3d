@@ -209,7 +209,7 @@ test('main, HUD e comandi collegano cariche, tasti e fine del potere', () => {
   const commands = read('./src/commands.js');
   const input = read('./src/input.js'), audio = read('./src/audio.js'), ui = read('./src/ui.js');
   assert.ok(main.includes('const power = result.won === true ? awardPower(progress, def.type, def.tier) : null;'));
-  assert.ok(main.includes('const result = usePower(progress, id, g.activePowers)'));
+  assert.ok(main.includes('const result = usePower(progress, id, g.activePowers, { training })'));
   assert.ok(main.includes('effectState(g.activePowers).infiniteAmmo'));
   assert.ok(main.includes("if (input.hit(POWERUPS[id].key)) tryActivatePower(id)"));
   assert.ok(main.includes('g.activePowers = emptyActive()'));

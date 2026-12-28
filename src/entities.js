@@ -374,6 +374,9 @@ export class Enemy {
     if (d > 0.95 * this.mesh.scale.x || Math.abs(p.p.y - this.pos.y) > 1.2 * this.mesh.scale.x) return;
     if (p.charging > 0) { this.hit(g, 'charge'); return; }
     if (this.stun > 0) return;
+    // Boss amichevole: tocca, ma la salute non scende. Il tocco si segnala a chi
+    // ascolta (la lezione di prova) e resta visibile come un colpo normale.
+    if (this.harmless === true) { this.harmlessHit?.(g); return; }
     if (p.hurt(this.pos.x, this.pos.z)) g.audio.sfx('hurt');
   }
   dispose() { this.scene.remove(this.mesh); }
@@ -515,6 +518,11 @@ export class Boss extends Enemy {
     const base = { ...def, speed: 3.4, weak: 'both', color: def.color };
     super(g, base, pos, 2.1);
     this.boss = true; this.def = base; this.name = def.name; this.hp = def.hp; this.hpMax = def.hp;
+    // Boss amichevole e boss di prova: `harmless` non toglie salute al giocatore,
+    // `invincible` non perde salute e non resta stordito. La lezione 5 usa tutti
+    // e due, così Marie Antoine arriva a fine lezione facendo il suo numero.
+    this.harmless = def.harmless === true;
+    this.invincible = def.invincible === true;
     // Il modello arriva da models.js: `Boss` e la raccolta amici montano lo
     // stesso oggetto, non due copie che si somigliano. Il gatto coi guanti e
     // l'arma in mano sono dentro quel costruttore.
@@ -536,6 +544,16 @@ export class Boss extends Enemy {
     this.weaponPose = 0;
   }
   hit(g, kind) {
+    // Boss di prova: il colpo si vede e si sente, ma la salute non scende e non
+    // resta stordito. Torna comunque `true`, perché per il gioco è un colpo
+    // andato a segno: è la prova del Colpo di basso che conta.
+    if (this.invincible) {
+      if (this.dead) return false;
+      this.flash = 0.35;
+      g.audio?.sfx?.('clang');
+      g.fx?.burst?.(this.pos.clone().setY(this.pos.y + 1.5), 0xffe08a, 10, 5);
+      return true;
+    }
     // Invulnerabile solo mentre è in aria o mentre sta caricando il colpo: la
     // posa è un avviso, non una difesa gratuita, quindi dura poco.
     if (this.dead || this.stun > 0 || this.state === 'air' || this.state === 'windup') return false;
@@ -545,6 +563,21 @@ export class Boss extends Enemy {
     g.ui.setBoss(this.name, this.hp / this.hpMax);
     if (this.hp <= 0) this.die(g);
     return true;
+  }
+  /**
+   * Il colpo che arriva al giocatore passa di qui. Un boss `harmless` non toglie
+   * salute: segnala il colpo a chi ascolta e torna `false`, così chi chiama non
+   * suona anche il verso del dolore.
+   */
+  tryHurt(g, x = this.pos.x, z = this.pos.z, power = BOSS_HIT_POWER) {
+    if (this.harmless) { this.harmlessHit(g); return false; }
+    return g.player.hurt(x, z, power);
+  }
+  /** Il tocco di un boss amichevole: si vede, si sente, non fa male. */
+  harmlessHit(g) {
+    g.onHarmlessHit?.(this);
+    g.audio?.sfx?.('clang');
+    g.fx?.burst?.(this.pos.clone().setY(this.pos.y + 1.2), 0xffe08a, 6, 3);
   }
   /** Passa alla mossa successiva del repertorio, sempre nello stesso ordine. */
   startAttack(g) {
@@ -610,6 +643,7 @@ export class Boss extends Enemy {
       speed: attack.speed, gravity: arc ? attack.gravity : 0,
       lift: arc ? attack.lift : 0, radius: attack.radius, color: attack.color,
       prop: attack.prop, life: arc ? 4 : 2.6,
+      harmless: this.harmless, owner: this,
     }));
   }
   hazard(g, spot, attack) {
@@ -619,6 +653,7 @@ export class Boss extends Enemy {
     g.shots.push(new BossShot(g, {
       kind: 'ground', pos: new THREE.Vector3(spot.x, y, spot.z),
       radius: attack.radius, color: attack.color, telegraph: attack.telegraph, life: attack.telegraph + 0.5,
+      harmless: this.harmless, owner: this,
     }));
   }
   /** Spostamento con il muro dell'arena: nessun boss esce dal ring. */
@@ -702,7 +737,7 @@ export class Boss extends Enemy {
       this.moveTo(g, this.pos.x + Math.sin(this.dir) * 2.4 * dt, this.pos.z + Math.cos(this.dir) * 2.4 * dt);
       if (!this.hitDone && withinArc(this.pos, this.dir, attack.range, attack.arc, pl)) {
         this.hitDone = true;
-        if (g.player.hurt(this.pos.x, this.pos.z, BOSS_HIT_POWER)) g.audio?.sfx?.('hurt');
+        if (this.tryHurt(g)) g.audio?.sfx?.('hurt');
       }
     } else if (this.mode === 'dash') {
       this.moveTo(g, this.pos.x + Math.sin(this.dir) * attack.speed * dt, this.pos.z + Math.cos(this.dir) * attack.speed * dt);
@@ -714,7 +749,7 @@ export class Boss extends Enemy {
         if (pl.charging > 0 || this.stun > 0 || this.dead) this.contact(g, d);
         else if (d <= reach && aligned) {
           this.hitDone = true;
-          if (g.player.hurt(this.pos.x, this.pos.z, BOSS_HIT_POWER)) g.audio?.sfx?.('hurt');
+          if (this.tryHurt(g)) g.audio?.sfx?.('hurt');
         }
       }
     } else if (this.mode === 'ring') {
@@ -723,7 +758,7 @@ export class Boss extends Enemy {
       // L'onda si schiva saltando: a mezz'aria non prende.
       if (!this.hitDone && Math.abs(dist - this.waveR) < 1.1 && g.player.grounded) {
         this.hitDone = true;
-        if (g.player.hurt(this.pos.x, this.pos.z, BOSS_HIT_POWER)) g.audio?.sfx?.('hurt');
+        if (this.tryHurt(g)) g.audio?.sfx?.('hurt');
       }
     }
     if (this.timer <= 0) { this.state = 'recover'; this.timer = attack.recover; this.hitDone = false; }
@@ -765,6 +800,9 @@ export class BossShot {
     this.color = Number.isFinite(Number(spec.color)) ? Number(spec.color) : 0xffd23a;
     this.telegraph = Math.min(this.life, Math.max(0.2, Number(spec.telegraph) || 0.9));
     this.t = 0; this.dead = false; this.done = false; this.burst = false;
+    // Un proiettile di un boss amichevole arriva addosso e non toglie niente.
+    this.harmless = spec.harmless === true;
+    this.owner = spec.owner || null;
     const dir = spec.dir || new THREE.Vector3(0, 0, 1);
     this.vel = new THREE.Vector3(dir.x * (Number(spec.speed) || 9), Number(spec.lift) || 0, dir.z * (Number(spec.speed) || 9));
     this.mesh = this.kind === 'ground' ? this.buildHazard() : buildWeaponProp(spec.prop || 'orb', this.color);
@@ -800,7 +838,7 @@ export class BossShot {
       }
       if (this.burst && !this.done) {
         const inside = hd(pl, this.pos) < this.radius && Math.abs(pl.y - this.pos.y) < 2;
-        if (inside) { this.done = true; if (g.player.hurt(this.pos.x, this.pos.z, BOSS_HIT_POWER)) g.audio?.sfx?.('hurt'); }
+        if (inside) { this.done = true; if (this.hitPlayer(g)) g.audio?.sfx?.('hurt'); }
       }
       if (this.t >= this.telegraph + 0.35 || this.life <= 0) this.dead = true;
       return;
@@ -818,8 +856,16 @@ export class BossShot {
     if (hd(pl, this.pos) < this.radius + 0.55 && Math.abs(pl.y + 0.8 - this.pos.y) < 1.6) {
       this.dead = true;
       g.fx?.burst?.(this.pos.clone(), this.color, 5, 4);
-      if (g.player.hurt(this.pos.x, this.pos.z, BOSS_HIT_POWER)) g.audio?.sfx?.('hurt');
+      if (this.hitPlayer(g)) g.audio?.sfx?.('hurt');
     }
+  }
+  /** Colpo arrivato: un boss amichevole lo segnala e basta. */
+  hitPlayer(g) {
+    if (!this.harmless) return g.player.hurt(this.pos.x, this.pos.z, BOSS_HIT_POWER);
+    g.onHarmlessHit?.(this.owner);
+    g.audio?.sfx?.('clang');
+    g.fx?.burst?.(this.pos.clone(), this.color, 6, 3);
+    return false;
   }
   dispose(g) { (g?.scene || this.scene).remove(this.mesh); }
 }

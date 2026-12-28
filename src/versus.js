@@ -337,6 +337,10 @@ const KIND_LINES = {
     taunt: 'Interrogazione a sorpresa. Materia: restare al proprio posto. Voto massimo: sei.',
     retort: 'Rispondo col TURBO: è la materia in cui copio da me stesso.',
   },
+  mago: {
+    taunt: 'Ho preparato il numero per la festa di fine anno: tu entri nella scatola e non esci.',
+    retort: 'La scatola la tengo per il basso: entra lui, esco io.',
+  },
 };
 
 /** Il boss di riserva, per un tipo non previsto: meglio di una riga vuota. */

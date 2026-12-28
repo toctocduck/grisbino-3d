@@ -84,7 +84,7 @@ test('quello che dichiara il progetto combacia con i file', () => {
   assert.ok(html.includes('family=Silkscreen'), 'il font non è Silkscreen');
   const levels = LEVELS.length;
   assert.ok(!all.includes(`${levels + 1} tappe`), 'conteggio delle tappe sbagliato nei crediti');
-  assert.ok(all.includes('59 tappe'), 'mancano le 59 tappe');
+  assert.ok(all.includes('60 tappe'), 'mancano le 60 tappe');
 });
 
 test('la pagina ha il pannello dei titoli e la UI lo riempie', () => {

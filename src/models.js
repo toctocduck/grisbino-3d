@@ -295,6 +295,14 @@ export function buildBossModel(def = {}) {
     g.scale.setScalar(BOSS_MODEL_SCALE);
     g.userData.inner = g.userData.body;
     g.userData.hover = false;
+  } else if (kind === 'mago') {
+    // Marie Antoine è il boss amichevole della lezione 5: qui si monta la stessa
+    // persona della raccolta amici, non una creatura con la sua faccia. Il vento
+    // del resto lo fa la scala del boss in `Boss.place`.
+    g = buildFriend('Marie Antoine', color);
+    g.scale.setScalar(BOSS_MODEL_SCALE);
+    g.userData.inner = g;
+    g.userData.hover = false;
   } else {
     g = buildCreature(kind, color, BOSS_MODEL_SCALE);
     g.userData.hover = false;

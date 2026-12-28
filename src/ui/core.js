@@ -22,6 +22,9 @@ export class UICore {
     this.waves = $('waves'); this.wavesover = $('wavesover');
     this.bossrush = $('bossrush'); this.bossrushover = $('bossrushover');
     this.cinema = $('cinema'); this.credits = $('credits');
+    // Zona 0: pannello della prova e relativo contatore in HUD.
+    this.tutorialEl = $('tutorial'); this.tutorialGoalEl = $('tutorial-goal');
+    this.onTutorialContinue = () => {};
     this.console = $('cheat-console'); this.consoleLog = $('cheat-log'); this.consoleInput = $('cheat-input');
     this.consoleHistory = []; this.consoleIndex = -1;
     this.viewer = null; this.codexIndex = 0; this.collectionIndex = 0;
@@ -35,6 +38,7 @@ export class UICore {
     this.mapMode = 'world';
     this.shakeT = 0; this.damageT = 0; this.damageSide = null; this._toast = 0; this._dlg = 0;
     this._heartsKey = null; this._chargeKey = null; this._levelName = null; this._ruleName = null; this._powersKey = null;
+    this._goalKey = null;
     this.onPower = () => {};
     this.onAudio = () => {};
     this.audioMuted = false;

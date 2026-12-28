@@ -374,12 +374,12 @@ test('i cinque remix sono nell OST, in un gruppo loro', () => {
   }
 });
 
-test('il catalogo resta coerente: 79 tracce in 15 gruppi, remix dopo i brani scritti', () => {
+test('il catalogo resta coerente: 80 tracce in 15 gruppi, remix dopo i brani scritti', () => {
   assert.equal(OST_GROUPS.length, 15, `gruppi: ${OST_GROUPS.length}`);
   assert.deepEqual(OST_GROUPS.slice(0, 3).map((group) => group.id), ['menu', 'scritti', 'remix']);
   // Settantaquattro più le cinque griglie ritirate della zona 7, che ora
   // stanno nel gruppo legacy (src/ost.js).
-  assert.equal(OST_TRACKS.length, 79, `tracce: ${OST_TRACKS.length}`);
+  assert.equal(OST_TRACKS.length, 80, `tracce: ${OST_TRACKS.length}`);
 });
 
 test('il gioco prova i remix prima dei MIDI, e il pannello non cambia', () => {

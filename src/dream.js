@@ -1,6 +1,6 @@
 // Sogni della zona 0: un solo shader, quattro modi.
 //
-// Le quattro lezioni sono un campione di stili: cortile pastello, giardino di
+// Le cinque lezioni sono un campione di stili: cortile pastello, giardino di
 // mezzanotte, serra di zucchero, cielo di sogno. Il carattere comune non è
 // allucinogeno, è "memoria morbida": un ricordo non ondeggia e non sfrigola, ha
 // la luce larga, i contorni appena sfocati e una tavolozza calda da illustrazione
@@ -9,7 +9,7 @@
 // La versione fino alla 0.38.0 stendeva un velo: alzava i neri fino a 0,16,
 // comprimeva tutto con `color * 0.82 + 0.16` e mescolava un terzo di crema sopra
 // l'immagine. Il risultato era piatto, cioè opaco: la scena sembrava guardata
-// attraverso un vetro smerigliato e i colori delle quattro lezioni sparivano
+// attraverso un vetro smerigliato e i colori delle cinque lezioni sparivano
 // sotto lo stesso grigio. Qui il velo non c'è più. Il ricordo si costruisce in
 // cinque passaggi, tutti nel framebuffer del post e tutti spenti a intensità
 // zero:
@@ -186,7 +186,7 @@ vec3 dreamLook(vec2 uv) {
   vec2 centered = uv - 0.5;
   color *= 1.0 - 0.07 * dot(centered, centered) * amount;
   // Spalla morbida sui chiari: sopra 0,86 la curva si piega invece di bruciare,
-  // così il cielo delle quattro lezioni non diventa una macchia bianca.
+  // così il cielo delle cinque lezioni non diventa una macchia bianca.
   color -= max(color - vec3(0.86), vec3(0.0)) * 0.55;
   return clamp(color, vec3(0.0), vec3(1.0));
 }

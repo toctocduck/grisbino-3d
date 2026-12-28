@@ -168,6 +168,17 @@ const KITS = {
       { id: 'maledizione', name: 'Maledizione lenta', type: 'lob', speed: 10, gravity: 13, prop: 'orb', color: 0xff7ae8, windup: 0.7, recover: 0.8, sfx: 'sizzle' },
     ],
   },
+  // Marie Antoine, la maga da palestra: un anello di stelline che si allarga e
+  // il razzo pupazzo lanciato a parabola. È il boss della lezione di prova,
+  // quindi due mosse sole, lente e con la posa lunga: si leggono prima che
+  // arrivino, che è tutto quello che deve insegnare.
+  mago: {
+    weapon: 'staff',
+    attacks: [
+      { id: 'stelline', name: 'Anello di stelline', type: 'ring', range: 10, speed: 12, windup: 0.9, recover: 1.0, color: 0xffe08a, sfx: 'harp' },
+      { id: 'pupazzo', name: 'Razzo pupazzo', type: 'lob', speed: 10, gravity: 14, prop: 'rocket', color: 0xff6ad5, windup: 0.8, recover: 0.9, sfx: 'rocket' },
+    ],
+  },
   // Il solito coyote: scatto e bomba a mano, come in un duello del deserto.
   coyote: {
     weapon: null,

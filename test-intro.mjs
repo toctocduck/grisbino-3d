@@ -28,15 +28,17 @@ const main = readAll(new URL('./src/main.js', import.meta.url));
 const uiSource = readAll(new URL('./src/ui.js', import.meta.url));
 const done = (progress, level) => { progress.best[level.id] = { gems: 0, friends: 0, done: true }; };
 
-test('quattro lezioni in fila, uno stivale ciascuna, senza amici né porte', () => {
-  assert.equal(INTRO_LEVEL_COUNT, 4);
+test('cinque lezioni in fila, quattro stivali e una prova generale senza regalo', () => {
+  assert.equal(INTRO_LEVEL_COUNT, 5);
   assert.equal(INTRO_BLOCK.id, 'intro');
   assert.equal(INTRO_BLOCK.levels, INTRO_LEVELS);
-  assert.deepEqual(INTRO_LEVELS.map((level) => level.id), ['intro-1', 'intro-2', 'intro-3', 'intro-4']);
-  assert.deepEqual(INTRO_LEVELS.map((level) => level.tutorial), [true, true, true, true]);
-  assert.deepEqual(INTRO_LEVELS.map((level) => level.levelInBlock), [1, 2, 3, 4]);
-  assert.deepEqual(INTRO_LEVELS.map((level) => level.rules.boot), [1, 2, 3, 4]);
-  assert.deepEqual(INTRO_LEVELS.map((level) => level.bootLine.length > 40), [true, true, true, true]);
+  assert.deepEqual(INTRO_LEVELS.map((level) => level.id), ['intro-1', 'intro-2', 'intro-3', 'intro-4', 'intro-5']);
+  assert.deepEqual(INTRO_LEVELS.map((level) => level.tutorial), [true, true, true, true, true]);
+  assert.deepEqual(INTRO_LEVELS.map((level) => level.levelInBlock), [1, 2, 3, 4, 5]);
+  // Quattro stivali nelle prime quattro lezioni, nessuno nella quinta.
+  assert.deepEqual(INTRO_LEVELS.map((level) => Number(level.rules.boot) || 0), [1, 2, 3, 4, 0]);
+  assert.deepEqual(INTRO_LEVELS.slice(0, 4).map((level) => level.bootLine.length > 40), [true, true, true, true]);
+  assert.equal(INTRO_LEVELS[4].bootLine, undefined, 'la prova generale non regala stivali');
   for (const level of INTRO_LEVELS) {
     assert.equal(level.blockIndex, -1);
     assert.equal(level.legacy, false);
@@ -45,35 +47,54 @@ test('quattro lezioni in fila, uno stivale ciascuna, senza amici né porte', () 
     assert.equal(level.minigame, null);
     assert.ok(level.chapter.startsWith('Lezione'));
     // Lo stivale sta sull'ultima piattaforma prima del portale, non a meta strada.
-    assert.equal(level.rules.bootAt, 'last', `${level.id}: stivale non sull'ultima piattaforma`);
-    assert.ok(level.dream && level.dream.mode === INTRO_LEVELS.indexOf(level), `${level.id}: sogno mancante`);
+    if (level.rules.boot) assert.equal(level.rules.bootAt, 'last', `${level.id}: stivale non sull'ultima piattaforma`);
+    // Il sogno è uno dei quattro modi dello shader: il quinto riusa il primo.
+    assert.ok(level.dream && level.dream.mode >= 0 && level.dream.mode <= 3, `${level.id}: sogno mancante`);
     assert.ok(level.music.kit, level.id);
     assert.ok(level.atmosphere.weather, level.id);
     assert.ok(level.name && level.sub && level.intro && level.ruleName, level.id);
   }
+  // La quinta è il palco: boss amichevole e invincibile, niente nemici di trama.
+  const trial = INTRO_LEVELS[4];
+  assert.equal(trial.rules.noEnemies, true);
+  assert.equal(trial.rules.skipBoss, undefined, 'la prova generale ha il suo boss');
+  assert.equal(trial.boss.kind, 'mago');
+  assert.equal(trial.boss.name, 'Marie Antoine');
+  assert.equal(trial.boss.harmless, true, 'il boss di prova non fa danno');
+  assert.equal(trial.boss.invincible, true, 'il boss di prova non si abbatte');
+  assert.equal(trial.music.variant, 4, 'la quinta lezione usa la variazione boss');
 });
 
 test('la difficoltà cresce: più isole, più guardie, più trappole', () => {
   const islands = INTRO_LEVELS.map((level) => level.islands);
-  const density = INTRO_LEVELS.map((level) => level.enemy.density);
+  const guarded = INTRO_LEVELS.filter((level) => level.rules.noEnemies !== true);
+  const density = guarded.map((level) => level.enemy.density);
   const traps = INTRO_LEVELS.map((level) => level.traps.length);
   for (let i = 1; i < INTRO_LEVELS.length; i++) {
     assert.ok(islands[i] > islands[i - 1], `isole non crescenti a ${INTRO_LEVELS[i].id}`);
-    assert.ok(density[i] >= density[i - 1], `guardie non crescenti a ${INTRO_LEVELS[i].id}`);
+  }
+  // Le trappole crescono fino alla quarta; la quinta è un palco e non ne ha.
+  for (let i = 1; i < 4; i++) {
     assert.ok(traps[i] >= traps[i - 1], `trappole non crescenti a ${INTRO_LEVELS[i].id}`);
+  }
+  for (let i = 1; i < density.length; i++) {
+    assert.ok(density[i] >= density[i - 1], `guardie non crescenti a ${guarded[i].id}`);
   }
   assert.equal(INTRO_LEVELS[0].rules.noEnemies, true);
   assert.equal(INTRO_LEVELS[1].rules.noEnemies, true);
-  assert.deepEqual(traps, [0, 0, 1, 2]);
+  // La quinta non ha trappole: è un palco, non un sentiero.
+  assert.deepEqual(traps, [0, 0, 1, 2, 0]);
   for (const level of INTRO_LEVELS) assert.equal(level.enemy.weak, 'charge');
+  // Nel cortile delle prove le guardie le genera la lezione, non il generatore.
+  assert.equal(INTRO_LEVELS[4].rules.noEnemies, true);
 });
 
 test('le lezioni stanno davanti a tutto e non spostano i numeri delle zone', () => {
-  assert.equal(NEW_START, 4);
-  assert.equal(ARCHIVE_START, 54);
+  assert.equal(NEW_START, 5);
+  assert.equal(ARCHIVE_START, 55);
   assert.equal(NEW_LEVEL_COUNT, 50);
-  assert.equal(LEVELS.length, 59);
-  assert.equal(LEVELS.slice(0, 4).every((level) => level.tutorial === true), true);
+  assert.equal(LEVELS.length, 60);
+  assert.equal(LEVELS.slice(0, 5).every((level) => level.tutorial === true), true);
   assert.equal(LEVELS[NEW_START].id, 'band-1');
   assert.equal(LEVELS[NEW_START].blockIndex, 0);
   assert.equal(LEVELS[ARCHIVE_START].legacy, true);
@@ -94,7 +115,7 @@ test('le lezioni si aprono una alla volta; la zona 1 aspetta la consegna', () =>
     done(progress, INTRO_LEVELS[index]);
   }
   assert.equal(introComplete(progress), true);
-  assert.equal(introDoneCount(progress), 4);
+  assert.equal(introDoneCount(progress), 5);
   // Dopo la zona 0 si apre solo la tappa 1: le altre arrivano una alla volta.
   assert.equal(levelLock(NEW_START, progress).locked, false);
   for (let index = NEW_START + 1; index < NEW_START + 5; index++) {
@@ -121,7 +142,9 @@ test('nextLevelIndex cuce zona 0 e zona 1 senza saltare la consegna', () => {
   done(progress, INTRO_LEVELS[2]);
   assert.equal(nextLevelIndex(2, progress), 3);
   done(progress, INTRO_LEVELS[3]);
-  assert.equal(nextLevelIndex(3, progress), NEW_START);
+  assert.equal(nextLevelIndex(3, progress), 4);
+  done(progress, INTRO_LEVELS[4]);
+  assert.equal(nextLevelIndex(4, progress), NEW_START);
   assert.equal(completedNewCount(progress), 0);
 });
 
@@ -248,7 +271,10 @@ test('main.js aggancia stivale, portale, fondina e consegna', () => {
   assert.match(main, /const slot = bootSlotFor\(rules, path\.length\);/);
   assert.match(main, /applyDreamMood\(def\);/);
   assert.match(main, /progress\.kit\.slices !== true/);
-  assert.match(main, /const gift = def\.tutorial === true && Number\(def\.levelInBlock\) === INTRO_LEVEL_COUNT/);
+  // La consegna arriva alla quarta lezione, non all'ultima: la quinta prova
+  // proprio il basso e la fondina.
+  assert.match(main, /const gift = def\.tutorial === true && Number\(def\.levelInBlock\) === GIFT_LESSON/);
+  assert.match(main, /import \{ LEVELS, GIFT_LESSON \} from '\.\/levels\.js';/);
   assert.match(main, /progress\.kit = \{ bass: true, slices: true \};/);
   assert.match(main, /if \(events\.chargeBlocked\)/);
   assert.match(main, /if \(events\.slapBlocked\)/);
@@ -302,15 +328,18 @@ test('i quattro livelli si costruiscono davvero e restano facili', () => {
 test('all’inizio di ogni lezione gli stivali addosso sono N-1', () => {
   const fresh = newGameProgress();
   // Partita appena cominciata: nessuna lezione fatta, nessuno stivale addosso.
-  assert.deepEqual(INTRO_LEVELS.map((def) => bootsShownFor(def, fresh)), [0, 0, 0, 0]);
+  assert.deepEqual(INTRO_LEVELS.map((def) => bootsShownFor(def, fresh)), [0, 0, 0, 0, 0]);
   // Percorso normale: chi ha finito le lezioni precedenti ne porta N-1.
   const walked = { boots: 3 };
-  assert.deepEqual(INTRO_LEVELS.map((def) => bootsShownFor(def, walked)), [0, 1, 2, 3]);
-  // Profilo vecchio o codice che dà tutti gli stivali: la lezione resta scalza.
-  assert.deepEqual(INTRO_LEVELS.map((def) => bootsShownFor(def, { boots: 4 })), [0, 1, 2, 3]);
-  // Dopo la raccolta la lezione N ne mostra N.
-  assert.deepEqual(INTRO_LEVELS.map((def) => bootsAfterPickup(def, fresh, def.rules.boot)), [1, 2, 3, 4]);
-  assert.deepEqual(INTRO_LEVELS.map((def) => bootsAfterPickup(def, { boots: 4 }, def.rules.boot)), [1, 2, 3, 4]);
+  assert.deepEqual(INTRO_LEVELS.map((def) => bootsShownFor(def, walked)), [0, 1, 2, 3, 3]);
+  // Profilo vecchio o codice che dà tutti gli stivali: fino alla quarta la
+  // lezione resta scalza, la quinta si gioca con tutti e quattro.
+  assert.deepEqual(INTRO_LEVELS.map((def) => bootsShownFor(def, { boots: 4 })), [0, 1, 2, 3, 4]);
+  // Dopo la raccolta la lezione N ne mostra N. La quinta non ne dà: resta a 4.
+  const withBoot = INTRO_LEVELS.slice(0, 4);
+  assert.deepEqual(withBoot.map((def) => bootsAfterPickup(def, fresh, def.rules.boot)), [1, 2, 3, 4]);
+  assert.deepEqual(withBoot.map((def) => bootsAfterPickup(def, { boots: 4 }, def.rules.boot)), [1, 2, 3, 4]);
+  assert.equal(bootsAfterPickup(INTRO_LEVELS[4], { boots: 3 }, 1), 4);
   // Fuori dalla zona 0 il conteggio resta quello del salvataggio.
   const normal = { rules: {}, levelInBlock: 3 };
   assert.equal(bootsShownFor(normal, { boots: 2 }), 2);
@@ -324,7 +353,7 @@ test('all’inizio di ogni lezione gli stivali addosso sono N-1', () => {
   ]);
 });
 
-test('quattro lezioni, quattro ambientazioni diverse', () => {
+test('cinque lezioni, cinque ambientazioni diverse', () => {
   const keys = (def) => [def.sky.join('-'), def.fog, def.grass, def.earth, def.props.join('+'), def.atmosphere.weather, def.atmosphere.hemi].join('|');
   const seen = new Set();
   for (const def of INTRO_LEVELS) {
@@ -337,10 +366,11 @@ test('quattro lezioni, quattro ambientazioni diverse', () => {
     assert.equal('wave' in def.dream, false, `${def.id}: la vecchia onda dei vertici è ancora nei dati`);
     assert.ok(Number.isInteger(def.dream.tint), `${def.id}: tinta mancante`);
   }
-  assert.deepEqual(INTRO_LEVELS.map((def) => def.dream.mode), [0, 1, 2, 3]);
-  assert.deepEqual(INTRO_LEVELS.map((def) => def.dream.id), ['cortile-pastello', 'giardino-mezzanotte', 'serra-zucchero', 'cielo-sogno']);
-  // Le prime tre restano asciutte, la quarta ha il mare di lavanda sotto le isole.
-  assert.deepEqual(INTRO_LEVELS.map((def) => def.water !== null), [false, false, false, true]);
+  assert.deepEqual(INTRO_LEVELS.map((def) => def.dream.mode), [0, 1, 2, 3, 0]);
+  assert.deepEqual(INTRO_LEVELS.map((def) => def.dream.id),
+    ['cortile-pastello', 'giardino-mezzanotte', 'serra-zucchero', 'cielo-sogno', 'cortile-prove']);
+  // Solo la quarta ha il mare di lavanda sotto le isole.
+  assert.deepEqual(INTRO_LEVELS.map((def) => def.water !== null), [false, false, false, true, false]);
 });
 
 test('il sogno si accende sulla lezione e si spegne fuori dalla zona 0', () => {

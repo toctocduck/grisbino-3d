@@ -8,15 +8,15 @@ function test(name, fn) { fn(); tests++; console.log(`ok ${tests} - ${name}`); }
 const complete = (progress, level) => { progress.best[level.id] = { ...(progress.best[level.id] || {}), done: true }; };
 const empty = () => normalizeProgress(null);
 
-test('59 livelli totali: 4 lezioni, 50 nuovi e 5 originali', () => {
-  assert.equal(INTRO_LEVEL_COUNT, 4);
+test('60 livelli totali: 5 lezioni, 50 nuovi e 5 originali', () => {
+  assert.equal(INTRO_LEVEL_COUNT, 5);
   assert.equal(NEW_LEVEL_COUNT, 50);
   assert.equal(NEW_LEVELS.length, 50);
   assert.equal(LEGACY_LEVELS.length, 5);
-  assert.equal(LEVELS.length, 59);
-  assert.equal(NEW_START, 4);
-  assert.equal(ARCHIVE_START, 54);
-  assert.deepEqual(INTRO_LEVELS.map((l) => l.id), ['intro-1', 'intro-2', 'intro-3', 'intro-4']);
+  assert.equal(LEVELS.length, 60);
+  assert.equal(NEW_START, 5);
+  assert.equal(ARCHIVE_START, 55);
+  assert.deepEqual(INTRO_LEVELS.map((l) => l.id), ['intro-1', 'intro-2', 'intro-3', 'intro-4', 'intro-5']);
   assert.deepEqual(LEGACY_LEVELS.map((l) => l.id), ['gossolombolo', 'carpaneto', 'pittolo', 'rapanui', 'marte']);
 });
 
@@ -25,7 +25,7 @@ test('10 blocchi da cinque livelli, id e nomi nuovi univoci', () => {
   for (const block of LEVEL_BLOCKS) assert.equal(block.levels.length, 5);
   assert.equal(new Set(NEW_LEVELS.map((l) => l.id)).size, 50);
   assert.equal(new Set(NEW_LEVELS.map((l) => l.name)).size, 50);
-  assert.equal(new Set(LEVELS.map((l) => l.id)).size, 59);
+  assert.equal(new Set(LEVELS.map((l) => l.id)).size, 60);
 });
 
 test('titoli, sottotitoli e landmark corrispondono alle ambientazioni', () => {
@@ -197,7 +197,9 @@ test('nextLevelIndex salta i bloccati e non mescola Archivio e avventura', () =>
   complete(progress, INTRO_LEVELS[2]);
   assert.equal(nextLevelIndex(2, progress), 3);
   complete(progress, INTRO_LEVELS[3]);
-  assert.equal(nextLevelIndex(3, progress), NEW_START);
+  assert.equal(nextLevelIndex(3, progress), 4);
+  complete(progress, INTRO_LEVELS[4]);
+  assert.equal(nextLevelIndex(4, progress), NEW_START);
   for (let i = 0; i < 4; i++) complete(progress, NEW_LEVELS[i]);
   assert.equal(nextLevelIndex(NEW_START + 3, progress), NEW_START + 4);
   complete(progress, NEW_LEVELS[4]);
@@ -327,7 +329,7 @@ test('factory valida tipo e seed deterministico', () => {
 test('portale: boss multipli, amici obbligatori e obiettivo fette', () => {
   const def = { rules: { bossCount: 2, requireFriends: true, gemGoal: 35 } };
   let status = portalStatus(def, { bossesLeft: 2, friendsLeft: 2, collected: 10, gemGoal: 35 });
-  assert.deepEqual(status, { ready: false, bossesLeft: 2, friendsLeft: 2, gemsLeft: 25, gemGoal: 35, bootLeft: 0 });
+  assert.deepEqual(status, { ready: false, bossesLeft: 2, friendsLeft: 2, gemsLeft: 25, gemGoal: 35, bootLeft: 0, tutorialLeft: 0 });
   assert.match(portalStatusText(status), /2 boss/);
   status = portalStatus(def, { bossesLeft: 0, friendsLeft: 0, collected: 35, gemGoal: 35 });
   assert.equal(status.ready, true);
@@ -343,6 +345,14 @@ test('portale: messaggio esplicito su cosa manca, con invito a salvare', () => {
   assert.equal(text({ bossesLeft: 2, friendsLeft: 1, collected: 0, gemGoal: 1 }),
     'Portale chiuso: ancora 1 amico da salvare, ancora 2 boss da battere, ancora 1 fetta-indizio da raccogliere!');
   assert.equal(text({ bossesLeft: 0, friendsLeft: 0, collected: 5, gemGoal: 5 }), 'Portale aperto!');
+});
+
+test('portale: le prove aperte tengono chiusa la lezione, boss amichevoli esclusi', () => {
+  const def = { rules: {} };
+  const open = portalStatus(def, { bossesLeft: 0, friendsLeft: 0, collected: 0, gemGoal: 0, tutorialLeft: 1 });
+  assert.equal(open.ready, false, 'un obiettivo ancora aperto non apre il portale');
+  assert.match(portalStatusText(open), /ancora le prove della lezione/);
+  assert.equal(portalStatus(def, { bossesLeft: 0, friendsLeft: 0, collected: 0, gemGoal: 0, tutorialLeft: 0 }).ready, true);
 });
 
 test('portale: skipBoss esclude i boss ma non gli indizi', () => {

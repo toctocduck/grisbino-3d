@@ -3,7 +3,7 @@ import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
-import { LEVELS, INTRO_LEVEL_COUNT } from './levels.js';
+import { LEVELS, GIFT_LESSON } from './levels.js';
 import { Boss, Fx, Gem, fartAttack } from './entities.js';
 import {
   addSlices,
@@ -53,6 +53,7 @@ import { createGameoverScreen } from './main/gameover.js';
 import { createWavesScreen } from './main/waves.js';
 import { createDailyScreen } from './main/daily.js';
 import { createBossrushScreen } from './main/bossrush.js';
+import { createTutorialScreen } from './main/tutorial.js';
 
 const canvas = document.getElementById('c');
 const hint = document.getElementById('hint');
@@ -208,7 +209,10 @@ const g = {
     const def = LEVELS[g.levelIndex];
     const wanted = Math.max(0, Math.floor(Number(def?.rules?.boot) || 0));
     return portalStatus(def, {
-      bossesLeft: g.bosses.filter((boss) => !boss.dead).length,
+      // Un boss amichevole non si abbatte: contarlo terrebbe il portale chiuso
+      // per sempre. Conta solo chi va davvero sconfitto.
+      bossesLeft: g.bosses.filter((boss) => !boss.dead && boss.harmless !== true).length,
+      tutorialLeft: tutorialLeft() ? 1 : 0,
       friendsLeft: g.friends.filter((friend) => !friend.freed).length,
       collected: g.goalCount, gemGoal: g.gemGoal,
       bootLeft: wanted > 0 && progress.boots < wanted ? 1 : 0,
@@ -280,10 +284,10 @@ const g = {
       friends: Math.max(Number(previous.friends) || 0, g.freedNow),
       done: true,
     };
-    // Ultima lezione: Marie Antoine consegna basso e fondina, quindi Colpo di
-    // basso e colpo a distanza del personaggio si accendono per tutte le zone
-    // successive.
-    const gift = def.tutorial === true && Number(def.levelInBlock) === INTRO_LEVEL_COUNT && progress.kit.bass !== true;
+    // Lezione della consegna: Marie Antoine dà basso e fondina, quindi Colpo di
+    // basso e colpo a distanza si accendono per tutte le zone successive. È la
+    // quarta lezione, non l'ultima: la quinta serve a provare proprio questi.
+    const gift = def.tutorial === true && Number(def.levelInBlock) === GIFT_LESSON && progress.kit.bass !== true;
     if (gift) {
       progress.kit = { bass: true, slices: true };
       g.player?.setBass(true);
@@ -395,6 +399,7 @@ const screens = {
   waves: createWavesScreen(api),
   daily: createDailyScreen(api),
   bossrush: createBossrushScreen(api),
+  tutorial: createTutorialScreen(api),
 };
 for (const screen of Object.values(screens)) Object.assign(api, screen);
 // Le schermate si vedono solo adesso: le poche cose che una deve dire a
@@ -421,12 +426,15 @@ const {
   startWaves, stepBossRush, stepDaily, stepWaves, stickyAim, stopMusic, stopOstTrack, submitCheat,
   swapToReserve, syncCameraModeRow, throwShot, tipForLevel, toMenu, toggleCameraMode,
   toggleCameraSticky, toggleMute, trackNameplates, tryActivatePower, updateBossRush, updateCamera,
-  updateCinema, updatePowers, updateWaves, wavesBest, wavesHeroDown, wavesOpen, wavesSpawnPoint,
-  wavesTotalLevels, weaponStrike, withLoading, zoneLabel,
+  tutorialBlocking, tutorialEvent, tutorialLeft, updateCinema, updatePowers, updateTutorial, updateWaves,
+  wavesBest, wavesHeroDown, wavesOpen, wavesSpawnPoint, wavesTotalLevels, weaponStrike, withLoading, zoneLabel,
 } = api;
 
 function step(dt) {
   ui.updateDamage(dt);
+  // Zona 0: l'avviso della prova si legge e si chiude prima che il gioco riparta.
+  updateTutorial(dt);
+  if (tutorialBlocking()) return;
   const player = g.player, def = LEVELS[g.levelIndex], rules = def.rules || {};
   // I codici valgono un frame alla volta: cambiare un interruttore dalla
   // console basta, non serve ricreare il giocatore.
@@ -441,6 +449,12 @@ function step(dt) {
   if (g.state !== 'play') return;
   const events = player.update(dt, input, movementYaw());
   if (events.jumped) audio.sfx(events.jumped === 'double' ? 'double' : 'jump');
+  // Segnali della lezione: chi si muove, salta, plana, scatta; il resto arriva
+  // da combattimento (colpi, poteri, tiri) e dal boss amichevole.
+  if (events.jumped) tutorialEvent(events.jumped);
+  if (events.jumped && effectState(g.activePowers).jump > 1) tutorialEvent('boostJump');
+  if (player.gliding) tutorialEvent('glide');
+  if (Math.hypot(player.v.x, player.v.z) > 1.2) tutorialEvent('move');
   if (events.landed) audio.sfx('land');
   if (events.charge) { audio.sfx('fart'); fx.fart(player.p, player.facing); fartAttack(g, player); }
   if (events.chargeBlocked) {
@@ -453,7 +467,7 @@ function step(dt) {
     audio.sfx('clang');
     ui.toast('Grisbino non ha ancora il basso: Marie Antoine lo consegna dopo l’ultimo stivale.', 2600);
   }
-  if (events.slap) weaponStrike();
+  if (events.slap && weaponStrike() > 0) tutorialEvent('slap');
   if (g.noShotT > 0) g.noShotT -= dt;
   sliceStreakTick(g.streak, dt);
   if (g.throwCd > 0) g.throwCd -= dt;
@@ -503,7 +517,8 @@ function step(dt) {
     ammoInfinite: powers.infiniteAmmo || cheats.infiniteAmmo,
     ammoLabel: ammoLabel(shotFor(player.avatar || 'Grisbino'), g.ammoOf(player.avatar || 'Grisbino')),
     ammoShot: shotFor(player.avatar || 'Grisbino').name,
-    powerups: powerupHud(progress, g.activePowers), friends: g.freedNow, friendsTotal: def.friends.length,
+    powerups: powerupHud(progress, g.activePowers, { training: g.trainingPowers === true }),
+    friends: g.freedNow, friendsTotal: def.friends.length,
     level: def.name, gemGoal: g.gemGoal, goalCount: g.goalCount, timeLeft: rules.timeLimit ? Math.max(0, rules.timeLimit - g.time) : undefined,
     wind: events.wind, windEnabled: Boolean(rules.wind),
     streak: { count: g.streak.count, live: sliceStreakLive(g.streak) },
