@@ -2,7 +2,8 @@ import { $, element, svgElement } from './dom.js';
 import { TeamPortraits } from '../team-portraits.js';
 import {
   DUEL_SIZE, DUEL_DIFFICULTIES, duelArenas, duelControlsText, duelDefaultArena,
-  duelRoster, duelTeamAdd, duelTeamForCpu, duelTeamRandom, duelTeamReady, duelTeamRemove, duelTeamSquad,
+  duelGallery, duelRoster, duelTeamAdd, duelTeamForCpu, duelTeamMove, duelTeamRandom,
+  duelTeamReady, duelTeamRemove, duelTeamSquad,
 } from '../duel.js';
 
 // Pannello del Duello Mandello: modalità, due squadre, arena, avvio. In lotta
@@ -35,6 +36,15 @@ function heartIcon() {
   return svg;
 }
 
+/** Le sei palline della manopola di riordino: disegnate, non un carattere. */
+function gripDots() {
+  const svg = svgElement('svg', { class: 'duel-grip-dots', viewBox: '0 0 10 16', 'aria-hidden': 'true', focusable: 'false' });
+  for (const [cx, cy] of [[3, 3], [7, 3], [3, 8], [7, 8], [3, 13], [7, 13]]) {
+    svg.appendChild(svgElement('circle', { cx: String(cx), cy: String(cy), r: '1.7', fill: 'currentColor' }));
+  }
+  return svg;
+}
+
 export const duelScreen = {
   /* ---------- apertura e chiusura ---------- */
 
@@ -45,7 +55,14 @@ export const duelScreen = {
    */
   openDuel(progress, options = {}) {
     this.duelWire();
-    const roster = Array.isArray(options.roster) ? options.roster : duelRoster(progress);
+    // La vetrina porta tutti, anche i chiusi: il pannello li disegna come
+    // sagome nere con ???, mentre le regole lavorano solo sul roster aperto.
+    const gallery = Array.isArray(options.gallery)
+      ? options.gallery
+      : Array.isArray(options.roster) ? options.roster : duelGallery(progress);
+    const roster = Array.isArray(options.roster)
+      ? options.roster
+      : gallery.filter((card) => !card.locked).map(({ locked, ...card }) => card);
     const arenas = Array.isArray(options.arenas) ? options.arenas : duelArenas(progress);
     const pads = Math.max(0, Math.min(2, Math.floor(Number(options.pads) || 0)));
     this.duelHandlers = {
@@ -63,7 +80,7 @@ export const duelScreen = {
       side: 'a',
       teams: { a: [], b: [] },
       arena: duelDefaultArena(),
-      roster, arenas, pads,
+      roster, gallery, arenas, pads,
     };
     if (this.duelInfo.mode === 'cpu') this.duelInfo.teams.b = duelTeamForCpu(roster, this.duelInfo.teams.a);
     if (!this.duelPortraits) {
@@ -168,6 +185,130 @@ export const duelScreen = {
     return true;
   },
 
+  /* ---------- ordine d'ingresso ---------- */
+
+  /**
+   * Sposta un personaggio dentro la squadra: l'ordine della lista è l'ordine
+   * d'ingresso sul ring. Passa dalla regola pura e ridisegna; il fuoco torna
+   * sulla stessa manopola, ora in un altro posto, così la tastiera non si perde.
+   */
+  duelMoveSlot(side, from, to) {
+    const info = this.duelInfo;
+    if (!info) return false;
+    if (info.mode === 'cpu' && side === 'b') return false;
+    const team = info.teams[side];
+    if (!Array.isArray(team)) return false;
+    const next = duelTeamMove(team, from, to);
+    if (next.join('|') === team.join('|')) return false;
+    info.teams[side] = next;
+    this.renderDuelPanel();
+    this.duelFocusSlot(side, Number(to));
+    return true;
+  },
+
+  /** Il fuoco resta sulla manopola del posto in cui il personaggio è finito. */
+  duelFocusSlot(side, index) {
+    const list = $(`duel-slots-${side}`);
+    const at = Math.max(0, Math.floor(Number(index) || 0));
+    list?.children?.[at]?.querySelector?.('.duel-slot-grip')?.focus?.();
+  },
+
+  /** Tastiera sulla manopola: frecce per un posto, Home e End per gli estremi. */
+  duelSlotKey(side, index, event) {
+    const key = event?.key;
+    if (!key) return false;
+    const length = this.duelInfo?.teams?.[side]?.length || 0;
+    let to = null;
+    if (key === 'ArrowUp') to = index - 1;
+    else if (key === 'ArrowDown') to = index + 1;
+    else if (key === 'Home') to = 0;
+    else if (key === 'End') to = length - 1;
+    else return false;
+    const moved = this.duelMoveSlot(side, index, to);
+    if (moved) event.preventDefault?.();
+    return moved;
+  },
+
+  /**
+   * La manopola presa: da qui comanda il puntatore fino al rilascio. Il posto
+   * che il personaggio prenderebbe si segna mentre si trascina, e il riordino
+   * si fa una volta sola, al rilascio: niente nodi distrutti sotto il dito.
+   */
+  duelSlotGrab(side, index, event) {
+    const info = this.duelInfo;
+    if (!info) return false;
+    if (info.mode === 'cpu' && side === 'b') return false;
+    const team = info.teams[side];
+    if (!Array.isArray(team) || index < 0 || index >= team.length) return false;
+    this.duelStopDrag();
+    const grip = event?.currentTarget || null;
+    this.duelDrag = {
+      side, index, target: index, pointerId: event?.pointerId ?? null,
+      list: $(`duel-slots-${side}`), grip,
+    };
+    grip?.classList?.add?.('dragging');
+    grip?.setPointerCapture?.(event?.pointerId);
+    this._duelDragMove = (moveEvent) => this.duelSlotDragMove(moveEvent);
+    this._duelDragEnd = (endEvent) => this.duelSlotDrop(endEvent);
+    document?.addEventListener?.('pointermove', this._duelDragMove);
+    document?.addEventListener?.('pointerup', this._duelDragEnd);
+    document?.addEventListener?.('pointercancel', this._duelDragEnd);
+    return true;
+  },
+
+  /** Il puntatore scorre: si segna il posto che il personaggio prenderebbe. */
+  duelSlotDragMove(event) {
+    const drag = this.duelDrag;
+    if (!drag) return false;
+    const y = Number(event?.clientY);
+    if (!Number.isFinite(y)) return false;
+    const list = drag.list || $(`duel-slots-${drag.side}`);
+    const items = list?.children || [];
+    if (!items.length) return false;
+    // I posti vuoti stanno in fondo alla lista ma non sono posti della squadra:
+    // il riordino si ferma all'ultimo nome.
+    const names = this.duelInfo?.teams?.[drag.side]?.length || items.length;
+    const limit = Math.max(1, Math.min(items.length, names));
+    let target = drag.index;
+    let measured = false;
+    for (let i = 0; i < limit; i++) {
+      const rect = items[i]?.getBoundingClientRect?.();
+      const height = Number(rect?.height);
+      const top = Number(rect?.top);
+      if (!Number.isFinite(height) || !Number.isFinite(top) || height <= 0) continue;
+      measured = true;
+      target = i;
+      if (y < top + height / 2) break;
+    }
+    if (!measured) return false;
+    drag.target = Math.max(0, Math.min(limit - 1, target));
+    items.forEach((item, i) => item?.classList?.toggle?.('drop-target', i === drag.target && i !== drag.index));
+    return true;
+  },
+
+  /** Rilascio: si sposta se il posto è cambiato, poi si pulisce tutto. */
+  duelSlotDrop() {
+    const drag = this.duelDrag;
+    this.duelStopDrag();
+    if (!drag) return false;
+    return this.duelMoveSlot(drag.side, drag.index, drag.target);
+  },
+
+  /** Fine del trascinamento: listener via, segni via, memoria libera. */
+  duelStopDrag() {
+    if (this._duelDragMove) document?.removeEventListener?.('pointermove', this._duelDragMove);
+    if (this._duelDragEnd) {
+      document?.removeEventListener?.('pointerup', this._duelDragEnd);
+      document?.removeEventListener?.('pointercancel', this._duelDragEnd);
+    }
+    this._duelDragMove = null;
+    this._duelDragEnd = null;
+    const list = this.duelDrag?.list;
+    for (const item of [...(list?.children || [])]) item?.classList?.remove?.('drop-target');
+    this.duelDrag?.grip?.classList?.remove?.('dragging');
+    this.duelDrag = null;
+  },
+
   /** Avvio: riempie la CPU se serve e passa la configurazione al combattimento. */
   startDuelFromPanel() {
     const info = this.duelInfo;
@@ -219,8 +360,8 @@ export const duelScreen = {
     const note = $('duel-note');
     if (note) {
       note.textContent = info.mode === 'cpu'
-        ? 'Tu scegli la squadra, la CPU parte dalla carta «?» e pesca cinque nomi a caso. Puoi cambiare la sua squadra quando vuoi.'
-        : 'Due giocatori sullo stesso PC, fino a cinque personaggi per lato, uno alla volta sul ring.';
+        ? 'Tu scegli la squadra; la CPU parte dalla carta «?» e pesca cinque nomi a caso, e la sua la decide lei. L’ordine dei posti è l’ordine d’ingresso: si cambia con la manopola accanto al nome.'
+        : 'Due giocatori sullo stesso PC, fino a cinque personaggi per lato, uno alla volta sul ring. L’ordine dei posti è l’ordine d’ingresso: si cambia con la manopola accanto al nome.';
     }
     // Le due squadre: posti pieni e vuoti, con la × per togliere.
     for (const side of ['a', 'b']) {
@@ -230,12 +371,29 @@ export const duelScreen = {
       if (count) count.textContent = `${team.length}/${DUEL_SIZE}`;
       if (!list) continue;
       list.replaceChildren();
+      const editable = !(info.mode === 'cpu' && side === 'b');
       for (let index = 0; index < DUEL_SIZE; index++) {
         const name = team[index];
         const item = element('li', 'duel-slot' + (name ? ' filled' : ''));
         if (name) {
+          item.dataset.name = name;
+          item.dataset.index = String(index);
+          item.setAttribute('aria-label', `Posto ${index + 1}: ${name}`);
+          // La manopola sta sul fianco del posto: da lì si cambia l'ordine
+          // d'ingresso, trascinando o con le frecce. L'ordine è la lista.
+          if (editable) {
+            const grip = element('button', 'duel-slot-grip');
+            grip.type = 'button';
+            grip.dataset.index = String(index);
+            grip.setAttribute('aria-label', `Sposta ${name}: trascina, o frecce su e giù`);
+            grip.setAttribute('aria-roledescription', 'manopola del riordino');
+            grip.appendChild(gripDots());
+            grip.addEventListener('keydown', (event) => this.duelSlotKey(side, index, event));
+            grip.addEventListener('pointerdown', (event) => this.duelSlotGrab(side, index, event));
+            item.appendChild(grip);
+          }
           item.appendChild(element('span', 'duel-slot-name', name));
-          if (!(info.mode === 'cpu' && side === 'b')) {
+          if (editable) {
             const remove = element('button', 'duel-slot-remove', '×');
             remove.type = 'button';
             remove.setAttribute('aria-label', `Togli ${name} dalla squadra ${side === 'a' ? 1 : 2}`);
@@ -277,26 +435,45 @@ export const duelScreen = {
     const lockedSide = info.mode === 'cpu' && side === 'b';
     const randomCard = element('button', 'duel-card duel-card-random');
     randomCard.type = 'button';
-    randomCard.appendChild(element('span', 'duel-card-mark', '?'));
+    const randomFrame = element('div', 'duel-card-frame duel-card-frame-random');
+    randomFrame.appendChild(element('span', 'duel-card-mark', '?'));
+    randomCard.appendChild(randomFrame);
     randomCard.appendChild(element('span', 'duel-card-name', 'A caso'));
     randomCard.appendChild(element('span', 'duel-card-line', 'pesca un nome libero'));
     randomCard.disabled = lockedSide || team.length >= DUEL_SIZE;
     randomCard.addEventListener('click', () => this.randomDuelPick());
     grid.appendChild(randomCard);
-    for (const card of info.roster) {
-      const button = element('button', 'duel-card');
+    // La vetrina è tutta la compagnia, non solo chi è già entrato: chi manca
+    // resta una sagoma nera con tre punti interrogativi, spento e senza nome,
+    // come nella collezione degli amici. Niente schede: il personaggio sta
+    // nudo sulla griglia, e il nome è l'unica cornice che si concede.
+    for (const card of (Array.isArray(info.gallery) ? info.gallery : info.roster)) {
+      const hidden = Boolean(card.locked);
+      const button = element('button', 'duel-card' + (hidden ? ' locked' : ''));
       button.type = 'button';
-      button.dataset.name = card.name;
-      button.classList.toggle('picked', team.includes(card.name));
-      button.classList.toggle('boss', Boolean(card.boss));
+      if (hidden) {
+        button.disabled = true;
+        button.dataset.locked = '1';
+        button.setAttribute('aria-label', 'Personaggio non ancora sbloccato');
+      } else {
+        button.dataset.name = card.name;
+        button.classList.toggle('picked', team.includes(card.name));
+        button.classList.toggle('boss', Boolean(card.boss));
+      }
       const frame = element('div', 'duel-card-frame');
       const portrait = card.boss ? null : this.duelPortraits?.portrait?.({ name: card.name, color: card.color });
-      if (portrait) frame.appendChild(portrait);
-      else frame.appendChild(element('span', 'duel-card-silhouette'));
+      if (portrait) {
+        // Il modello è lo stesso della collezione: per i chiusi il CSS lo
+        // annerisce, così la sagoma è la sua, non un cerchio qualunque.
+        frame.classList.toggle('silhouette', hidden);
+        frame.appendChild(portrait);
+      } else {
+        frame.appendChild(element('span', hidden ? 'duel-card-silhouette locked' : 'duel-card-silhouette'));
+      }
       button.appendChild(frame);
-      button.appendChild(element('span', 'duel-card-name', card.name));
-      button.appendChild(element('span', 'duel-card-line', card.boss ? 'boss' : (card.title || '')));
-      button.addEventListener('click', () => this.toggleDuelPick(card.name));
+      button.appendChild(element('span', 'duel-card-name', hidden ? '???' : card.name));
+      button.appendChild(element('span', 'duel-card-line', hidden ? 'non sbloccato' : (card.boss ? 'boss' : (card.title || ''))));
+      if (!hidden) button.addEventListener('click', () => this.toggleDuelPick(card.name));
       grid.appendChild(button);
     }
   },

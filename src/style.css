@@ -1877,22 +1877,43 @@ body[data-stage="scene"] #settings.overlay { background: rgba(10, 7, 16, .34) no
 .duel-team h3 { margin: 0 0 6px; font-size: calc(12px + var(--text-boost)); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
 .duel-team h3 span { color: var(--r); }
 .duel-slots { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.duel-slot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 8px; font-size: calc(12px + var(--text-boost)); border: 2px dashed rgba(24, 16, 24, .35); border-radius: var(--r-control); }
-.duel-slot.filled { font-weight: 800; background: var(--paper); border-style: solid; }
-.duel-slot-empty { font-size: calc(11px + var(--text-boost)); opacity: .55; }
+.duel-slot { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: calc(12px + var(--text-boost)); border: 0; border-bottom: 1px dashed rgba(24, 16, 24, .25); }
+.duel-slot.filled { font-weight: 800; }
+.duel-slot.drop-target { background: rgba(248, 216, 0, .45); }
+.duel-slot-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-slot-empty { padding-left: 30px; font-size: calc(11px + var(--text-boost)); opacity: .55; }
+/* La manopola del riordino: una presa sul fianco del posto, non un pulsante
+   del gioco. Sta a sinistra perché è lì che la mano la cerca. */
+.duel-slot-grip { flex: 0 0 auto; display: grid; place-items: center; width: 22px; height: 28px; padding: 0; border: 0; background: none; color: rgba(24, 16, 24, .5); cursor: grab; touch-action: none; }
+.duel-slot-grip:hover, .duel-slot-grip:focus-visible { color: var(--ink); background: rgba(24, 16, 24, .1); border-radius: var(--r-control); }
+.duel-slot-grip.dragging { cursor: grabbing; color: var(--ink); }
+.duel-grip-dots { display: block; width: 10px; height: 16px; }
 .duel-slot-remove { width: 22px; height: 22px; padding: 0; font-size: calc(13px + var(--text-boost)); font-weight: 800; line-height: 1; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r-control); cursor: pointer; }
 .duel-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 6px; }
 .duel-picker-label { margin: 0; font-size: calc(12px + var(--text-boost)); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
 .duel-swap { padding: 5px 12px; font-size: calc(11px + var(--text-boost)); font-weight: 800; background: #fffdf0; border: 2px solid var(--ink); border-radius: var(--r-control); cursor: pointer; }
 .duel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: 34vh; overflow: auto; padding: 2px; }
-.duel-card { display: flex; flex-direction: column; gap: 3px; padding: 5px; font-size: calc(11px + var(--text-boost)); text-align: left; background: #fffdf0; border: 2px solid var(--ink); border-radius: var(--r-control); box-shadow: 3px 3px 0 rgba(24, 16, 24, .3); cursor: pointer; }
-.duel-card.picked { background: var(--y); box-shadow: inset 0 0 0 2px var(--ink), 3px 3px 0 rgba(24, 16, 24, .3); }
-.duel-card:disabled { opacity: .5; cursor: not-allowed; }
-.duel-card-random { background: #ffe9b0; align-items: center; text-align: center; }
-.duel-card-mark { font-size: calc(40px + var(--text-boost)); font-weight: 800; line-height: 1.1; }
-.duel-card-frame { position: relative; display: block; aspect-ratio: 132 / 168; background: radial-gradient(circle at 50% 30%, #ffe9b0, #e88a3a); border: 2px solid var(--ink); overflow: hidden; }
+/* La vetrina non ha schede: il personaggio sta sulla griglia e il nome è
+   l'unica cornice che si concede. Chi non è ancora entrato è una sagoma nera
+   con tre punti interrogativi, spento e non cliccabile, come nella collezione
+   degli amici; chi è in squadra si riconosce dal nome evidenziato, non da un
+   riquadro. */
+.duel-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; font-size: calc(11px + var(--text-boost)); text-align: center; background: none; border: 0; box-shadow: none; cursor: pointer; }
+.duel-card.picked .duel-card-name { padding: 0 5px; background: var(--y); border-radius: var(--r-control); }
+.duel-card.picked .duel-card-frame { filter: drop-shadow(0 0 6px rgba(248, 216, 0, .95)); }
+.duel-card:hover:not(:disabled) .duel-card-frame { transform: translateY(-2px); }
+.duel-card:disabled { cursor: not-allowed; }
+.duel-card.locked { opacity: .55; }
+.duel-card-random { align-items: center; text-align: center; }
+.duel-card-mark { display: grid; place-items: center; width: 58%; aspect-ratio: 1; margin: 0 auto; border: 3px dashed var(--ink); border-radius: 50%; font-size: calc(30px + var(--text-boost)); font-weight: 800; line-height: 1; }
+.duel-card-frame { position: relative; display: block; width: 100%; aspect-ratio: 132 / 168; background: none; border: 0; overflow: visible; transition: transform .12s ease-out; }
+.duel-card-frame-random { display: grid; place-items: center; }
 .duel-card-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.duel-card-silhouette { position: absolute; inset: 18% 24% 8%; background: var(--card, #888); border-radius: 50%; }
+.duel-card-silhouette { position: absolute; inset: 18% 26% 6%; background: var(--card, #8a8a8a); border-radius: 50%; }
+.duel-card-silhouette.locked { background: #0b0b0b; }
+/* Il ritratto dei chiusi è il loro modello, annerito: la sagoma è quella vera,
+   con le orecchie e gli attrezzi che il personaggio si porta addosso. */
+.duel-card-frame.silhouette canvas { filter: brightness(0); }
 .duel-card-name { font-size: calc(12px + var(--text-boost)); font-weight: 800; }
 .duel-card-line { font-size: calc(10px + var(--text-boost)); line-height: 1.3; opacity: .85; }
 .duel-card.boss .duel-card-line { color: var(--r); font-weight: 800; opacity: 1; }

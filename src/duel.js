@@ -46,28 +46,50 @@ export function duelDifficulty(id) {
 const done = (progress, id) => progress?.best?.[id]?.done === true;
 
 /**
- * Chi può salire sul ring: Grisbino, gli amici liberati nel salvataggio e i boss
- * già battuti. Ogni voce: nome, titolo, colore e, per i boss, i dati del modello.
- * L'ordine è stabile: prima Grisbino, poi gli amici nell'ordine delle schede,
- * infine i boss nell'ordine delle tappe.
+ * Tutti i personaggi del gioco in fila, sbloccati e non: la vetrina del
+ * pannello. Ogni voce: nome, titolo, colore, i dati del modello per i boss e
+ * `locked`, che vale vero per chi non è ancora entrato in squadra. L'ordine è
+ * stabile: prima Grisbino, poi gli amici nell'ordine delle schede, infine i
+ * boss già battuti nell'ordine delle tappe.
+ *
+ * Serve perché il pannello deve mostrare anche chi non c'è ancora, come fa la
+ * collezione degli amici: sagoma nera e tre punti interrogativi, nessun nome e
+ * nessun colore. Chi disegna ha il dovere di non stampare niente di questa voce
+ * quando `locked` è vero.
  * @param {object} progress salvataggio della partita
- * @returns {{name:string,title:string,color:number,boss:object|null}[]}
+ * @returns {{name:string,title:string,color:number,boss:object|null,locked:boolean}[]}
  */
-export function duelRoster(progress) {
+export function duelGallery(progress) {
   const cards = [];
   const seen = new Set();
-  const push = (card) => {
-    if (!card || !card.name || seen.has(card.name)) return;
+  // Un nome solo in vetrina. Marie Antoine è sia una scheda sia un boss: la
+  // voce resta quella dell'amico, e batterla in gabbia la toglie dal buio,
+  // perché chi si è visto sul ring non è più un volto da indovinare.
+  const push = (card, locked) => {
+    if (!card || !card.name) return;
+    const at = cards.findIndex((entry) => entry.name === card.name);
+    if (at >= 0) {
+      if (!locked) cards[at] = { ...cards[at], locked: false };
+      return;
+    }
     seen.add(card.name);
-    cards.push(card);
+    cards.push({ ...card, locked: Boolean(locked) });
   };
   const hero = CHARACTERS.grisbino || { name: 'Grisbino', title: 'Grisbino' };
-  push({ name: 'Grisbino', title: hero.title || 'Grisbino', color: Number(hero.color) || 0x8d939c, boss: null });
+  push({ name: 'Grisbino', title: hero.title || 'Grisbino', color: Number(hero.color) || 0x8d939c, boss: null }, false);
   const freed = new Set((Array.isArray(progress?.friends) ? progress.friends : []).filter((name) => typeof name === 'string'));
   for (const character of Object.values(CHARACTERS)) {
-    if (!freed.has(character.name)) continue;
-    push({ name: character.name, title: character.title || character.name, color: Number(character.color) || 0x888888, boss: null });
+    if (!character?.name) continue;
+    push({
+      name: character.name,
+      title: character.title || character.name,
+      color: Number(character.color) || 0x888888,
+      boss: null,
+    }, !freed.has(character.name));
   }
+  // I boss entrano in vetrina solo da battuti: sono sessanta, e sessanta sagome
+  // nere in fondo alla griglia non aiuterebbero nessuno. Il posto dei chiusi è
+  // quello dei personaggi, che sono trenta e si incontrano tutti nella storia.
   for (const level of LEVELS) {
     const boss = level?.boss;
     if (!boss?.name || !done(progress, level.id)) continue;
@@ -76,9 +98,22 @@ export function duelRoster(progress) {
       title: `${boss.name} · boss di ${level.name}`,
       color: Number(boss.color) || 0x888888,
       boss: { kind: boss.kind, name: boss.name, color: Number(boss.color) || 0x888888 },
-    });
+    }, false);
   }
   return cards;
+}
+
+/**
+ * Chi può salire sul ring adesso: Grisbino, gli amici liberati nel salvataggio e
+ * i boss già battuti. È la vetrina senza i chiusi, e resta la sola lista che le
+ * regole accettano quando si schiera qualcuno.
+ * @param {object} progress salvataggio della partita
+ * @returns {{name:string,title:string,color:number,boss:object|null}[]}
+ */
+export function duelRoster(progress) {
+  return duelGallery(progress)
+    .filter((card) => !card.locked)
+    .map(({ locked, ...card }) => card);
 }
 
 /**
@@ -137,12 +172,34 @@ export function duelTeamAdd(team, name, roster) {
   if (current.length >= DUEL_SIZE) return current;
   const allowed = duelNames(roster);
   if (allowed.length && !allowed.includes(name)) return current;
+  // La vetrina porta anche i chiusi: chi è ancora al buio non si schiera,
+  // nemmeno se il nome arriva da un clic o da un salvataggio storto.
+  const card = (Array.isArray(roster) ? roster : []).find((entry) => entry?.name === name);
+  if (card?.locked) return current;
   return [...current, name];
 }
 
 export function duelTeamRemove(team, name) {
   const current = Array.isArray(team) ? team.filter((entry) => typeof entry === 'string') : [];
   return current.filter((entry) => entry !== name);
+}
+
+/**
+ * Sposta un posto dentro la squadra: l'ordine della lista è l'ordine d'ingresso
+ * sul ring. Non solleva mai e non inventa posti: se l'indice di partenza non
+ * esiste, o se la destinazione è la stessa, torna la squadra com'era. La lista
+ * in ingresso non viene toccata.
+ */
+export function duelTeamMove(team, from, to) {
+  const list = Array.isArray(team) ? team.filter((entry) => typeof entry === 'string') : [];
+  const start = Number(from), target = Number(to);
+  if (!Number.isInteger(start) || start < 0 || start >= list.length) return list;
+  if (!Number.isInteger(target)) return list;
+  const dest = Math.max(0, Math.min(list.length - 1, target));
+  if (dest === start) return list;
+  const [moved] = list.splice(start, 1);
+  list.splice(dest, 0, moved);
+  return list;
 }
 
 /** La squadra pronta per entrare in campo: solo nomi validi, mai doppioni. */
