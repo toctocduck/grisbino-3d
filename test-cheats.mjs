@@ -425,7 +425,7 @@ test('console e interfaccia esistono nel DOM e nei fogli di stile', () => {
   const csso = (rule) => {
     const found = css.match(new RegExp(`\\${rule.replace('.', '.')} \\{([^}]*)\\}`));
     assert.ok(found, `manca la regola ${rule}`);
-    const size = found[1].match(/font-size:\s*([\d.]+)px/);
+    const size = found[1].match(/font-size:\s*(?:calc\()?([\d.]+)px/);
     return size ? Number(size[1]) : null;
   };
   for (const rule of ['.console-note', '.console-family', '.console-family-count', '.console-usage', '.console-summary', '.console-alias']) {

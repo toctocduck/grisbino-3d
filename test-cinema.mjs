@@ -294,7 +294,7 @@ test('i nomi del cartello VS sono leggibili: non una didascalia da 12px', () => 
     return found[1];
   };
   const clampOf = (selector) => {
-    const match = rule(selector).match(/font-size: clamp\(([\d.]+)px, ([\d.]+)vw, ([\d.]+)px\)/);
+    const match = rule(selector).match(/font-size: clamp\(calc\(([\d.]+)px \+ var\(--text-boost\)\), ([\d.]+)vw, calc\(([\d.]+)px \+ var\(--text-boost\)\)\)/);
     assert.ok(match, `${selector}: font-size non è un clamp in px e vw`);
     return match.slice(1).map(Number);
   };
@@ -310,7 +310,7 @@ test('i nomi del cartello VS sono leggibili: non una didascalia da 12px', () => 
   // Sul telefono si stringono ma restano sopra i 14px.
   const narrow = css.match(/@media \(max-width: 520px\) \{([\s\S]*?)\n\}/);
   assert.ok(narrow, 'manca il blocco per gli schermi stretti');
-  const phone = narrow[1].match(/\.cinema-vs-name \{[^}]*font-size: clamp\((\d+)px/);
+  const phone = narrow[1].match(/\.cinema-vs-name \{[^}]*font-size: clamp\(calc\((\d+)px/);
   assert.ok(phone && Number(phone[1]) >= 14, 'sul telefono i nomi tornano microscopici');
 });
 

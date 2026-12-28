@@ -261,7 +261,7 @@ test('la scheda dice anche il colpo, con il nome che mostra l’HUD', () => {
   const shotAt = ui.indexOf("element('p', 'codex-shot'");
   assert.ok(affinityAt > 0 && shotAt > affinityAt, 'il colpo deve stare sotto la natura');
   const css = read('./src/style.css');
-  assert.match(css, /\.codex-shot \{[^}]*font-size: 12px/, 'manca lo stile della riga del colpo');
+  assert.match(css, /\.codex-shot \{[^}]*font-size: calc\(12px/, 'manca lo stile della riga del colpo');
   assert.match(css, /\.codex-shot \{[^}]*font-weight: 800/, 'la riga del colpo non si distingue dal testo');
 });
 

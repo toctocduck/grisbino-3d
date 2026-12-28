@@ -171,7 +171,7 @@ test('l\'hub è un elenco verticale con tutti i contenuti del gioco', () => {
   assert.ok(menu.includes('id="cards"'), 'manca il riquadro della mappa');
   assert.ok(menu.includes('id="btn-home"'), 'manca il ritorno alla home');
   assert.ok(/\.hub-body \{[^}]*grid-template-columns/s.test(css), 'l’hub non è a due colonne');
-  assert.ok(/\.hub-item \{[^}]*font-size: 18px/s.test(css), 'le voci del menu non sono più grandi di prima');
+  assert.ok(/\.hub-item \{[^}]*font-size: calc\(18px/s.test(css), 'le voci del menu non sono più grandi di prima');
 });
 
 test('la pagina del libro è il tomo, con le due introduzioni', () => {
