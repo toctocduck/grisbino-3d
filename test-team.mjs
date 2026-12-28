@@ -347,7 +347,7 @@ test('il pannello si apre solo a partita finita, e solo dalla mappa', () => {
   assert.ok(panels.includes('if (!api.wavesOpen()) { api.launchLevel(index); return false; }'), 'la scelta squadra deve valere solo a storia finita');
   assert.ok(panels.includes("openPanel('team', null, { levelIndex: index })"));
   assert.ok(panels.includes("onStart: (team) => api.startWaves(teamSquad(team))"), 'le ondate ricevono la squadra senza Grisbino');
-  assert.ok(panels.includes("onStart: (team) => api.launchLevel(index, { team })"), 'la tappa riceve la squadra intera');
+  assert.ok(panels.includes("onStart: (team) => { g.state = 'menu'; api.launchLevel(index, { team }); }"), 'la tappa riceve la squadra intera');
   const main = read('./src/main.js');
   assert.ok(main.includes('ui.renderMenu(progress, api.playLevel, api.launchMinigame, api.openBossRushPanel);'), 'la mappa deve passare dalla scelta della squadra');
   assert.ok(!main.includes('ui.renderMenu(progress, api.launchLevel,'), 'la mappa chiama ancora il livello diretto');

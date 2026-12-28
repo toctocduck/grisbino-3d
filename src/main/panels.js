@@ -87,7 +87,9 @@ function openPanel(name, back = null, options = {}) {
     ui.openTeam(progress, {
       mode: 'level',
       note: def ? `${def.name} · ${def.sub}` : '',
-      onStart: (team) => api.launchLevel(index, { team }),
+      // Lo stato torna al menu prima di entrare: la barra di caricamento si
+      // apre con lo stato di sempre, non con uno che aspetta una scelta.
+      onStart: (team) => { g.state = 'menu'; api.launchLevel(index, { team }); },
     });
   }
 }
