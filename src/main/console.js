@@ -105,7 +105,7 @@ function closeConsole() {
   if (cheatReturn === 'paused') { g.state = 'paused'; ui.renderPauseCommands(); api.syncCameraModeRow(true); ui.show(ui.pause, true); return; }
   if (cheatReturn === 'menu') {
     g.state = 'menu';
-    ui.renderMenu(progress, api.launchLevel, api.launchMinigame, api.openBossRushPanel);
+    ui.renderMenu(progress, api.playLevel, api.launchMinigame, api.openBossRushPanel);
     ui.show(ui.menu, ui.screen !== 'home');
     ui.show(ui.home, ui.screen === 'home');
     return;
@@ -132,7 +132,7 @@ function submitCheat(line) {
   if (result.save) persist();
   applyCheatMods(g.player, cheats);
   if (result.close) closeConsole();
-  else if (g.state === 'menu') ui.renderMenu(progress, api.launchLevel, api.launchMinigame, api.openBossRushPanel);
+  else if (g.state === 'menu') ui.renderMenu(progress, api.playLevel, api.launchMinigame, api.openBossRushPanel);
 }
 
   return { cheatActions, cheatContext, closeConsole, openConsole, submitCheat };

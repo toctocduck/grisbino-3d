@@ -142,7 +142,7 @@ const g = {
   gems: [], crates: [], enemies: [], friends: [], checkpoints: [], springs: [], decor: [], doors: [], thrown: [], relics: [],
   portal: null, boot: null, boss: null, bosses: [], shots: [],
   goalCount: 0, gemTotal: 0, gemGoal: 0, kills: 0, time: 0, hints: new Set(), freedNow: 0, bossDone: false, relicTotal: 0,
-  usedAvatars: [], fallenAvatars: [], zoneKey: '', zoneFreed: [], slices: 0, throwCd: 0,
+  usedAvatars: [], fallenAvatars: [], zoneKey: '', zoneFreed: [], teamPick: [], slices: 0, throwCd: 0,
   // Colpi per personaggio: un nome assente vale il tetto pieno, quindi si parte
   // con tutte le munizioni e si scrivono solo i personaggi che hanno sparato.
   ammo: {}, noShotT: 0,
@@ -562,7 +562,7 @@ addEventListener('keydown', (event) => {
   }
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
   if (event.code === 'Escape' && !event.repeat && g.state === 'credits' && creditsReturn) { closeCreditsPanel(); return; }
-  if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library', 'commands', 'ost', 'settings'].includes(g.state)) { closePanel(); return; }
+  if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library', 'commands', 'ost', 'settings', 'team'].includes(g.state)) { closePanel(); return; }
   // Durante la regia il tasto lo consuma handleSystemInput, una volta sola: da
   // qui si blocca solo lo scorrimento della pagina.
   if (g.state === 'cinema' && !event.repeat && ['Space', 'Enter', 'Escape'].includes(event.code)) {

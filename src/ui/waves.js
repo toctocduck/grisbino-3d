@@ -1,8 +1,6 @@
 import { $, element } from './dom.js';
-import { natureSummary } from '../affinity.js';
 import { BOSS_RUSH_BOSSES, BOSS_RUSH_TITLE, mutatorSummary, normalizeBossRushRecord } from '../boss-rush.js';
-import { CHARACTERS, LEVELS } from '../levels.js';
-import { WAVES_SQUAD_MAX, WAVES_TITLE, WAVES_ZONES } from '../waves.js';
+import { LEVELS } from '../levels.js';
 
 // Schermata waves: solo i suoi metodi, nessuno stato condiviso oltre a this.
 export const wavesScreen = {
@@ -10,96 +8,6 @@ export const wavesScreen = {
     const levels = LEVELS.filter((level) => !level.legacy);
     const done = levels.filter((level) => progress?.best?.[level.id]?.done === true).length;
     return { done, total: levels.length, open: levels.length > 0 && done >= levels.length };
-  }
-
-  /**
-   * Pannello della modalità a ondate: la squadra si compone a mano, fino a
-   * quattro amici liberati. La scelta vive nel pannello e viene passata a
-   * main.js solo al via, così aprire e chiudere non cambia la partita.
-   */,
-  openWaves(progress, info = {}) {
-    const ready = this.wavesReady(progress);
-    this.wavesInfo = {
-      best: Math.max(0, Math.floor(Number(info.best) || 0)),
-      friends: Array.isArray(info.friends) ? [...new Set(info.friends)] : [],
-      onStart: typeof info.onStart === 'function' ? info.onStart : null,
-      open: info.open ?? ready.open,
-    };
-    const title = $('waves-title');
-    if (title) title.textContent = WAVES_TITLE;
-    this.waveSquad = [];
-    this.renderWaves();
-    this.show(this.waves, true);
-  }
-,
-  toggleWaveSquad(name) {
-    if (typeof name !== 'string') return [];
-    const index = this.waveSquad.indexOf(name);
-    if (index >= 0) this.waveSquad.splice(index, 1);
-    else if (this.waveSquad.length < WAVES_SQUAD_MAX) this.waveSquad.push(name);
-    this.renderWaves();
-    return this.waveSquad;
-  }
-,
-  renderWaves() {
-    const info = this.wavesInfo || {};
-    const record = $('waves-record');
-    if (record) {
-      record.textContent = info.best > 0
-        ? `Record: ondata ${info.best}. Ogni tre ondate si apre una zona dell'arena, fino a ${WAVES_ZONES}.`
-        : `Nessun record: la prima ondata sono quattro nemici, poi tre in più a ogni giro.`;
-    }
-    const help = $('waves-help');
-    if (help) {
-      help.textContent = info.open === false
-        ? 'Si sblocca a partita finita: completa tutte le tappe della storia.'
-        : 'Scegli fino a quattro amici: combattono da soli e, quando chi è in campo è ko, il comando passa al successivo.';
-    }
-    const squad = $('waves-squad');
-    if (squad) {
-      squad.replaceChildren();
-      squad.appendChild(element('p', 'waves-squad-title', `Squadra ${this.waveSquad.length}/${WAVES_SQUAD_MAX}`));
-      for (const name of this.waveSquad) {
-        const chip = element('button', 'waves-chip');
-        chip.type = 'button';
-        chip.textContent = `${name} · ${natureSummary(name)}`;
-        chip.addEventListener('click', () => this.toggleWaveSquad(name));
-        squad.appendChild(chip);
-      }
-      if (!this.waveSquad.length) squad.appendChild(element('p', 'waves-squad-empty', 'Nessun amico scelto: Grisbino entrerebbe da solo e la modalità non parte.'));
-    }
-    const list = $('waves-list');
-    if (list) {
-      list.replaceChildren();
-      const friends = Array.isArray(info.friends) ? info.friends : [];
-      if (!friends.length) list.appendChild(element('p', 'waves-empty', 'Nessun amico liberato: senza squadra l’arena resta chiusa.'));
-      for (const name of friends) {
-        const character = Object.values(CHARACTERS).find((entry) => entry.name === name);
-        const picked = this.waveSquad.includes(name);
-        const button = element('button', `waves-friend${picked ? ' picked' : ''}`);
-        button.type = 'button';
-        button.dataset.friend = name;
-        button.setAttribute('aria-pressed', picked ? 'true' : 'false');
-        button.appendChild(element('b', '', name));
-        button.appendChild(element('small', '', natureSummary(name)));
-        button.title = character?.title || name;
-        button.addEventListener('click', () => this.toggleWaveSquad(name));
-        list.appendChild(button);
-      }
-    }
-    const start = $('btn-waves-start');
-    if (start) {
-      // Senza amici liberati la modalità resta giocabile in solitaria: il
-      // pulsante si spegne solo se c'è una scelta da fare e non è stata fatta.
-      const hasFriends = Array.isArray(info.friends) && info.friends.length > 0;
-      const blocked = info.open === false || (hasFriends && !this.waveSquad.length);
-      start.disabled = Boolean(blocked);
-      start.onclick = () => {
-        if (start.disabled) return;
-        info.onStart?.([...this.waveSquad]);
-      };
-    }
-    return { squad: [...this.waveSquad] };
   }
 
   /** Fine partita a ondate: ondata raggiunta, uccisioni e record. */,

@@ -25,6 +25,8 @@ import { LoadingScreen } from '../loading-screen.js';
 import { pickLoadingTip } from '../loading-tips.js';
 import { showcaseFor } from '../loading-showcase.js';
 import { applyCheatMods } from '../cheats.js';
+import { teamSquad } from '../team.js';
+import { WAVES_SQUAD_MAX } from '../waves.js';
 
 export function createLevelScreen(api) {
   const { canvas, cheats, g, hemi, hint, input, persist, playerLight, progress, scene, sun, ui, fx, minigames } = api;
@@ -190,6 +192,13 @@ function startLevel(index, options = {}) {
   // livello non c'è nessuno in panchina, e i liberati entrano man mano che si
   // aprono le gabbie.
   if (zone.reset) { g.zoneFreed = []; g.zoneAvatar = null; g.zoneLives = null; }
+  // La squadra scelta dal pannello (solo a partita finita, vedi playLevel in
+  // src/main/panels.js) viaggia con la tappa: i quattro amici sono le riserve
+  // di questa partita anche se non appartengono alla zona, e restano in
+  // panchina fino alla fine del livello. Senza squadra scelta il campo è
+  // vuoto, come sempre.
+  g.teamPick = [...new Set(teamSquad(options.team))].slice(0, WAVES_SQUAD_MAX);
+  if (g.teamPick.length) g.zoneFreed = [...new Set([...g.teamPick, ...g.zoneFreed])];
   // Vite in ingresso: dotazione piena della specie all'ingresso in zona, poi una
   // in più rispetto a quelle rimaste alla fine della tappa precedente (chi chiude
   // la tappa 1 con tre vite comincia la 2 con quattro e la barra piena).

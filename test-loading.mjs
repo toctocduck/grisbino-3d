@@ -545,7 +545,9 @@ test('main.js apre ogni tappa con il caricamento, non solo la prima', () => {
   assert.ok(main.indexOf('input.pollGamepads(dt)') > stop, 'il gioco consuma input durante il caricamento');
   // Tutti gli ingressi deliberati passano di lì.
   assert.ok(main.includes('launchLevel(resumeLevelIndex(progress))'), 'il pulsante Gioca salta la barra');
-  assert.ok(main.includes('ui.renderMenu(progress, api.launchLevel, api.launchMinigame, api.openBossRushPanel)'), 'la mappa salta la barra');
+  // api.playLevel è il giro della mappa: a storia finita passa prima dalla
+  // scelta della squadra, poi entra dal solito api.launchLevel, barra compresa.
+  assert.ok(main.includes('ui.renderMenu(progress, api.playLevel, api.launchMinigame, api.openBossRushPanel)'), 'la mappa salta la barra');
   assert.ok(main.includes('ui.showWorldMap(progress, launchLevel, launchMinigame, openBossRushPanel)'), 'la scorciatoia mappa salta la barra');
   assert.ok(main.includes('launchLevel(g.levelIndex)'), 'la riprova dopo il game over salta la barra');
   assert.ok(main.includes('launchDaily()'), 'la corsa del giorno salta la barra');

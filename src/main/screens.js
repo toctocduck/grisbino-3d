@@ -16,7 +16,7 @@ function clearScreens() {
   api.homePlayer.stop();
   ui.clearDamage();
   ui.show(ui.hud, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
-  ui.show(ui.gameover, false); ui.show(ui.wavesover, false); ui.show(ui.waves, false);
+  ui.show(ui.gameover, false); ui.show(ui.wavesover, false); ui.show(ui.teamPanel, false);
   ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false);
   ui.show(ui.commands, false); ui.show(ui.settings, false);
   ui.closeCinema(); ui.show(ui.credits, false); ui.closeLibrary();
@@ -47,7 +47,7 @@ function toMenu() {
   clearScreens();
   ui.show(ui.home, false); ui.show(ui.menu, true);
   ui.setScreen('hub');
-  ui.renderMenu(progress, api.launchLevel, api.launchMinigame, api.openBossRushPanel);
+  ui.renderMenu(progress, api.playLevel, api.launchMinigame, api.openBossRushPanel);
   // Musica procedurale della home: parte al primo gesto utente, che sblocca
   // il contesto audio. Fino a quel momento resta il menu silenzioso.
   audioBridge.menuMusic(true);

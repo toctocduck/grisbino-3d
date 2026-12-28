@@ -223,7 +223,9 @@ test('pagina, stile e gioco hanno i pezzi della gabbia', () => {
   }
   assert.ok(main.includes("g.mode === 'bossrush' ? stepBossRush : g.mode === 'daily' ? stepDaily : step"), 'il ciclo non gioca la gabbia');
   assert.ok(main.includes("new Boss(g, { kind: foe.kind"), 'il boss della fila non viene creato');
-  assert.ok(main.includes("ui.renderMenu(progress, api.launchLevel, api.launchMinigame, api.openBossRushPanel)"), 'la mappa non riceve il pannello della gabbia');
+  // La mappa passa da api.playLevel, che a storia finita apre la scelta della
+  // squadra e altrimenti entra dritto nel livello: la gabbia arriva lo stesso.
+  assert.ok(main.includes("ui.renderMenu(progress, api.playLevel, api.launchMinigame, api.openBossRushPanel)"), 'la mappa non riceve il pannello della gabbia');
   // Il clic sulla gabbia deve sopravvivere al giro mappa → zona → mappa.
   assert.equal((ui.match(/this\.renderMenu\(progress, onPlay, onMinigame, onBonus\);/g) || []).length, 2, 'la mappa perde il clic sulla gabbia');
   assert.ok(main.includes('ui.showWorldMap(progress, launchLevel, launchMinigame, openBossRushPanel)'), 'la scorciatoia della mappa non conosce la gabbia');

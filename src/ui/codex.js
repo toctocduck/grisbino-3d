@@ -128,7 +128,7 @@ export const codexScreen = {
   /** Il modello di un pannello gira anche fuori dal gioco: vale per entrambi. */,
   updatePanelModel(dt) {
     const open = (node) => Boolean(node) && !node.classList.contains('hidden');
-    if (!open(this.codex) && !open(this.collection)) return;
+    if (!open(this.codex) && !open(this.collection) && !open(this.teamPanel)) return;
     this.viewer?.update(dt);
   }
 

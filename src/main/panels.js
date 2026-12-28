@@ -5,7 +5,9 @@
 // c'è nessun riferimento al bootstrap: se serve qualcosa, si aggiunge ad api.
 import { audioBridge } from '../audio-bridge.js';
 import { drawMutators } from '../boss-rush.js';
+import { LEVELS } from '../levels.js';
 import { resumeLevelIndex } from '../progression.js';
+import { teamSquad } from '../team.js';
 
 export function createPanelsScreen(api) {
   const { camera, g, progress, retro, ui } = api;
@@ -14,7 +16,7 @@ let panelReturn = null; // 'menu' oppure 'pause'
 // Da dove si torna chiudendo i titoli di coda aperti dal menu; null quando i
 // titoli arrivano dalla fine dell'avventura.
 
-function openPanel(name, back = null) {
+function openPanel(name, back = null, options = {}) {
   const fromPause = g.state === 'paused';
   // Da dove si torna: la pausa se si arriva dal livello, la home se il pannello
   // è stato aperto dalla porta del tomo, altrimenti l'hub del gioco.
@@ -68,12 +70,24 @@ function openPanel(name, back = null) {
     });
   }
   else if (name === 'waves') {
-    // Solo a storia finita: il pannello lo dice anche quando il pulsante è
-    // spento, così il lucchetto non resta un mistero.
+    // Solo a storia finita: chi arriva qui ha già tutte le tappe completate,
+    // quindi la squadra si sceglie dal pieno.
     g.state = 'waves';
-    ui.openWaves(progress, {
-      best: api.wavesBest(), friends: progress.friends, open: api.wavesOpen(),
-      onStart: (squad) => { ui.show(ui.waves, false); api.startWaves(squad); },
+    ui.openTeam(progress, {
+      mode: 'waves', record: api.wavesBest(),
+      onStart: (team) => api.startWaves(teamSquad(team)),
+    });
+  }
+  else if (name === 'team') {
+    // Rigiocata di una tappa a storia finita: la squadra scelta entra come
+    // riserva in quella partita (vedi `options.team` in src/main/level.js).
+    g.state = 'team';
+    const index = Math.max(0, Math.floor(Number(options.levelIndex) || 0));
+    const def = LEVELS[index];
+    ui.openTeam(progress, {
+      mode: 'level',
+      note: def ? `${def.name} · ${def.sub}` : '',
+      onStart: (team) => api.launchLevel(index, { team }),
     });
   }
 }
@@ -81,12 +95,12 @@ function openPanel(name, back = null) {
 function closePanel() {
   if (g.state === 'ost') api.ostPlayer.stop();
   ui.show(ui.ost, false);
-  ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.waves, false);
+  ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.teamPanel, false);
   ui.show(ui.bossrush, false);
   ui.show(ui.commands, false);
   ui.show(ui.settings, false);
   ui.closeLibrary();
-  ui.viewer?.stop();
+  ui.closeTeam();
   const back = panelReturn; panelReturn = null;
   if (back === 'pause' && g.world && g.player) {
     g.state = 'paused'; ui.renderPauseCommands(); api.syncCameraModeRow(true); ui.show(ui.pause, true);
@@ -115,6 +129,7 @@ document.getElementById('btn-codex')?.addEventListener('click', () => openPanel(
 document.getElementById('btn-collection')?.addEventListener('click', () => openPanel('collection'));
 document.getElementById('btn-saves')?.addEventListener('click', () => openPanel('saves'));
 document.getElementById('btn-waves')?.addEventListener('click', () => openPanel('waves'));
+document.getElementById('btn-team-close')?.addEventListener('click', closePanel);
 // La corsa del giorno parte dritta dal suo pulsante: non c'è niente da scegliere.
 document.getElementById('btn-daily')?.addEventListener('click', () => api.launchDaily());
 document.getElementById('btn-library')?.addEventListener('click', () => openPanel('library'));
@@ -134,9 +149,22 @@ document.getElementById('btn-pause-camera-top')?.addEventListener('change', () =
 // bootstrap una volta montate tutte le schermate (vedi src/main.js).
 document.getElementById('btn-pause-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-pause-saves')?.addEventListener('click', () => openPanel('saves'));
-for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-waves-close', 'btn-library-close', 'btn-bossrush-close', 'btn-ost-close']) {
+for (const id of ['btn-codex-close', 'btn-collection-close', 'btn-saves-close', 'btn-library-close', 'btn-bossrush-close', 'btn-ost-close']) {
   document.getElementById(id)?.addEventListener('click', closePanel);
 }
 
-  return { closePanel, openPanel };
+/**
+ * La tappa scelta dalla mappa. A storia finita e solo lì passa prima dalla
+ * scelta della squadra: la squadra schierata combatte con Grisbino in quella
+ * partita. Prima dell'ultima zona il livello entra dritto, come è sempre stato,
+ * e i due percorsi che non sono una scelta dalla mappa (il pulsante «Gioca»
+ * della home e il ritorno dopo un game over) chiamano `launchLevel` diretto.
+ */
+function playLevel(index) {
+  if (!api.wavesOpen()) { api.launchLevel(index); return false; }
+  openPanel('team', null, { levelIndex: index });
+  return true;
+}
+
+  return { closePanel, openPanel, playLevel };
 }

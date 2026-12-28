@@ -92,7 +92,7 @@ function startWaves(squadNames = []) {
   api.cameraRig.options.distance = api.camDistance;
   api.resetCameraBehind();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
-  ui.show(ui.wavesover, false); ui.show(ui.waves, false);
+  ui.show(ui.wavesover, false); ui.show(ui.teamPanel, false);
   ui.setRule('Sopravvivi alle ondate');
   ui.show(ui.hud, true); ui.show(hint, true);
   ui.setBoss(null);

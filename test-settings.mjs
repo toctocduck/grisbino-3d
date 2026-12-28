@@ -273,7 +273,7 @@ test('il pannello si apre dalla home e dall\'hub e si chiude da tutti i ritorni'
   const main = read('./src/main.js');
   assert.ok(importsFrom(main, 'loadSettings', './settings.js'), 'il bootstrap non legge il carattere salvato');
   assert.ok(main.includes('ui.applyFont(loadSettings().font)'), 'il carattere salvato non vale all\'avvio');
-  assert.ok(main.includes("'settings'].includes(g.state)"), 'Escape non chiude le impostazioni');
+  assert.ok(main.includes("'settings', 'team'].includes(g.state)"), 'Escape non chiude le impostazioni');
   assert.ok(main.includes("openPanel('settings')"), 'manca l\'apertura del pannello');
   assert.ok(main.includes("getElementById('btn-settings-home')"), 'la label della home non è collegata');
   assert.ok(main.includes("getElementById('btn-settings-hub')"), 'la voce dell\'hub non è collegata');

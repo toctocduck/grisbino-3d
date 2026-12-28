@@ -22,7 +22,7 @@ export class UICore {
     this.home = $('home'); this.screen = 'home';
     this.homeHandlers = {}; this.homePlayerId = null;
     this.seekHandlers = {}; this.seekRatios = {}; this.seeking = {};
-    this.waves = $('waves'); this.wavesover = $('wavesover');
+    this.teamPanel = $('team'); this.wavesover = $('wavesover');
     this.bossrush = $('bossrush'); this.bossrushover = $('bossrushover');
     this.cinema = $('cinema'); this.credits = $('credits');
     // Zona 0: pannello della prova e relativo contatore in HUD.
@@ -33,7 +33,8 @@ export class UICore {
     this.viewer = null; this.codexIndex = 0; this.collectionIndex = 0;
     this.bookViewer = null; this.summarizeLibrary = null; this.libraryToken = 0;
     this.collectionButtons = []; this.collectionProgress = null;
-    this.waveSquad = []; this.wavesInfo = null; this.bossRushInfo = null;
+    this.teamNames = []; this.teamInfo = null; this.teamFocus = ''; this.teamPortraits = null;
+    this.bossRushInfo = null;
     this.cut = null; this.cutIndex = 0;
     this.cinemaScript = null; this.cinemaKey = null;
     this.touchDevice = touchUi;

@@ -89,7 +89,7 @@ function startBossRush() {
   api.cameraRig.options.distance = api.camDistance;
   api.resetCameraBehind();
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(ui.gameover, false);
-  ui.show(ui.wavesover, false); ui.show(ui.waves, false);
+  ui.show(ui.wavesover, false); ui.show(ui.teamPanel, false);
   ui.show(ui.bossrush, false); ui.show(ui.bossrushover, false);
   ui.setRule('Sette boss, cuori che non tornano');
   ui.show(ui.hud, true); ui.show(hint, true);

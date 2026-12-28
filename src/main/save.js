@@ -39,7 +39,7 @@ async function importSaveFile(file) {
   Object.assign(progress, result.progress);
   persist();
   ui.setSaveStatus(`Caricato: ${completedCount()} livelli completati, ${progress.friends.length} amici, ${Object.keys(progress.collectibles || {}).length} cimeli.`, 'ok');
-  if (g.state === 'saves') ui.renderMenu(progress, api.launchLevel, api.launchMinigame, api.openBossRushPanel);
+  if (g.state === 'saves') ui.renderMenu(progress, api.playLevel, api.launchMinigame, api.openBossRushPanel);
 }
 document.getElementById('btn-save-download')?.addEventListener('click', downloadSave);
 document.getElementById('btn-save-load')?.addEventListener('click', () => saveFileInput?.click());
@@ -85,7 +85,7 @@ function confirmProgressReset() {
   ui.setSaveStatus('Progressi azzerati: si riparte dalla prima lezione, con Grisbino scalzo.', 'ok');
   // Il menu dietro al pannello deve dire la verità subito: niente «Continua»,
   // niente ondate accese, contatori a zero.
-  ui.renderMenu(progress, api.launchLevel, api.launchMinigame, api.openBossRushPanel);
+  ui.renderMenu(progress, api.playLevel, api.launchMinigame, api.openBossRushPanel);
   resetAskButton?.focus?.();
 }
 

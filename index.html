@@ -563,18 +563,37 @@
     </div>
   </div>
 
-  <div id="waves" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="waves-title">
-    <div class="panel waves-panel">
+  <!-- Scelta della squadra: cinque posti, Grisbino in testa. Si apre a partita
+       finita e solo lì, sia prima delle ondate sia prima di rigiocare una tappa
+       dalla mappa. Il canvas del modello non nasce qui: è quello condiviso dei
+       pannelli (vedi ensureViewer in src/ui/codex.js) e si sposta in
+       #team-model-wrap quando questo pannello si apre. -->
+  <div id="team" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="team-title">
+    <div class="panel team-panel">
       <header class="panel-head">
-        <h2 id="waves-title">GRISBINO CI HAI ROTTO IL C4220!</h2>
-        <button id="btn-waves-close" class="close-x" type="button" aria-label="Chiudi le ondate">Chiudi</button>
+        <h2 id="team-title">Scegli la squadra</h2>
+        <button id="btn-team-close" class="close-x" type="button" aria-label="Chiudi la scelta della squadra">Chiudi</button>
       </header>
-      <p id="waves-record" class="waves-record"></p>
-      <p id="waves-help" class="waves-help"></p>
-      <div id="waves-squad" class="waves-squad"></div>
-      <div id="waves-list" class="waves-list" role="group" aria-label="Amici disponibili per la squadra"></div>
+      <p id="team-mode" class="team-mode"></p>
+      <p id="team-record" class="team-record"></p>
+      <p id="team-note" class="team-note"></p>
+      <div class="team-layout">
+        <div class="team-preview">
+          <div id="team-model-wrap" class="team-model-wrap"></div>
+          <p id="team-pick-name" class="team-pick-name"></p>
+          <p id="team-pick-title" class="team-pick-title"></p>
+          <p id="team-pick-nature" class="team-pick-nature"></p>
+        </div>
+        <div class="team-seats">
+          <p class="team-seats-title">Squadra <span id="team-count">0/5</span></p>
+          <ol id="team-slots" class="team-slots"></ol>
+          <p id="team-readiness" class="team-readiness"></p>
+        </div>
+      </div>
+      <div id="team-grid" class="team-grid" role="group" aria-label="Personaggi selezionabili"></div>
       <div class="panel-actions">
-        <button id="btn-waves-start" type="button">Entra nell’arena</button>
+        <button id="btn-team-clear" type="button">Svuota</button>
+        <button id="btn-team-start" type="button">Squadra 1/5</button>
       </div>
     </div>
   </div>

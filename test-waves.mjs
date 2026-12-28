@@ -413,17 +413,21 @@ test('il pannello delle ondate esiste, si apre dal menu e dice il nome della mod
   const ui = read('./src/ui.js');
   const css = read('./src/style.css');
   assert.ok(html.includes('id="btn-waves"'), 'manca il pulsante nel menu');
-  assert.ok(html.includes('id="waves"'), 'manca il pannello');
   assert.ok(html.includes('id="wavesover"'), 'manca il finale');
-  assert.ok(html.includes(WAVES_TITLE), 'il nome della modalità deve comparire');
-  assert.ok(html.includes('id="btn-waves-start"'));
   assert.ok(html.includes('id="btn-wavesover-menu"'));
-  assert.ok(ui.includes('openWaves(progress, info = {})'));
-  assert.ok(ui.includes('toggleWaveSquad(name)'));
+  // La squadra non si compone più dentro il pannello delle ondate: a partita
+  // finita si passa dal pannello #team, che serve anche alla rigiocata di una
+  // tappa. Il nome della modalità resta, ma lo scrive la schermata della
+  // squadra (src/ui/team.js).
+  assert.ok(!html.includes('id="waves-list"'), 'la vecchia lista della squadra è rimasta in pagina');
+  assert.ok(!html.includes('id="btn-waves-start"'), 'il vecchio via delle ondate è rimasto in pagina');
+  assert.ok(html.includes('id="team"'), 'manca il pannello della squadra');
+  assert.ok(ui.includes('openTeam(progress, info = {})'));
+  assert.ok(ui.includes('WAVES_TITLE'), 'il nome della modalità deve comparire nel pannello della squadra');
   assert.ok(ui.includes('renderWavesOver(stats = {}, onMenu)'));
   assert.ok(ui.includes('wavesReady(progress)'));
-  assert.ok(css.includes('.waves-list'));
-  assert.ok(css.includes('.waves-friend.picked'));
+  assert.ok(css.includes('.team-grid'));
+  assert.ok(css.includes('.team-card.picked'));
 });
 
 test('il record delle ondate entra nei salvataggi senza rompere i vecchi file', () => {

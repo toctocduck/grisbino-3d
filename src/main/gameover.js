@@ -47,8 +47,12 @@ function swapToReserve(reserve, hearts, fallen = null) {
  */
 function availableFriends() {
   const roster = zoneFriendNames(LEVELS, LEVELS[g.levelIndex]);
-  if (cheats.revealFriends === true) return roster;
-  return zonePool(g.zoneFreed, roster);
+  // La squadra scelta dal pannello vale in ogni zona: non è filtrata dal
+  // roster della tappa, altrimenti un amico di un'altra regione non potrebbe
+  // mai entrare in campo nella partita in cui è stato schierato.
+  const picked = Array.isArray(g.teamPick) ? g.teamPick : [];
+  if (cheats.revealFriends === true) return [...new Set([...picked, ...roster])];
+  return [...new Set([...picked, ...zonePool(g.zoneFreed, roster)])];
 }
 
 /** Nomi degli amici in gabbia nella tappa corrente: non sono riserve valide. */
