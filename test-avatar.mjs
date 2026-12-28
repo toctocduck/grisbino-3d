@@ -87,6 +87,10 @@ test('buildFriendAvatar espone il rig minimo usato dall’animazione', () => {
 });
 
 const colorOf = (mesh) => {
+  // Con la texture dipinta il colore del materiale è bianco: quello vero è
+  // quello salvato accanto al disegno.
+  const painted = mesh.material?.userData?.paint?.color;
+  if (painted !== undefined) return painted;
   const color = mesh.material?.color;
   if (!color) return -1;
   return Number(typeof color.getHex === 'function' ? color.getHex() : color.value);
@@ -128,7 +132,7 @@ test('la chitarra di Alex è un pezzo solo: corpo, manico e paletta si toccano',
   const guitar = body.children.find((child) => child.name === 'chitarra');
   assert.ok(guitar, 'la chitarra deve essere un gruppo unico');
   const pieces = meshesOf(guitar);
-  assert.ok(pieces.length >= 12, `chitarra troppo povera: ${pieces.length}`);
+  assert.ok(pieces.length >= 9, `chitarra troppo povera: ${pieces.length}`);
   const vertical = (mesh) => {
     const info = geometryOf(mesh);
     const half = info.type.includes('Sphere') ? (info.radius || 0) * (mesh.scale?.y ?? 1) : (info.height || 0) / 2;
@@ -148,6 +152,54 @@ test('la chitarra di Alex è un pezzo solo: corpo, manico e paletta si toccano',
   const low = Math.min(...pieces.map(vertical).map((part) => part.bottom));
   const high = Math.max(...pieces.map(vertical).map((part) => part.top));
   assert.ok(high - low > 1.1, `chitarra troppo corta: ${(high - low).toFixed(2)}`);
+});
+
+test('corde e tasti stanno dipinti sulla tavola, non appoggiati davanti', () => {
+  const body = buildFriend('Alex', 0x2a2f3a);
+  const guitar = body.children.find((child) => child.name === 'chitarra');
+  const pieces = meshesOf(guitar).map((mesh) => ({ mesh, info: geometryOf(mesh) }));
+  // Le vecchie corde erano due scatole da 0,008 di larghezza e i tasti quattro
+  // scatole da 0,012 di altezza: se ricompaiono, il dettaglio è tornato 3D.
+  const thin = pieces.filter(({ info }) => info.type.includes('Box') && (info.width || 1) <= 0.01);
+  assert.equal(thin.length, 0, `corde 3D rimaste: ${thin.length}`);
+  const frets = pieces.filter(({ info }) => info.type.includes('Box') && (info.height || 1) <= 0.015 && (info.width || 0) >= 0.06);
+  assert.equal(frets.length, 0, `tasti 3D rimasti: ${frets.length}`);
+  const board = guitar.children.find((child) => child.name === 'manico' && (geometryOf(child).height || 0) > 0.7);
+  assert.ok(board, 'la tavola deve arrivare dal ponte alla paletta');
+  assert.equal(board.material.userData?.paint?.key, 'paint:guitar-board');
+  assert.equal(colorOf(board), 0x2a1a12);
+  // Ponte, pick-up e manopola restano pezzi veri: sporgono davanti alla tavola.
+  const protruding = pieces
+    .filter(({ mesh }) => !mesh.material.userData?.paint && mesh.position.z > 0.045)
+    .map(({ mesh, info }) => ({ mesh, type: info.type }));
+  assert.equal(protruding.length, 4, 'ponte, due pick-up e manopola');
+  assert.equal(protruding.filter(({ type }) => type.includes('Box')).length, 3);
+  assert.equal(protruding.filter(({ type }) => type.includes('Sphere')).length, 1);
+});
+
+test('i fori del flauto sono dipinti sulla canna, non sfere appoggiate', () => {
+  const body = buildFriend('Joe', 0xffd83a);
+  const flute = body.children.find((child) => child.name === 'flauto');
+  assert.ok(flute, 'il flauto resta');
+  assert.equal(colorOf(flute), 0xe8e0c8);
+  assert.ok((geometryOf(flute).height || 0) >= 0.8, 'canna lunga');
+  assert.equal(flute.material.userData?.paint?.key, 'paint:flute-holes-front');
+  const holes = meshesOf(body).filter((mesh) => colorOf(mesh) === 0x6a5a45);
+  assert.equal(holes.length, 0, `fori 3D rimasti: ${holes.length}`);
+});
+
+test('la chitarra di Povia ha buca e corde dipinte sulla cassa', () => {
+  const body = buildFriend('Povia', 0xffd83a);
+  const guitar = body.children.find((child) => child.name === 'chitarra');
+  assert.ok(guitar, 'Povia suona una chitarra');
+  assert.equal(guitar.material.userData?.paint?.key, 'paint:guitar-povia');
+  assert.equal(colorOf(guitar), 0xd8a25a);
+  const meshes = meshesOf(body);
+  // La buca era una sfera scura appoggiata davanti alla cassa, le corde una
+  // barretta chiara: due pezzi che di profilo si staccavano.
+  assert.equal(meshes.filter((mesh) => colorOf(mesh) === 0x2a1a0a).length, 0, 'buca 3D rimasta');
+  assert.equal(meshes.filter((mesh) => colorOf(mesh) === 0xe8e0d0 && geometryOf(mesh).type.includes('Box')).length, 0, 'corde 3D rimaste');
+  assert.ok(meshes.some((mesh) => geometryOf(mesh).type.includes('Cylinder')), 'il manico resta un pezzo vero');
 });
 
 test('Joe ha il becco da anatra, non da pulcino, e il cappello peruviano', () => {
@@ -176,6 +228,7 @@ test('Joe ha il becco da anatra, non da pulcino, e il cappello peruviano', () =>
   assert.ok(pompom && pompom.position.y > 1.2, 'pon pon sopra la calotta');
   const flute = body.children.find((child) => child.name === 'flauto');
   assert.ok(flute && colorOf(flute) === 0xe8e0c8 && (geometryOf(flute).height || 0) >= 0.8, 'il flauto resta');
+  assert.equal(flute.material.userData?.paint?.key, 'paint:flute-holes-front', 'il flauto porta i fori dipinti');
 });
 
 test('setAvatar sostituisce il corpo, conserva deltaplano e non azzera posizione né cuori', () => {

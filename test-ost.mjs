@@ -390,10 +390,17 @@ test('ogni traccia dichiara quanto dura, griglie comprese', () => {
   for (const track of OST_TRACKS) {
     assert.ok(Number(track.seconds) > 0, `${track.id}: durata mancante`);
   }
+  const levelTracks = OST_TRACKS.filter((track) => track.levelId);
+  assert.equal(levelTracks.length, LEVELS.length, 'una traccia per tappa, senza buchi');
+  for (const track of levelTracks) {
+    assert.ok(['pattern', 'chart'].includes(track.kind), `${track.id}: tipo sconosciuto ${track.kind}`);
+  }
   const patterns = OST_TRACKS.filter((track) => track.kind === 'pattern');
-  // Le griglie procedurali restano la maggioranza delle tracce: sono le tappe
-  // senza brano scritto. «La gara di bob» non è più una griglia, suona l assedio.
-  assert.ok(patterns.length >= 40, `griglie in elenco: ${patterns.length}`);
+  // Quante griglie escono dipende dal sorteggio del seme di sessione
+  // (src/midi-charts.js, sessionSeed): cambia a ogni caricamento della pagina,
+  // quindi qui si controlla che siano la maggioranza delle tappe, non il dado
+  // di oggi. Fissare un numero esatto rendeva il test intermittente (39, 41, 42).
+  assert.ok(patterns.length >= levelTracks.length * 0.6, `griglie in elenco: ${patterns.length} su ${levelTracks.length}`);
   for (const track of patterns) {
     const expected = (PATTERN_LOOPS * PATTERN_STEPS * PATTERN_STEP_BEATS * 60) / track.bpm;
     assert.ok(Math.abs(track.seconds - expected) < 0.001, `${track.id}: ${track.seconds} contro ${expected}`);

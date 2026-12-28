@@ -20,6 +20,157 @@ export const cyl = (rt, rb, h, c, seg = 8, o) => shadow(new THREE.Mesh(new THREE
 export const cone = (r, h, c, seg = 8, o) => shadow(new THREE.Mesh(new THREE.ConeGeometry(r, h, lowSegments(seg)), mat(c, o)));
 const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
 
+/* ---------- dettagli dipinti ---------- */
+// Buchi di un flauto, corde e tasti di una chitarra: cose che stanno SULLA
+// superficie di un oggetto e non hanno spessore. Non si modellano con mini-mesh
+// appoggiati sopra (si vedono come pezzi volanti, e a distanza raddoppiano i
+// vertici per niente): si disegnano nella texture dell'oggetto. La texture si
+// costruisce una volta sola, in cache, e il materiale resta condiviso.
+const painted = new Map();
+
+function canvas2d(width, height) {
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+  const canvas = document.createElement('canvas');
+  if (!canvas) return null;
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext?.('2d') || null;
+  return context ? { canvas, context } : null;
+}
+
+/**
+ * Materiale con i dettagli dipinti sopra il colore di base.
+ * `draw(context, width, height)` disegna solo i dettagli: lo sfondo lo mette la
+ * funzione, col colore dell'oggetto. Senza canvas (Node, test, browser senza
+ * 2d) resta il materiale pieno, così il modello non si rompe mai.
+ */
+export function paintedMat(key, color, draw, size = 64) {
+  const [width, height] = Array.isArray(size) ? size : [size, size];
+  const cacheKey = `paint:${key}`;
+  if (painted.has(cacheKey)) return painted.get(cacheKey);
+  const paint = canvas2d(width, height);
+  let material;
+  if (paint) {
+    const { canvas, context } = paint;
+    context.fillStyle = `#${(Number(color) >>> 0).toString(16).padStart(6, '0').slice(-6)}`;
+    context.fillRect(0, 0, width, height);
+    draw?.(context, width, height);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter ?? THREE.LinearFilter ?? THREE.NearestFilter;
+    texture.generateMipmaps = true;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    material = applyVertexSnap(new THREE.MeshLambertMaterial({ map: texture, flatShading: true }));
+    material.userData = { ...(material.userData || {}), paint: { key: cacheKey, color } };
+  } else {
+    // Ripiego: la tinta piatta, senza buchi né corde. Non entra in cache, così
+    // un browser che arriva dopo può ancora costruire la texture vera, e non
+    // riusa mat() perché la cache dei materiali è condivisa da tutto il modello.
+    material = applyVertexSnap(new THREE.MeshLambertMaterial({ color, flatShading: true }));
+    material.userData = { paint: { key: cacheKey, color, pending: true } };
+    return material;
+  }
+  painted.set(cacheKey, material);
+  return material;
+}
+
+/**
+ * Fori del flauto, in fila lungo la canna. Il canvas si chiude in tondo sulla
+ * circonferenza: il primo meridiano (`u = 0`, cioè +Z) cade sul bordo, quindi i
+ * fori si disegnano due volte, una per lato, e al taglio combaciano.
+ */
+export function drawFluteHoles(u = 0) {
+  return (context, width, height) => {
+    const x = u * width;
+    const sides = u === 0 ? [0, width] : [x];
+    const holes = [[0.16, 0.062], [0.34, 0.05], [0.5, 0.05], [0.66, 0.05], [0.82, 0.062]];
+    context.fillStyle = '#4a3a2a';
+    for (const [v, r] of holes) {
+      const radius = r * width;
+      for (const side of sides) {
+        context.beginPath?.();
+        context.ellipse?.(side, v * height, radius, radius * 1.2, 0, 0, Math.PI * 2);
+        context.fill?.();
+      }
+    }
+    // Bocca: una tacca squadrata sul lato del beccuccio.
+    for (const side of sides) {
+      context.fillRect?.(side - width * 0.045, height * 0.055, width * 0.09, height * 0.03);
+    }
+  };
+}
+
+/**
+ * Tastiera della chitarra: corde chiare in verticale e tasti in orizzontale.
+ * Il canvas è alto e stretto come la tavola (64×512), altrimenti le corde
+ * verrebbero larghe quanto i tasti.
+ */
+export function drawGuitarBoard(context, width, height) {
+  const strings = 6;
+  const stringWidth = Math.max(1, Math.round(width * 0.05));
+  context.fillStyle = '#e8e8e8';
+  for (let i = 0; i < strings; i++) {
+    const x = Math.round(width * (0.34 + (i / (strings - 1)) * 0.32) - stringWidth / 2);
+    context.fillRect(x, 0, stringWidth, height);
+  }
+  context.fillStyle = '#d8cfb8';
+  const fretHeight = Math.max(1, Math.round(height * 0.006));
+  for (let i = 0; i < 6; i++) {
+    const y = Math.round(height * (0.1 + i * 0.16));
+    context.fillRect(Math.round(width * 0.08), y, Math.round(width * 0.84), fretHeight);
+  }
+}
+
+/**
+ * Chitarra acustica di Povia: buca e corde dipinte sulla cassa. Prima erano
+ * una sfera scura e una barretta chiara appoggiate davanti, che di profilo
+ * sembravano due pezzi volanti.
+ */
+export function drawPoviaGuitar(context, width, height) {
+  context.fillStyle = '#3a2410';
+  context.beginPath?.();
+  context.ellipse?.(width * 0.5, height * 0.62, width * 0.11, width * 0.11, 0, 0, Math.PI * 2);
+  context.fill?.();
+  context.fillStyle = '#2a1a0a';
+  context.fillRect?.(width * 0.34, height * 0.82, width * 0.32, height * 0.035);
+  context.fillStyle = '#e8e0d0';
+  const stringWidth = Math.max(1, Math.round(width * 0.018));
+  for (let i = 0; i < 4; i++) {
+    const x = Math.round(width * (0.4 + i * 0.066) - stringWidth / 2);
+    context.fillRect?.(x, Math.round(height * 0.06), stringWidth, Math.round(height * 0.9));
+  }
+}
+
+/**
+ * Tastiera vista dall'alto: tasti bianchi larghi e neri corti fra loro. La
+ * cassa è una scatola sola, quindi il disegno gira su tutte le facce: sugli
+ * spigoli sottili non si nota, sul piano sì.
+ */
+export function drawKeyboardKeys(context, width, height) {
+  context.fillStyle = '#f4f0e8';
+  const keyWidth = width / 6;
+  for (let i = 0; i < 6; i++) {
+    context.fillRect?.(Math.round(i * keyWidth) + 1, 0, Math.max(1, Math.round(keyWidth) - 2), height);
+  }
+  context.fillStyle = '#1a1a1e';
+  const blackWidth = Math.max(1, Math.round(width * 0.05));
+  for (let i = 0; i < 5; i++) {
+    const x = Math.round((i + 1) * keyWidth - blackWidth / 2);
+    context.fillRect?.(x, 0, blackWidth, Math.round(height * 0.6));
+  }
+}
+
+/** Fessure dell'armonica: quattro feritoie scure in fila sulla piastra. */
+export function drawHarmonicaSlots(context, width, height) {
+  context.fillStyle = '#3a3a3a';
+  const slotWidth = Math.max(1, Math.round(width * 0.11));
+  const slotHeight = Math.max(1, Math.round(height * 0.55));
+  for (let i = 0; i < 4; i++) {
+    const x = Math.round(width * (0.14 + i * 0.24));
+    context.fillRect?.(x, Math.round((height - slotHeight) / 2), slotWidth, slotHeight);
+  }
+}
+
 /**
  * Gronda dei tetti: quanto il tetto sporge oltre il muro su ogni lato.
  * Tenuta uguale su tutti i lati, così il tetto non sembra appoggiato storto.
@@ -368,8 +519,14 @@ export function buildFriend(name, color) {
       }
       b(cyl(0.018, 0.018, 0.1, band, 6), 0, 1.19, -0.02);
       b(sph(0.075, band), 0, 1.28, -0.02).name = 'ponpon';
-      const flute = b(cyl(0.035, 0.035, 0.85, 0xe8e0c8, 8), 0.4, 0.42, 0.32); flute.rotation.set(0.4, 0, -0.65); flute.name = 'flauto';
-      for (let i = 0; i < 4; i++) b(sph(0.018, 0x6a5a45), 0.4 + i * 0.07, 0.5 + i * 0.07, 0.34);
+      // Il flauto è una canna sola: i fori sono dipinti sulla texture, non
+      // quattro palline appoggiate accanto. La canna resta nella stessa posa,
+      // con i fori sul lato che guarda avanti.
+      const flute = b(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 0.85, 8),
+        paintedMat('flute-holes-front', 0xe8e0c8, drawFluteHoles(0)),
+      ), 0.4, 0.42, 0.32);
+      flute.rotation.set(0.4, 0, -0.65); flute.name = 'flauto'; flute.castShadow = true;
       break;
     }
     case 'Ciriaco': {
@@ -420,19 +577,23 @@ export function buildFriend(name, color) {
       guitar.rotation.set(0.1, 0, -0.85);
       guitar.scale.setScalar(0.85);
       g.add(guitar);
-      const bodyLow = at(sph(0.21, 0xc0392b, 1.15, 1, 0.34), 0, -0.04, 0); bodyLow.name = 'corpo';
-      const bodyHigh = at(sph(0.15, 0xc0392b, 1.05, 0.95, 0.34), 0, 0.2, 0); bodyHigh.name = 'corpo';
+      const bodyLow = at(sph(0.21, 0xc0392b, 1.15, 1, 0.26), 0, -0.04, 0); bodyLow.name = 'corpo';
+      const bodyHigh = at(sph(0.15, 0xc0392b, 1.05, 0.95, 0.26), 0, 0.2, 0); bodyHigh.name = 'corpo';
       const neck = at(box(0.07, 0.56, 0.06, 0x6a4528), 0, 0.58, 0.01); neck.name = 'manico';
-      const board = at(box(0.075, 0.5, 0.02, 0x2a1a12), 0, 0.58, 0.05); board.name = 'manico';
+      // Una tavola sola dal ponte alla paletta, con corde e tasti dipinti nella
+      // sua texture: prima erano due barrette di corda e quattro tasti appesi
+      // davanti al legno, che di profilo si vedevano staccati.
+      const board = at(new THREE.Mesh(
+        new THREE.BoxGeometry(0.075, 0.8, 0.02),
+        paintedMat('guitar-board', 0x2a1a12, drawGuitarBoard, [64, 512]),
+      ), 0, 0.42, 0.05); board.name = 'manico'; board.castShadow = true;
       const headstock = at(box(0.12, 0.16, 0.05, 0x2a1a12), 0, 0.92, 0.01); headstock.name = 'paletta';
       for (const mesh of [bodyLow, bodyHigh, neck, board, headstock]) guitar.add(mesh);
-      // Ponte, corde e tasti: pochi pezzi, ma tengono insieme la lettura.
-      // Le corde stanno davanti alla tastiera, altrimenti spariscono nel legno.
-      guitar.add(at(box(0.19, 0.05, 0.04, 0xd8d8d8), 0, 0.03, 0.085));
-      for (const x of [-0.012, 0.012]) guitar.add(at(box(0.008, 0.74, 0.008, 0xe8e8e8), x, 0.47, 0.09));
-      for (let i = 0; i < 4; i++) guitar.add(at(box(0.075, 0.012, 0.022, 0xe8e0d0), 0, 0.4 + i * 0.08, 0.062));
-      for (const y of [-0.04, 0.1]) guitar.add(at(box(0.11, 0.035, 0.012, 0x1f1f24), 0, y, 0.09));
-      guitar.add(at(sph(0.022, 0xd8d8d8), 0.14, -0.14, 0.09));
+      // Ponte, due pick-up e manopola: pezzi veri, che sporgono. Stanno appena
+      // davanti alla tavola (z 0,06), non a mezz'aria.
+      guitar.add(at(box(0.19, 0.05, 0.04, 0xd8d8d8), 0, 0.03, 0.075));
+      for (const y of [-0.04, 0.1]) guitar.add(at(box(0.11, 0.035, 0.012, 0x1f1f24), 0, y, 0.068));
+      guitar.add(at(sph(0.022, 0xd8d8d8), 0.14, -0.14, 0.05));
       break;
     }
     case 'Brisé': {
@@ -825,12 +986,14 @@ export function buildFriend(name, color) {
       hat.rotation.z = 0.07;
       hat.name = 'cappello';
       b(cyl(0.28, 0.28, 0.045, 0xbfc3cb, 12), 0, 1.43, -0.02).name = 'cappello';
-      const guitar = b(box(0.42, 0.5, 0.12, 0xd8a25a), 0, 0.58, 0.33);
+      const guitar = b(new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.5, 0.12),
+        paintedMat('guitar-povia', 0xd8a25a, drawPoviaGuitar, [128, 128]),
+      ), 0, 0.58, 0.33);
       guitar.rotation.z = -0.28; guitar.name = 'chitarra';
       b(box(0.26, 0.12, 0.1, 0xd8a25a), 0, 0.85, 0.36).rotation.z = -0.28;
+      // Manico vero, con la paletta in punta: quello sporge davvero dalla cassa.
       b(cyl(0.035, 0.035, 0.62, 0x5a3a1a, 6), 0.22, 1.1, 0.32).rotation.z = -0.55;
-      b(sph(0.055, 0x2a1a0a), 0.05, 0.6, 0.4);
-      b(box(0.3, 0.02, 0.02, 0xe8e0d0), 0.05, 0.71, 0.4).rotation.z = -0.28;
       break;
     }
     default:
@@ -861,10 +1024,19 @@ export function buildWeaponProp(kind = 'orb', color = 0xffd23a) {
       b(cyl(0.035, 0.035, 0.9, 0x7a4a22, 8), 0, 0.16, 0);
       b(box(0.26, 0.34, 0.05, 0x9aa0a8), 0, -0.32, 0.02);
       break;
-    case 'flute':
-      b(cyl(0.03, 0.035, 0.7, 0xe8e0c8, 8), 0, 0, 0).rotation.x = Math.PI / 2;
-      for (let i = 0; i < 3; i++) b(sph(0.016, 0x6a5a45), 0.02, 0.06, -0.18 + i * 0.16);
+    case 'flute': {
+      // Canna dipinta, fori compresi. La canna punta avanti, quindi i fori
+      // stanno sul meridiano che resta in alto (`u = 0.5` dopo la rotazione di
+      // 90 gradi attorno a X): sulla canna dritta il meridiano 0 guarderebbe in
+      // basso e non si vedrebbe niente.
+      const flute = b(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.035, 0.7, 8),
+        paintedMat('flute-holes-top', 0xe8e0c8, drawFluteHoles(0.5)),
+      ), 0, 0, 0);
+      flute.rotation.x = Math.PI / 2;
+      flute.castShadow = true;
       break;
+    }
     case 'guitar':
       b(sph(0.2, color, 1.15, 0.75, 0.35), 0, -0.1, 0);
       b(box(0.06, 0.52, 0.07, 0x6a4528), 0, 0.28, 0);
@@ -880,8 +1052,11 @@ export function buildWeaponProp(kind = 'orb', color = 0xffd23a) {
       b(cyl(0.18, 0.18, 0.03, 0xf0e8d8, 12), 0, 0.12, 0);
       break;
     case 'keys':
-      b(box(0.42, 0.08, 0.22, 0x29252a), 0, 0, 0);
-      for (let i = 0; i < 6; i++) b(box(0.055, 0.03, 0.16, 0xf4f0e8), -0.16 + i * 0.065, 0.05, 0.02);
+      // I tasti sono dipinti sul coperchio, non sei scatolette appoggiate.
+      b(new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.08, 0.22),
+        paintedMat('keyboard-keys', 0x29252a, drawKeyboardKeys, [192, 96]),
+      ), 0, 0, 0);
       break;
     case 'staff':
       b(cyl(0.03, 0.035, 0.9, 0x6a4a2a, 7), 0, 0, 0);
@@ -917,8 +1092,11 @@ export function buildWeaponProp(kind = 'orb', color = 0xffd23a) {
       for (const x of [-0.12, 0.12]) for (const z of [-0.12, 0.12]) b(cyl(0.025, 0.025, 0.36, 0x6a4a2a, 6), x, -0.18, z);
       break;
     case 'harmonica':
-      b(box(0.28, 0.07, 0.08, 0xb8b8c0), 0, 0, 0);
-      for (let i = 0; i < 4; i++) b(box(0.03, 0.04, 0.02, 0x3a3a3a), -0.09 + i * 0.06, 0, 0.05);
+      // Feritoie dipinte sulla piastra: prima erano quattro pezzetti sul davanti.
+      b(new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.07, 0.08),
+        paintedMat('harmonica-slots', 0xb8b8c0, drawHarmonicaSlots, [128, 32]),
+      ), 0, 0, 0);
       break;
     case 'violin':
       b(sph(0.16, 0xb85a2a, 1, 1.3, 0.4), 0, -0.05, 0);
