@@ -193,7 +193,7 @@ function stepDaily(dt) {
   ui.setHud({
     hp: player.hp, hpMax: player.hpMax, health: player.health, healthMax: player.healthMax,
     robot: player.robot, stall: player.chargeStall, stallMax: player.stallMax,
-    slices: 0, slicesInfinite: false, friendsHidden: true,
+    slices: 0, friendsHidden: true,
     powerups: powerupHud(progress, g.activePowers), friends: 0, friendsTotal: 0,
     level: `Corsa ${dailyTime(g.time)}`, gemGoal: 0, goalCount: 0,
     wind: events.wind, windEnabled: Boolean(player.rules?.wind),

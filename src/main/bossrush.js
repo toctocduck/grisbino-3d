@@ -228,7 +228,7 @@ function stepBossRush(dt) {
   ui.setHud({
     hp: player.hp, hpMax: player.hpMax, health: player.health, healthMax: player.healthMax,
     robot: player.robot, stall: player.chargeStall, stallMax: player.stallMax,
-    slices: 0, slicesInfinite: false,
+    slices: 0,
     powerups: powerupHud(progress, g.activePowers), friends: 0, friendsTotal: 1,
     level: `Boss ${status.number}/${status.total}`, gemGoal: 0, goalCount: 0,
   });

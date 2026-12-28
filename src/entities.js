@@ -288,7 +288,7 @@ export class Enemy {
     this.t = Math.random() * 10; this.dir = Math.random() * Math.PI * 2; this.dead = false; this.stun = 0; this.flash = 0; this.scene = g.scene;
     this.hover = this.mesh.userData.hover;
   }
-  matches(kind) { return kind === 'slice' || this.def.weak === 'both' || this.def.weak === kind; }
+  matches(kind) { return kind === 'shot' || this.def.weak === 'both' || this.def.weak === kind; }
   hit(g, kind, power = 1) {
     if (this.dead || this.stun > 0) return false;
     if (!this.matches(kind)) { g.audio.sfx('clang'); this.stun = 0.4; g.hintOnce(kind === 'slap' ? 'Serve il TURBO degli stivali!' : 'Serve il colpo di basso!'); return false; }
@@ -400,9 +400,8 @@ export function fartAttack(g, player) {
 
 /* ---------- colpi a distanza ---------- */
 /**
- * Il colpo personale di chi è in campo (src/projectiles.js). Le fette non si
- * lanciano più: il colpo non consuma punteggio, consuma munizioni. Come la
- * vecchia fetta resta universale, quindi colpisce qualunque nemico, e i
+ * Il colpo personale di chi è in campo (src/projectiles.js). Consuma munizioni,
+ * non punteggio, e colpisce qualunque nemico: nessuna debolezza lo ferma. I
  * comportamenti cambiano la traiettoria: dritto, a parabola, a campanile,
  * perforante, e la chiazza che colpisce dove atterra.
  */
@@ -429,7 +428,7 @@ export class Shot {
   /** Il colpo tocca un nemico; il perforante ne prende più di uno. */
   _hit(g, enemy) {
     this.hits.add(enemy);
-    enemy.hit(g, 'slice', this.spec.damage);
+    enemy.hit(g, 'shot', this.spec.damage);
     g.fx.burst(this.pos.clone(), this.spec.color, 6, 4);
     if (this.spec.behavior !== 'pierce') { this.dead = true; return true; }
     return false;

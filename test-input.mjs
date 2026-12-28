@@ -522,7 +522,7 @@ test('gamepad mappa B, X, Y, LB/RB/LT, Start, Select, D-pad e stick destro con c
   pad.axes[2] = 1;
   input.pollGamepads(0.1);
   assert.equal(input.hit('ShiftLeft'), true);
-  assert.equal(input.hit('KeyQ'), true, 'Y/Triangolo lancia la fetta');
+  assert.equal(input.hit('KeyQ'), true, 'Y/Triangolo lancia il colpo del personaggio');
   assert.equal(input.hit('Digit1'), true, 'LB attiva il primo potere');
   assert.equal(input.hit('Digit2'), true, 'RB attiva il secondo potere');
   assert.equal(input.hit('Digit3'), true, 'LT attiva il terzo potere');

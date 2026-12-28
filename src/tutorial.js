@@ -98,7 +98,7 @@ export const TUTORIAL_STEPS = {
       id: 'tiro',
       title: 'Lancio',
       short: 'Tre tiri',
-      text: 'Premi Q: parte la palla di pelo, a parabola. Ogni tiro consuma una carica del caricatore, che si riempie ai checkpoint e abbattendo nemici. Tre tiri.',
+      text: 'Premi Q: parte la palla di pelo, a parabola. Ogni tiro consuma una carica del caricatore, che si riempie a ogni tappa, ai checkpoint e abbattendo nemici. Tre tiri.',
       on: ['shot'], need: 3,
     },
     {

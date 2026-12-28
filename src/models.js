@@ -849,23 +849,6 @@ export function buildFriend(name, color) {
 }
 
 /**
- * Fetta lanciata: un cuneo di sbobbapizza con la crosta su un lato e due ritagli
- * di pomodoro. È la fetta raccolta che parte dalla mano. Gira su se stessa,
- * quindi resta leggibile anche di profilo.
- */
-export function buildThrownSlice() {
-  const g = new THREE.Group();
-  const disc = new THREE.Group();
-  g.add(disc);
-  disc.add(at(cone(0.34, 0.09, 0xffd23a, 3), 0, 0, 0));
-  disc.add(at(box(0.42, 0.06, 0.1, 0xd98a3a), 0, 0.02, -0.2));
-  disc.add(at(sph(0.055, 0xc83232, 1, 0.5, 1), 0.07, 0.06, 0.02));
-  disc.add(at(sph(0.045, 0xc83232, 1, 0.5, 1), -0.06, 0.06, 0.08));
-  g.userData = { disc };
-  return g;
-}
-
-/**
  * Arma in mano dell'avatar. Poche forme riusate con il colore dell'arma: il
  * badile di Luca resta un badile, il flauto di Joe un flauto, la padella di
  * Paolone una padella, senza un modello dedicato per ogni amico.

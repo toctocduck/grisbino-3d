@@ -45,7 +45,8 @@ test('l’etichetta dell’HUD dice fette, non colpi', () => {
   assert.equal(sliceLabel(7), 'Fette di sbobbapizza: 7');
   assert.equal(sliceLabel(40), 'Fette di sbobbapizza: 40');
   assert.equal(sliceLabel('x'), 'Fette di sbobbapizza: 0');
-  assert.equal(sliceLabel(0, true), 'Fette di sbobbapizza illimitate');
+  // Nessun «infinito»: le fette non si spendono, quindi il numero è sempre un numero.
+  assert.equal(sliceLabel(0, true), 'Fette di sbobbapizza: 0');
 });
 
 test('un nemico comune lascia fette da uno e un boss dodici da cinque', () => {
@@ -89,9 +90,9 @@ test('le fette non sono più una risorsa da spendere, nei sorgenti', () => {
   assert.ok(main.includes('const THROW_COOLDOWN = 0.45;'));
   assert.ok(main.includes('if (!g.player || g.throwCd > 0) return false;'));
   assert.ok(main.includes('Colpi finiti: ${shot.name} si ricarica ai checkpoint e abbattendo nemici.'));
-  assert.ok(main.includes('slices: g.slices, slicesInfinite: powers.infiniteAmmo || cheats.infiniteAmmo'));
+  assert.ok(main.includes('slices: g.slices,'), 'il contatore delle fette non riceve un infinito');
   assert.ok(main.includes('hintThrowOnce();'));
-  assert.ok(main.includes('Q lancia ${shot.name}. Le fette restano punti. I colpi si ricaricano ai checkpoint.'));
+  assert.ok(main.includes('Q lancia ${shot.name}. Le fette restano punti. I colpi si ricaricano ai checkpoint e abbattendo nemici.'));
   assert.ok(html.includes('class="gems hud-stat"'), 'le fette restano in HUD');
   assert.ok(html.includes('class="ammo hud-stat"'), 'i colpi hanno la loro pastiglia');
   assert.equal(html.includes('>FETTA</button>'), false, 'il pulsante FETTA è uscito dal sito web');
@@ -102,6 +103,36 @@ test('le fette non sono più una risorsa da spendere, nei sorgenti', () => {
   assert.ok(pad.includes('>COLPO</button>'), 'il pulsante del tiro si chiama COLPO');
   assert.equal(html.replace(pad, '').includes('data-code='), false, 'ci sono pulsanti touch fuori dal pad');
   assert.ok(read('./src/commands.js').includes('lancia il colpo del personaggio'), 'i comandi dicono cosa lancia Q');
+});
+
+test('nessun testo dice che le fette si lanciano o sono munizioni', () => {
+  // La fetta è punteggio dal 0.79: chi la nomina come cosa da tirare, o come
+  // riserva di colpi, sta raccontando un gioco che non esiste più.
+  const files = [
+    './src/loading-tips.js', './src/main/names.js', './src/tutorial.js',
+    './src/cheats.js', './src/commands.js', './src/progression.js',
+    './src/ui/hud.js', './src/entities.js', './src/projectiles.js',
+    './src/main/combat.js', './src/main/minigame.js', './src/slices.js',
+  ];
+  const thrown = [/fett[ae]\s+(che\s+)?(si\s+)?lanci/i, /lanci\w*\s+(le\s+|la\s+|una\s+|due\s+)?fett/i];
+  const ammo = ['munizioni dei lanci', 'fette illimitate', 'fette infinite', 'fette come munizioni', 'le fette sono le munizioni'];
+  for (const path of files) {
+    const text = read(path);
+    for (const rule of thrown) {
+      const hit = text.match(rule);
+      assert.equal(hit, null, `${path}: le fette non si lanciano più (${hit?.[0]})`);
+    }
+    for (const phrase of ammo) {
+      assert.equal(text.includes(phrase), false, `${path}: «${phrase}» è un residuo della fetta come munizione`);
+    }
+  }
+  // Il tutorial dice da dove tornano i colpi, perché è la sola regola che serve
+  // al giocatore: checkpoint e nemici abbattuti.
+  const tutorial = read('./src/tutorial.js');
+  const tiro = tutorial.slice(tutorial.indexOf("id: 'tiro'"), tutorial.indexOf("id: 'scudo'"));
+  assert.ok(tiro.includes('checkpoint'), 'il tiro dice che i colpi tornano ai checkpoint');
+  assert.ok(tiro.includes('nemici'), 'il tiro dice che i colpi tornano abbattendo nemici');
+  assert.ok(!tiro.includes('fetta'), 'il tiro non nomina la fetta');
 });
 
 console.log(`\n${passed} test sulle fette come punteggio superati.`);

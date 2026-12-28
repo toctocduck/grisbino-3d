@@ -205,12 +205,14 @@ test('la regola della zona resta visibile tra un frame e l’altro e si nasconde
   assert.equal(rule.getAttribute('aria-label'), '');
 });
 
-test('fette illimitate mostrano il simbolo dell’infinito e l’etichetta dedicata', () => {
-  ui.setHud({ ...baseState, slices: 3, slicesInfinite: true });
-  const gems = hud.querySelector('.gems');
-  assert.equal(gems.querySelector('.hud-number').textContent, '∞');
-  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbobbapizza illimitate');
+test('il contatore delle fette non ha un infinito, perché non si spende', () => {
   ui.setHud({ ...baseState, slices: 3 });
+  const gems = hud.querySelector('.gems');
+  assert.equal(gems.querySelector('.hud-number').textContent, '3');
+  assert.equal(gems.getAttribute('aria-label'), 'Fette di sbobbapizza: 3');
+  // Anche con i colpi illimitati il numero resta un numero: l'infinito è delle
+  // munizioni, in un altro contatore, e il campo vecchio non lo sposta.
+  ui.setHud({ ...baseState, slices: 3, slicesInfinite: true });
   assert.equal(gems.querySelector('.hud-number').textContent, '3');
   assert.equal(gems.getAttribute('aria-label'), 'Fette di sbobbapizza: 3');
 });

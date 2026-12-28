@@ -15,8 +15,7 @@ export function addSlices(slices, amount = 1) {
 }
 
 /** Etichetta del contatore delle fette: punteggio, non munizioni. */
-export function sliceLabel(slices, infinite = false) {
-  if (infinite) return 'Fette di sbobbapizza illimitate';
+export function sliceLabel(slices) {
   return `Fette di sbobbapizza: ${count(slices)}`;
 }
 

@@ -196,6 +196,10 @@ test('main.js usa i colpi e le munizioni al posto delle fette', () => {
   assert.ok(main.includes('g.setAmmoOf(name, spent.ammo);'));
   assert.ok(main.includes('function throwShot()'));
   assert.equal(main.includes('ThrownSlice'), false, 'la fetta lanciata è uscita dal gioco');
+  const models = read('./src/models.js');
+  assert.equal(models.includes('buildThrownSlice'), false, 'anche il modello della fetta lanciata è uscito');
+  assert.equal(entities.includes("'slice'"), false, 'il danno del colpo non si chiama più come la fetta');
+  assert.ok(entities.includes("enemy.hit(g, 'shot', this.spec.damage);"), 'il colpo arriva come «shot»');
   assert.ok(main.includes('ammo: g.ammoOf(player.avatar || \'Grisbino\')'), 'l’HUD riceve i colpi in campo');
   assert.ok(ui.includes("_setIconStat('.ammo', 'ammo'"), 'l’HUD mostra una pastiglia per i colpi');
   assert.ok(entities.includes('g.gainAmmo?.(1);'), 'un nemico abbattuto ricarica un colpo');

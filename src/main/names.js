@@ -66,8 +66,8 @@ function hintThrowOnce() {
   throwHintShown = true;
   const shot = shotFor(g.player?.avatar || 'Grisbino');
   ui.toast(touchUi
-    ? `COLPO lancia ${shot.name}. Le fette restano punti. I colpi si ricaricano ai checkpoint.`
-    : `Q lancia ${shot.name}. Le fette restano punti. I colpi si ricaricano ai checkpoint.`, 2800);
+    ? `COLPO lancia ${shot.name}. Le fette restano punti. I colpi si ricaricano ai checkpoint e abbattendo nemici.`
+    : `Q lancia ${shot.name}. Le fette restano punti. I colpi si ricaricano ai checkpoint e abbattendo nemici.`, 2800);
 }
   return { THROW_COOLDOWN, announceLifeLost, hintThrowOnce, plates, trackNameplates };
 }

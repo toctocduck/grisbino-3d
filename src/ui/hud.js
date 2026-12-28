@@ -184,10 +184,10 @@ export const hudScreen = {
     // Un robot non ha la barra della salute: la sua vita è la carica.
     if (robot) this._setCharge(state.health, state.healthMax, state.stall, state.stallMax);
     else this._setHealth(state.health, state.healthMax);
-    // Un contatore solo: le fette raccolte sono le munizioni dei lanci.
+    // Le fette sono punteggio: il contatore non ha un «infinito», perché non si
+    // spendono. L'infinito è dei colpi, che stanno nella pastiglia accanto.
     const slices = Math.max(0, Math.floor(Number(state.slices) || 0));
-    const slicesInfinite = state.slicesInfinite === true;
-    this._setIconStat('.gems', 'pizza', slicesInfinite ? '∞' : slices, sliceLabel(slices, slicesInfinite));
+    this._setIconStat('.gems', 'pizza', slices, sliceLabel(slices));
     const friendsTotal = Math.max(0, Math.floor(Number(state.friendsTotal) || 0));
     const friends = Math.min(friendsTotal, Math.max(0, Math.floor(Number(state.friends) || 0)));
     this._setIconStat('.friends', 'friends', `${friends}/${friendsTotal}`, `Amici liberati: ${friends} su ${friendsTotal}`);

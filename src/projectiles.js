@@ -1,11 +1,11 @@
-// Colpi a distanza dei personaggi. Le fette di sbobbapizza non si lanciano più:
-// restano il punteggio del livello. Ogni personaggio ha il suo colpo, con un
-// nome, un modello, un colore e un comportamento, e consuma munizioni sue.
+// Colpi a distanza dei personaggi. Ogni amico ha il suo, con un nome, un
+// modello, un colore e un comportamento, e consuma munizioni sue: AMMO_MAX per
+// tutti, ricaricate a ogni tappa, ai checkpoint, dopo un boss, vincendo un
+// minigioco e con un colpo per ogni nemico abbattuto. Il punteggio sono le fette: si raccolgono e
+// non si spendono (src/slices.js).
 //
-// Il colpo resta universale: colpisce qualunque nemico, come faceva la fetta,
-// quindi nessuna debolezza chiude la strada a chi ha finito o non ha il colpo
-// giusto. Le munizioni sono la sola risorsa: AMMO_MAX per tutti, ricaricate ai
-// checkpoint e con un colpo per ogni nemico abbattuto.
+// Il colpo è universale: colpisce qualunque nemico, quindi nessuna debolezza
+// chiude la strada a chi non ha l'arma giusta.
 
 /** Munizioni di ogni personaggio: stesso tetto per tutti, cambia il colpo. */
 export const AMMO_MAX = 30;

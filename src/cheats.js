@@ -3,7 +3,7 @@
 //
 // Due famiglie di codici:
 //  - banali, che sistemano i conti: sblocco delle tappe, amici liberati,
-//    fette infinite, cuori pieni;
+//    munizioni infinite, cuori pieni;
 //  - strampalati, che cambiano la fisica e le proporzioni come i trucchi dei
 //    platform 3D a 64 bit: gigante, piccolissimo, salto lunare, testa enorme,
 //    tempo rallentato, nemici congelati.

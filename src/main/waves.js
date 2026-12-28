@@ -304,7 +304,7 @@ function stepWaves(dt) {
   ui.setHud({
     hp: player.hp, hpMax: player.hpMax, health: player.health, healthMax: player.healthMax,
     robot: player.robot, stall: player.chargeStall, stallMax: player.stallMax,
-    slices: 0, slicesInfinite: false,
+    slices: 0,
     powerups: powerupHud(progress, g.activePowers), friends: status.squad,
     friendsTotal: Math.max(1, g.waveRun?.order?.length || 1),
     level: `Ondata ${status.wave || 1}`, gemGoal: 0, goalCount: 0,

@@ -512,7 +512,7 @@ function step(dt) {
   ui.setHud({
     hp: player.hp, hpMax: player.hpMax, health: player.health, healthMax: player.healthMax,
     robot: player.robot, stall: player.chargeStall, stallMax: player.stallMax,
-    slices: g.slices, slicesInfinite: powers.infiniteAmmo || cheats.infiniteAmmo,
+    slices: g.slices,
     ammo: g.ammoOf(player.avatar || 'Grisbino'), ammoMax: AMMO_MAX,
     ammoInfinite: powers.infiniteAmmo || cheats.infiniteAmmo,
     ammoLabel: ammoLabel(shotFor(player.avatar || 'Grisbino'), g.ammoOf(player.avatar || 'Grisbino')),
