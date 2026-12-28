@@ -126,9 +126,8 @@ export function foeRoster() {
     caption: 'Boss di fine zona: la barra in alto dice quanto gli resta.',
     height: SHOWCASE_HEIGHTS.boss,
     accent: moodFor('foe').accent,
-    // Il modello del boss, non la creatura del suo tipo: dalla 0.98.0 ognuno ha
-    // la sua scheda d'aspetto (`src/boss-looks.js`) e la vetrina del caricamento
-    // deve mostrare la stessa cosa che si combatte.
+    // Il modello del boss, non la creatura del suo tipo: la vetrina del
+    // caricamento deve mostrare la stessa cosa che si combatte, arma compresa.
     build: () => buildBossModel({ kind: boss.kind, name: boss.name, color: boss.color }),
   }));
   return [...foes, ...bossList];

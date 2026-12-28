@@ -2,8 +2,6 @@ import * as THREE from 'three';
 import { applyVertexSnap } from './retro.js';
 import { SNAP_ROTATION } from './props.js';
 import { bossKit } from './boss-attacks.js';
-import { bossLook } from './boss-looks.js';
-import { buildBossParts } from './boss-parts.js';
 
 const cache = new Map();
 export function mat(color, opts = {}) {
@@ -596,25 +594,17 @@ const FIGURE_GRIPS = Object.freeze({
 });
 
 /**
- * Il modello di un boss: la creatura del suo tipo ingrandita e vestita con la
- * scheda d'aspetto del suo nome (`src/boss-looks.js`, accessori in
- * `src/boss-parts.js`), il gatto con i guanti, la persona di Marie Antoine, e le
- * figure con un corpo vero: il Magnate di Marte, Santa Bonarda in persona e il
- * Bandito delle Noci. In mano l'arma del repertorio.
+ * Il modello di un boss: la creatura del suo tipo ingrandita, il gatto con i
+ * guanti, la persona di Marie Antoine, e le figure con un corpo vero: il Magnate
+ * di Marte, Santa Bonarda in persona e il Bandito delle Noci. In mano l'arma del
+ * repertorio.
  * Lo usano `Boss` in entities.js, il visore della raccolta amici in
  * panel-viewer.js, la vetrina del caricamento, i ritratti della squadra e il
  * palco del duello, così ogni modalità mostra lo stesso boss che si combatte.
  */
 export function buildBossModel(def = {}) {
   const kind = def.kind || 'guard';
-  const baseColor = Number.isFinite(Number(def.color)) ? Number(def.color) : 0x8a3a3a;
-  // La scheda d'aspetto vive in src/boss-looks.js, per nome: colore del corpo,
-  // ingrandimento e accessori. Chi non è in tabella resta la creatura del tipo.
-  const look = bossLook(def.name);
-  // `null` vuol dire «tieni il colore della zona»: senza il controllo esplicito
-  // Number(null) farebbe 0, cioè tutti i boss neri.
-  const tinted = look && look.body !== null && look.body !== undefined && Number.isFinite(Number(look.body));
-  const color = tinted ? Number(look.body) : baseColor;
+  const color = Number.isFinite(Number(def.color)) ? Number(def.color) : 0x8a3a3a;
   // Due nomi hanno una figura loro, non una creatura: la scheda del boss e il
   // campo devono mostrare la stessa persona, quindi la scelta sta qui, sul nome.
   const figure = FIGURE_NAMES[def.name] || null;
@@ -642,24 +632,6 @@ export function buildBossModel(def = {}) {
   } else {
     g = buildCreature(kind, color, BOSS_MODEL_SCALE);
     g.userData.hover = false;
-    // Gli accessori entrano nel gruppo interno, quello che oscilla col respiro
-    // del boss: un cappello appeso alla radice resterebbe fermo mentre il corpo
-    // si muove. L'ingrandimento va anch'esso sull'interno, così la radice resta
-    // `BOSS_MODEL_SCALE` per il campo, le collisioni e le schede.
-    if (look && look.parts.length) {
-      const inner = g.userData.inner || g;
-      const api = {
-        add: (mesh, x = 0, y = 0, z = 0) => {
-          const placed = at(mesh, x, y, z);
-          inner.add(placed);
-          return placed;
-        },
-        sph, box, cyl, cone,
-        torus: (radius, tube, color2) => new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 4, 12), mat(color2)),
-      };
-      g.userData.lookParts = buildBossParts(look.parts, { accent: look.accent, body: color, size: look.size }, api);
-      if (look.size !== 1) inner.scale.setScalar(look.size);
-    }
   }
   const kit = bossKit(kind);
   if (kit.weapon) {

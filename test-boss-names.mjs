@@ -31,9 +31,8 @@ test('i nomi fissi restano: il preside, la mantide, i boss finali', () => {
 });
 
 test('nessuna guardia si fregia di un titolo nobiliare', () => {
-  // I boss delle tappe 1-4 partono dal corpo della truppa di zona (dalla 0.98.0
-  // con la loro scheda d'aspetto, vedi test-boss-looks.mjs): una contessa, un
-  // principe o un duca su quel corpo è un errore di registro, non un nome
+  // I boss delle tappe 1-4 partono dal corpo della truppa di zona: una contessa,
+  // un principe o un duca su quel corpo è un errore di registro, non un nome
   // grottesco. I titoli di servizio (custode, maggiordomo, bibliotecario) vanno
   // bene, quelli di sangue no.
   const titoli = /\b(Re|Regina|Conte|Contessa|Principe|Principessa|Duca|Duchessa|Marchese|Marchesa|Barone|Baronessa|Imperatore|Imperatrice)\b/;
