@@ -1,28 +1,24 @@
-// Le immagini delle arene del duello: il ring in tre dimensioni, visto di
-// fianco, col cielo della tappa dietro.
+// Le immagini delle arene del duello: la mappa vera, vista di tre quarti.
 //
-// Perché non una miniatura del mondo vero: il duello costruisce l'arena con
-// `World` in src/world.js, che monta cielo, nebbia, prop e piattaforme di una
-// tappa intera. Per una tessera da 320×180 sarebbe come accendere il motore per
-// spostare l'auto di un metro. Qui c'è un diorama: pedana, quattro pali, tre
-// giri di corde, bandiere e una tribuna, con i tre colori della tappa (ring,
-// piazza, accento) che sono gli stessi che `ringDef` passa al mondo in campo.
+// Prima erano diorami, cioè un ring disegnato a mano con i colori della tappa:
+// dieci tessere identiche nella forma e diverse solo nel colore, mentre in
+// campo si combatteva su un ring comunque. Adesso la tessera mostra il campo che
+// si combatte davvero, la mappa del boss della tappa 5 di zona, costruita con
+// lo stesso `World` di src/world.js e inquadrata dall'alto: piattaforme, arena,
+// prop e cielo sono quelli della tappa, e il torneo mostra il suo ring.
 //
 // Un contesto WebGL solo, come per i ritratti: si disegna una volta per arena,
-// il disegno si copia in un canvas 2D con il cielo già dipinto sotto e il
-// contesto torna libero. Senza WebGL il pannello resta sulla sfumatura di cielo,
-// che è la stessa informazione senza il disegno.
+// il disegno si copia in un canvas 2D con il cielo dipinto sotto e il contesto
+// torna libero. Il mondo si smonta subito dopo il fotogramma, così dieci tessere
+// non lasciano dieci mappe in memoria. Senza WebGL il pannello resta sulla
+// sfumatura di cielo, che è la stessa informazione senza il disegno.
 
 import * as THREE from 'three';
+import { duelArenaDef } from './duel.js';
+import { World } from './world.js';
 
 export const ARENA_SHOT_WIDTH = 320;
 export const ARENA_SHOT_HEIGHT = 180;
-
-/** Colori fissi del diorama: quello che cambia con la tappa sono gli altri. */
-const INK = 0x2a2232;
-const ROPE = 0xf4f0e8;
-const STAND = 0x3a3440;
-const STAND_BACK = 0x4a4050;
 
 const hex = (value) => `#${(Number(value) || 0).toString(16).padStart(6, '0').slice(-6)}`;
 
@@ -35,52 +31,21 @@ export function arenaSkyCss(arena, angle = 180) {
   return `linear-gradient(${angle}deg, ${hex(sky[0] ?? 0x7fc8ff)}, ${hex(sky[1] ?? 0xffe9b8)})`;
 }
 
+/** Distanza e altezza della camera della tessera, in unità di mondo. */
+export const ARENA_SHOT_OFFSET = Object.freeze({ x: 16, y: 24, z: 16 });
+
 /**
- * Il diorama: una piazza tonda, la pedana del ring, i pali agli angoli, tre
- * giri di corde, le bandiere color accento e due gradoni di tribuna dietro.
- * Sta tutto dentro 12 unità, così la camera laterale lo prende intero.
+ * Il punto di vista della tessera: di tre quarti sopra l'arena, sempre alla
+ * stessa distanza dal centro, così due mappe diverse si confrontano davvero.
  */
-export function buildArenaDiorama(arena = {}) {
-  const def = arena || {};
-  const ring = Number(def.ring) || 0xe8dfc8;
-  const plaza = Number(def.plaza) || 0x93a08a;
-  const accent = Number(def.accent) || 0xd8b23a;
-  const g = new THREE.Group();
-  const cache = new Map();
-  const matOf = (color) => {
-    if (!cache.has(color)) cache.set(color, new THREE.MeshLambertMaterial({ color }));
-    return cache.get(color);
+export function arenaShotCamera(arena = {}) {
+  const cx = Number(arena.x) || 0;
+  const cy = Number(arena.y) || 0;
+  const cz = Number(arena.z) || 0;
+  return {
+    position: [cx + ARENA_SHOT_OFFSET.x, cy + ARENA_SHOT_OFFSET.y, cz + ARENA_SHOT_OFFSET.z],
+    target: [cx, cy + 1, cz],
   };
-  const put = (geometry, color, x, y, z) => {
-    const mesh = new THREE.Mesh(geometry, matOf(color));
-    mesh.position.set(x, y, z);
-    g.add(mesh);
-    return mesh;
-  };
-  const box = (w, h, d, color, x, y, z) => put(new THREE.BoxGeometry(w, h, d), color, x, y, z);
-  const cyl = (r, h, color, x, y, z, segments = 12) => put(new THREE.CylinderGeometry(r, r, h, segments), color, x, y, z);
-  // Piazza e pedana: due cilindri, il gradino sotto e il tappeto sopra.
-  cyl(5.6, 0.24, plaza, 0, -0.12, 0, 16);
-  cyl(3.1, 0.16, STAND, 0, 0.08, 0, 16);
-  cyl(2.9, 0.2, ring, 0, 0.26, 0, 16);
-  // Pali e corde. Tre giri per lato, come un ring vero.
-  for (const x of [-2.6, 2.6]) {
-    for (const z of [-2.2, 2.2]) box(0.16, 1.9, 0.16, INK, x, 1.2, z);
-  }
-  for (const y of [0.86, 1.26, 1.66]) {
-    for (const z of [-2.2, 2.2]) box(5.36, 0.07, 0.07, ROPE, 0, y, z);
-    for (const x of [-2.6, 2.6]) box(0.07, 0.07, 4.48, ROPE, x, y, 0);
-  }
-  // Bandiere color accento sui due pali davanti, una per lato.
-  for (const x of [-2.6, 2.6]) {
-    cyl(0.045, 1.0, INK, x, 2.55, 2.2, 6);
-    const flag = box(0.46, 0.3, 0.05, accent, x, 2.85, 2.2);
-    flag.rotation.y = x < 0 ? 0.4 : -0.4;
-  }
-  // Tribuna dietro: due gradoni, il più alto più scuro, per dare fondo alla scena.
-  box(9.6, 0.7, 0.9, STAND, 0, 0.35, -4.2);
-  box(10.6, 0.5, 0.8, STAND_BACK, 0, 0.75, -4.9);
-  return g;
 }
 
 export class ArenaThumbs {
@@ -100,7 +65,7 @@ export class ArenaThumbs {
     return typeof document === 'undefined' ? null : document;
   }
 
-  /** Renderer, scena, luci e camera laterale. Idempotente. */
+  /** Renderer, scena e luci. La camera si mette a posto per ogni arena. */
   ensure() {
     if (this.renderer) return this.ok;
     const doc = this.owner();
@@ -113,15 +78,11 @@ export class ArenaThumbs {
       });
       this.renderer.setSize?.(this.width, this.height, false);
       this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(32, this.width / this.height, 0.1, 60);
-      // Inquadratura laterale: la camera sta a destra del ring, un po' alta,
-      // e guarda il centro della pedana. Le corde si vedono di taglio, quindi
-      // il disegno dice subito che è un ring e non una piazza qualunque.
-      this.camera.position.set?.(7.4, 3.0, 2.6);
-      this.camera.lookAt?.(0, 1.05, 0);
-      this.scene.add(new THREE.HemisphereLight(0xfff8dc, 0x4a4050, 1.2));
-      const sun = new THREE.DirectionalLight(0xffffff, 1.05);
-      sun.position.set?.(4, 6, 3);
+      this.camera = new THREE.PerspectiveCamera(40, this.width / this.height, 0.5, 400);
+      // Le stesse luci della tappa in storia: cielo e sole, non un fondale.
+      this.scene.add(new THREE.HemisphereLight(0xfff8dc, 0x4a4050, 0.95));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.15);
+      sun.position.set?.(24, 40, 18);
       this.scene.add(sun);
       this.ok = true;
     } catch {
@@ -144,7 +105,11 @@ export class ArenaThumbs {
     return canvas;
   }
 
-  /** Cielo, diorama, un render, e il disegno copiato nel canvas della tessera. */
+  /**
+   * Cielo, mappa vera, un render, e il disegno copiato nel canvas della tessera.
+   * La mappa è quella che si combatte: `World` con la definizione della tappa,
+   * inquadrata di tre quarti sul suo arena. Si smonta subito dopo il fotogramma.
+   */
   draw(arena) {
     if (!this.ensure()) return null;
     const doc = this.owner();
@@ -162,20 +127,24 @@ export class ArenaThumbs {
     }
     ctx.fillStyle = paint;
     ctx.fillRect?.(0, 0, this.width, this.height);
-    let model = null;
+    let world = null;
     try {
-      model = buildArenaDiorama(arena);
+      const def = duelArenaDef(arena?.index);
+      world = new World(this.scene, def, { lowPower: true });
     } catch {
       return null;
     }
-    this.scene.add(model);
+    const spot = world.arena || { x: 0, y: 0, z: 0 };
+    const view = arenaShotCamera(spot);
+    this.camera.position.set?.(view.position[0], view.position[1], view.position[2]);
+    this.camera.lookAt?.(view.target[0], view.target[1], view.target[2]);
     try {
       this.renderer.render(this.scene, this.camera);
     } catch {
-      this.scene.remove(model);
+      this.dropModel(world);
       return null;
     }
-    this.scene.remove(model);
+    this.dropModel(world);
     const source = this.renderer.domElement || this.renderer.canvas;
     try {
       ctx.drawImage?.(source, 0, 0, this.width, this.height);
@@ -183,6 +152,19 @@ export class ArenaThumbs {
       return null;
     }
     return target;
+  }
+
+  /** Il mondo della tessera non resta in memoria: geometrie e materiali via. */
+  dropModel(world) {
+    if (!world?.group) return;
+    world.group.traverse?.((object) => {
+      if (!object.isMesh) return;
+      object.geometry?.dispose?.();
+      const material = object.material;
+      if (Array.isArray(material)) material.forEach((entry) => entry?.dispose?.());
+      else material?.dispose?.();
+    });
+    this.scene?.remove?.(world.group);
   }
 
   /**

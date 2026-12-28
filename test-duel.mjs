@@ -10,15 +10,17 @@ import { readAll } from './test-source.mjs';
 import { install } from './test-dom.mjs';
 import { LEVELS, LEVEL_BLOCKS } from './src/levels.js';
 import {
-  CORPSE_SECONDS, DUEL_HEALTH, DUEL_SIZE, DUEL_DIFFICULTIES, duelArenas, duelControlsText,
-  duelDefaultArena, duelDifficulty, duelIntroScript, duelPromote, duelRoster, duelSlotState,
-  duelSplit, duelTeamAdd, duelTeamForCpu, duelTeamRandom, duelTeamRandomFill, duelTeamReady,
-  duelTeamRemove, duelTeamSquad, duelWinner, duelWinScript,
+  CORPSE_SECONDS, DUEL_HEALTH, DUEL_SIZE, DUEL_DIFFICULTIES, RING_OUT, duelArenas,
+  duelArenaDef, duelArenaIsRing, duelControlsText, duelDefaultArena, duelDifficulty,
+  duelIntroScript, duelPromote, duelRoster, duelSlotState, duelSplit, duelTeamAdd,
+  duelTeamForCpu, duelTeamRandom, duelTeamRandomFill, duelTeamReady, duelTeamRemove,
+  DUEL_BOARDS, duelTeamSquad, duelWinner, duelWinScript, outOfRing,
 } from './src/duel.js';
 import { CpuPad } from './src/duel-cpu.js';
 import { DuelPad, connectedPads, padActions, padStick } from './src/duel-input.js';
 import { DuelFighter } from './src/duel-fighter.js';
 import * as THREE from 'three';
+import { World } from './src/world.js';
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed += 1; console.log(`ok ${passed} - ${name}`); };
@@ -520,6 +522,110 @@ test('i pezzi del duello sono moduli separati e nessuno è un monolite', () => {
   const rules = read('./src/duel.js');
   assert.ok(!rules.includes('document.'), 'le regole toccano la pagina');
   assert.ok(!rules.includes("from 'three'"), 'le regole costruiscono modelli');
+});
+
+
+test('si combatte sulla mappa della tappa, e solo il torneo è un ring', () => {
+  const arenas = duelArenas({});
+  assert.ok(arenas.length > 4, 'poche arene');
+  for (const arena of arenas) {
+    const def = duelArenaDef(arena.index);
+    const ring = duelArenaIsRing(arena.index);
+    assert.equal(ring, arena.index === -1, `${arena.name}: ring o tappa?`);
+    if (ring) {
+      assert.equal(def.ringArena, true, 'il torneo deve avere il ring');
+      continue;
+    }
+    // Una tappa porta la sua mappa così com'è: stesso oggetto, non una copia
+    // ridipinta con `ringArena` acceso.
+    assert.equal(def, LEVELS[arena.index], `${arena.name}: la mappa non è quella della tappa`);
+    assert.notEqual(def.ringArena, true, `${arena.name}: ring aggiunto a una tappa`);
+    assert.equal(def.id, arena.id, `${arena.name}: id diverso dalla tappa`);
+  }
+});
+
+test('fuori dal ring si perde, e la misura è quella delle corde', () => {
+  const ring = { x: 0, y: 0, z: 0, w: 34, d: 34 };
+  assert.equal(RING_OUT, 16.6);
+  // Dentro: centro, corde, un passo dentro il bordo.
+  for (const pos of [{ x: 0, y: 0, z: 0 }, { x: 16.4, y: 0, z: -16.4 }, { x: 0.4, y: 0.3, z: 0.4 }]) {
+    assert.equal(outOfRing(ring, pos), false, `dentro: ${JSON.stringify(pos)}`);
+  }
+  // Fuori: oltre le corde sui due assi, o giù dalla pedana.
+  for (const pos of [{ x: 17, y: 0, z: 0 }, { x: 0, y: 0, z: -17 }, { x: 0, y: -1.1, z: 0 }]) {
+    assert.equal(outOfRing(ring, pos), true, `fuori: ${JSON.stringify(pos)}`);
+  }
+  // Un ring spostato misura dal suo centro, non dall'origine del mondo.
+  const moved = { x: 120, y: 6, z: -40 };
+  assert.equal(outOfRing(moved, { x: 120, y: 6.1, z: -40 }), false);
+  assert.equal(outOfRing(moved, { x: 140, y: 6.1, z: -40 }), true);
+  assert.equal(outOfRing(null, { x: 0, y: 0, z: 0 }), false);
+});
+
+test('l\'uscita dal ring vale nel torneo e non nelle tappe', () => {
+  const screen = read('./src/main/duel.js');
+  assert.ok(screen.includes('duelArenaDef'), 'la schermata non chiede la mappa a duelArenaDef');
+  assert.ok(!/ringArena: true/.test(screen), 'la schermata accende ancora un ring per ogni tappa');
+  assert.ok(!/ringDef/.test(screen), 'resta il vecchio ringDef');
+  // La regola dell'uscita è legata al torneo, non alla modalità.
+  assert.match(screen, /run\.tournament && \(events\.fell \|\| outOfRing/)
+  assert.ok(screen.includes("'Fuori dal ring!'"), 'manca l\'avviso dell\'uscita');
+  // Il sostituto entra in pedana alla quota del campo, non a zero e non fuori.
+  assert.ok(screen.includes('handoverSpot((Number(run.arena.y) || 0) + 0.06)'), 'il sostituto entra alla quota sbagliata');
+  // Il combattente non ha più il limite assoluto a 34: le mappe dei boss stanno
+  // anche a x 112, e quel limite lo avrebbe riportato in pedana a ogni passo.
+  const fighter = read('./src/duel-fighter.js');
+  assert.ok(!/Math\.abs\(this\.player\.p\.x\) > 34/.test(fighter), 'resta il limite assoluto a 34');
+});
+
+test('la camera del duello non si muove da sola', () => {
+  const screen = read('./src/main/duel.js');
+  // Dietro il combattente, distanza fissa, obiettivo sull'avversario: niente
+  // zoom che si allarga con la distanza e niente mira al punto di mezzo.
+  assert.ok(screen.includes('const CAM_BACK ='), 'manca la distanza fissa');
+  assert.ok(!/length \* 0\.18/.test(screen), 'la camera si allarga ancora con la distanza');
+  assert.ok(!/lookAt\(mid\)/.test(screen), 'la camera mira ancora al punto di mezzo');
+  assert.ok(!/position\.y \+= t \* 1\.4/.test(screen), 'la regia alza ancora la camera da sola');
+  assert.match(screen, /camera\.lookAt\(foe\.pos\.x, foe\.pos\.y \+ 1\.05, foe\.pos\.z\)/);
+});
+
+test('«Torna alla home» smonta il duello prima di uscire', () => {
+  const screen = read('./src/main/duel.js');
+  assert.match(screen, /onHome: \(\) => \{ cleanup\(\); api\.showHome\(\); \}/, 'la home non passa da cleanup');
+  assert.ok(!/onHome: \(\) => api\.showHome\(\)/.test(screen), 'resta la home che lascia il duello in scena');
+});
+
+
+test('in una mappa di tappa il combattente si muove dove sta il campo', () => {
+  // Le mappe dei boss stanno anche a x 112 e a y 6,6: con il vecchio limite
+  // assoluto a 34 unità dall'origine, il primo passo avrebbe riportato il
+  // combattente in pedana e la lotta sarebbe stata un teletrasporto continuo.
+  const index = LEVELS.findIndex((level) => level?.boss?.name && level.bossMap === true);
+  assert.ok(index >= 0, 'nessuna tappa con mappa boss');
+  const arenaScene = new THREE.Scene();
+  const arenaWorld = new World(arenaScene, LEVELS[index], {});
+  assert.ok(Math.abs(arenaWorld.arena.x) > 34 || Math.abs(arenaWorld.arena.z) > 34, 'la tappa di prova è troppo vicina all\'origine');
+  const spawn = new THREE.Vector3(arenaWorld.arena.x, arenaWorld.arena.y + 0.06, arenaWorld.arena.z);
+  const fighter = new DuelFighter({
+    world: arenaWorld, scene: arenaScene, api: {},
+    card: { name: 'Grisbino', title: 'Grisbino', color: 0x8d939c, boss: null },
+    spawn,
+  });
+  const foe = new DuelFighter({
+    world: arenaWorld, scene: arenaScene, api: {},
+    card: { name: 'Alex', title: 'Alex', color: 0x2a2f3a, boss: null },
+    spawn: new THREE.Vector3(spawn.x + 2.5, spawn.y, spawn.z),
+  });
+  const go = new DuelPad({ board: 'p1', index: null, name: 'P1' });
+  go.press(DUEL_BOARDS.p1.up);
+  for (let step = 0; step < 18; step++) { fighter.update(1 / 60, go, foe); go.endFrame(); }
+  go.release(DUEL_BOARDS.p1.up);
+  const moved = Math.hypot(fighter.pos.x - spawn.x, fighter.pos.z - spawn.z);
+  assert.ok(moved > 0.4, `il combattente è rimasto fermo (${moved.toFixed(2)})`);
+  assert.ok(Math.abs(fighter.pos.y - spawn.y) < 1.2, 'il combattente è caduto dalla mappa');
+  // E il sostituto entra alla quota del campo, non a zero.
+  const spot = fighter.handoverSpot(arenaWorld.arena.y + 0.06);
+  assert.ok(Math.abs(spot.y - (arenaWorld.arena.y + 0.06)) < 0.001, `quota sbagliata: ${spot.y}`);
 });
 
 console.log(`\n${passed} test sul Duello Mandello passati.`);

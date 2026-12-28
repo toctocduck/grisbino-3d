@@ -10,8 +10,6 @@
 // regia: mondi, camere, morte, sostituzioni, schermo diviso, schermata finale.
 
 import * as THREE from 'three';
-import { BOSS_RUSH_LEVEL } from '../boss-rush.js';
-import { LEVELS } from '../levels.js';
 import { World } from '../world.js';
 import { touchDevice } from '../device.js';
 import { CpuPad } from '../duel-cpu.js';
@@ -19,8 +17,13 @@ import { DuelPad, connectedPads } from '../duel-input.js';
 import { DuelFighter } from '../duel-fighter.js';
 import {
   CINEMA_BEAT_SECONDS, CINEMA_VS_SECONDS, DUEL_SPAWN_GAP, ENTRY_SECONDS,
-  duelIntroScript, duelSlotState, duelSplit, duelTeamSquad, duelWinScript,
+  duelArenaDef, duelArenaIsRing, duelIntroScript, duelSlotState, duelSplit,
+  duelTeamSquad, duelWinScript, outOfRing,
 } from '../duel.js';
+
+/** Distanza e altezza della camera dietro ogni combattente: fisse, sempre. */
+const CAM_BACK = 6.6;
+const CAM_RISE = 3.1;
 
 export function createDuelScreen(api) {
   const { audio, fx, g, hemi, progress, retro, scene, sun, ui, playerLight } = api;
@@ -37,7 +40,7 @@ export function createDuelScreen(api) {
       pads: connectedPads(),
       onStart: (config) => start(config),
       onClose: () => api.closePanel(),
-      onHome: () => api.showHome(),
+      onHome: () => { cleanup(); api.showHome(); },
       onResume: () => setPaused(false),
       onQuit: () => quit(),
       onReplay: () => replay(),
@@ -45,19 +48,14 @@ export function createDuelScreen(api) {
     });
   }
 
-  /** Il mondo del duello: il ring del torneo, ridipinto coi colori della tappa. */
-  function ringDef(index) {
-    const base = index === -1 || index == null ? BOSS_RUSH_LEVEL : (LEVELS[index] || BOSS_RUSH_LEVEL);
-    return {
-      ...base,
-      ringArena: true, waveArena: false, bossMap: false,
-      ring: base.ring ?? 0xe8dfc8,
-      plaza: base.plaza ?? base.grass ?? 0x93a08a,
-      accent: base.accent ?? 0xd8b23a,
-      traps: [],
-      rules: { ...(base.rules || {}), gemGoal: 0, timeLimit: 0 },
-    };
-  }
+  /**
+   * Il mondo del duello, così com'è: per una tappa è la sua mappa boss (quella
+   * della tappa 5 di zona), per il torneo è il ring del torneo. Nessun campo
+   * riscritto, nessun ring aggiunto dove non c'è, nessuna regola forzata: si
+   * combatte sul campo che si conosce, e chi entra in squadra sa dove finisce.
+   */
+  function arenaDef(index) { return duelArenaDef(index); }
+  const isRing = (index) => duelArenaIsRing(index);
 
   function cardFor(config, name) {
     const cards = Array.isArray(config.cards) ? config.cards : [];
@@ -81,12 +79,15 @@ export function createDuelScreen(api) {
     ui.closeDuel(); ui.hideDuelResult(); ui.hideDuelCinema(); ui.hideDuelBanner();
     ui.show(ui.hud, false); ui.show(api.hint, false); ui.show(ui.pause, false); ui.show(ui.done, false);
     g.mode = 'duel'; g.state = 'duel-fight'; g.levelIndex = -1;
-    const def = ringDef(config.arena);
+    const def = arenaDef(config.arena);
+    const tournament = isRing(config.arena);
     scene.background = api.skyTexture(def.sky[0], def.sky[1]);
     const mood = def.atmosphere || {};
-    scene.fog = new THREE.Fog(def.fog, mood.fogNear ?? 40, mood.fogFar ?? 135);
-    hemi.color.setHex(mood.hemi ?? 0xffffff); hemi.intensity = 0.92;
-    sun.intensity = 1.2; playerLight.intensity = 0;
+    scene.fog = new THREE.Fog(def.fog, mood.fogNear ?? 36, mood.fogFar ?? 130);
+    // Le stesse luci della tappa in storia: il campo deve essere quello, non una
+    // sua versione più chiara costruita per il ring.
+    hemi.color.setHex(mood.hemi ?? 0xffffff); hemi.intensity = 0.75;
+    sun.intensity = 1.15; playerLight.intensity = 0;
     g.world = new World(scene, def, { lowPower: touchDevice });
     const arena = g.world.arena || { x: 0, y: 0, z: 0 };
     const gap = DUEL_SPAWN_GAP / 2;
@@ -96,7 +97,7 @@ export function createDuelScreen(api) {
     };
     const pads = Math.max(0, Math.min(2, Math.floor(Number(config.pads) || connectedPads())));
     run = {
-      config, def, arena,
+      config, def, arena, tournament,
       pads: {
         a: new DuelPad({ board: 'p1', index: pads >= 1 ? 0 : null, name: 'P1' }),
         b: config.mode === 'cpu'
@@ -197,7 +198,11 @@ export function createDuelScreen(api) {
       return;
     }
     // Lotta.
-    g.world?.update?.(dt, g);
+    // Il mondo gira (piattaforme che si muovono, folla, meteo), ma senza il
+    // giocatore della storia: la trappola per topi e l'isola che cede leggono
+    // `g.player`, e qui il giocatore è un altro. Nessun fantasma che scatta le
+    // trappole al posto di chi combatte.
+    g.world?.update?.(dt, null);
     const a = run.sides.a, b = run.sides.b;
     for (const [side, foe] of [[a, b], [b, a]]) {
       const fighter = side.fighter;
@@ -212,6 +217,12 @@ export function createDuelScreen(api) {
       const events = fighter.update(dt, pad, foe.fighter, {});
       if (events.slap) audio.sfx?.('slap');
       pad.endFrame?.();
+      // Nel torneo uscire dalle corde costa il posto; nelle tappe no, si torna
+      // sul campo e si continua: la regola è del torneo, non del duello.
+      if (run.tournament && (events.fell || outOfRing(run.arena, fighter.pos))) {
+        ringOut(side);
+        if (run.stage !== 'fight') return;
+      }
     }
     // Corpi a terra: tre secondi, poi il posto si libera.
     for (const side of [a, b]) {
@@ -224,10 +235,30 @@ export function createDuelScreen(api) {
     ui.duelHud(hudState());
   }
 
-  /** Il corpo è sparito: o entra il sostituto, o il lato è fuori. */
-  function lost(side) {
+  /**
+   * Uscita dal ring del torneo: chi mette un piede fuori dalle corde perde il
+   * posto come se avesse la barra vuota, e il sostituto entra in pedana, non
+   * fuori. Vale solo nel torneo.
+   */
+  function ringOut(side) {
     const fallen = side.fighter;
-    const spot = fallen ? fallen.handoverSpot() : new THREE.Vector3();
+    if (!fallen) return;
+    ui.showDuelBanner('Fuori dal ring!', 1400);
+    audio.sfx?.('clang');
+    const half = Math.max(3, (Number(run.arena.w) || 24) / 2 - 2);
+    const clamp = (value, center) => Math.min(Math.max(value, center - half), center + half);
+    const spot = new THREE.Vector3(
+      clamp(fallen.pos.x, run.arena.x),
+      (Number(run.arena.y) || 0) + 0.06,
+      clamp(fallen.pos.z, run.arena.z),
+    );
+    lost(side, spot);
+  }
+
+  /** Il corpo è sparito: o entra il sostituto, o il lato è fuori. */
+  function lost(side, entrySpot = null) {
+    const fallen = side.fighter;
+    const spot = entrySpot || (fallen ? fallen.handoverSpot((Number(run.arena.y) || 0) + 0.06) : new THREE.Vector3());
     fallen?.dispose();
     side.fighter = null;
     const next = side.queue.shift();
@@ -267,7 +298,7 @@ export function createDuelScreen(api) {
 
   function draw() {
     run.stage = 'over'; run.overT = 2.2; run.winner = null; run.draw = true;
-    run.winScript = { name: 'Pareggio', team: [], text: 'Sono caduti tutti, uno dopo l’altro. Il ring non ha un padrone stanotte.' };
+    run.winScript = { name: 'Pareggio', team: [], text: 'Sono caduti tutti, uno dopo l’altro. Stanotte il campo non ha un padrone.' };
     ui.showDuelCinema({ a: run.sides.a.team.join(' · '), b: run.sides.b.team.join(' · '), text: run.winScript.text });
   }
 
@@ -292,8 +323,6 @@ export function createDuelScreen(api) {
   function placeCameras(dt, instant = false) {
     if (!run) return;
     const a = run.sides.a.fighter, b = run.sides.b.fighter;
-    const mid = new THREE.Vector3(run.arena.x, (run.arena.y || 0) + 1.1, run.arena.z);
-    if (a && b) mid.set((a.pos.x + b.pos.x) / 2, Math.max(a.pos.y, b.pos.y) + 1.2, (a.pos.z + b.pos.z) / 2);
     const follow = (camera, self, foe) => {
       if (!self) return;
       const k = instant ? 1 : Math.min(1, Math.max(0, run.dt || 0.016) * 5);
@@ -310,28 +339,28 @@ export function createDuelScreen(api) {
         camera.lookAt(self.pos.x, self.pos.y + 1.05, self.pos.z);
         return;
       }
+      // Inquadratura fissa: dietro il combattente, sempre alla stessa distanza,
+      // puntata sull'avversario. Niente zoom che si allarga con la distanza e
+      // niente mira al punto di mezzo: la camera si sposta perché si sposta chi
+      // la porta, non perché decide lei come inquadrare.
       const dx = foe.pos.x - self.pos.x;
       const dz = foe.pos.z - self.pos.z;
       const length = Math.hypot(dx, dz) || 1;
-      const back = 6.4 + Math.min(2.2, length * 0.18);
       const wanted = new THREE.Vector3(
-        self.pos.x - (dx / length) * back,
-        self.pos.y + 3.1,
-        self.pos.z - (dz / length) * back,
+        self.pos.x - (dx / length) * CAM_BACK,
+        self.pos.y + CAM_RISE,
+        self.pos.z - (dz / length) * CAM_BACK,
       );
       camera.position.lerp(wanted, k);
-      camera.lookAt(mid);
+      camera.lookAt(foe.pos.x, foe.pos.y + 1.05, foe.pos.z);
     };
     if (run.stage === 'cinema') {
-      // Regia: parte vicino ai due, si allarga fino al campo lungo.
-      const t = Math.min(1, run.opening.t / 3);
+      // Anche la regia d'apertura è l'inquadratura di lotta: nessun allargamento
+      // automatico, cambiano le battute sotto, non l'obiettivo.
+      run.camA.zoom = 1; run.camB.zoom = 1;
+      run.camA.updateProjectionMatrix?.(); run.camB.updateProjectionMatrix?.();
       follow(run.camA, a, b);
       follow(run.camB, b, a);
-      const zoom = 1 + t * 0.4;
-      run.camA.position.y += t * 1.4;
-      run.camB.position.y += t * 1.4;
-      run.camA.zoom = zoom; run.camA.updateProjectionMatrix?.();
-      run.camB.zoom = zoom; run.camB.updateProjectionMatrix?.();
       return;
     }
     if (run.stage === 'over' && run.winner) {

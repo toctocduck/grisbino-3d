@@ -52,7 +52,7 @@ export const duelArenaScreen = {
     return true;
   },
 
-  /** Le arene: miniatura col ring in tre dimensioni, lucchetto rosso se chiusa. */
+  /** Le arene: miniatura della mappa vera, lucchetto rosso se chiusa. */
   dvRenderArenas() {
     const info = this.duelInfo, grid = $('duel-arenas');
     if (!info || !grid) return;
@@ -97,7 +97,7 @@ export const duelArenaScreen = {
     if (line) {
       line.textContent = arena?.locked
         ? 'Questa arena si apre completando la tappa.'
-        : 'Lo scenario cambia i colori del ring, della piazza e dei dettagli. La pianta resta quella del duello.';
+        : 'Si combatte sulla mappa della tappa, quella del suo boss: stessa pianta, stessi colori. Solo il torneo ha il ring.';
     }
   },
 
@@ -132,7 +132,7 @@ export const duelArenaScreen = {
         : 'PLAYER vs PLAYER · due giocatori sullo stesso PC';
       const a = (info.teams.a || []).length, b = (info.teams.b || []).length;
       // A capo, non troncata: qui il testo dice tutto quello che sta per partire.
-      line.textContent = `${mode} · squadre ${a}/${DUEL_SIZE} e ${b}/${DUEL_SIZE}. L'ordine della lista è l'ordine d'ingresso sul ring.`;
+      line.textContent = `${mode} · squadre ${a}/${DUEL_SIZE} e ${b}/${DUEL_SIZE}. L'ordine della lista è l'ordine d'ingresso sul campo.`;
     }
   },
 };

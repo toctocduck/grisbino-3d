@@ -1,43 +1,53 @@
-// Le immagini delle arene del duello: il diorama del ring, il cielo dipinto
-// sotto e la cache che tiene un solo contesto WebGL.
+// Le immagini delle arene del duello: la mappa vera della tappa, il cielo
+// dipinto sotto e la cache che tiene un solo contesto WebGL.
 //
-// Le prove non guardano i pixel (nel test non c'è WebGL vero): guardano che il
-// disegno si costruisca con i colori della tappa, che una tessera sola costi un
-// render, che la versione grande sia il doppio e che senza contesto non
-// esploda niente.
+// Le prove non guardano i pixel (nel test non c'è WebGL vero): guardano che la
+// tessera mostri il campo che si combatte e non un ring disegnato a mano, che
+// una tessera sola costi un render, che il mondo si smonti dopo il fotogramma,
+// che la versione grande sia il doppio e che senza contesto non esploda niente.
 import assert from 'node:assert/strict';
 import { install } from './test-dom.mjs';
 import { BOSS_RUSH_LEVEL } from './src/boss-rush.js';
 import { LEVELS } from './src/levels.js';
 import { duelArenas } from './src/duel.js';
 import {
-  ARENA_SHOT_HEIGHT, ARENA_SHOT_WIDTH, ArenaThumbs, arenaSkyCss, buildArenaDiorama,
+  ARENA_SHOT_HEIGHT, ARENA_SHOT_OFFSET, ARENA_SHOT_WIDTH, ArenaThumbs, arenaShotCamera, arenaSkyCss,
 } from './src/arena-thumbs.js';
+import { duelArenaDef } from './src/duel.js';
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed += 1; console.log(`ok ${passed} - ${name}`); };
 
 install();
 
-const colorOf = (mesh) => mesh?.material?.color?.getHex?.() ?? null;
-const colorsOf = (group) => [...(group?.children || [])].map(colorOf);
+const bossIndexes = LEVELS.map((level, index) => (level?.boss?.name ? index : -1)).filter((index) => index >= 0);
 
-test('il diorama ha pedana, pali, corde, bandiere e tribuna', () => {
-  const ring = 0x112233, plaza = 0x445566, accent = 0x778899;
-  const group = buildArenaDiorama({ ring, plaza, accent });
-  assert.ok(group?.children?.length >= 20, `pochi pezzi: ${group?.children?.length}`);
-  const colors = colorsOf(group);
-  for (const color of [ring, plaza, accent]) assert.ok(colors.includes(color), `manca il colore ${color.toString(16)}`);
-  // Quattro pali della stessa tinta: il palco si regge su quelli.
-  const posts = colors.filter((color) => color === 0x2a2232).length;
-  assert.ok(posts >= 4, `pali: ${posts}`);
+test('la tessera è la mappa della tappa, non un ring disegnato a mano', () => {
+  for (const index of bossIndexes.slice(0, 6)) {
+    const def = duelArenaDef(index);
+    assert.equal(def, LEVELS[index], `tappa ${index}: la definizione non è quella della tappa`);
+    // Le tappe con bossMap hanno la loro mappa-arena, le altre le isole: in tutti
+    // e due i casi è la tappa, e nessuna è diventata un ring.
+    assert.notEqual(def.ringArena, true, `${def.id}: la tappa è diventata un ring`);
+    assert.ok(def.platforms !== undefined || def.islands !== undefined, `${def.id}: non è una definizione di tappa`);
+  }
+  // Il torneo invece il ring ce l'ha, ed è l'unico.
+  const torneo = duelArenaDef(-1);
+  assert.equal(torneo, BOSS_RUSH_LEVEL);
+  assert.equal(torneo.ringArena, true);
+  // Un indice che non esiste non deve inventare un'arena: resta il torneo.
+  assert.equal(duelArenaDef(9999), BOSS_RUSH_LEVEL);
+  assert.equal(duelArenaDef(undefined), BOSS_RUSH_LEVEL);
 });
 
-test('il diorama non dipende da quello che riceve', () => {
-  for (const arena of [null, undefined, {}, { ring: 'x', plaza: null, accent: [] }]) {
-    const group = buildArenaDiorama(arena);
-    assert.ok(group?.children?.length >= 20, `diorama vuoto con ${JSON.stringify(arena)}`);
-  }
+test('il punto di vista è di tre quarti sul centro dell\'arena', () => {
+  const view = arenaShotCamera({ x: 10, y: 2, z: -4 });
+  assert.deepEqual(view.position, [10 + ARENA_SHOT_OFFSET.x, 2 + ARENA_SHOT_OFFSET.y, -4 + ARENA_SHOT_OFFSET.z]);
+  assert.deepEqual(view.target, [10, 3, -4]);
+  // Sopra e di lato, mai dentro la mappa: la tessera guarda il campo dall'alto.
+  assert.ok(ARENA_SHOT_OFFSET.y > ARENA_SHOT_OFFSET.x, 'la camera deve stare più in alto che di lato');
+  const empty = arenaShotCamera({});
+  assert.deepEqual(empty.target, [0, 1, 0], 'senza arena si guarda l\'origine');
 });
 
 test('il cielo è la sfumatura della tappa, con i suoi due colori', () => {
@@ -110,16 +120,15 @@ test('reset butta via contesto e disegni', () => {
   assert.ok(after && after !== before, 'dopo il reset torna il vecchio disegno');
 });
 
-test('le arene del pannello portano i tre colori che usa il campo', () => {
+test('le arene del pannello non hanno più colori di comodo', () => {
   const arenas = duelArenas({});
   for (const arena of arenas) {
     for (const key of ['ring', 'plaza', 'accent']) {
-      assert.equal(typeof arena[key], 'number', `${arena.name}: manca ${key}`);
+      assert.ok(!(key in arena), `${arena.name}: resta il colore finto ${key}`);
     }
+    assert.ok(Array.isArray(arena.sky) && arena.sky.length === 2, `${arena.name}: manca il cielo`);
     const base = arena.index === -1 ? BOSS_RUSH_LEVEL : LEVELS[arena.index];
-    assert.equal(arena.ring, base.ring ?? 0xe8dfc8, `${arena.name}: ring`);
-    assert.equal(arena.plaza, base.plaza ?? base.grass ?? 0x93a08a, `${arena.name}: piazza`);
-    assert.equal(arena.accent, base.accent ?? 0xd8b23a, `${arena.name}: accento`);
+    assert.deepEqual(arena.sky, [...(base.sky || [0x7fc8ff, 0xffe9b8])], `${arena.name}: il cielo non è quello della tappa`);
   }
   // Il disegno cambia davvero fra due tappe: non è la stessa tessera ridipinta.
   const gradients = new Set(arenas.map((arena) => arenaSkyCss(arena)));

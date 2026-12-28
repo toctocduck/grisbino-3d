@@ -104,11 +104,6 @@ export class DuelFighter {
     this.pushApart(foe);
     this.hitFlash = Math.max(0, this.hitFlash - Math.max(0, dt));
     if (this.player.hp <= 0 && !this.dead) { this.die(); events.died = true; }
-    // Una spinta laterale del tutto fuori dal ring riporta dentro: il duello si
-    // combatte sulla pedana, non nei parcheggi.
-    if (!frozen && (Math.abs(this.player.p.x) > 34 || Math.abs(this.player.p.z) > 34)) {
-      this.player.p.copy(this.place); this.player.v.set(0, 0, 0);
-    }
     this.lastDistance = Math.hypot(this.player.p.x - previous.x, this.player.p.z - previous.z);
     return events;
   }
@@ -187,10 +182,14 @@ export class DuelFighter {
     return true;
   }
 
-  /** Posizione di ingresso del sostituto: dove è caduto chi esce. */
-  handoverSpot() {
+  /**
+   * Posizione di ingresso del sostituto: dove è caduto chi esce, ma alla quota
+   * del campo. La quota non è zero: le mappe dei boss stanno a quote diverse
+   * (una a -6, una a 6,6), e un sostituto a zero entrerebbe sotto la piattaforma.
+   */
+  handoverSpot(floor = 0.05) {
     const spot = this.player.p.clone();
-    spot.y = Math.max(spot.y, 0.05);
+    spot.y = Math.max(spot.y, floor);
     return spot;
   }
 

@@ -27,6 +27,37 @@ export const CINEMA_BEAT_SECONDS = 2.6;
 export const CINEMA_VS_SECONDS = 1.2;
 /** Distanza fra i due punti di partenza sul ring. */
 export const DUEL_SPAWN_GAP = 5;
+/**
+ * Le corde del ring del torneo stanno a 16 dal centro, su una pedana di 34 per
+ * lato. Fuori da 16,6 o sotto la pedana si è usciti: è la sola regola che vale
+ * nel torneo e non nelle tappe.
+ */
+export const RING_OUT = 16.6;
+
+/** Il campo del duello: la mappa del boss della tappa, o il ring del torneo. */
+export function duelArenaIsRing(index) {
+  return !Number.isInteger(index) || index < 0;
+}
+
+/**
+ * L'arena scelta, così com'è: per una tappa è la sua mappa boss (pianta,
+ * colori, musica, trappole), senza conversioni né ring aggiunti. Solo il torneo
+ * è un ring.
+ */
+export function duelArenaDef(index) {
+  if (duelArenaIsRing(index)) return BOSS_RUSH_LEVEL;
+  return LEVELS[index] || BOSS_RUSH_LEVEL;
+}
+
+/** Vero quando un combattente è uscito dal ring: oltre le corde o giù dalla pedana. */
+export function outOfRing(arena, pos) {
+  if (!arena || !pos) return false;
+  const cx = Number(arena.x) || 0;
+  const cz = Number(arena.z) || 0;
+  const cy = Number(arena.y) || 0;
+  if (Math.abs(pos.x - cx) > RING_OUT || Math.abs(pos.z - cz) > RING_OUT) return true;
+  return pos.y < cy - 0.6;
+}
 
 /**
  * Difficoltà della CPU. Non sono tre IA diverse: sono tre tarature della stessa
@@ -124,20 +155,15 @@ export function duelRoster(progress) {
  * lucchetto e il nome nascosto. L'arena dei boss non dipende dalla zona bonus:
  * si apre anche se la gabbia non è mai stata sbloccata.
  *
- * Ogni voce porta anche i tre colori che il campo usa per il ring (`ring`), la
- * piazza sotto (`plaza`) e i dettagli (`accent`). Sono gli stessi che `ringDef`
- * in src/main/duel.js passa al mondo: se cambiano qui e non là, il disegno del
- * pannello non somiglia più all'arena che si combatte.
+ * L'indice è quello della tappa: da lì `duelArenaDef` ricava la mappa da
+ * combattere e `ArenaThumbs` la stessa mappa da disegnare, quindi la tessera
+ * del pannello è il campo che si trova sotto i piedi. Niente colori di comodo:
+ * quelli li porta la mappa.
  * @param {object} progress salvataggio della partita
  * @returns {{index:number,id:string,name:string,sub:string,zone:string,sky:number[],
- *   ring:number,plaza:number,accent:number,locked:boolean}[]}
+ *   locked:boolean}[]}
  */
 export function duelArenas(progress) {
-  const paint = (base) => ({
-    ring: base.ring ?? 0xe8dfc8,
-    plaza: base.plaza ?? base.grass ?? 0x93a08a,
-    accent: base.accent ?? 0xd8b23a,
-  });
   const list = [{
     index: -1,
     id: BOSS_RUSH_LEVEL.id,
@@ -145,7 +171,6 @@ export function duelArenas(progress) {
     sub: 'La gabbia del torneo, la pedana in mezzo alla piazza',
     zone: 'Zona extra',
     sky: [...(BOSS_RUSH_LEVEL.sky || [0x7fc8ff, 0xffe9b8])],
-    ...paint(BOSS_RUSH_LEVEL),
     locked: false,
   }];
   LEVELS.forEach((level, index) => {
@@ -158,7 +183,6 @@ export function duelArenas(progress) {
       sub: level.sub,
       zone,
       sky: [...(level.sky || [0x7fc8ff, 0xffe9b8])],
-      ...paint(level),
       locked: !done(progress, level.id),
     });
   });
