@@ -842,16 +842,22 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
    ogni codice è una riga con l'uso in colonna a sinistra e l'effetto a destra.
    Il testo incolonnato con gli spazi non reggeva un carattere proporzionale,
    quindi le colonne le fa la griglia, non il padding delle stringhe. */
-.console-note { margin: 0 0 8px; font-size: 11px; line-height: 1.5; color: #8fb49a; white-space: normal; }
-.console-family { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 14px 0 7px; padding-bottom: 3px; border-bottom: 2px dashed #2a4a3a; font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #44ddff; white-space: normal; }
+/* Misure: niente sotto gli 11px in questa console, 13px per l'uso e per
+   l'effetto. Il registro si legge in partita, spesso socchiuso davanti allo
+   schermo, e un alias da 10px con l'altezza della x normalizzata a 0,52 dal
+   pannello dei caratteri scende sotto i 5px di x: si indovina, non si legge.
+   La scala del resto dell'interfaccia parte da 12px per il testo e 10px per le
+   etichette, ma qui il testo è di consultazione, non un'etichetta. */
+.console-note { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: #9cc0a4; white-space: normal; }
+.console-family { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 15px 0 8px; padding-bottom: 3px; border-bottom: 2px dashed #2a4a3a; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #44ddff; white-space: normal; }
 .console-family:first-child { margin-top: 0; }
-.console-family-count { font-size: 10px; letter-spacing: 1px; color: #6f9480; }
-.console-codes { display: grid; gap: 9px; margin: 0 0 4px; }
-.console-code { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: 2px 14px; align-items: baseline; }
-.console-usage { font-family: "Courier New", monospace; font-size: 12px; line-height: 1.35; color: #ffe14a; overflow-wrap: anywhere; white-space: normal; }
+.console-family-count { font-size: 11px; letter-spacing: 1px; color: #7fa894; }
+.console-codes { display: grid; gap: 10px; margin: 0 0 4px; }
+.console-code { display: grid; grid-template-columns: minmax(0, 158px) minmax(0, 1fr); gap: 2px 14px; align-items: baseline; }
+.console-usage { font-family: "Courier New", monospace; font-size: 13px; line-height: 1.35; color: #ffe14a; overflow-wrap: anywhere; white-space: normal; }
 .console-code-body { display: grid; gap: 2px; min-width: 0; }
-.console-summary { font-size: 12px; line-height: 1.45; color: #d8f0d0; white-space: normal; }
-.console-alias { font-size: 10px; line-height: 1.4; letter-spacing: .3px; color: #7fb08a; overflow-wrap: anywhere; white-space: normal; }
+.console-summary { font-size: 13px; line-height: 1.45; color: #d8f0d0; white-space: normal; }
+.console-alias { font-size: 11px; line-height: 1.4; letter-spacing: .3px; color: #8fc09a; overflow-wrap: anywhere; white-space: normal; }
 .console-form { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 @media (max-width: 700px) {
   .console-code { grid-template-columns: minmax(0, 1fr); gap: 3px; }

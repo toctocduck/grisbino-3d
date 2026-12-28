@@ -419,6 +419,22 @@ test('console e interfaccia esistono nel DOM e nei fogli di stile', () => {
     assert.ok(css.includes(`${rule} {`), `manca la regola ${rule}`);
   }
   assert.match(css, /\.console-code \{[^}]*grid-template-columns/, 'le colonne non sono una griglia');
+  // Le misure: il carattere dell'interfaccia lo sceglie chi gioca e il pannello
+  // normalizza l'altezza della x a 0,52, quindi 10px sono 5,2px di x. Niente
+  // sotto gli 11px nella console, 13px per le due colonne che si leggono.
+  const csso = (rule) => {
+    const found = css.match(new RegExp(`\\${rule.replace('.', '.')} \\{([^}]*)\\}`));
+    assert.ok(found, `manca la regola ${rule}`);
+    const size = found[1].match(/font-size:\s*([\d.]+)px/);
+    return size ? Number(size[1]) : null;
+  };
+  for (const rule of ['.console-note', '.console-family', '.console-family-count', '.console-usage', '.console-summary', '.console-alias']) {
+    const size = csso(rule);
+    assert.ok(size !== null, `${rule} non dichiara una misura`);
+    assert.ok(size >= 11, `${rule} scende sotto gli 11px: ${size}`);
+  }
+  assert.ok(csso('.console-usage') >= 13, "l'uso si legge a 13px o più");
+  assert.ok(csso('.console-summary') >= 13, "l'effetto si legge a 13px o più");
   const consoleMain = read('./src/main/console.js');
   assert.ok(consoleMain.includes('if (result.catalog) ui.consoleCatalog(result.catalog);'), 'la console non usa le schede');
   assert.ok(consoleMain.includes("else if (result.text) ui.consoleWrite(result.text"), 'il testo deve restare per gli altri codici');
