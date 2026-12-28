@@ -4,6 +4,7 @@ import { readAll } from './test-source.mjs';
 import { CHARACTERS, GRISBINO_PRISONER } from './src/levels.js';
 import { PanelViewer } from './src/panel-viewer.js';
 import { FRIEND_LORE, HIDDEN_TEXT, codexEntry, codexComplete, hiddenCodexEntry } from './src/codex.js';
+import { SHOTS } from './src/projectiles.js';
 import { LEVELS } from './src/levels.js';
 
 const read = (path) => readAll(new URL(path, import.meta.url));
@@ -233,6 +234,35 @@ test('un disegno che esplode non ferma il loop: il visore si spegne', () => {
   // Ricostruito, torna a girare senza portarsi dietro l'errore.
   assert.equal(viewer.attach(canvas), true);
   assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
+});
+
+test('la scheda dice anche il colpo, con il nome che mostra l’HUD', () => {
+  // Il colpo a distanza è un'altra cosa dall'arma da mischia: la scheda porta
+  // tutti e due, e il nome del colpo è quello di `SHOTS`, lo stesso che l'HUD
+  // stampa accanto alle munizioni.
+  for (const [key, character] of Object.entries(CHARACTERS)) {
+    const entry = codexEntry(character, key);
+    assert.ok(entry.shot, `${key}: scheda senza colpo`);
+    assert.equal(entry.shot, SHOTS[key].name, `${key}: il colpo della scheda non è quello in campo`);
+    assert.ok(entry.weapon, `${key}: scheda senza arma`);
+  }
+  // Il colpo di Grisbino esiste anche se non ha una scheda: è l'esempio da cui
+  // è partita la richiesta.
+  assert.equal(SHOTS.grisbino.name, 'Palla di pelo');
+  // Su una scheda bloccata il colpo sparisce come tutto il resto.
+  const alex = codexEntry(CHARACTERS.alex, 'alex');
+  assert.equal(alex.shot, 'Plettro sonico');
+  assert.equal(hiddenCodexEntry(alex).shot, HIDDEN_TEXT);
+  // La riga sta sotto la natura, solo per gli amici liberati e mai per i boss.
+  const ui = read('./src/ui/codex.js');
+  assert.ok(ui.includes("if (entry.freed && !entry.boss && shown.shot) detail.appendChild(element('p', 'codex-shot', `Colpo: ${shown.shot}`));"),
+    'la scheda non stampa il colpo');
+  const affinityAt = ui.indexOf("element('p', 'codex-affinity'");
+  const shotAt = ui.indexOf("element('p', 'codex-shot'");
+  assert.ok(affinityAt > 0 && shotAt > affinityAt, 'il colpo deve stare sotto la natura');
+  const css = read('./src/style.css');
+  assert.match(css, /\.codex-shot \{[^}]*font-size: 12px/, 'manca lo stile della riga del colpo');
+  assert.match(css, /\.codex-shot \{[^}]*font-weight: 800/, 'la riga del colpo non si distingue dal testo');
 });
 
 test('sui pannelli chiari il testo non è giallo: usa il rosso del ritaglio', () => {

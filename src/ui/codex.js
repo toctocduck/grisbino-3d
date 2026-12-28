@@ -84,6 +84,9 @@ export const codexScreen = {
       detail.appendChild(element('p', 'codex-meta', meta));
       // La natura si legge solo a scheda sbloccata: prima sarebbe un indizio.
       if (entry.freed && !entry.boss) detail.appendChild(element('p', 'codex-affinity', natureSummary(entry.name)));
+      // Il colpo che usa in campo, con lo stesso nome che l'HUD mostra accanto
+      // alle munizioni: non è l'arma da mischia, è quello che parte col tasto.
+      if (entry.freed && !entry.boss && shown.shot) detail.appendChild(element('p', 'codex-shot', `Colpo: ${shown.shot}`));
       detail.appendChild(element('p', 'codex-lore', shown.lore));
       if (shown.line) detail.appendChild(element('blockquote', 'codex-line', `«${shown.line}»`));
       detail.appendChild(element('p', 'codex-status', entry.boss

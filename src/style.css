@@ -946,6 +946,9 @@ kbd { box-shadow: 2px 2px 0 var(--ink); font-family: inherit; }
 /* La natura dell'amico sta sulla scheda chiara: il giallo #ffe14a su crema non
    si legge, quindi usa il rosso del bordo del ritaglio, che è già nel pannello. */
 .codex-affinity { margin: 4px 0 8px; color: var(--r); font-size: 12px; }
+/* Il colpo in campo sta sotto la natura, in inchiostro: la natura è un'allerta
+   contro chi è forte, questa è un'informazione su cosa parte dal tasto. */
+.codex-shot { margin: 0 0 8px; font-size: 12px; font-weight: 800; }
 
 /* ---------- il libro: ebook reader dentro il gioco ---------- */
 /* Le pagine hanno misure fisse in px, non percentuali: l'impaginazione le

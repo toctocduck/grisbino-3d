@@ -1,5 +1,6 @@
 import { weaponFor } from './weapons.js';
 import { BOSS_RUSH_BOSSES, bossRushCodexUnlocked } from './boss-rush.js';
+import { SHOTS } from './projectiles.js';
 
 // Schede della raccolta amici. Le descrizioni rielaborano la lore del
 // "Ciclo di Grisbino" (vedi LORE.md) e restano volutamente brevi ma complete:
@@ -255,6 +256,10 @@ export function codexEntry(character, key) {
     world: lore?.world || 'Furryland',
     instrument: lore?.instrument || null,
     weapon: weaponFor(character.name).name,
+    // Il colpo a distanza è un'altra cosa dall'arma da mischia: la chiave della
+    // scheda è la stessa di `SHOTS`, quindi se un amico nuovo non ha un colpo
+    // dedicato la riga sparisce invece di mostrare il colpo di riserva.
+    shot: SHOTS[key || character.name]?.name || null,
     lore: lore?.lore || `${character.name} è uno degli amici della band di Grisbino. La sua scheda nel libro è ancora in traduzione.`,
   };
 }
@@ -276,6 +281,7 @@ export function hiddenCodexEntry(entry) {
     world: HIDDEN_TEXT,
     instrument: HIDDEN_TEXT,
     weapon: HIDDEN_TEXT,
+    shot: HIDDEN_TEXT,
     lore: HIDDEN_TEXT,
     line: HIDDEN_TEXT,
   };
