@@ -464,7 +464,7 @@ export const LEVEL_BLOCKS = BLOCK_DEFS.map((block, blockIndex) => ({
 // lo guida e nelle prime quattro lezioni recupera uno stivale per volta: il
 // primo è solo un accessorio, il secondo accende il TURBO, il terzo e il quarto
 // completano il modello. Alla quarta Marie Antoine consegna anche basso e
-// fondina, e la quinta è il duello: nessuno stivale, il boss che si trattiene
+// fondina, e la quinta è il duello: nessuno stivale, il mago sul palco
 // e le cose che nei livelli prima non si potevano provare (colpo di basso, tasti
 // 1-2-3, tiro).
 // Zona 0 come campione di stili: cinque lezioni, cinque ambientazioni, un solo
@@ -566,8 +566,8 @@ const INTRO_DEFS = [
   },
   {
     name: 'Il duello del cortile',
-    sub: 'Marie Antoine scende in campo, e si trattiene',
-    intro: 'Ultima lezione e nessuno stivale da raccogliere: li hai tutti e quattro. Marie Antoine sale sul palco e ti sfida: le stelline arrivano, il pupazzo arriva, e lei si trattiene quanto basta per lasciarti leggere le pose. Due guardie le stanno ai lati, e quelle non si trattengono. In fondo all’arena il portale si apre a duello finito.',
+    sub: 'Marie Antoine sul palco, due guardie ai lati',
+    intro: 'Nessuno stivale da raccogliere: li hai tutti e quattro. Marie Antoine sale sul palco e ti sfida. Stelline dal cappello, razzo pupazzo a parabola e due guardie ai lati. In fondo all’arena il portale si apre a duello finito.',
     ruleName: 'Marie Antoine ti sfida: i suoi colpi non tolgono la vita',
     traps: [],
     rules: { noEnemies: true },

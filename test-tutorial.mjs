@@ -463,4 +463,42 @@ test('a schermata vera: le guardie abbattute tornano, la prova non resta aperta'
   assert.equal(quiet.g.enemies.length, 0);
 });
 
+test('i testi parlano al giocatore, e Marie Antoine è un mago', () => {
+  const lines = [];
+  for (const [level, steps] of Object.entries(TUTORIAL_STEPS)) {
+    for (const step of steps) lines.push([`${level}/${step.id}`, `${step.title} ${step.short} ${step.text}`]);
+  }
+  const trial = INTRO_LEVELS[4];
+  lines.push(['intro-5', [trial.name, trial.sub, trial.intro, trial.ruleName].join(' ')]);
+  const cutscenes = read('./src/cutscenes.js').split('\n');
+  const duel = cutscenes.find((row) => row.startsWith("  'intro-5':"));
+  if (duel) lines.push(['intro-5/cutscene', duel]);
+  // Frasi che rispondono a una domanda di chi scrive il gioco invece di dire
+  // cosa fare: spiegazioni della propria scelta, rassicurazioni, avvisi finali.
+  const apologies = [
+    'quindi il colpo', 'adesso parte', 'di prova', 'resta nel cortile',
+    'restano nel cortile', 'Ultimo avviso', 'senza farle male',
+    'senza fargli male', 'fanno sul serio', 'si trattiene', 'come volevi',
+  ];
+  for (const [where, text] of lines) {
+    for (const bad of apologies) {
+      assert.ok(!text.toLowerCase().includes(bad), `${where}: frase da nota a margine, «${bad}»`);
+    }
+  }
+  // Marie Antoine è un mago: nessun femminile nei testi che lo nominano.
+  const feminine = ['farle', 'a lei', 'la maga', 'una maga', 'dalla manica le', 'le uscì'];
+  for (const [where, text] of lines) {
+    for (const bad of feminine) {
+      assert.ok(!text.includes(bad), `${where}: Marie Antoine al femminile, «${bad}»`);
+    }
+  }
+  // Sul resto del codice il controllo resta sui modi che non possono appartenere
+  // a un altro personaggio: «a lei» nel codex è Susina, ed è giusto così.
+  const src = ['src/cutscenes.js', 'src/levels.js', 'src/tutorial.js', 'src/codex.js']
+    .map((path) => read(path)).join('\n');
+  for (const bad of ['la maga', 'una maga', 'le uscì', 'farle male', 'le consegnò']) {
+    assert.ok(!src.includes(bad), `Marie Antoine al femminile in src, «${bad}»`);
+  }
+});
+
 console.log(`\n${passed} test sul tutorial della zona 0 superati.`);

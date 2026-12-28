@@ -168,7 +168,7 @@ const KITS = {
       { id: 'maledizione', name: 'Maledizione lenta', type: 'lob', speed: 10, gravity: 13, prop: 'orb', color: 0xff7ae8, windup: 0.7, recover: 0.8, sfx: 'sizzle' },
     ],
   },
-  // Marie Antoine, la maga da palestra: un anello di stelline che si allarga e
+  // Marie Antoine, il mago da palestra: un anello di stelline che si allarga e
   // il razzo pupazzo lanciato a parabola. È il boss della lezione di prova,
   // quindi due mosse sole, lente e con la posa lunga: si leggono prima che
   // arrivino, che è tutto quello che deve insegnare.
