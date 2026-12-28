@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DREAM_FRAGMENT, dreamUniforms } from './dream.js';
 import { NOIR_FRAGMENT, noirUniforms } from './noir.js';
+import { remasterResolution } from './remaster.js';
 
 export const RETRO_COLOR_LEVELS = 31;
 // Griglia di rasterizzazione: il lato corto in pixel interni. A 240 i nomi dei
@@ -11,6 +12,10 @@ export const RETRO_LONG_SIDE = 544;
 export const retroUniforms = {
   uRetroResolution: { value: new THREE.Vector2(320, 240) },
   uRetroColorLevels: { value: RETRO_COLOR_LEVELS },
+  // A 1 il colore non passa più dalla tavolozza a 31 livelli: è il remaster.
+  uRetroDetail: { value: 0 },
+  // A 1 i vertici restano dove sono invece di essere arrotondati alla griglia.
+  uSnapMix: { value: 0 },
 };
 
 /** Effetto psichedelico di fine livello: a 0 lo shader si comporta come prima. */
@@ -46,7 +51,8 @@ export function applyVertexSnap(material) {
   material.onBeforeCompile = (shader, renderer) => {
     previousCompile?.call(material, shader, renderer);
     shader.uniforms.uRetroResolution = retroUniforms.uRetroResolution;
-    shader.vertexShader = `uniform vec2 uRetroResolution;\n${shader.vertexShader}`;
+    shader.uniforms.uSnapMix = retroUniforms.uSnapMix;
+    shader.vertexShader = `uniform vec2 uRetroResolution;\nuniform float uSnapMix;\n${shader.vertexShader}`;
     shader.vertexShader = shader.vertexShader.replace(
       '#include <project_vertex>',
       // Il sogno non tocca la geometria: qui l'unica cosa che sposta i vertici è
@@ -55,11 +61,13 @@ export function applyVertexSnap(material) {
       if (gl_Position.w > 0.0) {
         vec2 retroGrid = max(uRetroResolution * 0.5, vec2(1.0));
         vec2 retroNdc = gl_Position.xy / gl_Position.w;
-        gl_Position.xy = floor(retroNdc * retroGrid + 0.5) / retroGrid * gl_Position.w;
+        // Il remaster non arrotonda: uSnapMix a 1 lascia il vertice dove è.
+        vec2 retroSnapped = floor(retroNdc * retroGrid + 0.5) / retroGrid;
+        gl_Position.xy = mix(retroSnapped, retroNdc, clamp(uSnapMix, 0.0, 1.0)) * gl_Position.w;
       }`,
     );
   };
-  material.customProgramCacheKey = () => 'grisbino-retro-vertex-v3';
+  material.customProgramCacheKey = () => 'grisbino-retro-vertex-v4';
   material.needsUpdate = true;
   return material;
 }
@@ -80,6 +88,7 @@ const POST_FRAGMENT_PRELUDE = `
 uniform sampler2D tDiffuse;
 uniform vec2 uRetroResolution;
 uniform float uRetroColorLevels;
+uniform float uRetroDetail;
 uniform float uPsyAmount;
 uniform float uPsyTime;
 varying vec2 vUv;
@@ -123,7 +132,9 @@ const POST_FRAGMENT_TAIL = `
   gl_FragColor.rgb = noirGrade(gl_FragColor.rgb, vUv);
   gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0.0, 1.0);
   float dither = retroDither(vUv * uRetroResolution);
-  gl_FragColor.rgb = floor(gl_FragColor.rgb * uRetroColorLevels + dither) / uRetroColorLevels;
+  vec3 quantized = floor(gl_FragColor.rgb * uRetroColorLevels + dither) / uRetroColorLevels;
+  // Remaster: il colore calcolato passa così com'è, senza tavolozza né trama.
+  gl_FragColor.rgb = mix(quantized, gl_FragColor.rgb, clamp(uRetroDetail, 0.0, 1.0));
 }
 `;
 
@@ -147,8 +158,11 @@ export class RetroRenderer {
     this.longSide = longSide;
     this.size = { width: 1, height: 1 };
     // Il disegno sullo schermo, in pixel del buffer (il pixel ratio è 1): serve
-    // a rimettere il viewport intero dopo lo schermo diviso.
+    // a rimettere il viewport intero dopo lo schermo diviso e a misurare il
+    // bersaglio del remaster.
     this.surface = { width: 1, height: 1 };
+    // Remaster spento di serie: il filtro PS1 è la resa normale del gioco.
+    this.remaster = false;
     this.target = new THREE.WebGLRenderTarget(1, 1, {
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
@@ -165,6 +179,7 @@ export class RetroRenderer {
         tDiffuse: { value: this.target.texture },
         uRetroResolution: retroUniforms.uRetroResolution,
         uRetroColorLevels: retroUniforms.uRetroColorLevels,
+        uRetroDetail: retroUniforms.uRetroDetail,
         uPsyAmount: psychedelicUniforms.uPsyAmount,
         uPsyTime: psychedelicUniforms.uPsyTime,
         ...dreamUniforms,
@@ -183,16 +198,49 @@ export class RetroRenderer {
     renderer.toneMapping = THREE.NoToneMapping;
   }
 
-  setSize(width, height) {
-    this.size = retroResolution(width, height, this.shortSide, this.longSide);
+  /**
+   * Le misure del bersaglio, secondo la modalità: 272 pixel sul lato corto con
+   * il filtro PS1, la tela (fino al doppio) in remaster. Una funzione sola
+   * perché anche `setRemaster` deve rifare il conto a modalità cambiata.
+   */
+  applyTargetSize() {
+    this.size = this.remaster
+      ? remasterResolution(this.surface.width, this.surface.height)
+      : retroResolution(this.surface.width, this.surface.height, this.shortSide, this.longSide);
     this.target.setSize(this.size.width, this.size.height);
     retroUniforms.uRetroResolution.value.set(this.size.width, this.size.height);
-    this.renderer.setPixelRatio(1);
-    this.renderer.setSize(width, height, false);
+    return this.size;
+  }
+
+  setSize(width, height) {
     this.surface = {
       width: Math.max(1, Math.round(Number(width) || 1)),
       height: Math.max(1, Math.round(Number(height) || 1)),
     };
+    this.applyTargetSize();
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(width, height, false);
+  }
+
+  /**
+   * Remaster acceso o spento. Non crea niente: cambia le tre uniformi che
+   * facevano il look PS1, il filtro del bersaglio (lineare per ridurre con
+   * grazia, Nearest per ingrandire a quadretti) e le misure del bersaglio.
+   * Ritorna lo stato vero, non quello chiesto: chi chiama può dire cosa è
+   * successo invece di quello che sperava.
+   */
+  setRemaster(on = true) {
+    const next = on === true;
+    if (next === this.remaster) return this.remaster;
+    this.remaster = next;
+    retroUniforms.uRetroDetail.value = next ? 1 : 0;
+    retroUniforms.uSnapMix.value = next ? 1 : 0;
+    const filter = next ? THREE.LinearFilter : THREE.NearestFilter;
+    this.target.texture.minFilter = filter;
+    this.target.texture.magFilter = filter;
+    this.target.texture.needsUpdate = true;
+    this.applyTargetSize();
+    return this.remaster;
   }
 
   /**

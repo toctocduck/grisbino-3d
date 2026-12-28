@@ -4,11 +4,18 @@
 // contenitori delle scene, funzioni delle altre schermate). Qui dentro non
 // c'è nessun riferimento al bootstrap: se serve qualcosa, si aggiunge ad api.
 import { audioBridge } from '../audio-bridge.js';
+import { applyRemaster } from '../remaster.js';
 
 export function createScreensScreen(api) {
-  const { g, hint, input, progress, minigames, ui } = api;
+  const { cheats, g, hint, input, progress, minigames, retro, scene, ui } = api;
 function clearScreens() {
   clearTimeout(api.hintTimer);
+  // Uscire al menu chiude anche il remaster: la resa di serie è quella pixelata,
+  // quindi il codice «remastered» vale per la sessione di gioco e non per il
+  // menu o la tappa dopo. Qui si spengono tutte e tre le cose insieme, perché un
+  // solo interruttore lasciato acceso vorrebbe dire materiali lisci con la
+  // tavolozza a 31 livelli, cioè il peggio dei due mondi.
+  applyRemaster({ retro, scene, cheats, on: false });
   if (minigames.active) minigames.stop();
   g.state = 'menu'; input.reset(); api.stopMusic(); document.exitPointerLock?.();
   // Uscendo dalla home il suo trasporto si ferma con lei: chi vuole la musica

@@ -236,8 +236,11 @@ test('il gioco aggancia i tre comandi e accende il cursore solo quando suona', (
   // La home parte dal tema e lo ferma quando se ne va.
   const showHome = main.slice(main.indexOf('function showHome()'), main.indexOf('function toMenu()'));
   assert.ok(showHome.includes('homePlayer.play(0);'), 'la home non fa partire il tema');
-  const clearScreens = main.slice(main.indexOf('function clearScreens()'), main.indexOf('function clearScreens()') + 700);
-  assert.ok(clearScreens.includes('homePlayer.stop();'), 'uscendo dalla home la musica resta accesa');
+  // clearScreens vive nella schermata delle schermate (src/main/screens.js):
+  // main.js la importa e basta.
+  const screens = read('./src/main/screens.js');
+  const clearScreens = screens.slice(screens.indexOf('function clearScreens()'), screens.indexOf('function clearScreens()') + 900);
+  assert.ok(clearScreens.includes('api.homePlayer.stop();'), 'uscendo dalla home la musica resta accesa');
   // Il cursore avanza solo se il banco retro suona: prima del primo gesto la
   // barra non deve fingere.
   assert.ok(main.includes('if (audioBridge.isPlayingMusic()) homePlayer.tick(dt);'), 'il cursore corre anche senza musica');

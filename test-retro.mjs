@@ -73,7 +73,11 @@ test('vertex snapping iniettato dopo project_vertex e applicato una sola volta',
   assert.equal(shader.vertexShader.includes('uDreamWave'), false, 'la vecchia onda del sogno è ancora nei materiali');
   assert.equal(shader.vertexShader.includes('dreamSway'), false, 'il sogno muove ancora i vertici');
   assert.ok(shader.vertexShader.includes('floor(retroNdc * retroGrid + 0.5)'));
-  assert.equal(material.customProgramCacheKey(), 'grisbino-retro-vertex-v3');
+  // Lo snap resta nel codice ma è dosabile: a 1 il vertice non si muove.
+  assert.equal(shader.uniforms.uSnapMix, retroUniforms.uSnapMix);
+  assert.ok(shader.vertexShader.includes('uniform float uSnapMix;'));
+  assert.ok(shader.vertexShader.includes('mix(retroSnapped, retroNdc, clamp(uSnapMix, 0.0, 1.0))'));
+  assert.equal(material.customProgramCacheKey(), 'grisbino-retro-vertex-v4');
 });
 
 test('render target Nearest, post-processing colore e doppia passata', () => {
@@ -91,6 +95,11 @@ test('render target Nearest, post-processing colore e doppia passata', () => {
   assert.ok(retro.postMaterial.fragmentShader.includes('#include <colorspace_fragment>'));
   assert.ok(retro.postMaterial.fragmentShader.includes('retroDither'));
   assert.ok(retro.postMaterial.fragmentShader.includes('uRetroColorLevels'));
+  // Il remaster spegne la quantizzazione dal frammento, non dalla CPU.
+  assert.ok(retro.postMaterial.fragmentShader.includes('uniform float uRetroDetail;'));
+  assert.ok(retro.postMaterial.fragmentShader.includes('mix(quantized, gl_FragColor.rgb, clamp(uRetroDetail, 0.0, 1.0))'));
+  assert.equal(retro.postMaterial.uniforms.uRetroDetail, retroUniforms.uRetroDetail);
+  assert.equal(retro.remaster, false, 'il filtro PS1 è la resa di serie');
 
   retro.setSize(1280, 720);
   assert.equal(retro.target.width, 484); assert.equal(retro.target.height, 272);

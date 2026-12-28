@@ -11,9 +11,10 @@ import { buildFriendAvatar } from '../models.js';
 import { weaponFor } from '../weapons.js';
 import { touchDevice } from '../device.js';
 import { applyCheatMods, runCheat } from '../cheats.js';
+import { applyRemaster } from '../remaster.js';
 
 export function createConsoleScreen(api) {
-  const { cheats, g, hint, input, persist, progress, scene, audio, fx, ui } = api;
+  const { cheats, g, hint, input, persist, progress, scene, audio, fx, retro, ui } = api;
 /* ---------- console dei codici ---------- */
 // La console è volutamente una riga di comando e non una sequenza di tasti:
 // si apre con \ , mette in pausa e legge un codice per riga. Gli effetti
@@ -66,6 +67,14 @@ const cheatActions = {
     fx.burst(player.p.clone().setY(player.p.y + 1.1), character.color, touchDevice ? 10 : 18, 5);
     ui.toast(`${character.name} in campo: ordine della console.`, 2600);
     return true;
+  },
+  /**
+   * Il remaster del codice «remastered»: renderer, materiali della scena e
+   * interruttore di sessione in una chiamata sola (src/remaster.js). Il numero
+   * di materiali toccati torna indietro per il messaggio in console.
+   */
+  setRemaster(on) {
+    return applyRemaster({ retro, scene, cheats, on });
   },
   refill() {
     if (!g.player) return false;

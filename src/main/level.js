@@ -18,6 +18,7 @@ import { PLAYER_RADIUS, bodyRadius, crowdMove } from '../colliders.js';
 import { levelLock } from '../progression.js';
 import { mulberry32 } from '../util.js';
 import { touchDevice } from '../device.js';
+import { applyRemaster } from '../remaster.js';
 import { setNoirStyle } from '../noir.js';
 import { applyDreamMood, bootSlotFor, bootsShownFor } from '../intro.js';
 import { dailyCode } from '../daily.js';
@@ -288,6 +289,10 @@ function startLevel(index, options = {}) {
   populate(g, def, mulberry32(def.seed + 7));
   spawnBoot(def, rules);
   api.trackNameplates();
+  // La tappa nuova nasce coi materiali PS1: se il remaster è acceso, la
+  // lisciatura delle facce va rifatta su questa scena (i materiali di ieri sono
+  // stati buttati con il mondo di ieri).
+  if (cheats.remaster === true) applyRemaster({ retro: api.retro, scene, cheats, on: true });
   g.gemTotal = g.gems.reduce((sum, gem) => sum + gem.value, 0);
   g.gemGoal = Math.min(Math.max(0, Math.floor(rules.gemGoal || 0)), g.gemTotal);
   g.bossDone = g.bosses.length === 0;

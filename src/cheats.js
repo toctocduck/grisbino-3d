@@ -19,6 +19,9 @@ import { LEVELS, CHARACTERS } from './levels.js';
 /** Interruttori semplici: on/off, senza valori da ricordare. */
 export const CHEAT_FLAGS = Object.freeze([
   'god', 'infiniteAmmo', 'freeze', 'giant', 'tiny', 'moon', 'turbo', 'slow', 'head', 'disco',
+  // Non è fisica né mondo: cambia come la scena viene disegnata, vedi
+  // src/remaster.js. Sta qui perché deve accendersi e spegnersi con gli altri.
+  'remaster',
 ]);
 
 export function createCheatState() {
@@ -347,11 +350,34 @@ export const CHEAT_COMMANDS = Object.freeze([
     },
   },
   {
+    id: 'remastered', aliases: ['remaster', 'nitido', 'hd', 'pulito'], usage: 'remastered', family: 'immagine',
+    summary: 'toglie il filtro PS1: disegno alla risoluzione della tela (fino al doppio), niente tavolozza a 31 livelli, niente dithering, niente tremolio dei vertici, facce lisce; torna pixelato uscendo al menu (interruttore)',
+    run: (ctx) => {
+      ctx.state.remaster = !ctx.state.remaster;
+      // Il lavoro vero sta in src/remaster.js: retro (risoluzione, colore,
+      // vertici) e scena (facce lisce). Se manca l'azione, come in un contesto
+      // di prova, l'interruttore si accende lo stesso e il messaggio resta
+      // onesto: senza numeri, ma senza bugie.
+      const info = ctx.actions?.setRemaster?.(ctx.state.remaster) || null;
+      if (!ctx.state.remaster) {
+        return ok('Remastered spento: di nuovo 272 pixel sul lato corto, tavolozza a 31 livelli, dithering, vertici a griglia e facce piatte. È la resa di serie.');
+      }
+      const size = info?.surface && info?.drawn
+        ? ` disegno a ${info.drawn.width}×${info.drawn.height} su una tela di ${info.surface.width}×${info.surface.height}`
+        : '';
+      const smooth = Number(info?.materials) > 0 ? `, ${info.materials} materiali a facce lisce` : '';
+      return ok(`Remastered acceso:${size}, niente tavolozza, niente dithering, vertici fermi${smooth}. Torna pixelato con lo stesso codice, con «esorcismo» o uscendo al menu.`);
+    },
+  },
+  {
     id: 'esorcismo', aliases: ['reset', 'pulisci', 'azzera'], usage: 'esorcismo', family: 'console',
-    summary: 'spegne i 10 interruttori attivi; sblocchi, amici e salvataggio restano',
+    summary: 'spegne gli 11 interruttori attivi, remaster compreso; sblocchi, amici e salvataggio restano',
     run: (ctx) => {
       resetCheats(ctx.state);
-      return ok('Interruttori spenti: invulnerabilità, munizioni, scala, salto, gravità, tempo, testa, luci e nemici tornano normali. Sblocchi e amici restano.');
+      // Il remaster non è solo un booleano: va spento anche nel renderer e nei
+      // materiali, altrimenti resterebbe acceso con l'interruttore a zero.
+      ctx.actions?.setRemaster?.(false);
+      return ok('Interruttori spenti: invulnerabilità, munizioni, scala, salto, gravità, tempo, testa, luci, nemici e remaster tornano normali. Sblocchi e amici restano.');
     },
   },
   {
@@ -410,6 +436,7 @@ export const CHEAT_FAMILIES = Object.freeze([
   { id: 'conti', title: 'Conti, cuori e munizioni' },
   { id: 'fisica', title: 'Fisica e proporzioni' },
   { id: 'mondo', title: 'Mondo, scena e salti' },
+  { id: 'immagine', title: 'Immagine e resa' },
   { id: 'console', title: 'Console' },
 ]);
 
