@@ -35,7 +35,7 @@ export const DUEL_SPAWN_GAP = 5;
 export const DUEL_DIFFICULTIES = Object.freeze({
   facile: Object.freeze({ id: 'facile', label: 'Facile', reaction: 0.62, aggression: 0.55, speed: 0.82, attack: 1.25 }),
   normale: Object.freeze({ id: 'normale', label: 'Normale', reaction: 0.34, aggression: 0.78, speed: 1, attack: 0.85 }),
-  duro: Object.freeze({ id: 'duro', label: 'Duro', reaction: 0.16, aggression: 0.95, speed: 1.12, attack: 0.55 }),
+  duro: Object.freeze({ id: 'duro', label: 'Difficile', reaction: 0.16, aggression: 0.95, speed: 1.12, attack: 0.55 }),
 });
 export const DUEL_DIFFICULTY_IDS = Object.freeze(Object.keys(DUEL_DIFFICULTIES));
 

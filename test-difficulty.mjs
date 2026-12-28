@@ -33,10 +33,14 @@ test('tre difficoltà, un profilo per ognuna, con la solita di serie', () => {
   assert.deepEqual([...GAME_DIFFICULTY_IDS], ['facile', 'normale', 'duro']);
   assert.equal(DEFAULT_DIFFICULTY, 'normale');
   assert.deepEqual(difficultyChoices().map((preset) => preset.id), [...GAME_DIFFICULTY_IDS]);
+  // Le etichette sono quelle che si leggono a schermo, non la chiave storica:
+  // la terza si chiama «Difficile», e la chiave resta `duro` per non buttare
+  // via le preferenze già salvate.
+  assert.deepEqual(GAME_DIFFICULTY_IDS.map((id) => GAME_DIFFICULTIES[id].label), ['Facile', 'Normale', 'Difficile']);
   for (const id of GAME_DIFFICULTY_IDS) {
     const preset = GAME_DIFFICULTIES[id];
     assert.equal(preset.id, id, `${id}: id diverso dalla chiave`);
-    assert.ok(preset.label && preset.label.toLowerCase().startsWith(id.slice(0, 3)), `${id}: etichetta inattesa (${preset.label})`);
+    assert.ok(preset.label && preset.label.length > 3, `${id}: etichetta inattesa (${preset.label})`);
     assert.ok(preset.note && preset.note.length > 40, `${id}: manca la nota che spiega cosa cambia`);
     for (const factor of ['sight', 'chase', 'speed', 'bossRest', 'bossSpeed', 'windup']) {
       assert.equal(typeof preset[factor], 'number', `${id}: manca il fattore ${factor}`);
@@ -307,7 +311,7 @@ test('il pannello ha tre scelte, quella salvata accesa e nessun’altra', () => 
     const name = button.children.find((node) => node.classList.contains('settings-diff-name'));
     assert.equal(name.textContent, preset.label);
   }
-  assert.ok(nodes.get('settings-diff-note').textContent.startsWith('Duro'), 'la nota non dice cosa si sta guardando');
+  assert.ok(nodes.get('settings-diff-note').textContent.startsWith(GAME_DIFFICULTIES.duro.label), 'la nota non dice cosa si sta guardando');
 });
 
 test('scegliere una difficoltà la salva e sposta la spunta', () => {
@@ -320,7 +324,7 @@ test('scegliere una difficoltà la salva e sposta la spunta', () => {
   assert.equal(duro.getAttribute('aria-checked'), 'true');
   assert.ok(duro.classList.contains('active'));
   assert.equal(host.children.filter((node) => node.classList.contains('active')).length, 1, 'due difficoltà accese insieme');
-  assert.ok(nodes.get('settings-diff-note').textContent.startsWith('Duro'));
+  assert.ok(nodes.get('settings-diff-note').textContent.startsWith(GAME_DIFFICULTIES.duro.label));
 });
 
 test('aprire le impostazioni disegna la difficoltà salvata', () => {
@@ -380,6 +384,26 @@ test('il bootstrap non è cresciuto: la difficoltà vive nella schermata dei liv
   assert.ok(boot.split('\n').length < 700, 'main.js ha superato il tetto di righe');
   const level = read('./src/main/level.js');
   assert.ok(level.includes('g.difficulty = loadDifficulty();'), 'la schermata dei livelli non applica la difficoltà');
+});
+
+test('il terzo profilo si chiama Difficile, non Duro', () => {
+  // In italiano il gradino sopra «normale» è «difficile». «Duro» era una
+  // traduzione pigra dell'inglese, e va bene per un pane, non per un livello.
+  const labels = difficultyChoices().map((preset) => preset.label);
+  assert.deepEqual(labels, ['Facile', 'Normale', 'Difficile']);
+  assert.equal(GAME_DIFFICULTIES.duro.label, 'Difficile');
+  assert.ok(difficultyLine('duro').startsWith('Difficile'), 'la riga del pannello non usa il nome nuovo');
+  // La chiave resta `duro`: una preferenza già salvata deve continuare a valere.
+  const saved = new Map([['grisbino3d:settings', JSON.stringify({ difficulty: 'duro' })]]);
+  const storage = { getItem: (key) => (saved.has(key) ? saved.get(key) : null) };
+  assert.equal(loadDifficulty(storage), 'duro', 'una preferenza salvata come «duro» non si legge più');
+  const html = read('./index.html');
+  assert.ok(html.includes('data-diff="duro">Difficile<'), 'il pulsante del duello dice ancora Duro');
+  assert.ok(!html.includes('>Duro<'), 'resta un pulsante «Duro» nella pagina');
+  const duel = read('./src/duel.js');
+  assert.ok(duel.includes("label: 'Difficile'"), 'la difficoltà della CPU del duello dice ancora Duro');
+  assert.ok(!/label: 'Duro'/.test(duel), 'resta un’etichetta «Duro» nel duello');
+  assert.ok(!/label: 'Duro'/.test(read('./src/difficulty.js')), 'resta un’etichetta «Duro» nei profili');
 });
 
 console.log(`\n${passed} test sulla difficoltà dell’AI passati.`);

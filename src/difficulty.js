@@ -42,7 +42,7 @@ export const GAME_DIFFICULTIES = Object.freeze({
     sight: 1, chase: 1, speed: 1, bossRest: 1, bossSpeed: 1, windup: 1,
   }),
   duro: Object.freeze({
-    id: 'duro', label: 'Duro',
+    id: 'duro', label: 'Difficile',
     note: 'I nemici ti vedono da lontano e ti stanno addosso. I boss ripartono prima e l’avviso del colpo è più corto.',
     sight: 1.45, chase: 1.35, speed: 1.12, bossRest: 0.68, bossSpeed: 1.12, windup: 0.75,
   }),
