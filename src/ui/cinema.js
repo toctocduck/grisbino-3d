@@ -1,5 +1,5 @@
 import { $, element } from './dom.js';
-import { cinemaAt } from '../cinema.js';
+import { cinemaAt, cinemaHint } from '../cinema.js';
 import { sceneMarkup } from '../cutscenes.js';
 
 // Schermata cinema: solo i suoi metodi, nessuno stato condiviso oltre a this.
@@ -66,6 +66,10 @@ export const cinemaScreen = {
     if (right) right.textContent = script?.bossName || '';
     const next = $('cinema-next');
     if (next) next.textContent = frame.phase === 'narration' ? 'Avanti' : 'Dopo';
+    // Come si va avanti lo dice la card, non il README: la riga cambia con il
+    // dispositivo e con il segmento, e si spegne quando la regia chiude.
+    const hint = $('cinema-hint');
+    if (hint) hint.textContent = frame.phase === 'done' ? '' : cinemaHint(frame.phase, this.touchDevice === true);
     return frame;
   }
 

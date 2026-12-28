@@ -172,6 +172,18 @@ export function nextSegmentTime(script, t) {
 }
 
 /**
+ * La riga che dice come si va avanti, sotto la barra della card.
+ * Senza, chi non ha letto il README aspetta il timer e crede che il filmato
+ * non si possa guidare. `touch` viene dal dispositivo, `phase` dal fotogramma:
+ * sull'ultimo cartello si sta per cominciare, altrove si continua.
+ */
+export function cinemaHint(phase, touch = false) {
+  const start = phase === 'vs';
+  if (touch) return start ? 'Tocca per iniziare' : 'Tocca per continuare';
+  return start ? 'Premi SPAZIO o INVIO per iniziare' : 'Premi SPAZIO o INVIO per continuare';
+}
+
+/**
  * Motore della regia: tempo, camera e riga a schermo.
  * `targets` è una mappa per nome di inquadratura ({ hero, friend, boss, aerial,
  * sweep, wide, vs }) con `{ pos, facing }`; chi manca ricade su `hero`.

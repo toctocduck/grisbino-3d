@@ -6,7 +6,7 @@ import { cutsceneFor } from './src/cutscenes.js';
 import { versusScript } from './src/versus.js';
 import { PANEL_ART, SPRITES } from './src/cutscene-art.js';
 import {
-  cinemaScript, cinemaAt, nextSegmentTime, createCinemaRunner,
+  cinemaScript, cinemaAt, nextSegmentTime, createCinemaRunner, cinemaHint,
   captionSeconds, lineSeconds, NARRATION_SHOTS,
   CAPTION_MIN_SECONDS, CAPTION_MAX_SECONDS, LINE_SECONDS, LINE_MAX_SECONDS, TITLE_SECONDS,
 } from './src/cinema.js';
@@ -181,9 +181,21 @@ test('senza timeline il runner non fa nulla di strano', () => {
   assert.equal(done, 1);
 });
 
+test('la card dice come si va avanti, e non solo quanto resta', () => {
+  // Stesse parole del tutorial: chi gioca le ha già lette una volta.
+  assert.equal(cinemaHint('narration', false), 'Premi SPAZIO o INVIO per continuare');
+  assert.equal(cinemaHint('line', false), 'Premi SPAZIO o INVIO per continuare');
+  assert.equal(cinemaHint('vs', false), 'Premi SPAZIO o INVIO per iniziare');
+  assert.equal(cinemaHint('narration', true), 'Tocca per continuare');
+  assert.equal(cinemaHint('line', true), 'Tocca per continuare');
+  assert.equal(cinemaHint('vs', true), 'Tocca per iniziare');
+  // Un fotogramma senza fase non deve inventarsi un tasto: resta il caso base.
+  assert.equal(cinemaHint(undefined, false), 'Premi SPAZIO o INVIO per continuare');
+});
+
 test('un solo strato a schermo: la pagina non ha più cutscene né versus', () => {
   const html = read('./index.html');
-  for (const id of ['cinema', 'cinema-chapter', 'cinema-name', 'cinema-text', 'cinema-dots', 'cinema-progress-fill', 'cinema-next', 'cinema-skip', 'cinema-vs', 'cinema-vs-left', 'cinema-vs-right', 'cinema-art']) {
+  for (const id of ['cinema', 'cinema-chapter', 'cinema-name', 'cinema-text', 'cinema-dots', 'cinema-progress-fill', 'cinema-hint', 'cinema-next', 'cinema-skip', 'cinema-vs', 'cinema-vs-left', 'cinema-vs-right', 'cinema-art']) {
     assert.ok(html.includes(`id="${id}"`), `manca #${id}`);
   }
   assert.ok(!html.includes('id="cutscene"'), 'la vecchia cutscene è ancora nella pagina');
@@ -197,6 +209,13 @@ test('un solo strato a schermo: la pagina non ha più cutscene né versus', () =
   assert.match(css, /\.cinema-art svg \{[^}]*image-rendering: pixelated/, 'la pixel art non va sfumata dal browser');
   assert.match(css, /\.cinema-art:empty \{ display: none; \}/, 'senza arte il riquadro non deve lasciare un buco');
   assert.match(css, /#cinema \{[^}]*pointer-events: none/, 'lo strato non deve bloccare i pulsanti sotto');
+  // La riga sta dentro la card, sopra i pulsanti, e sparisce quando è vuota.
+  const hintHtml = html.slice(html.indexOf('id="cinema-hint"'));
+  assert.ok(html.indexOf('id="cinema-hint"') > html.indexOf('class="cinema-progress"'), 'la riga deve stare sotto la barra');
+  assert.ok(html.indexOf('id="cinema-hint"') < html.indexOf('id="cinema-next"'), 'la riga deve stare sopra i pulsanti');
+  assert.ok(hintHtml.startsWith('id="cinema-hint" class="cinema-hint"'), 'manca la classe della riga');
+  assert.match(css, /\.cinema-hint \{[^}]*color: var\(--y\)/, 'la riga non è nel giallo della card');
+  assert.match(css, /\.cinema-hint:empty \{ display: none; \}/, 'la riga vuota lascerebbe un buco');
   assert.match(css, /\.cinema-card \{[^}]*pointer-events: auto/);
   assert.ok(!css.includes('#versus {'), 'resta lo stile del vecchio versus');
   assert.ok(!css.includes('#cutscene {'), 'resta lo stile della vecchia cutscene');
@@ -246,6 +265,9 @@ test('la UI riempie la card e non riscrive il testo a ogni fotogramma', () => {
   assert.ok(!ui.includes('renderCutscene'), 'la vecchia renderer è rimasta');
   assert.ok(!ui.includes('paintVersus'), 'la vecchia renderer è rimasta');
   assert.match(ui, /if \(key === this\.cinemaKey\) return frame;/, 'la card va aggiornata solo al cambio segmento');
+  assert.match(ui, /\$\('cinema-hint'\)/, 'la card non riempie la riga di avanzamento');
+  assert.match(ui, /cinemaHint\(frame\.phase, this\.touchDevice === true\)/, 'la riga non segue dispositivo e segmento');
+  assert.match(ui, /hint\.textContent = frame\.phase === 'done' \? ''/, 'la riga resta accesa a regia chiusa');
 });
 
 test('ogni pannello narrato porta livello, palette e chiave del simbolo', () => {

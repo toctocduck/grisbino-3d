@@ -765,6 +765,15 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .cinema-text:empty { display: none; }
 .cinema-progress { height: 3px; margin: 9px 0 8px; background: #241a30; }
 .cinema-progress span { display: block; height: 100%; width: 0; background: var(--y); }
+/* La riga che dice come si va avanti: senza, il filmato sembra solo a tempo e
+   chi non tocca i pulsanti aspetta la fine. Sta sopra i pulsanti, nel giallo
+   della card, e pulsa piano solo se il sistema non chiede meno movimento. */
+.cinema-hint { margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-align: center; color: var(--y); opacity: .92; }
+.cinema-hint:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .cinema-hint { animation: cinema-hint-pulse 1.6s steps(2, end) infinite; }
+}
+@keyframes cinema-hint-pulse { 0%, 100% { opacity: .95; } 50% { opacity: .55; } }
 .cinema-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .cinema-buttons button { flex: 1 1 130px; min-height: 42px; text-align: center; font-size: 13px; font-weight: 800; }
 #cinema-next { background: var(--y); color: #1a1020; border-color: #1a1020; }
