@@ -91,6 +91,7 @@ function handleSystemInput() {
   let overlay = null;
   if (g.state === 'menu') overlay = ui.screen === 'home' ? ui.home : ui.menu;
   else if (g.state === 'commands') overlay = ui.commands;
+  else if (g.state === 'settings') overlay = ui.settings;
   else if (g.state === 'paused' || g.state === 'minigame-paused') overlay = ui.pause;
   else if (g.state === 'complete' || g.state === 'failed') overlay = ui.done;
   else if (g.state === 'gameover') overlay = ui.gameover;

@@ -12,7 +12,7 @@ export class UICore {
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');
     this.gameover = $('gameover');
     this.codex = $('codex'); this.collection = $('collection'); this.saves = $('saves');
-    this.library = $('library'); this.commands = $('commands');
+    this.library = $('library'); this.commands = $('commands'); this.settings = $('settings');
     this.ost = $('ost'); this.ostBody = $('ost-body');
     this.ostButtons = new Map(); this.ostVis = null; this.ostPlayingId = null;
     this.ostHandlers = {};

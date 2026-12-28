@@ -1,6 +1,14 @@
-:root { --y: #f8d800; --r: #c83232; --ink: #181018; --paper: #fff8dc; }
+:root {
+  --y: #f8d800; --r: #c83232; --ink: #181018; --paper: #fff8dc;
+  /* Il carattere dell'interfaccia è una scelta di chi gioca: la pila e il
+     rapporto d'altezza arrivano da src/fonts.js tramite src/ui/settings.js,
+     che li scrive su <html>. Questi sono i valori di partenza, cioè quelli di
+     chi non ha ancora toccato le impostazioni. */
+  --font-ui: "Pixelify Sans", "Courier New", monospace;
+  --font-adjust: 0.52;
+}
 * { box-sizing: border-box; }
-html, body { margin: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #111; font-family: "Silkscreen", "Courier New", monospace; color: var(--ink); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { margin: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #111; font-family: var(--font-ui); font-size-adjust: var(--font-adjust, none); color: var(--ink); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { position: fixed; inset: 0; }
 button, summary, .card { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:focus-visible, summary:focus-visible, .card:focus-visible { outline: 3px solid #44ddff; outline-offset: 3px; }
@@ -53,12 +61,12 @@ kbd { background: #fff; border: 2px solid var(--ink); border-radius: 6px; paddin
 .menu-hero { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
 .logo-mark { width: 92px; height: 92px; flex: 0 0 auto; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .22)); }
 .logo-lockup { display: flex; flex-direction: column; align-items: flex-start; }
-.logo-kicker { padding-left: 4px; font-family: "Silkscreen", "Courier New", monospace; font-size: 12px; letter-spacing: 6px; text-transform: uppercase; color: #2a1a10; opacity: .7; }
-.logo { margin: 0; text-align: left; font-family: "Silkscreen", "Courier New", monospace; font-weight: 900; text-transform: uppercase; line-height: 1.05; letter-spacing: 1px; color: var(--r); text-decoration: none; }
+.logo-kicker { padding-left: 4px; font-family: var(--font-ui); font-size: 12px; letter-spacing: 6px; text-transform: uppercase; color: #2a1a10; opacity: .7; }
+.logo { margin: 0; text-align: left; font-family: var(--font-ui); font-weight: 900; text-transform: uppercase; line-height: 1.05; letter-spacing: 1px; color: var(--r); text-decoration: none; }
 .logo .l1 { display: block; font-size: clamp(30px, 6.4vw, 54px); color: var(--y); text-shadow: 3px 3px 0 var(--ink), 6px 6px 0 #d23a3a; background: none; -webkit-text-stroke: 0; filter: none; text-decoration: none; }
 .logo .l2 { display: block; margin-top: 8px; font-size: clamp(9px, 1.9vw, 13px); letter-spacing: 2.6px; color: #2a6ad2; text-shadow: none; animation: none; text-decoration: none; }
 .btn-play { display: flex; flex-direction: column; align-items: center; gap: 2px; width: min(380px, 100%); padding: 10px 24px 12px; border-width: 4px; border-radius: 18px; background: var(--y); box-shadow: 0 6px 0 var(--ink); text-align: center; }
-.btn-play-label { font-family: "Silkscreen", "Courier New", monospace; font-size: clamp(20px, 4vw, 28px); text-transform: uppercase; letter-spacing: 2px; color: #2a1a10; }
+.btn-play-label { font-family: var(--font-ui); font-size: clamp(20px, 4vw, 28px); text-transform: uppercase; letter-spacing: 2px; color: #2a1a10; }
 .btn-play-next { font-size: 12px; line-height: 1.3; opacity: .78; }
 .btn-play:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
 .btn-play:focus-visible { outline: 4px solid #2a6ad2; outline-offset: 3px; }
@@ -1132,14 +1140,14 @@ html.mobile-gate #stage { display: none !important; }
   align-items: center; gap: 2.4vmin; padding: 6vmin 4vmin; text-align: center; color: var(--paper);
 }
 .door-kicker {
-  font-family: "Silkscreen", "Courier New", monospace;
+  font-family: var(--font-ui);
   font-size: clamp(10px, 1.15vw, 16px); letter-spacing: 4px; text-transform: uppercase;
   color: var(--y); text-shadow: 2px 2px 0 var(--ink);
 }
 /* Il titolo è proporzionato alla colonna, non allo schermo intero: vmin su
    viewport diviso due colonne resta leggibile anche su portatile. */
 .door-title {
-  font-family: "Silkscreen", "Courier New", monospace;
+  font-family: var(--font-ui);
   font-size: clamp(32px, 9.2vmin, 132px); line-height: .92;
   text-transform: uppercase; letter-spacing: 2px;
   color: var(--y); text-shadow: 5px 5px 0 var(--ink), 9px 9px 0 rgba(24, 16, 24, .45);
@@ -1445,7 +1453,7 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
   width: min(340px, 54vw); padding: 8px 10px 7px;
   border: 3px solid var(--ink); border-radius: 12px;
   background: rgba(12, 9, 18, .84); box-shadow: 0 4px 0 var(--ink);
-  color: var(--paper); font-family: "Silkscreen", "Courier New", monospace;
+  color: var(--paper); font-family: var(--font-ui);
 }
 .home-player-row { display: flex; align-items: center; gap: 8px; }
 .home-player-btn {
@@ -1511,7 +1519,7 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
    fra i collegamenti dell'hub, e apre lo stesso pannello dei titoli di coda. */
 .credits-link {
   display: inline-block; padding: 6px 4px; border: 0; background: none;
-  font-family: "Silkscreen", "Courier New", monospace; font-size: 13px;
+  font-family: var(--font-ui); font-size: 13px;
   font-weight: 800; letter-spacing: .5px; color: var(--ink);
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
@@ -1523,6 +1531,7 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
 }
 #home .home-credits .credits-link { color: var(--paper); text-shadow: 2px 2px 0 var(--ink); }
 #home .home-credits .credits-link:hover { color: #fff; }
+#home .home-credits .credits-link + .credits-link { margin-left: 18px; }
 #menu .project-link button.credits-link { font-size: 13px; }
 
 /* Hub: accanto al pulsante Home, che si porta a destra con il suo margine. */
@@ -1682,4 +1691,56 @@ html.mobile-gate .ost-body { max-height: none; }
   #tutorial .tutorial-text { font-size: 12px; line-height: 1.5; }
   #hud .hud-left { top: 8px; left: 8px; }
   #tutorial-goal { font-size: 10px; }
+}
+
+/* ---------- impostazioni: visuale e carattere ---------- */
+/* Il pannello è una finestra che scorre dentro il viewport, come i comandi:
+   undici caratteri in griglia più due caselle non entrano in un portatile
+   basso, e un pannello che esce dallo schermo non si chiude più. */
+.settings-panel { width: min(720px, 94vw); }
+.settings-scroll { max-height: min(70vh, 620px); overflow-y: auto; padding-right: 4px; }
+.settings-block { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 3px dashed rgba(24, 16, 24, .28); }
+.settings-block:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.settings-h { margin: 0 0 6px; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: var(--r); }
+.settings-note { margin: 0 0 10px; font-size: 12px; line-height: 1.55; opacity: .82; }
+
+/* La griglia dei caratteri: ogni voce è scritta nel carattere che propone, con
+   il nome leggibile sopra. `font-size-adjust` lo scrive il codice voce per voce,
+   così Press Start 2P non occupa il doppio delle altre. */
+.settings-fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.settings-font {
+  display: grid; gap: 2px; padding: 8px 10px; text-align: left;
+  background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink);
+  line-height: 1.15; min-height: 62px; align-content: center;
+}
+.settings-font.active { background: var(--y); box-shadow: 0 3px 0 var(--ink), inset 0 0 0 3px #fff; }
+.settings-font-sample { font-size: 19px; letter-spacing: 0; text-transform: none; }
+.settings-font-name { font-family: "Courier New", monospace; font-size: 10px; letter-spacing: .5px; text-transform: uppercase; opacity: .75; }
+
+/* L'anteprima grande: il carattere scelto in due righe, titolo e testo lungo,
+   più la nota che dice per cosa rende. Il riquadro ha il fondo scuro del
+   gioco, così si vede come il carattere sta sopra il pannello in partita. */
+.settings-preview {
+  margin-top: 12px; padding: 12px 14px;
+  background: #141821; border: 3px solid var(--ink); border-radius: 14px;
+  color: var(--paper); box-shadow: 0 4px 0 var(--ink);
+}
+.settings-preview-title { margin: 0 0 6px; font-size: 30px; line-height: 1.05; color: var(--y); text-transform: uppercase; letter-spacing: 1px; }
+.settings-preview-text { margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
+.settings-preview-note { margin: 0; padding-top: 8px; border-top: 2px dashed rgba(255, 248, 220, .28); font-size: 11px; line-height: 1.5; opacity: .85; }
+
+/* Le caselle della visuale stanno dentro una sezione, non in fondo alla pausa:
+   qui l'aria intorno è quella del pannello, non quella del gioco fermo. */
+#settings .pause-check { padding: 0; margin-top: 10px; }
+#settings .pause-check:first-of-type { margin-top: 4px; }
+
+/* Con il palco acceso il pannello lascia vedere il fondo, come le altre schede. */
+body[data-stage="shader"] #settings.overlay,
+body[data-stage="scene"] #settings.overlay { background: rgba(10, 7, 16, .34) none; }
+
+@media (max-width: 640px) {
+  .settings-fonts { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .settings-font-sample { font-size: 16px; }
+  .settings-preview-title { font-size: 24px; }
+  .settings-scroll { max-height: 72vh; }
 }

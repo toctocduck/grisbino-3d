@@ -99,18 +99,23 @@ export const panelsScreen = {
    * pannelli; nessun'altra logica legge questo valore.
    */,
   setCameraSticky(on, visible = true) {
-    const input = $('btn-pause-camera');
     const active = on === true;
-    if (!input) return active;
-    // La casella è spuntata quando la camera è agganciata: lo stato si legge
-    // dalla spunta, non dal testo, e la riga intera prende l'evidenza gialla.
-    input.checked = active;
-    input.setAttribute('aria-checked', active ? 'true' : 'false');
-    const row = $('pause-camera-row') || input;
-    row.classList.toggle('active', active);
-    // Nella pausa di un minigioco la camera del livello non c'entra: la riga
-    // si nasconde invece di mentire sullo stato di un'altra schermata.
-    row.classList.toggle('hidden', visible === false);
+    // Due caselle, una preferenza: quella della pausa e quella del pannello
+    // delle impostazioni. Se una delle due manca (HTML vecchio) l'altra
+    // continua a dire la verità invece di restare indietro.
+    for (const [boxId, rowId] of [['btn-pause-camera', 'pause-camera-row'], ['set-camera-sticky', 'set-camera-row']]) {
+      const input = $(boxId);
+      if (!input) continue;
+      // La casella è spuntata quando la camera è agganciata: lo stato si legge
+      // dalla spunta, non dal testo, e la riga intera prende l'evidenza gialla.
+      input.checked = active;
+      input.setAttribute('aria-checked', active ? 'true' : 'false');
+      const row = $(rowId) || input;
+      row.classList.toggle('active', active);
+      // Nella pausa di un minigioco la camera del livello non c'entra: la riga
+      // si nasconde invece di mentire sullo stato di un'altra schermata.
+      row.classList.toggle('hidden', visible === false);
+    }
     return active;
   }
 

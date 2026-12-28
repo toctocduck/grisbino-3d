@@ -5,7 +5,7 @@
 Platformer 3D in **three.js**, ambientato nel mondo del *Ciclo di Grisbino* (Petites Maisons Books).
 Guida Grisbino in 50 livelli nuovi, dopo le cinque lezioni della zona 0. Libera gli amici e apri il portale. Altri 5 livelli sono nell’Archivio.
 
-Personaggi e situazioni vengono dal [libro](https://cagibi.petitesmaisons.it/cdg/). Livelli, mosse, minigiochi e musica sono originali. Modelli ed effetti sono generati dal codice; il font Silkscreen viene caricato da Google Fonts.
+Personaggi e situazioni vengono dal [libro](https://cagibi.petitesmaisons.it/cdg/). Livelli, mosse, minigiochi e musica sono originali. Modelli ed effetti sono generati dal codice; il carattere dell'interfaccia è Pixelify Sans, caricato da Google Fonts e sostituibile dalle impostazioni del gioco.
 
 > Progettino personale, molto ludico e per nulla serio: nasce per divertimento tra amici, senza alcuna pretesa.
 
@@ -13,7 +13,7 @@ Personaggi e situazioni vengono dal [libro](https://cagibi.petitesmaisons.it/cdg
 
 Il 3D usa uno stile PSX: render target interno con lato corto massimo 272 pixel e lato lungo massimo 544, upscaling Nearest, vertex snapping, 32 livelli di colore per canale con dithering 2×2, materiali Lambert flat-shaded e geometrie a bassa complessità. Antialias e ombre real-time sono disattivati; fog e cielo a 16 bande limitano la profondità visibile. Non è applicata affine texture mapping perché i modelli procedurali non usano texture. La griglia interna è passata da 240×480 a 272×544 perché a 240 i quadretti erano così grossi che i nomi sopra la testa diventavano macchie nere: un tredici per cento in più di pixel basta a leggere i cartellini senza perdere lo scalino PSX. I valori stanno in `RETRO_SHORT_SIDE` e `RETRO_LONG_SIDE` in `src/retro.js`, e `test-retro.mjs` li controlla.
 
-L'interfaccia usa Silkscreen, finestre squadrate, bordi duri e ombre pixel in stile SNES. I minigiochi mantengono coordinate logiche 640×360 ma vengono rasterizzati su canvas 320×180 e ingranditi senza interpolazione. Gli shader e il layout sono coperti da test Node con renderer mock; serve ancora una verifica visiva su GPU, browser e dispositivi reali.
+L'interfaccia usa Pixelify Sans, finestre squadrate, bordi duri e ombre pixel in stile SNES. Il carattere è una scelta: dalle impostazioni se ne possono provare altri dieci, tutti pixel o gotici, senza toccare il resto del layout. I minigiochi mantengono coordinate logiche 640×360 ma vengono rasterizzati su canvas 320×180 e ingranditi senza interpolazione. Gli shader e il layout sono coperti da test Node con renderer mock; serve ancora una verifica visiva su GPU, browser e dispositivi reali.
 
 I modelli degli amici mantengono il gruppo principale in verticale. Becchi, occhiali, ruote e flauto vengono ruotati come singoli dettagli, senza inclinare tutto il personaggio; i test verificano tutti i nomi usati nei livelli.
 
@@ -34,6 +34,20 @@ Il disegno non è nell'HTML: `ui.mountAudioToggles()` crea l'SVG una volta per p
 Nel CSS le onde e la croce ci sono sempre e si spengono a vicenda: `.audio-toggle:not(.is-muted) .audio-slash` nasconde la croce quand'è acceso, `.audio-toggle.is-muted .audio-wave` nasconde le onde quand'è spento. Spento il fondo diventa scuro, così lo stato si legge anche da lontano. Il pulsante è 44 pixel per lato, con `focus-visible` per la tastiera; sul telefono sparisce da home e hub, che lì non esistono, e resta nel tomo e nel pannello OST, dove è l'unico modo di zittire una traccia senza chiudere il pannello.
 
 Non c'è un pulsante fisso sopra al gioco: in partita e in pausa il telecomando è la tastiera, e un riquadro cliccabile sopra il canvas toglierebbe il puntatore dal gioco. Limite noto: la scelta non viene scritta da nessuna parte, quindi ricaricando la pagina l'audio torna acceso.
+
+## Impostazioni
+
+La home e l'hub hanno una voce «Impostazioni» (`#btn-settings-home` sotto le porte, `#btn-settings-hub` nell'elenco del gioco) che apre `#settings`, un pannello che scorre. `Escape`, la X e il ritorno alla schermata di provenienza lo chiudono: `openPanel('settings')` in `src/main/panels.js` usa la stessa macchina degli altri pannelli, quindi dalla home si torna alla home e dall'hub all'hub. Lo stato è `settings` in `g.state`, e `STAGE_STATES` lo manda allo shader del palco con il seme 51.
+
+Dentro ci sono due sezioni. La prima è la visuale: le stesse due preferenze della pausa, camera agganciata e vista dall'alto. Non sono copie dello stato: `#set-camera-sticky` e `#set-camera-top` chiamano `toggleCameraSticky()` e `toggleCameraMode()`, e `ui.setCameraSticky()` e `syncCameraModeRow()` aggiornano tutte e due le caselle insieme, così pausa e impostazioni non possono dire cose diverse. La seconda è il carattere dell'interfaccia, con undici famiglie in griglia e un riquadro di anteprima sotto.
+
+La tabella dei caratteri è `FONTS` in `src/fonts.js`: id, nome, famiglia, i pesi da chiedere a Google Fonts, il rapporto d'altezza e una nota. I pesi sono quelli che il gioco disegna davvero (400 e 700, o l'asse variable dove esiste), non tutti: una famiglia pixel con quattro pesi in più sono byte che nessuno legge. `fontCssUrl()` costruisce l'indirizzo per una famiglia sola, `fontsCssUrl()` quello con tutte e undici, che serve al pannello perché ogni pulsante si disegna col carattere che propone.
+
+All'avvio `ui.applyFont(loadSettings().font)` scrive `--font-ui` e `--font-adjust` su `<html>` e riscrive l'`href` del `<link id="font-main">`, che in `index.html` punta a Pixelify Sans. Una famiglia per volta, non undici: le altre si caricano solo aprendo il pannello, con un secondo `<link>` (`#font-previews`) creato una volta e mai ripetuto. Tutto il CSS usa `font-family: var(--font-ui)`, quindi non c'è nessun blocco rimasto su un carattere scritto a mano.
+
+`--font-adjust` è `font-size-adjust`: senza, Press Start 2P alla stessa dimensione in pixel occupa il doppio di Tiny5 e il pannello sembra rotto. I valori sono una stima ragionata, non una misura fatta in un browser, e stanno in un punto solo. Il ripiego è la pila `"Courier New", monospace`, così se Google non risponde il pannello resta leggibile.
+
+La scelta vive in `localStorage` sotto `grisbino3d:settings`, chiave separata dal salvataggio della partita e da quella della camera: azzerare i progressi non cambia il carattere, e cambiare carattere non tocca la partita. Un file rotto, uno storage negato o un id che non esiste più tornano al carattere di serie senza errori; `test-settings.mjs` prova tutti e tre i casi. Limiti dichiarati: i cartellini sopra la testa nel 3D restano su Silkscreen, perché sono tessuti canvas disegnati con `measureText` e un carattere che arriva dopo romperebbe la misura; l'anteprima non è stata guardata in un browser, quindi le dimensioni relative dei caratteri sono da verificare a occhio.
 
 ## Player della home
 
@@ -120,7 +134,7 @@ Il riepilogo dell'avanzamento è un blocco grafico costruito da `_buildMenuStats
 
 ## Marchio e pulsante di avvio
 
-Il menu principale ha un emblema disegnato a mano in SVG inline dentro `index.html`: badge scuro con bordo giallo, testa di gatto grigia, cilindro viola e piuma. Accanto sta il lockup in Silkscreen, «T-Boy's» come kicker, «Grisbino» in giallo con doppia ombra, «Adventures in Furryland» come sottotitolo. L'emblema ha `role="img"` e `aria-label`, quindi non è decorazione muta per gli screen reader.
+Il menu principale ha un emblema disegnato a mano in SVG inline dentro `index.html`: badge scuro con bordo giallo, testa di gatto grigia, cilindro viola e piuma. Accanto sta il lockup nel carattere scelto (di serie Pixelify Sans), «T-Boy's» come kicker, «Grisbino» in giallo con doppia ombra, «Adventures in Furryland» come sottotitolo. L'emblema ha `role="img"` e `aria-label`, quindi non è decorazione muta per gli screen reader.
 
 Sotto il marchio il pulsante principale `#btn-play`, senza tagline: nessuna riga che riassuma i contenuti, e nessuna regola `.tag` nel CSS. Il pulsante non è un doppione delle card della mappa: chiama `resumeLevelIndex(progress)` di `progression.js`, cioè la prima tappa non completata con il lucchetto aperto, Archivio compreso; a partita nuova è la prima lezione, a partita avviata diventa «Continua» con il nome della tappa. Un salvataggio che ha già le zone avanti e la zona 0 vuota salta le lezioni, perché `introComplete` lo considera oltre il tutorial. Se tutto è completato e restano solo tappe chiuse da un requisito, il pulsante riapre l'ultima accessibile invece di finire su un lucchetto.
 
@@ -604,7 +618,7 @@ Il pannello è `#credits` in `index.html`, disegnato da `ui.renderCredits()`: ti
 
 I titoli di coda si leggono anche senza finire l'avventura: una label sotto le due porte della home (`#btn-credits-home`) e una fra i collegamenti dell'hub (`#btn-credits-hub`) chiamano `openCreditsPanel()` in `main.js`, che riusa lo stesso `ui.renderCredits()` con un sottotitolo suo, «Chi ha fatto il gioco, la musica e il libro.», e torna da dove si è arrivati, home o hub. È un pulsante e non un collegamento, così la navigazione da tastiera e da controller funziona come negli altri pannelli. Esc chiude solo in questo caso, perché `creditsReturn` dice da dove si è partiti: i titoli che arrivano dal finale restano senza scorciatoia. Il pannello è lo stesso, quindi non c'è un secondo elenco da tenere aggiornato.
 
-Le sezioni sono otto e dichiarano solo quello che il progetto usa davvero: il libro (*Il Ciclo di Grisbino* di T-Boy & ChatGippitì 2.0, Petites Maisons Books, con il link a cagibi.petitesmaisons.it/cdg/), il gioco (ideazione, codice, livelli, testi), motore e strumenti (three.js 0.170 MIT, Vite 5 MIT, Tone.js 15 e @tonejs/midi 2 MIT da jsDelivr, Node.js per i test), caratteri (Silkscreen di Jason Kottke, 2001, SIL Open Font License 1.1, da Google Fonts), musica e suoni (musica originale di Tommaso Croce, i quattro brani scritti e il tema della home con il suo remix elencati per titolo, tutto sintetizzato e senza campioni di terzi), immagini (illustrazione del menu e ritratto di Grisbino generati con un generatore di immagini e adattati a codice), pubblicazione (GitHub Pages, GitHub Actions, APK di debug per la WebView) e grazie. `test-credits.mjs` confronta le righe con `package.json`, con il CDN in `audio-bridge.js` e con il font in `index.html`: se una versione cambia e i crediti no, il test lo dice.
+Le sezioni sono otto e dichiarano solo quello che il progetto usa davvero: il libro (*Il Ciclo di Grisbino* di T-Boy & ChatGippitì 2.0, Petites Maisons Books, con il link a cagibi.petitesmaisons.it/cdg/), il gioco (ideazione, codice, livelli, testi), motore e strumenti (three.js 0.170 MIT, Vite 5 MIT, Tone.js 15 e @tonejs/midi 2 MIT da jsDelivr, Node.js per i test), caratteri (Pixelify Sans di serie e gli altri dieci selezionabili, da Google Fonts con SIL Open Font License 1.1, Silkscreen di Jason Kottke 2001, i cartellini 3D restano su Silkscreen), musica e suoni (musica originale di Tommaso Croce, i quattro brani scritti e il tema della home con il suo remix elencati per titolo, tutto sintetizzato e senza campioni di terzi), immagini (illustrazione del menu e ritratto di Grisbino generati con un generatore di immagini e adattati a codice), pubblicazione (GitHub Pages, GitHub Actions, APK di debug per la WebView) e grazie. `test-credits.mjs` confronta le righe con `package.json`, con il CDN in `audio-bridge.js` e con il font in `index.html`: se una versione cambia e i crediti no, il test lo dice.
 
 ## Zona 0: la scuola di Marie Antoine
 
@@ -1064,6 +1078,7 @@ test-ost.mjs       test del catalogo OST: tracce per zona, brani scritti, remix 
 test-dnb.mjs       test del remix drum and bass: groove nella griglia, stesso materiale del tema, lead sulle posizioni del tema, strada dal pannello
 test-versus.mjs   test delle 153 battute, dei tempi e delle posizioni di camera
 test-credits.mjs  test dei titoli di coda: sezioni, licenze, font, ultima tappa, titoli dei brani e label nel menu
+test-settings.mjs test delle impostazioni: tabella dei caratteri, storage, pannello su DOM finto, link e caselle della visuale
 test-slices.mjs   test delle fette come punteggio: contatore, drop, nessuna spesa e HUD
 test-projectiles.mjs test dei colpi per personaggio: tabella, comportamenti, traiettorie e munizioni
 test-slice-streak.mjs test della serie di fette: somma, finestra, coda, azzeramento e pannello laterale

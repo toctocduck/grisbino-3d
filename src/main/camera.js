@@ -69,14 +69,18 @@ function resetCameraBehind(position = g.player?.p, facing = g.player?.facing ?? 
  * cambia lo stesso con il tasto.
  */
 function syncCameraModeRow(visible = true) {
-  const box = document.getElementById('btn-pause-camera-top');
-  if (!box) return cameraMode.id;
+  // Due caselle per la stessa preferenza: la pausa e le impostazioni. Quella
+  // che manca (HTML vecchio) si salta senza rompere niente.
   const on = cameraMode.id === 'alto';
-  box.checked = on;
-  box.setAttribute('aria-checked', on ? 'true' : 'false');
-  const row = document.getElementById('pause-topdown-row') || box;
-  row.classList.toggle('active', on);
-  row.classList.toggle('hidden', visible === false);
+  for (const [boxId, rowId] of [['btn-pause-camera-top', 'pause-topdown-row'], ['set-camera-top', 'set-topdown-row']]) {
+    const box = document.getElementById(boxId);
+    if (!box) continue;
+    box.checked = on;
+    box.setAttribute('aria-checked', on ? 'true' : 'false');
+    const row = document.getElementById(rowId) || box;
+    row.classList.toggle('active', on);
+    row.classList.toggle('hidden', visible === false);
+  }
   return cameraMode.id;
 }
 

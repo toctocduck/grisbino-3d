@@ -18,7 +18,7 @@ function clearScreens() {
   ui.show(ui.hud, false); ui.show(hint, false); ui.show(ui.done, false); ui.show(ui.pause, false);
   ui.show(ui.gameover, false); ui.show(ui.wavesover, false); ui.show(ui.waves, false);
   ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false);
-  ui.show(ui.commands, false);
+  ui.show(ui.commands, false); ui.show(ui.settings, false);
   ui.closeCinema(); ui.show(ui.credits, false); ui.closeLibrary();
   ui.setBoss(null);
 }
@@ -91,7 +91,7 @@ function stagePanelFor(state) {
 }
 const STAGE_STATES = {
   codex: 'codex', collection: 'collection', saves: 'saves',
-  waves: 'waves', library: 'tome', commands: 'commands',
+  waves: 'waves', library: 'tome', commands: 'commands', settings: 'settings',
 };
 document.getElementById('btn-resume').onclick = () => setPause(false);
 document.getElementById('btn-quit').onclick = toMenu;

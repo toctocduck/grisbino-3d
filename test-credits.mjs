@@ -81,7 +81,7 @@ test('quello che dichiara il progetto combacia con i file', () => {
   assert.ok(audio.includes('cdn.jsdelivr.net/npm/tone@15'), 'Tone non arriva da jsDelivr 15');
   assert.ok(audio.includes('@tonejs/midi@2'), 'manca @tonejs/midi 2');
   const html = read('./index.html');
-  assert.ok(html.includes('family=Silkscreen'), 'il font non è Silkscreen');
+  assert.ok(html.includes('family=Pixelify+Sans'), 'il font di serie non è Pixelify Sans');
   const levels = LEVELS.length;
   assert.ok(!all.includes(`${levels + 1} tappe`), 'conteggio delle tappe sbagliato nei crediti');
   assert.ok(all.includes('60 tappe'), 'mancano le 60 tappe');

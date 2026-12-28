@@ -28,6 +28,10 @@ function openPanel(name, back = null) {
   else if (name === 'saves') { g.state = 'saves'; ui.openSaves(progress); }
   else if (name === 'library') { g.state = 'library'; ui.openLibrary(progress); }
   else if (name === 'commands') { g.state = 'commands'; ui.renderCommands(); ui.show(ui.commands, true); }
+  // Impostazioni: le stesse preferenze di visuale della pausa (le caselle sono
+  // due copie, sincronizzate) più il carattere dell'interfaccia. Si apre dalla
+  // home e dall'hub, e non c'è niente da caricare oltre alle famiglie dei font.
+  else if (name === 'settings') { g.state = 'settings'; ui.openSettings(); ui.setCameraSticky(api.cameraSticky.on, true); api.syncCameraModeRow(true); }
   else if (name === 'ost') {
     // L'OST non ha niente da sbloccare: si apre sempre. La musica del menu si
     // spegne prima, altrimenti la traccia scelta suonerebbe sopra quella.
@@ -80,6 +84,7 @@ function closePanel() {
   ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.waves, false);
   ui.show(ui.bossrush, false);
   ui.show(ui.commands, false);
+  ui.show(ui.settings, false);
   ui.closeLibrary();
   ui.viewer?.stop();
   const back = panelReturn; panelReturn = null;
@@ -97,6 +102,14 @@ document.getElementById('door-game')?.addEventListener('click', () => { if (g.st
 document.getElementById('door-tome')?.addEventListener('click', () => { if (g.state === 'menu') api.showTome(); });
 document.getElementById('btn-home')?.addEventListener('click', api.showHome);
 document.getElementById('btn-commands')?.addEventListener('click', () => openPanel('commands'));
+// Impostazioni: dalla label della home e dalla voce dell'hub, come i crediti.
+document.getElementById('btn-settings-home')?.addEventListener('click', () => openPanel('settings'));
+document.getElementById('btn-settings-hub')?.addEventListener('click', () => { if (g.state === 'menu') openPanel('settings'); });
+document.getElementById('btn-settings-close')?.addEventListener('click', closePanel);
+// Le due caselle del pannello agiscono sulle stesse preferenze di quelle della
+// pausa: cambiano lo stato per tutti e due i punti, non solo per sé.
+document.getElementById('set-camera-sticky')?.addEventListener('change', () => api.toggleCameraSticky());
+document.getElementById('set-camera-top')?.addEventListener('change', () => api.toggleCameraMode());
 document.getElementById('btn-commands-close')?.addEventListener('click', closePanel);
 document.getElementById('btn-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-collection')?.addEventListener('click', () => openPanel('collection'));

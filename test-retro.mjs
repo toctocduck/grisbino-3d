@@ -113,7 +113,10 @@ test('integrazione PSX, font SNES, canvas 320×180 e layout scorrevole', () => {
   const read = (path) => readAll(new URL(path, import.meta.url));
   const html = read('./index.html'), css = read('./src/style.css'), main = read('./src/main.js');
   const minigames = read('./src/minigames.js'), ui = read('./src/ui.js');
-  assert.ok(html.includes('family=Silkscreen:wght@400;700'));
+  // Il carattere di serie è uno solo, e sta nel <link> con l'id: gli altri
+  // dieci arrivano dalle impostazioni, non dall'HTML.
+  assert.ok(html.includes('family=Pixelify+Sans:wght@400..700'));
+  assert.ok(html.includes('id="font-main"'));
   assert.ok(!html.includes('Press+Start+2P'));
   assert.ok(html.includes('id="minigame-canvas" width="320" height="180"'));
   assert.ok(main.includes('antialias: false'));

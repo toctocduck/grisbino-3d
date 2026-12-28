@@ -40,7 +40,10 @@ export const CREDITS = {
     {
       title: 'Caratteri',
       lines: [
-        'Silkscreen di Jason Kottke (2001), SIL Open Font License 1.1, servito da Google Fonts.',
+        'Pixelify Sans è il carattere di serie dell\'interfaccia: lo si cambia dalla voce Impostazioni, che ne offre altri dieci.',
+        'Gli altri selezionabili: DynaPuff, Press Start 2P, Silkscreen, Geist Pixel, Coral Pixels, DotGothic16, Handjet, Jacquard 24, Tiny5 e Jacquarda Bastarda 9.',
+        'Vengono tutti da Google Fonts con SIL Open Font License 1.1; Silkscreen è di Jason Kottke (2001).',
+        'I nomi sopra la testa nel 3D restano su Silkscreen: sono tessuti canvas, e il carattere scelto vale per l\'interfaccia.',
       ],
     },
     {

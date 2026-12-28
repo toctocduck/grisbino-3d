@@ -56,6 +56,7 @@ export const STAGE_PLAN = Object.freeze({
   saves: Object.freeze({ mode: 'shader', seed: 23 }),
   waves: Object.freeze({ mode: 'scene', level: 'waves' }),
   commands: Object.freeze({ mode: 'shader', seed: 37 }),
+  settings: Object.freeze({ mode: 'shader', seed: 51 }),
   tome: Object.freeze({ mode: 'none' }),
 });
 
@@ -70,6 +71,7 @@ export const STAGE_PALETTES = Object.freeze({
   11: Object.freeze({ sky0: [0.30, 0.55, 0.90], sky1: [0.85, 0.90, 0.98], hill: [0.28, 0.62, 0.38], ground: [0.16, 0.36, 0.24], accent: [1.0, 0.82, 0.22] }),
   23: Object.freeze({ sky0: [0.55, 0.30, 0.55], sky1: [0.98, 0.80, 0.72], hill: [0.40, 0.28, 0.45], ground: [0.22, 0.16, 0.28], accent: [1.0, 0.90, 0.55] }),
   37: Object.freeze({ sky0: [0.10, 0.20, 0.35], sky1: [0.30, 0.45, 0.62], hill: [0.14, 0.30, 0.28], ground: [0.07, 0.16, 0.16], accent: [0.42, 1.0, 0.55] }),
+  51: Object.freeze({ sky0: [0.20, 0.12, 0.28], sky1: [0.95, 0.78, 0.52], hill: [0.44, 0.22, 0.30], ground: [0.20, 0.11, 0.18], accent: [1.0, 0.72, 0.30] }),
 });
 
 /** La palette di un seme, con un grigio di riserva se il seme è nuovo. */

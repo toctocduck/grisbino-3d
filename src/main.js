@@ -14,6 +14,7 @@ import {
 } from './slices.js';
 import { AMMO_MAX, shotFor, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
 import { voiceFor } from './voices.js';
+import { loadSettings } from './settings.js';
 import { emptyActive, effectState, powerupHud } from './powerups.js';
 import { recordCollectible } from './collectibles.js';
 import { creditsFor } from './credits.js';
@@ -405,6 +406,10 @@ for (const screen of Object.values(screens)) Object.assign(api, screen);
 // Le schermate si vedono solo adesso: le poche cose che una deve dire a
 // un'altra alla partenza si fanno qui, non dentro create*Screen.
 api.syncCameraModeRow();
+// Il carattere scelto in una sessione precedente vale già dal primo disegno,
+// non solo dopo che qualcuno apre le impostazioni: la pila e la dimensione
+// stanno su <html>, e il <link> di serie cambia href.
+ui.applyFont(loadSettings().font);
 
 // Il bootstrap lavora con i nomi delle schermate come se fossero suoi: sono
 // const, non cambiano mai, e il resto del file resta leggibile senza prefissi.
@@ -557,7 +562,7 @@ addEventListener('keydown', (event) => {
   }
   if (event.code === 'Escape' && g.state === 'minigame' && !event.repeat) { minigames.requestExit(); return; }
   if (event.code === 'Escape' && !event.repeat && g.state === 'credits' && creditsReturn) { closeCreditsPanel(); return; }
-  if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library', 'commands', 'ost'].includes(g.state)) { closePanel(); return; }
+  if (event.code === 'Escape' && !event.repeat && ['codex', 'collection', 'saves', 'library', 'commands', 'ost', 'settings'].includes(g.state)) { closePanel(); return; }
   if (g.state === 'cinema' && !event.repeat && ['Space', 'Enter', 'Escape'].includes(event.code)) {
     event.preventDefault();
     if (event.code === 'Escape') finishCinema(); else advanceCinema();

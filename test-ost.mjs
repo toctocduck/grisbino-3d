@@ -358,7 +358,7 @@ test('main.js apre, suona e ferma l OST dalle stesse strade del gioco', () => {
   assert.match(main, /audioBridge\.menuMusic\(true\)/, 'il tema della home non usa la via del menu');
   assert.match(main, /if \(g\.state === 'ost'\) api\.ostPlayer\.stop\(\);/, 'chiudendo il pannello la musica resterebbe accesa');
   assert.match(main, /else if \(g\.state === 'ost'\) overlay = ui\.ost;/, 'la tastiera non naviga il pannello');
-  assert.match(main, /'commands', 'ost'\]\.includes\(g\.state\)/, 'Escape non chiude l OST');
+  assert.match(main, /'commands', 'ost', 'settings'\]\.includes\(g\.state\)/, 'Escape non chiude l OST');
   assert.match(main, /getElementById\('btn-ost'\)\?\.addEventListener/, 'il pulsante del menu non è cablato');
 });
 
