@@ -1279,9 +1279,20 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
 #streak .streak-num {
   display: block; font-size: clamp(42px, 5.4vw, 72px); font-weight: 700; line-height: .86;
   color: #ffd23a; letter-spacing: 1px;
+  /* Il riempimento è dichiarato due volte, e non è pignoleria: con un
+     carattere scelto dal pannello il solo `color` non basta più, e il numero
+     diventava una sagoma nera. `-webkit-text-fill-color` lo tiene giallo
+     qualunque famiglia arrivi. */
+  -webkit-text-fill-color: #ffd23a;
   transform: rotate(2deg);
-  -webkit-text-stroke: 3px var(--ink);
-  text-shadow: 4px 4px 0 var(--ink), -2px 2px 0 var(--ink), 6px 7px 0 rgba(24, 16, 24, .38);
+  /* Il contorno è fatto di ombre, non di `-webkit-text-stroke`: la traccia
+     centrata si dipinge sopra il riempimento e con i caratteri magri lo
+     copriva tutto, lasciando il numero nero. Le ombre stanno sempre dietro al
+     testo, quindi il giallo resta giallo con ogni carattere del pannello. */
+  text-shadow:
+    -2px 0 0 var(--ink), 2px 0 0 var(--ink), 0 -2px 0 var(--ink), 0 2px 0 var(--ink),
+    -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 2px 2px 0 var(--ink),
+    4px 4px 0 var(--ink), 6px 7px 0 rgba(24, 16, 24, .38);
 }
 #streak .streak-tag {
   font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
@@ -1305,7 +1316,7 @@ body[data-stage="scene"] #commands.overlay { background: rgba(10, 7, 16, .34) no
 .touch-device #streak .streak-num { font-size: clamp(34px, 8vw, 54px); }
 @media (max-width: 700px) {
   #streak { top: 38%; right: 4px; padding: 4px 8px 8px 10px; }
-  #streak .streak-num { font-size: clamp(34px, 11vw, 52px); -webkit-text-stroke-width: 2px; }
+  #streak .streak-num { font-size: clamp(34px, 11vw, 52px); }
   #streak .streak-tag { font-size: 11px; letter-spacing: 1px; }
   #streak .streak-sub { font-size: 10px; letter-spacing: 2px; }
 }

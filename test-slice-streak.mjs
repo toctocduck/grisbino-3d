@@ -277,6 +277,16 @@ test('raccogliere, scorrere il tempo e cambiare livello usano queste funzioni', 
   assert.ok(css.includes('#streak .streak-num'));
   assert.ok(css.includes('@keyframes streak-bump'));
   assert.ok(css.includes('#streak.cooling'));
+  // Il numero resta giallo con ogni carattere del pannello: il contorno è di
+  // ombre, non di text-stroke, che si dipinge sopra il riempimento e con i
+  // caratteri magri lo copriva tutto (numero nero).
+  const numStart = css.indexOf('#streak .streak-num {\n');
+  const num = css.slice(numStart, css.indexOf('\n}', numStart));
+  assert.ok(num.includes('color: #ffd23a'), 'il numero ha perso il giallo');
+  assert.ok(num.includes('-webkit-text-fill-color: #ffd23a'), 'il riempimento non è dichiarato a prova di carattere');
+  assert.equal(/-webkit-text-stroke\s*:/.test(num), false, 'la traccia centrata torna a mangiarsi il riempimento');
+  assert.ok(num.includes('0 2px 0 var(--ink)'), 'manca il contorno a ombre');
+  assert.equal(css.includes('-webkit-text-stroke-width'), false, 'la larghezza della traccia è rimasta da qualche parte');
   // La serie non deve contare i lanci: spendere una fetta non è raccoglierla.
   assert.equal(/sliceStreakCollect\([^)]*spendSlice/.test(main), false);
 });
