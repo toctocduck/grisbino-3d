@@ -268,6 +268,10 @@ test('la UI riempie la card e non riscrive il testo a ogni fotogramma', () => {
   assert.match(ui, /\$\('cinema-hint'\)/, 'la card non riempie la riga di avanzamento');
   assert.match(ui, /cinemaHint\(frame\.phase, this\.touchDevice === true\)/, 'la riga non segue dispositivo e segmento');
   assert.match(ui, /hint\.textContent = frame\.phase === 'done' \? ''/, 'la riga resta accesa a regia chiusa');
+  // Tocco sulla card: la promessa «tocca per continuare» deve essere vera.
+  assert.match(ui, /this\.cinema\.onclick = \(event\) => \{/, 'la card non risponde al tocco');
+  assert.ok(ui.includes("closest?.('button')) return;"), 'un tocco sul pulsante salterebbe due segmenti');
+  assert.match(ui, /this\.cinema\.onclick = null;/, 'il gestore del tocco resta attaccato a regia chiusa');
 });
 
 test('ogni pannello narrato porta livello, palette e chiave del simbolo', () => {

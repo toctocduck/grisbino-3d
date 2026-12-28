@@ -16,6 +16,15 @@ export const cinemaScreen = {
     const next = $('cinema-next'), skip = $('cinema-skip');
     if (next) next.onclick = () => onNext?.();
     if (skip) skip.onclick = () => onSkip?.();
+    // Toccando la card si va avanti come con SPAZIO, così «tocca per
+    // continuare» è vero anche fuori dal pulsante. I due pulsanti hanno il loro
+    // gestore: il controllo su `closest('button')` evita di saltare due volte.
+    if (this.cinema) {
+      this.cinema.onclick = (event) => {
+        if (event?.target?.closest?.('button')) return;
+        onNext?.();
+      };
+    }
     this.paintCinema(cinemaAt(script, 0));
     return script;
   }
@@ -75,7 +84,7 @@ export const cinemaScreen = {
 
   /** Spegne la regia: la classe torna pulita, così la prossima tappa riparte da zero. */,
   closeCinema() {
-    if (this.cinema) this.cinema.className = 'cinema hidden';
+    if (this.cinema) { this.cinema.className = 'cinema hidden'; this.cinema.onclick = null; }
     this.cinemaKey = null;
     return null;
   }
