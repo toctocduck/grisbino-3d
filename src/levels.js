@@ -329,7 +329,7 @@ const BOSS_NAMES = {
   natale: ['Il Coccodrillo Premuroso', 'Ferdinando in Doppiopetto', 'La Zia del Coccodrillo', 'Il Panettone Traditore'],
   sogni: ['Anselmo, Creatura di Riporto', 'L’Orso che Non Ricorda', 'Il Bosco in Persona', 'La Creatura Col Maglione'],
   west: ['Calamity Bruna', 'Il Bandito con lo Scontrino', 'Ranger Duccio', 'Il Coyote Assicurato'],
-  torneo: ['Nando, il Quarto Ganascia', 'Il Pugile Giudice di Linea', 'L’Uomo con le Ciabatte da Ring', 'La Cintura Vuota'],
+  torneo: ['Nando, il Quarto Ganascia', 'Il Pugile Giudice di Linea', 'L’Uomo con le Ciabatte da Ring', 'Bandito delle Noci'],
   indagini: ['L’Ombra con l’Agenda', 'Il Testimone Riluttante', 'Detective Ciro, in Ferie', 'L’Indizio Vivente'],
   silicio: ['Il Coccodrillo in Smart Working', 'Mirella del Reparto Coccodrilli', 'Il Server Irritato', 'Il 5G con la Faccia'],
   carpaneto: ['Il Neo-bigotto Col Giubbotto', 'Il Neo-bigotto Pentito', 'Santa Bonarda in Persona', 'Il Prete in Ritardo'],

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { applyVertexSnap } from './retro.js';
 import { SNAP_ROTATION } from './props.js';
 import { bossKit } from './boss-attacks.js';
+import { bossLook } from './boss-looks.js';
+import { buildBossParts } from './boss-parts.js';
 
 const cache = new Map();
 export function mat(color, opts = {}) {
@@ -434,14 +436,20 @@ export const BOSS_MODEL_SCALE = 2.1;
 export const BONARDA_BOSS = 'Santa Bonarda in Persona';
 /** Il nome del boss che non è una creatura ma un padrone di casa marziano. */
 export const MAGNATE_BOSS = 'Il Magnate di Marte';
+/** Il nome del boss che nel libro è la scimmia del torneo, non un coccodrillo. */
+export const NOCI_BOSS = 'Bandito delle Noci';
 
 /**
  * Le figure: nomi, non tipi. Il tipo `magnate` è di due boss diversi, il Magnate
  * e l'AntiRazzoPupazzo, e il secondo deve restare la creatura con i tentacoli.
+ * Il Bandito delle Noci è entrato qui nella 0.98.0 al posto della Cintura Vuota:
+ * una cintura da campione non si modella leggibilmente, una scimmia coi guantoni
+ * sì, e nel libro (capitolo LXIX) l'avversario del torneo è proprio lui.
  */
 const FIGURE_NAMES = Object.freeze({
   [BONARDA_BOSS]: 'bonarda',
   [MAGNATE_BOSS]: 'magnate',
+  [NOCI_BOSS]: 'bandito',
 });
 
 /**
@@ -529,22 +537,84 @@ function buildBonardaFigure(color = 0x6a4a5a) {
   return g;
 }
 
+/**
+ * Il Bandito delle Noci: la scimmia del capitolo LXIX, l'avversario che nel libro
+ * contende a Brisé il titolo delle Quattro Ganasce. Non è una creatura sferica
+ * con un cappello: è un gorilla da fiera, quindi spalle larghe, braccia lunghe
+ * fino a terra, pugni grandi, muso chiaro, orecchie tonde e una cintura da
+ * campione con la placca d'oro. Le noci stanno dove si vedono: due in pugno e
+ * una collana al collo, perché il nome è «delle Noci» e deve dirlo il modello,
+ * non il cartello. Il pelo è scuro e il muso chiaro: a due metri la sagoma legge
+ * come una scimmia anche controluce.
+ */
+function buildBanditoFigure() {
+  const g = new THREE.Group();
+  const b = (m, x, y, z) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
+  const fur = 0x4a3222, furLight = 0x7a5638, muzzle = 0xd8b48a, nut = 0x8a5a2a, gold = 0xd9b23a;
+  // Gambe corte e piedi larghi: la scimmia sta piantata, non in punta di piedi.
+  for (const s of [-1, 1]) {
+    b(cyl(0.15, 0.13, 0.44, fur, 8), s * 0.2, 0.24, 0);
+    b(box(0.22, 0.11, 0.3, furLight), s * 0.2, 0.06, 0.05);
+  }
+  // Torso a botte, petto chiaro e spalle alte.
+  b(sph(0.42, fur, 1, 1.15, 0.85), 0, 0.8, 0);
+  b(sph(0.3, furLight, 1, 1, 0.5), 0, 0.82, 0.22);
+  for (const s of [-1, 1]) b(sph(0.19, fur), s * 0.4, 1.0, 0);
+  // Braccia lunghe con avambraccio e pugno; il pugno destro regge una noce.
+  for (const s of [-1, 1]) {
+    const upper = b(cyl(0.12, 0.11, 0.52, fur, 8), s * 0.46, 0.78, 0.02);
+    upper.rotation.z = s * 0.22;
+    const fore = b(cyl(0.11, 0.1, 0.46, fur, 8), s * 0.54, 0.4, 0.1);
+    fore.rotation.z = s * 0.08;
+    b(sph(0.17, furLight, 1, 1, 1), s * 0.56, 0.15, 0.16);
+    b(sph(0.09, nut), s * 0.56, 0.25, 0.28);
+  }
+  // Cintura da campione: fascia scura, placca dorata e due borchie.
+  b(cyl(0.36, 0.36, 0.12, 0x2a1a12, 12), 0, 0.5, 0);
+  b(box(0.24, 0.18, 0.06, gold), 0, 0.5, 0.32);
+  for (const s of [-1, 1]) b(sph(0.04, gold), s * 0.26, 0.5, 0.2);
+  // Testa: cranio tondo, muso chiaro, sopracciglia aggrottate, orecchie.
+  b(sph(0.29, fur, 1.02, 0.95, 1), 0, 1.32, 0.02);
+  b(sph(0.2, muzzle, 1.25, 0.85, 1), 0, 1.22, 0.2);
+  addEyes(g, 1.38, 0.24, 0.1, 0.05, 0x1a1208);
+  for (const s of [-1, 1]) b(box(0.16, 0.04, 0.04, 0x2a1a12), s * 0.11, 1.46, 0.2).rotation.z = s * 0.22;
+  b(box(0.16, 0.03, 0.04, 0x5a3a2a), 0, 1.15, 0.34);
+  for (const s of [-1, 1]) b(sph(0.09, furLight, 1, 1, 0.6), s * 0.3, 1.34, -0.02);
+  // Collana di noci: cinque gusci appesi sotto il mento.
+  for (let i = 0; i < 5; i++) {
+    const t = (i - 2) / 2;
+    b(sph(0.055, nut), t * 0.24, 1.06 - Math.abs(t) * 0.05, 0.26 - Math.abs(t) * 0.06);
+  }
+  return g;
+}
+
 /** Dove finisce l'arma in mano alle figure, in unità del modello (scala 2.1). */
 const FIGURE_GRIPS = Object.freeze({
   magnate: Object.freeze([0.36, 0.5, 0.28]),
   bonarda: Object.freeze([0.55, 1.4, 0.28]),
+  bandito: Object.freeze([0.56, 0.2, 0.3]),
 });
 
 /**
- * Il modello di un boss: la creatura del suo tipo ingrandita, il gatto con i
- * guanti, la persona di Marie Antoine, e due figure con un corpo vero: il
- * Magnate di Marte e Santa Bonarda in persona. In mano l'arma del repertorio.
- * Lo usano `Boss` in entities.js e il visore della raccolta amici in
- * panel-viewer.js, così la scheda mostra il boss che si combatte davvero.
+ * Il modello di un boss: la creatura del suo tipo ingrandita e vestita con la
+ * scheda d'aspetto del suo nome (`src/boss-looks.js`, accessori in
+ * `src/boss-parts.js`), il gatto con i guanti, la persona di Marie Antoine, e le
+ * figure con un corpo vero: il Magnate di Marte, Santa Bonarda in persona e il
+ * Bandito delle Noci. In mano l'arma del repertorio.
+ * Lo usano `Boss` in entities.js, il visore della raccolta amici in
+ * panel-viewer.js, la vetrina del caricamento, i ritratti della squadra e il
+ * palco del duello, così ogni modalità mostra lo stesso boss che si combatte.
  */
 export function buildBossModel(def = {}) {
   const kind = def.kind || 'guard';
-  const color = Number.isFinite(Number(def.color)) ? Number(def.color) : 0x8a3a3a;
+  const baseColor = Number.isFinite(Number(def.color)) ? Number(def.color) : 0x8a3a3a;
+  // La scheda d'aspetto vive in src/boss-looks.js, per nome: colore del corpo,
+  // ingrandimento e accessori. Chi non è in tabella resta la creatura del tipo.
+  const look = bossLook(def.name);
+  // `null` vuol dire «tieni il colore della zona»: senza il controllo esplicito
+  // Number(null) farebbe 0, cioè tutti i boss neri.
+  const tinted = look && look.body !== null && look.body !== undefined && Number.isFinite(Number(look.body));
+  const color = tinted ? Number(look.body) : baseColor;
   // Due nomi hanno una figura loro, non una creatura: la scheda del boss e il
   // campo devono mostrare la stessa persona, quindi la scelta sta qui, sul nome.
   const figure = FIGURE_NAMES[def.name] || null;
@@ -567,9 +637,29 @@ export function buildBossModel(def = {}) {
     g = bossFigure(buildMagnateFigure());
   } else if (figure === 'bonarda') {
     g = bossFigure(buildBonardaFigure(color));
+  } else if (figure === 'bandito') {
+    g = bossFigure(buildBanditoFigure());
   } else {
     g = buildCreature(kind, color, BOSS_MODEL_SCALE);
     g.userData.hover = false;
+    // Gli accessori entrano nel gruppo interno, quello che oscilla col respiro
+    // del boss: un cappello appeso alla radice resterebbe fermo mentre il corpo
+    // si muove. L'ingrandimento va anch'esso sull'interno, così la radice resta
+    // `BOSS_MODEL_SCALE` per il campo, le collisioni e le schede.
+    if (look && look.parts.length) {
+      const inner = g.userData.inner || g;
+      const api = {
+        add: (mesh, x = 0, y = 0, z = 0) => {
+          const placed = at(mesh, x, y, z);
+          inner.add(placed);
+          return placed;
+        },
+        sph, box, cyl, cone,
+        torus: (radius, tube, color2) => new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 4, 12), mat(color2)),
+      };
+      g.userData.lookParts = buildBossParts(look.parts, { accent: look.accent, body: color, size: look.size }, api);
+      if (look.size !== 1) inner.scale.setScalar(look.size);
+    }
   }
   const kit = bossKit(kind);
   if (kit.weapon) {

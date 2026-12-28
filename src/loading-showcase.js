@@ -10,7 +10,7 @@
 // Un soggetto già sbloccato e uno ancora da trovare valgono uguale: la vetrina
 // non è un premio, è una finestra sul gioco.
 
-import { buildCreature, buildFriendAvatar } from './models.js';
+import { buildCreature, buildBossModel, buildFriendAvatar } from './models.js';
 import { buildRelicModel } from './relic-models.js';
 import { CHARACTERS, LEVELS } from './levels.js';
 import { COLLECTIBLES } from './collectibles.js';
@@ -23,7 +23,7 @@ export const SHOWCASE_KINDS = Object.freeze(['friend', 'foe', 'relic']);
  * (il misuratore vero è il Box3 di three, che qui manca negli stub dei test).
  * Serve solo a inquadrare: la camera legge la misura reale quando può.
  */
-export const SHOWCASE_HEIGHTS = Object.freeze({ friend: 2.2, foe: 1.6, relic: 0.62 });
+export const SHOWCASE_HEIGHTS = Object.freeze({ friend: 2.2, foe: 1.6, boss: 3.4, relic: 0.62 });
 
 /** Tinta della scena per famiglia: il fondo cambia, il soggetto resta leggibile. */
 export const SHOWCASE_MOODS = Object.freeze({
@@ -124,9 +124,12 @@ export function foeRoster() {
     name: boss.name,
     label: boss.name,
     caption: 'Boss di fine zona: la barra in alto dice quanto gli resta.',
-    height: SHOWCASE_HEIGHTS.foe,
+    height: SHOWCASE_HEIGHTS.boss,
     accent: moodFor('foe').accent,
-    build: () => buildCreature(boss.kind, boss.color),
+    // Il modello del boss, non la creatura del suo tipo: dalla 0.98.0 ognuno ha
+    // la sua scheda d'aspetto (`src/boss-looks.js`) e la vetrina del caricamento
+    // deve mostrare la stessa cosa che si combatte.
+    build: () => buildBossModel({ kind: boss.kind, name: boss.name, color: boss.color }),
   }));
   return [...foes, ...bossList];
 }

@@ -26,8 +26,13 @@ Fonte: *Il Ciclo di Grisbino* (T-Boy & ChatGippitì 2.0, Petites Maisons Books).
 | Pittolo, Far West | Dream Saloon, sceriffo Ciriaco, il solito coyote | Brisé, il gatto coi guanti |
 | Rapa Nui e il 5G | il culto di Rapa Nui e Joe | Rapa Joe, super-cultista |
 | Marte | la colonia e la fuga nello spazio | Il Magnate di Marte |
+| Quattro Ganasce | il torneo del capitolo LXIX, la scimmia che sfida Brisé | Bandito delle Noci (al posto della Cintura Vuota dalla 0.98.0) |
 
 La **sbobbapizza** del bar di Paolone il Gattone è la valuta del gioco.
+
+## Il Bandito delle Noci
+
+Nel libro (capitolo LXIX, «Il Torneo delle Quattro Ganasce») l'avversario di Brisé è «il temibile Bandito delle Noci», una scimmia con una forza sovrumana e una gran voglia di combattere; Brisé lo batte con un ultimo colpo di kamehameha e prende il titolo, premiato dal Re Gaio del Nord con una corona d'oro e una medaglia d'argento. Nel gioco è il quarto boss di tappa del torneo, al posto di «La Cintura Vuota»: una cintura da campione non si modella in modo leggibile come personaggio, e il libro offre già un avversario vero per quel posto. Il modello è una figura costruita a mano (pelo scuro, muso chiaro, braccia lunghe, noci in pugno, cintura con la placca d'oro) e combatte con il repertorio della tappa, carica e salto.
 
 ## Scelte
 
