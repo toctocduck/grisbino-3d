@@ -455,12 +455,15 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 
 /* HUD a icone: statistiche a sinistra e nome del livello grande a destra. */
 #hud { inset: 0; display: block; pointer-events: none; }
-#hud .hud-stats, #hud .hud-extras {
-  position: absolute; left: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+#hud .hud-left {
+  position: absolute; top: 14px; left: 14px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
   max-width: calc(34vw - 28px);
 }
-#hud .hud-stats { top: 14px; }
-#hud .hud-extras { top: 110px; }
+#hud .hud-stats, #hud .hud-extras {
+  position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  max-width: 100%;
+}
 #hud .hud-stat, #hud .hud-extra, #hud .lvl { display: inline-flex; align-items: center; justify-content: center; gap: 7px; line-height: 1; }
 #hud .hud-stat { min-height: 42px; }
 #hud .hud-extra { min-height: 34px; font-size: 14px; }
@@ -523,7 +526,7 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
   top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
   bottom: auto; left: max(8px, env(safe-area-inset-left));
   display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
-  grid-template-areas: "stats title" "extras title" "boss boss" "hint hint";
+  grid-template-areas: "stats title" "extras title" "goal goal" "boss boss" "hint hint";
   gap: 6px 8px; max-width: none;
 }
 .touch-device #hud .hud-stats { grid-area: stats; position: static; max-width: none; align-content: flex-start; gap: 4px; }
@@ -573,8 +576,8 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 
 /* Poteri temporanei: riga di icone sotto gli indicatori principali. */
 #hud .powerups {
-  position: absolute; left: 14px; top: 66px; display: flex; align-items: center; gap: 8px;
-  z-index: 6; pointer-events: none;
+  position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  pointer-events: none;
 }
 #hud .powerups.hidden { display: none; }
 #hud .power {
@@ -589,8 +592,10 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 #hud .power.active { background: var(--y); }
 #hud .power.off { opacity: .45; }
 .touch-device #hud {
-  grid-template-areas: "stats title" "extras title" "powers powers" "boss boss" "hint hint";
+  grid-template-areas: "stats title" "extras title" "powers powers" "goal goal" "boss boss" "hint hint";
 }
+/* Sul touch la colonna non esiste: i suoi figli tornano celle della griglia. */
+.touch-device #hud .hud-left { display: contents; }
 .touch-device #hud .powerups { grid-area: powers; position: static; max-width: none; flex-wrap: wrap; gap: 4px; }
 .touch-device #hud .power {
   pointer-events: auto; min-height: 30px; padding: 3px 6px;
@@ -1659,10 +1664,12 @@ html.mobile-gate .ost-body { max-height: none; }
   font-size: 11px; letter-spacing: 1px; text-transform: uppercase; text-align: center; font-weight: 800;
 }
 #tutorial-goal {
-  position: fixed; top: 74px; left: 14px; z-index: 5;
-  max-width: min(360px, 78vw); padding: 5px 10px;
+  max-width: min(360px, 100%); padding: 5px 10px;
   background: var(--paper); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
   display: flex; flex-direction: column; gap: 2px; font-size: 11px; line-height: 1.4;
+}
+.touch-device #tutorial-goal, .tablet-device #tutorial-goal {
+  grid-area: goal; position: static; justify-self: start; max-width: 100%;
 }
 #tutorial-goal .tutorial-goal-title { font-size: 12px; }
 #tutorial-goal .tutorial-goal-count {
@@ -1673,5 +1680,6 @@ html.mobile-gate .ost-body { max-height: none; }
   #tutorial .tutorial-card { padding: 12px 14px; gap: 6px; }
   #tutorial .tutorial-title { font-size: 17px; }
   #tutorial .tutorial-text { font-size: 12px; line-height: 1.5; }
-  #tutorial-goal { top: 66px; left: 8px; font-size: 10px; }
+  #hud .hud-left { top: 8px; left: 8px; }
+  #tutorial-goal { font-size: 10px; }
 }

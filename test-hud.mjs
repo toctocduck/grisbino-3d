@@ -267,7 +267,14 @@ test('HTML, CSS e main collegano titolo, regola e layout touch senza icone ester
   assert.ok(source.includes('setRule(ruleName)'));
   assert.ok(css.includes('#hud .hud-extra.rule'));
   assert.ok(css.includes('text-transform: uppercase'));
-  assert.ok(css.includes('grid-template-areas: "stats title" "extras title" "boss boss" "hint hint"'));
+  assert.ok(css.includes('grid-template-areas: "stats title" "extras title" "goal goal" "boss boss" "hint hint"'));
+  // La colonna di sinistra è un flusso: l'obiettivo della lezione è l'ultimo
+  // figlio e non ha più un "top" fisso, quindi non può finire sopra i poteri.
+  assert.ok(hudHtml.includes('class="hud-left"'));
+  assert.ok(hudHtml.indexOf('class="hud-left"') < hudHtml.indexOf('id="tutorial-goal"'));
+  assert.ok(hudHtml.indexOf('id="tutorial-goal"') < hudHtml.indexOf('class="lvl"'));
+  const goalRule = css.slice(css.indexOf('#tutorial-goal {'), css.indexOf('#tutorial-goal {') + 260);
+  assert.ok(!goalRule.includes('position: fixed'), 'l\'obiettivo della lezione resta nella colonna dell\'HUD');
   assert.ok(css.includes('.touch-device #hud .lvl'));
   assert.ok(css.includes('safe-area-inset-top'));
   assert.ok(!source.includes('<img'));

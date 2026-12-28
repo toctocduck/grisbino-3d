@@ -222,7 +222,7 @@ test('main, HUD e comandi collegano cariche, tasti e fine del potere', () => {
   assert.ok(html.includes('class="powerups hidden"'));
   assert.ok(commands.includes('poteri temporanei'));
   assert.ok(css.includes('#hud .powerups'));
-  assert.ok(css.includes('grid-template-areas: "stats title" "extras title" "powers powers" "boss boss" "hint hint"'));
+  assert.ok(css.includes('grid-template-areas: "stats title" "extras title" "powers powers" "goal goal" "boss boss" "hint hint"'));
   assert.ok(input.includes("[4, 'Digit1']"));
   assert.ok(input.includes("[5, 'Digit2']"));
   assert.ok(input.includes("[6, 'Digit3']"));

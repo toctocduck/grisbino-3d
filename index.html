@@ -39,18 +39,23 @@
   </div>
 
   <div id="hud" class="hidden" role="group" aria-label="Stato del livello">
-    <div class="hud-stats">
-      <span class="hp hud-stat"></span>
-      <span class="gems hud-stat"></span>
-      <span class="friends hud-stat"></span>
-      <span class="ammo hud-stat"></span>
-    </div>
-    <div class="powerups hidden" role="group" aria-label="Poteri temporanei sbloccati con i minigiochi"></div>
-    <div class="hud-extras">
-      <span class="rule hud-extra hidden" role="note"></span>
-      <span class="goal hud-extra hidden"></span>
-      <span class="timer hud-extra hidden"></span>
-      <span class="wind hud-extra hidden"></span>
+    <!-- Colonna di sinistra: statistiche, poteri, extra e obiettivo della
+         lezione in un solo flusso, così le scatole non si sovrappongono. -->
+    <div class="hud-left">
+      <div class="hud-stats">
+        <span class="hp hud-stat"></span>
+        <span class="gems hud-stat"></span>
+        <span class="friends hud-stat"></span>
+        <span class="ammo hud-stat"></span>
+      </div>
+      <div class="powerups hidden" role="group" aria-label="Poteri temporanei sbloccati con i minigiochi"></div>
+      <div class="hud-extras">
+        <span class="rule hud-extra hidden" role="note"></span>
+        <span class="goal hud-extra hidden"></span>
+        <span class="timer hud-extra hidden"></span>
+        <span class="wind hud-extra hidden"></span>
+      </div>
+      <div id="tutorial-goal" class="hidden"></div>
     </div>
     <div class="lvl" role="heading" aria-level="2"></div>
     <div id="boss"><div class="n"></div><div class="bar"><div class="f"></div></div></div>
@@ -68,10 +73,9 @@
   </div>
   <div id="toast"></div>
   <div id="dialog"></div>
-  <!-- Zona 0: pannello della prova in corso (ferma il gioco) e contatore
-       dell'obiettivo, che resta in alto a sinistra mentre si prova. -->
+  <!-- Zona 0: pannello della prova in corso (ferma il gioco). Il contatore
+       dell'obiettivo vive dentro l'HUD, in fondo alla colonna di sinistra. -->
   <div id="tutorial" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title"></div>
-  <div id="tutorial-goal" class="hidden"></div>
 
   <!-- Telefono e tablet: il gioco non parte e resta questa scheda, con il
        libro e l'OST raggiungibili lo stesso. La classe mobile-gate su <html>
