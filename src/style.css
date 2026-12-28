@@ -1744,3 +1744,20 @@ body[data-stage="scene"] #settings.overlay { background: rgba(10, 7, 16, .34) no
   .settings-preview-title { font-size: 24px; }
   .settings-scroll { max-height: 72vh; }
 }
+
+/* Mirino del colpo a distanza. Quattro tacche di pixel e un buco al centro:
+   niente cerchi, niente mira assistita, niente animazione. La posizione la
+   scrive src/main/camera.js con un transform, quindi qui c'è solo la forma.
+   Sta dentro #hud, così sparisce con lui in menu, pausa e minigiochi. */
+#reticle {
+  position: fixed; left: 0; top: 0; width: 10px; height: 10px;
+  margin: -5px 0 0 -5px; pointer-events: none;
+  color: var(--paper);
+  filter: drop-shadow(1px 1px 0 rgba(24, 16, 24, .85)) drop-shadow(-1px -1px 0 rgba(24, 16, 24, .6));
+  will-change: transform;
+}
+#reticle span { position: absolute; display: block; background: currentColor; }
+#reticle span:nth-child(1) { left: 4px; top: 0; width: 2px; height: 4px; }
+#reticle span:nth-child(2) { left: 4px; bottom: 0; width: 2px; height: 4px; }
+#reticle span:nth-child(3) { left: 0; top: 4px; width: 4px; height: 2px; }
+#reticle span:nth-child(4) { right: 0; top: 4px; width: 4px; height: 2px; }

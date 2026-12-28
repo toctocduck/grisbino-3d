@@ -426,7 +426,7 @@ const {
   openCredits, openCreditsPanel, openPanel, ostIndexOf, ostPlayer, ostSpectrum, plates,
   playMenuTrack, playerHurt, primeAudio, probeDailyWorld, recentTips, refreshControllerStatus,
   resetCameraBehind, restartZone, saveBossRushRecord, saveFileInput, seenCutscenes, seenVersus,
-  setPause, settleCrowd, shieldBlock, showHome, showTome, skyTexture, spawnBoot, spawnRushBoss,
+  setPause, settleCrowd, shieldBlock, showHome, showTome, skyTexture, spawnBoot, spawnRushBoss, updateReticle,
   spawnWaveFoe, stagePanelFor, startBossRush, startCinema, startDaily, startLevel, startMusic,
   startWaves, stepBossRush, stepDaily, stepWaves, stickyAim, stopMusic, stopOstTrack, submitCheat,
   swapToReserve, syncCameraModeRow, throwShot, tipForLevel, toMenu, toggleCameraMode,
@@ -632,6 +632,8 @@ function loop(now) {
     plates.update(camera, g.state === 'play', { hideNames: cameraMode.id === 'alto' });
     retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });
   } else retro.clear();
+  // Il mirino legge la matrice della camera appena usata dal disegno.
+  updateReticle();
   // I visori dei pannelli (amici e cimeli) hanno un loro contesto WebGL: vanno
   // aggiornati anche quando il gioco è in pausa o in un pannello, non solo
   // durante il play, e prima del fondale: se il fondale sbaglia qualcosa il

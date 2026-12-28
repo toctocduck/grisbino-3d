@@ -7,6 +7,9 @@ export class UICore {
     this.hud = $('hud'); this.toastEl = $('toast'); this.dialogEl = $('dialog'); this.bossEl = $('boss');
     // Pannello laterale della serie di fette: numero grande e due etichette.
     this.streakEl = $('streak');
+    // Mirino del colpo a distanza: la posizione la scrive src/main/camera.js.
+    this.reticleEl = $('reticle');
+    this._reticleOn = false; this._reticleX = null; this._reticleY = null;
     this.streakNum = this.streakEl?.querySelector?.('.streak-num') || null;
     this.damageEl = $('damage-indicator');
     this.menu = $('menu'); this.pause = $('pause'); this.done = $('complete'); this.cards = $('cards');

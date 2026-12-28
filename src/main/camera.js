@@ -8,10 +8,13 @@ import { ThirdPersonCamera } from '../camera.js';
 import { StickyAim } from '../camera-sticky.js';
 import { loadCameraMode, loadCameraSticky, saveCameraMode, saveCameraSticky } from '../camera-prefs.js';
 import { CAMERA_MODES, dampYaw, normalizeCameraMode, orbitYaw, topHeightFor, topPose, topViewYaw } from '../camera-top.js';
+import { reticlePoint, reticleScreen, reticleVisible } from '../reticle.js';
 
 export function createCameraScreen(api) {
-  const { camera, g, input, playerLight, sun, ui } = api;
+  const { camera, g, input, playerLight, progress, sun, ui } = api;
 const cameraRig = new ThirdPersonCamera(camera);
+// Un vettore solo per il mirino: riusarlo evita un'allocazione per fotogramma.
+const reticleVector = new THREE.Vector3();
 const cameraHeight = cameraRig.options.height;
 
 /* ---------- camera agganciata ---------- */
@@ -210,5 +213,28 @@ function updateCamera(dt) {
   sun.position.set(player.p.x + 22, player.p.y + 40, player.p.z + 14); sun.target.position.copy(player.p);
   playerLight.position.copy(player.p).add(new THREE.Vector3(0, 3, 0));
 }
-  return { cameraHeight, cameraMode, cameraRig, cameraSticky, driftPanelCamera, movementYaw, resetCameraBehind, stickyAim, syncCameraModeRow, toggleCameraMode, toggleCameraSticky, updateCamera };
+
+/**
+ * Il mirino del colpo a distanza, in pixel dello schermo.
+ *
+ * Si chiama dopo il disegno, non prima: è il render a lasciare aggiornata la
+ * matrice della camera, e proiettare con quella del fotogramma prima farebbe
+ * tremare la croce appena la telecamera si muove.
+ */
+function updateReticle() {
+  const player = g.player;
+  const point = reticleVisible({
+    playing: g.state === 'play',
+    // La fondina arriva alla fine della zona 0: prima il mirino non avrebbe
+    // niente da indicare.
+    hasShot: progress.kit?.slices === true,
+  }) ? reticlePoint(player) : null;
+  if (!point) { ui.setReticle(null, null, false); return; }
+  reticleVector.set(point.x, point.y, point.z).project(camera);
+  const spot = reticleScreen(reticleVector, innerWidth, innerHeight);
+  if (!spot) { ui.setReticle(null, null, false); return; }
+  ui.setReticle(spot.x, spot.y, true);
+}
+
+  return { cameraHeight, cameraMode, cameraRig, cameraSticky, driftPanelCamera, movementYaw, resetCameraBehind, stickyAim, syncCameraModeRow, toggleCameraMode, toggleCameraSticky, updateCamera, updateReticle };
 }

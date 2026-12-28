@@ -21,6 +21,26 @@ export const hudScreen = {
     }
     node.classList.toggle('hidden', !name);
   },
+  /**
+   * Mirino del colpo a distanza: pixel dello schermo del punto davanti al
+   * personaggio, o `on` falso per spegnerlo. Cambia il transform solo quando la
+   * posizione cambia davvero: un mirino riscritto a ogni fotogramma con lo
+   * stesso valore costa un ricalcolo del layout per niente.
+   */
+  setReticle(x, y, on) {
+    const node = this.reticleEl;
+    if (!node) return;
+    const show = on === true && Number.isFinite(x) && Number.isFinite(y);
+    if (this._reticleOn !== show) {
+      node.classList.toggle('hidden', !show);
+      this._reticleOn = show;
+    }
+    if (!show) { this._reticleX = null; this._reticleY = null; return; }
+    const left = Math.round(x), top = Math.round(y);
+    if (this._reticleX === left && this._reticleY === top) return;
+    this._reticleX = left; this._reticleY = top;
+    node.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+  },
   _setHearts(hp, hpMax, robot = false) {
     const node = this.hud.querySelector('.hp');
     if (!node) return;
