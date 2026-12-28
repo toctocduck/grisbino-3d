@@ -448,6 +448,13 @@ const FIGURE_NAMES = Object.freeze({
   [BONARDA_BOSS]: 'bonarda',
   [MAGNATE_BOSS]: 'magnate',
   [NOCI_BOSS]: 'bandito',
+  // Zona 1, Borgotrebbia: cinque persone con un corpo loro, non la creatura
+  // della truppa con un cappello in più.
+  'Sergio, la Guardia Semplice': 'sergio',
+  'Il Buttafuori in Ferie': 'buttafuori',
+  'Norberto del Terzo Piano': 'norberto',
+  'Il preside': 'preside',
+  'Il Capobanda dei Bravi': 'capobanda',
 });
 
 /**
@@ -586,11 +593,223 @@ function buildBanditoFigure() {
   return g;
 }
 
+/**
+ * I cinque boss della zona 1, uno per nome. Sono persone, non creature con un
+ * cappello: la testa sta sopra il tronco, la faccia è disegnata su quella testa,
+ * e quello che portano addosso è cucito sulla sagoma (divisa, canotta, camicia,
+ * toga, gilet). Nessun pezzo passa davanti agli occhi: cappelli e visiere stanno
+ * sopra la fronte, barbe e baveri sotto la bocca, gli occhiali sono lenti
+ * appoggiate alla faccia. Le proporzioni cambiano da uno all'altro, perché a due
+ * metri di distanza la sagoma è tutto: Sergio è basso e panciuto, il Buttafuori
+ * è largo di spalle, Norberto è un filo, il preside è alto dentro la toga, il
+ * Capobanda è un armadio con la barba.
+ *
+ * `face` segna i tratti della faccia (sopracciglia, bocca, occhiali): il test
+ * `test-boss-figures.mjs` pretende che nella fascia degli occhi non ci sia altro
+ * oltre agli occhi e a quello che è marcato così.
+ */
+const face = (mesh) => { if (mesh?.userData) mesh.userData.face = true; return mesh; };
+
+/** Sergio: basso, panciuto, berretto con visiera e tavoletta in mano. */
+function buildSergioFigure() {
+  const g = new THREE.Group();
+  const b = (m, x, y, z) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
+  const uniform = 0x3e6ab8, dark = 0x24304a, skin = 0xf0c9a0, gold = 0xd9b23a;
+  const headY = humanoid(b, g, { skin, top: uniform, bottom: dark, shoes: 0x15151b, headY: 1.2, torsoH: 0.78 });
+  // Pancia e cintura: la sagoma dice guardia di paese, non soldato.
+  b(sph(0.26, uniform, 1, 0.82, 0.92), 0, 0.52, 0.02);
+  b(cyl(0.265, 0.265, 0.07, dark, 10), 0, 0.3, 0);
+  b(box(0.09, 0.07, 0.03, gold), 0, 0.3, 0.27);
+  // Berretto: calotta sopra la fronte, visiera sopra le sopracciglia.
+  b(cyl(0.235, 0.255, 0.1, 0x2a4a8a, 10), 0, headY + 0.21, 0);
+  b(box(0.38, 0.03, 0.14, 0x11161f), 0, headY + 0.16, 0.19);
+  b(sph(0.032, gold), 0, headY + 0.22, 0.235);
+  // Sopracciglia dritte, bocca corta: l'espressione semplice del nome.
+  for (const s of [-1, 1]) face(b(box(0.07, 0.018, 0.02, 0x3a2a1a), s * 0.085, headY + 0.08, 0.25));
+  face(b(box(0.1, 0.016, 0.02, 0x7a3a3a), 0, headY - 0.12, 0.24));
+  // Tavoletta in mano sinistra, con foglio e pinza.
+  const board = b(box(0.26, 0.32, 0.025, 0x8a5a2a), -0.34, 0.62, 0.16);
+  board.rotation.z = 0.12; board.rotation.x = -0.1;
+  const sheet = b(box(0.21, 0.24, 0.015, 0xf4f0e8), -0.34, 0.63, 0.175);
+  sheet.rotation.z = 0.12;
+  b(box(0.08, 0.03, 0.02, 0x9aa0a8), -0.34, 0.76, 0.185);
+  // Fischietto al collo: cordino sul petto e fischietto appeso, davanti alla divisa.
+  b(box(0.012, 0.18, 0.012, 0xdddddd), 0, 0.86, 0.256);
+  b(box(0.08, 0.06, 0.05, 0x9aa0a8), 0, 0.76, 0.272);
+  return g;
+}
+
+/** Il Buttafuori in Ferie: largo, abbronzato, canotta, cappello di paglia e bottiglia. */
+function buildButtafuoriFigure() {
+  const g = new THREE.Group();
+  const b = (m, x, y, z) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
+  const skin = 0xd8a878, vest = 0xf4f4f0, shorts = 0xc0392b, straw = 0xe8d8a8;
+  const headY = humanoid(b, g, { skin, top: skin, bottom: skin, shoes: 0x2a2a2a, headY: 1.28, torsoH: 0.8 });
+  // Canotta bianca sopra il busto nudo, spalle larghe e braccia grosse.
+  b(cyl(0.285, 0.265, 0.56, vest, 12), 0, 0.66, 0);
+  for (const s of [-1, 1]) b(box(0.07, 0.16, 0.05, vest), s * 0.13, 0.94, 0.19);
+  for (const s of [-1, 1]) b(sph(0.15, skin, 1, 0.85, 1), s * 0.3, 0.95, 0);
+  // Costume: pantaloncini rossi e ciabatte.
+  b(cyl(0.27, 0.25, 0.3, shorts, 12), 0, 0.3, 0);
+  for (const s of [-1, 1]) b(box(0.17, 0.04, 0.34, 0x2a6a8a), s * 0.13, 0.035, 0.06);
+  // Cappello di paglia a tesa larga: la tesa sta sopra la fronte, gli occhi restano scoperti.
+  b(cyl(0.44, 0.44, 0.03, straw, 14), 0, headY + 0.2, 0);
+  b(cyl(0.2, 0.22, 0.14, straw, 12), 0, headY + 0.28, 0);
+  b(cyl(0.222, 0.222, 0.035, shorts, 12), 0, headY + 0.22, 0);
+  // Bottiglia nella mano sinistra, sorriso largo.
+  b(cyl(0.045, 0.05, 0.18, 0x2a7a3a, 8), -0.34, 0.56, 0.1);
+  b(cyl(0.018, 0.018, 0.06, 0x2a7a3a, 6), -0.34, 0.68, 0.1);
+  face(b(box(0.14, 0.02, 0.02, 0x7a3a3a), 0, headY - 0.11, 0.235));
+  return g;
+}
+
+/** Norberto: un filo, spalle strette, cravatta, occhiali e pratiche sotto il braccio. */
+function buildNorbertoFigure() {
+  const g = new THREE.Group();
+  const b = (m, x, y, z) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
+  const skin = 0xf0c9a0, shirt = 0xd8d4c8, trouser = 0x33384a, hair = 0x5a4a3a, ink = 0x2a2a30;
+  for (const s of [-1, 1]) {
+    b(cyl(0.07, 0.065, 0.52, trouser, 7), s * 0.105, 0.28, 0);
+    b(box(0.15, 0.07, 0.25, 0x1a1a22), s * 0.11, 0.035, 0.05);
+  }
+  // Busto sottile e un po' curvo in avanti: chi sta al terzo piano da vent'anni.
+  const torso = b(cyl(0.185, 0.165, 0.72, shirt, 9), 0, 0.56, 0);
+  torso.rotation.x = 0.06;
+  for (const s of [-1, 1]) {
+    const arm = b(cyl(0.06, 0.055, 0.46, shirt, 7), s * 0.235, 0.72, 0.02);
+    arm.rotation.z = s * 0.08;
+    b(sph(0.06, skin), s * 0.26, 0.5, 0.04);
+  }
+  // Colletto bianco, cravatta scura, nodo.
+  for (const s of [-1, 1]) face(b(box(0.09, 0.11, 0.03, 0xf4f4f0), s * 0.06, 0.9, 0.185)).rotation.z = s * 0.35;
+  b(box(0.05, 0.26, 0.03, 0x3a5a8a), 0, 0.73, 0.195);
+  b(box(0.06, 0.05, 0.035, 0x2a4a6a), 0, 0.89, 0.2);
+  b(cyl(0.06, 0.07, 0.1, skin, 7), 0, 0.96, 0);
+  // Testa, capelli diradati, occhiali tondi appoggiati alla faccia.
+  const headY = 1.16;
+  b(sph(0.21, skin), 0, headY, 0.01);
+  addEyes(g, headY + 0.01, 0.21, 0.075, 0.045, 0x111111);
+  b(sph(0.215, hair, 1.02, 0.42, 1), 0, headY + 0.14, -0.04);
+  for (const s of [-1, 1]) {
+    const lens = b(new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.011, 4, 14), mat(ink)), s * 0.08, headY + 0.01, 0.235);
+    lens.rotation.y = s * 0.12;
+    face(lens);
+    face(b(box(0.012, 0.012, 0.1, ink), s * 0.145, headY + 0.01, 0.18));
+  }
+  face(b(box(0.05, 0.012, 0.012, ink), 0, headY + 0.01, 0.24));
+  face(b(box(0.08, 0.014, 0.02, 0x8a4a4a), 0, headY - 0.11, 0.21));
+  // Pratiche sotto il braccio sinistro: tre cartelle e una penna.
+  for (let i = 0; i < 3; i++) {
+    const folder = b(box(0.26, 0.035, 0.2, i === 1 ? 0xc8b89a : 0xe8e2d0), -0.31, 0.66 + i * 0.04, 0.02);
+    folder.rotation.z = 0.05;
+  }
+  b(box(0.012, 0.012, 0.12, 0x2a4a6a), -0.24, 0.76, 0.06).rotation.x = 0.3;
+  return g;
+}
+
+/** Il preside: toga lunga, colletto, tocco con la nappa, occhiali tondi e registro. */
+function buildPresideFigure(color = 0x6a4a8a) {
+  const g = new THREE.Group();
+  const b = (m, x, y, z) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
+  const skin = 0xf0d2b4, gown = 0x2a2a36, trim = Number(color) || 0x6a4a8a, grey = 0x9a9a96, ink = 0x1a1a20;
+  // Toga a cono dal collo ai piedi, orlo color del boss.
+  b(cyl(0.26, 0.44, 1.12, gown, 12), 0, 0.56, 0);
+  b(cyl(0.44, 0.44, 0.05, trim, 12), 0, 0.03, 0);
+  for (const s of [-1, 1]) {
+    b(sph(0.17, gown, 1, 0.8, 1), s * 0.24, 1.06, 0);
+    const arm = b(cyl(0.075, 0.07, 0.42, gown, 8), s * 0.32, 0.86, 0.02);
+    arm.rotation.z = s * 0.22;
+    b(sph(0.062, skin), s * 0.42, 0.66, 0.04);
+  }
+  // Colletto bianco a V.
+  for (const s of [-1, 1]) face(b(box(0.12, 0.16, 0.03, 0xf4f4f0), s * 0.07, 1.07, 0.24)).rotation.z = s * 0.5;
+  b(cyl(0.06, 0.07, 0.1, skin, 7), 0, 1.18, 0);
+  const headY = 1.36;
+  b(sph(0.22, skin), 0, headY, 0.01);
+  addEyes(g, headY + 0.01, 0.22, 0.082, 0.045, 0x2a2028);
+  // Calvo in cima, capelli solo ai lati.
+  for (const s of [-1, 1]) b(sph(0.09, grey, 0.7, 1.05, 1), s * 0.19, headY + 0.02, -0.03);
+  // Occhiali tondi scuri, appoggiati alla faccia.
+  for (const s of [-1, 1]) {
+    const lens = b(cyl(0.072, 0.072, 0.014, ink, 12), s * 0.085, headY + 0.01, 0.225);
+    lens.rotation.x = Math.PI / 2;
+    face(lens);
+    face(b(box(0.012, 0.012, 0.1, ink), s * 0.15, headY + 0.01, 0.17));
+  }
+  face(b(box(0.05, 0.012, 0.012, ink), 0, headY + 0.01, 0.23));
+  face(b(box(0.11, 0.014, 0.02, 0x8a4a3a), 0, headY - 0.12, 0.21));
+  // Tocco: tavoletta quadrata sopra la testa, con la nappa sul fianco.
+  b(box(0.5, 0.035, 0.5, 0x1f1f28), 0, headY + 0.26, 0).rotation.y = 0.2;
+  b(box(0.26, 0.13, 0.26, 0x1f1f28), 0, headY + 0.19, 0);
+  const tassel = b(cyl(0.009, 0.009, 0.17, trim, 5), 0.22, headY + 0.2, 0.12);
+  tassel.rotation.z = 0.25;
+  b(sph(0.03, trim), 0.26, headY + 0.12, 0.12);
+  // Registro sotto il braccio sinistro.
+  b(box(0.2, 0.05, 0.26, 0x8a3a3a), -0.34, 0.78, 0.02).rotation.z = 0.08;
+  b(box(0.17, 0.02, 0.23, 0xe8e2d0), -0.34, 0.81, 0.02).rotation.z = 0.08;
+  return g;
+}
+
+/** Il Capobanda dei Bravi: largo, gilet di cuoio, barba folta, stivali e cintura. */
+function buildCapobandaFigure() {
+  const g = new THREE.Group();
+  const b = (m, x, y, z) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
+  const skin = 0xe8b98a, shirt = 0x9a3a3a, leather = 0x4a3222, dark = 0x2a2018, gold = 0xd9b23a;
+  for (const s of [-1, 1]) {
+    b(box(0.19, 0.14, 0.3, dark), s * 0.13, 0.07, 0.04);
+    b(cyl(0.1, 0.09, 0.45, 0x3a3a3a, 7), s * 0.13, 0.32, 0);
+  }
+  // Busto a botte, camicia rossa e gilet di cuoio aperto davanti.
+  b(cyl(0.3, 0.28, 0.62, shirt, 12), 0, 0.72, 0);
+  b(sph(0.28, shirt, 1, 0.85, 0.9), 0, 0.7, 0.02);
+  for (const s of [-1, 1]) b(box(0.16, 0.54, 0.04, leather), s * 0.17, 0.74, 0.3);
+  b(box(0.46, 0.54, 0.04, leather), 0, 0.74, -0.3);
+  for (const s of [-1, 1]) b(sph(0.13, leather, 1, 0.85, 1), s * 0.32, 1.0, 0);
+  for (const s of [-1, 1]) {
+    const arm = b(cyl(0.085, 0.08, 0.5, shirt, 8), s * 0.36, 0.8, 0.02);
+    arm.rotation.z = s * 0.18;
+    b(sph(0.075, skin), s * 0.4, 0.56, 0.05);
+  }
+  // Cintura con placca e fodero.
+  b(cyl(0.31, 0.31, 0.1, dark, 12), 0, 0.44, 0);
+  b(box(0.12, 0.1, 0.03, gold), 0, 0.45, 0.32);
+  b(box(0.05, 0.24, 0.04, 0x1a120c), 0.28, 0.32, 0.16).rotation.z = 0.1;
+  b(cyl(0.055, 0.065, 0.09, skin, 7), 0, 1.04, 0);
+  // Testa, capelli, sopracciglia, occhi e barba sotto la bocca.
+  const headY = 1.26;
+  b(sph(0.24, skin), 0, headY, 0.01);
+  addEyes(g, headY + 0.01, 0.24, 0.09, 0.055, 0x1a120c);
+  b(sph(0.245, dark, 1.02, 0.6, 1), 0, headY + 0.13, -0.03);
+  for (const s of [-1, 1]) face(b(box(0.1, 0.025, 0.025, dark), s * 0.09, headY + 0.075, 0.245)).rotation.z = s * 0.16;
+  // Barba: un cuscino sul mento, sotto la bocca, mai davanti agli occhi.
+  b(sph(0.2, dark, 1.05, 0.65, 0.7), 0, 1.06, 0.09);
+  for (const s of [-1, 1]) face(b(box(0.1, 0.03, 0.03, dark), s * 0.055, headY - 0.09, 0.235)).rotation.z = s * 0.25;
+  return g;
+}
+
 /** Dove finisce l'arma in mano alle figure, in unità del modello (scala 2.1). */
 const FIGURE_GRIPS = Object.freeze({
   magnate: Object.freeze([0.36, 0.5, 0.28]),
   bonarda: Object.freeze([0.55, 1.4, 0.28]),
   bandito: Object.freeze([0.56, 0.2, 0.3]),
+  // La mano destra delle figure della zona 1, dove arriva l'arma del repertorio.
+  sergio: Object.freeze([0.33, 0.5, 0.06]),
+  buttafuori: Object.freeze([0.33, 0.5, 0.06]),
+  norberto: Object.freeze([0.26, 0.5, 0.05]),
+  preside: Object.freeze([0.42, 0.66, 0.05]),
+  capobanda: Object.freeze([0.4, 0.56, 0.06]),
+});
+
+/** I costruttori delle figure, per chiave: il nome sceglie, non il tipo. */
+const FIGURE_BUILDERS = Object.freeze({
+  magnate: () => buildMagnateFigure(),
+  bonarda: (color) => buildBonardaFigure(color),
+  bandito: () => buildBanditoFigure(),
+  sergio: () => buildSergioFigure(),
+  buttafuori: () => buildButtafuoriFigure(),
+  norberto: () => buildNorbertoFigure(),
+  preside: (color) => buildPresideFigure(color),
+  capobanda: () => buildCapobandaFigure(),
 });
 
 /**
@@ -623,12 +842,10 @@ export function buildBossModel(def = {}) {
     g.scale.setScalar(BOSS_MODEL_SCALE);
     g.userData.inner = g;
     g.userData.hover = false;
-  } else if (figure === 'magnate') {
-    g = bossFigure(buildMagnateFigure());
-  } else if (figure === 'bonarda') {
-    g = bossFigure(buildBonardaFigure(color));
-  } else if (figure === 'bandito') {
-    g = bossFigure(buildBanditoFigure());
+  } else if (figure && FIGURE_BUILDERS[figure]) {
+    // Le figure: corpi costruiti a mano, uno per nome, non accessori appoggiati
+    // su una creatura. La sagoma, la testa e gli attrezzi sono il personaggio.
+    g = bossFigure(FIGURE_BUILDERS[figure](color));
   } else {
     g = buildCreature(kind, color, BOSS_MODEL_SCALE);
     g.userData.hover = false;
