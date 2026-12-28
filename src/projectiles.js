@@ -11,7 +11,9 @@
 export const AMMO_MAX = 30;
 
 /** Comportamenti del colpo. Non sono skin: cambiano la traiettoria e l'effetto. */
-export const SHOT_BEHAVIORS = Object.freeze(['straight', 'arc', 'lob', 'pierce', 'splash']);
+// `wave` è l'onda sonora: avanza dritta, si allarga e prende tutti quelli che
+// ha davanti, senza fermarsi al primo. Non cade: il suono non ha peso.
+export const SHOT_BEHAVIORS = Object.freeze(['straight', 'arc', 'lob', 'pierce', 'splash', 'wave']);
 
 const DEFAULTS = Object.freeze({
   behavior: 'arc',
@@ -66,7 +68,10 @@ export const SHOTS = Object.freeze({
   susina: make('Susina', 'Trillo', { behavior: 'arc', speed: 22, lift: 2.8, gravity: 12, life: 1.4, color: 0xffd84a, radius: 0.9, scale: 0.8 }),
   jacopo: make('Jacopo', 'Seme di bosco', { behavior: 'lob', speed: 15, lift: 5.0, gravity: 21, life: 1.6, color: 0x7a5a32, radius: 1.05, scale: 1.0 }),
   alexa: make('Alexa', 'Freccia di foglie', { behavior: 'pierce', speed: 28, lift: 0, gravity: 0, life: 1.2, color: 0x6aa84a, prop: 'bow', radius: 0.85, scale: 0.6 }),
-  povia: make('Povia', 'Ritornello', { behavior: 'arc', speed: 20, lift: 2.4, gravity: 11, life: 1.6, color: 0xd9a43a, radius: 1.0, scale: 1.05 }),
+  // Povia non lancia niente: apre la bocca. L'onda parte davanti a lui, si
+  // allarga fino a 2,4 unità e passa oltre i nemici invece di fermarsi al
+  // primo. Il campione del canto è in src/shot-samples.js.
+  povia: make('Povia', 'Acuto del piccione', { behavior: 'wave', speed: 17, lift: 0, gravity: 0, life: 0.62, color: 0xd9a43a, prop: 'wave', radius: 2.4, height: 2.0, scale: 1 }),
   matteo: make('Matteo', 'Chiazza d’olio', { behavior: 'splash', speed: 18, lift: 3.4, gravity: 16, life: 1.4, color: 0xd23a3a, prop: 'horn', radius: 1.45, scale: 0.5 }),
   sbobburza: make('Sbobburza', 'Soffio di fisarmonica', { behavior: 'arc', speed: 19, lift: 2.6, gravity: 12, life: 1.5, color: 0x9a5ab8, radius: 1.0, scale: 0.9 }),
   arlecchino: make('Arlecchino', 'Trombetta', { behavior: 'straight', speed: 29, lift: 0, gravity: 0, life: 0.95, color: 0xd23a8a, prop: 'trumpet', radius: 0.85, scale: 0.45 }),

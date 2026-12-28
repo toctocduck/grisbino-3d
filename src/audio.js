@@ -1,6 +1,20 @@
-// Audio interamente sintetizzato (WebAudio): niente file da scaricare.
+// Audio sintetizzato (WebAudio): nessun file da scaricare.
 // Le griglie melodiche stanno nell'arrangiatore, condivise col motore retro.
+//
+// L'unica eccezione sono i campioni incorporati in `src/shot-samples.js`: un
+// WAV in base64 dentro il bundle, decodificato una volta sola da
+// `decodeSample`. Nessuna richiesta di rete, ma nemmeno più "tutto sintetizzato".
 import { LEGACY_PATTERNS as PATTERNS } from './audio-arranger.js';
+
+/** base64 in byte: `atob` c'è nel browser e in Node da anni. */
+function base64Bytes(text) {
+  const clean = String(text || '');
+  if (typeof atob !== 'function' || !clean) return new Uint8Array(0);
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
 
 export class Sound {
   constructor() { this.ctx = null; this.muted = false; this.timer = null; this.music = null; this.toneSfx = null; this.analyser = null; }
@@ -79,6 +93,55 @@ export class Sound {
     this.tone(80, 0.14, 'sawtooth', 0.07, -42, 0.018);
     this.noise(0.12, 0.06, 0.012);
   }
+  /* ---------- campioni incorporati (src/shot-samples.js) ---------- */
+  /**
+   * Decodifica una volta il base64 di un campione e lo tiene in cache. Torna
+   * l'ingresso della cache, che ha `buffer` solo quando il browser ha finito:
+   * `decodeAudioData` è asincrono, quindi il primo tiro può ancora suonare la
+   * sintesi e dal secondo parte il campione.
+   */
+  decodeSample(sample) {
+    const id = sample?.id;
+    if (!id || !sample.base64) return null;
+    if (!this.samples) this.samples = new Map();
+    const ready = this.samples.get(id);
+    if (ready) return ready;
+    if (!this.ctx) return null;
+    const entry = { buffer: null };
+    this.samples.set(id, entry);
+    try {
+      const bytes = base64Bytes(sample.base64);
+      const decoded = this.ctx.decodeAudioData(bytes.buffer);
+      decoded?.then?.((buffer) => { entry.buffer = buffer; });
+      decoded?.catch?.((error) => { void error; this.samples.delete(id); });
+    } catch {
+      // Nessun decoder (contesto finto, browser senza WebAudio): si resta
+      // sulla sintesi, il gioco non si ferma per un campione.
+      this.samples.delete(id);
+      return null;
+    }
+    return entry;
+  }
+
+  /** Precarica un campione senza suonarlo: falso se non c'è contesto. */
+  preloadSample(sample) {
+    return Boolean(this.decodeSample(sample));
+  }
+
+  /** Suona un campione; falso quando non è pronto, muto o senza contesto. */
+  playSample(sample) {
+    if (!sample || !this.ctx || this.muted) return false;
+    const entry = this.decodeSample(sample);
+    if (!entry?.buffer) return false;
+    const source = this.ctx.createBufferSource();
+    source.buffer = entry.buffer;
+    const gain = this.ctx.createGain();
+    gain.gain.value = Math.max(0, Math.min(1, Number(sample.volume) || 0));
+    source.connect(gain); gain.connect(this.master);
+    source.start(this.ctx.currentTime);
+    return true;
+  }
+
   sfx(name) {
     // Se il banco retro ha già suonato l'effetto, qui non si fa nulla: evita
     // il doppio suono quando entrambi i motori sono attivi.

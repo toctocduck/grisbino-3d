@@ -150,6 +150,29 @@ test('il colpo dritto non cade e quello perforante passa oltre', () => {
   assert.equal(b.hp, 2, 'il perforante prende anche il secondo');
 });
 
+test('l’onda sonora va dritta davanti, passa oltre e non prende chi è alle spalle', () => {
+  const { g } = makeGame();
+  // Un tiro solo, tre bersagli: davanti vicino, davanti lontano, dietro. Il
+  // quarto sta di fianco, dentro l'ingombro ma fuori dal cono del canto.
+  const near = makeEnemy(g, 0, 4), far = makeEnemy(g, 0, 8);
+  const behind = makeEnemy(g, 0, -3), side = makeEnemy(g, 1.5, 0.4);
+  g.enemies = [near, far, behind, side];
+  const wave = new Shot(g, playerAt(0, 0, 0, 'Povia'));
+  assert.equal(wave.spec.behavior, 'wave');
+  assert.equal(wave.spec.name, 'Acuto del piccione');
+  const startY = wave.pos.y;
+  wave.update(0.02, g);
+  const startSpread = wave.spread;
+  for (let i = 0; i < 40 && !wave.dead; i++) wave.update(0.02, g);
+  assert.equal(near.hp, 2, 'chi ha davanti lo prende');
+  assert.equal(far.hp, 2, 'l’onda non si ferma sul primo');
+  assert.equal(behind.hp, 3, 'chi sta alle spalle non sente niente');
+  assert.equal(side.hp, 3, 'chi sta di fianco, fuori dal cono, resta intatto');
+  assert.equal(wave.spread >= startSpread, true, 'il fronte si allarga mentre avanza');
+  assert.equal(Math.abs(wave.pos.y - startY) < 0.3, true, 'l’onda non cade a terra');
+  assert.equal(wave.dead, true, 'a fine corsa si spegne');
+});
+
 test('la chiazza colpisce chi sta intorno al punto d’arrivo', () => {
   const { g, bursts, rings } = makeGame();
   // I nemici stanno dove la padella atterra, non sulla traiettoria: la chiazza

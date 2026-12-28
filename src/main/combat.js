@@ -8,6 +8,7 @@ import { shotFor, spendAmmo } from '../projectiles.js';
 import { POWERUPS, POWERUP_IDS, effectState, tickPowerups, activatePower as usePower } from '../powerups.js';
 import { BASS_WEAPON, withinWeapon } from '../weapons.js';
 import { affinityMultiplier, natureSummary } from '../affinity.js';
+import { shotSampleFor } from '../shot-samples.js';
 import { touchDevice } from '../device.js';
 import { damageDirection } from '../damage.js';
 
@@ -54,6 +55,10 @@ function announceWeapon(weapon, owner = null) {
   const label = owner ? `Attacca: ${weapon.name} di ${owner}` : `Attacca con ${weapon.name}`;
   button?.setAttribute('aria-label', label);
   button?.setAttribute('title', label);
+  // Il campione del colpo si decodifica qui, quando il personaggio entra in
+  // campo: al primo tiro è già pronto, e se il browser non ha un decoder
+  // `playSample` risponde falso e resta la sintesi.
+  audio.preloadSample?.(shotSampleFor(owner));
 }
 
 /**
@@ -88,7 +93,12 @@ function throwShot() {
   }
   g.throwCd = api.THROW_COOLDOWN;
   g.thrown.push(new Shot(g, g.player, shot));
-  audio.sfx('throw');
+  // Chi ha un campione lo suona: l'Acuto del piccione è la registrazione,
+  // non la sinusoide. Il volume sta nel campione (0,55 sul master a 0,5),
+  // quindi non copre la musica come farebbe un effetto a fondo scala.
+  const sample = shotSampleFor(name);
+  audio.preloadSample?.(sample);
+  if (!(sample && audio.playSample?.(sample))) audio.sfx('throw');
   fx.ring(g.player.p.clone().setY(g.player.p.y + 1), shot.color, 1.1, 0.22);
   // La lezione distingue il tiro normale da quello a munizioni infinite: sono
   // due prove diverse, e il segnale lo sa solo chi ha appena sparato.

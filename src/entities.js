@@ -506,8 +506,10 @@ export class Shot {
     this.hits.add(enemy);
     enemy.hit(g, 'shot', this.spec.damage);
     g.fx.burst(this.pos.clone(), this.spec.color, 6, 4);
-    if (this.spec.behavior !== 'pierce') { this._spend(); return true; }
-    return false;
+    // Il perforante e l'onda non si fermano al primo che prendono.
+    if (this.spec.behavior === 'pierce' || this.spec.behavior === 'wave') return false;
+    this._spend();
+    return true;
   }
   /**
    * A terra. Il colpo normale si spegne, la chiazza no: colpisce chi sta intorno
@@ -531,10 +533,36 @@ export class Shot {
       this._hit(g, enemy);
     }
   }
+  /**
+   * L'onda sonora: un fronte che avanza, si allarga e prende chi ha davanti
+   * una volta sola. Non cade e non si ferma sui nemici, si spegne sul muro o
+   * a fine corsa, e da lì sfuma come gli altri colpi.
+   */
+  _wave(dt, g) {
+    this.pos.addScaledVector(this.vel, dt);
+    this.mesh.position.copy(this.pos);
+    const k = Math.min(1, this.t / Math.max(0.05, this.spec.life));
+    this.spread = 0.5 + (Math.max(0.5, this.spec.radius) - 0.5) * k;
+    this.mesh.scale.set(this.spread, this.spread, this.spread);
+    if (this.life <= 0) { this._spend(); return; }
+    if (this._insideSolid(g.world)) { this._spend(); return; }
+    const forwardX = Math.sin(this.dir), forwardZ = Math.cos(this.dir);
+    for (const enemy of g.enemies) {
+      if (enemy.dead || this.hits.has(enemy)) continue;
+      const dx = enemy.pos.x - this.pos.x, dz = enemy.pos.z - this.pos.z;
+      const flat = Math.hypot(dx, dz);
+      if (flat > this.spread) continue;
+      if (Math.abs(enemy.pos.y + 0.8 - this.pos.y) > this.spec.height) continue;
+      // Direzionata: chi sta alle spalle del canto non la sente.
+      if (flat > 0.001 && (dx * forwardX + dz * forwardZ) / flat < 0.35) continue;
+      this._hit(g, enemy);
+    }
+  }
   update(dt, g) {
     // Spento: resta in scena solo per la dissolvenza, fermo dov'è.
     if (this.dead) { if (this.fading) this._fade(dt); return; }
     this.t += dt; this.life -= dt;
+    if (this.spec.behavior === 'wave') { this._wave(dt, g); return; }
     if (this.spec.gravity > 0) this.vel.y -= this.spec.gravity * dt;
     this.pos.addScaledVector(this.vel, dt);
     this.spin += dt * 14;

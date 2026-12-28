@@ -947,6 +947,25 @@ export function buildWeaponProp(kind = 'orb', color = 0xffd23a) {
       b(box(0.06, 0.3, 0.16, 0x2a2a2a), -0.15, 0, 0);
       b(box(0.06, 0.3, 0.16, 0x2a2a2a), 0.15, 0, 0);
       break;
+    // L'onda sonora di Povia: tre anelli concentrici, uno dietro l'altro, che
+    // il colpo allarga mentre avanza (src/entities.js, `_wave`). Niente cono
+    // pieno: un fronte d'onda si legge meglio se è vuoto in mezzo.
+    case 'wave': {
+      const ring = (outer, z, opacity) => {
+        const mesh = new THREE.Mesh(
+          new THREE.RingGeometry(outer - 0.055, outer, 20),
+          mat(color, { transparent: true, opacity, side: THREE.DoubleSide }),
+        );
+        mesh.position.set(0, 0, z);
+        g.add(mesh);
+        return mesh;
+      };
+      ring(0.3, 0.3, 0.55);
+      ring(0.44, 0.16, 0.38);
+      ring(0.58, 0.02, 0.22);
+      b(cone(0.09, 0.22, color, 8), 0, 0, 0.34).rotation.x = Math.PI / 2;
+      break;
+    }
     // Armi dei boss (src/boss-attacks.js): quello che il mostro tiene in mano è
     // già l'avviso del colpo, quindi ogni tipo riconoscibile ha la sua forma.
     case 'baton':
