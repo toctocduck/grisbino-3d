@@ -96,7 +96,10 @@ test('la posizione arriva dalla camera, dopo il disegno', () => {
 
   const camera = read('./src/main/camera.js');
   assert.ok(camera.includes("from '../reticle.js'"), 'la camera non conosce il mirino');
-  assert.ok(camera.includes('.project(camera)'), 'la posizione va proiettata, non indovinata');
+  assert.ok(camera.includes('.project(duel ? duel.camera : camera)'), 'la posizione va proiettata, non indovinata');
+  // Nel duello la camera che ha disegnato è quella del combattente, non quella
+  // del gioco: il mirino deve usare quella, o cade dove non è stato tirato.
+  assert.ok(camera.includes("g.state === 'duel-fight' ? (api.reticleFor?.() || null) : null"), 'il duello non chiede il suo mirino');
   assert.ok(camera.includes('reticleScreen(reticleVector, innerWidth, innerHeight)'), 'i pixel sono quelli della finestra');
   assert.ok(camera.includes("playing: g.state === 'play'"), 'il mirino non guarda lo stato');
   assert.ok(camera.includes('progress.kit?.slices === true'), 'prima della fondina il mirino non ha senso');

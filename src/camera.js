@@ -16,6 +16,25 @@ export const CAMERA_DEFAULTS = Object.freeze({
   stickSpeed: 7,
 });
 
+/**
+ * Campo visivo del gioco per un dato aspetto della finestra: sul telefono la
+ * finestra è più stretta, quindi il campo si allarga per inquadrare la stessa
+ * cosa. La regola sta qui perché la usano il gioco e il duello: due copie dello
+ * stesso numero divergono, e il duello deve guardare come un livello.
+ */
+export function fieldOfViewFor(aspect) {
+  const a = Number(aspect);
+  if (!Number.isFinite(a) || a <= 0) return 60;
+  return a < 0.8 ? 74 : a < 1.2 ? 66 : 60;
+}
+
+/** Distanza della camera da dietro le spalle per lo stesso aspetto. */
+export function followDistanceFor(aspect) {
+  const a = Number(aspect);
+  if (!Number.isFinite(a) || a <= 0) return CAMERA_DEFAULTS.distance;
+  return a < 0.8 ? 8.2 : a < 1.2 ? 7.2 : CAMERA_DEFAULTS.distance;
+}
+
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const damp = (current, target, speed, dt) => current + (target - current) * (1 - Math.exp(-speed * dt));
 

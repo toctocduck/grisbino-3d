@@ -222,15 +222,21 @@ function updateCamera(dt) {
  * tremare la croce appena la telecamera si muove.
  */
 function updateReticle() {
-  const player = g.player;
-  const point = reticleVisible({
+  // In duello il mirino è quello del combattente di turno, e la schermata del
+  // duello dice anche con quale camera è stato disegnato: in PvE è una sola a
+  // tutto schermo, quindi i pixel valgono come in partita; in PvP torna null,
+  // perché il mirino è un nodo solo e i riquadri sono due.
+  const duel = g.state === 'duel-fight' ? (api.reticleFor?.() || null) : null;
+  let point = null;
+  if (duel) point = duel.point;
+  else if (reticleVisible({
     playing: g.state === 'play',
     // La fondina arriva alla fine della zona 0: prima il mirino non avrebbe
     // niente da indicare.
     hasShot: progress.kit?.slices === true,
-  }) ? reticlePoint(player) : null;
+  })) point = reticlePoint(g.player);
   if (!point) { ui.setReticle(null, null, false); return; }
-  reticleVector.set(point.x, point.y, point.z).project(camera);
+  reticleVector.set(point.x, point.y, point.z).project(duel ? duel.camera : camera);
   const spot = reticleScreen(reticleVector, innerWidth, innerHeight);
   if (!spot) { ui.setReticle(null, null, false); return; }
   ui.setReticle(spot.x, spot.y, true);

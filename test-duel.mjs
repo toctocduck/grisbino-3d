@@ -578,15 +578,42 @@ test('l\'uscita dal ring vale nel torneo e non nelle tappe', () => {
   assert.ok(!/Math\.abs\(this\.player\.p\.x\) > 34/.test(fighter), 'resta il limite assoluto a 34');
 });
 
-test('la camera del duello non si muove da sola', () => {
+test('il duello guarda con la camera dei livelli, non con una sua', () => {
   const screen = read('./src/main/duel.js');
-  // Dietro il combattente, distanza fissa, obiettivo sull'avversario: niente
-  // zoom che si allarga con la distanza e niente mira al punto di mezzo.
-  assert.ok(screen.includes('const CAM_BACK ='), 'manca la distanza fissa');
+  // Lo stesso rig dei livelli e gli stessi numeri, presi dalle stesse funzioni:
+  // due copie dello stesso obiettivo divergono al primo ritocco.
+  assert.ok(screen.includes('new ThirdPersonCamera('), 'il duello non usa il rig dei livelli');
+  assert.ok(screen.includes('fieldOfViewFor('), 'manca il campo visivo condiviso');
+  assert.ok(screen.includes('followDistanceFor('), 'manca la distanza condivisa');
+  assert.ok(screen.includes('rig.options.height = cameraHeight()'), 'l\'altezza non è quella della schermata');
+  assert.ok(screen.includes('rig.reset(self.pos, heading, stickyCamera())'), 'manca la partenza dietro le spalle');
+  assert.ok(!/CAM_BACK|CAM_RISE/.test(screen), 'resta la camera fatta in casa');
   assert.ok(!/length \* 0\.18/.test(screen), 'la camera si allarga ancora con la distanza');
   assert.ok(!/lookAt\(mid\)/.test(screen), 'la camera mira ancora al punto di mezzo');
   assert.ok(!/position\.y \+= t \* 1\.4/.test(screen), 'la regia alza ancora la camera da sola');
-  assert.match(screen, /camera\.lookAt\(foe\.pos\.x, foe\.pos\.y \+ 1\.05, foe\.pos\.z\)/);
+});
+
+test('i colpi si consumano: il duello fa girare gli effetti e li smonta uscendo', () => {
+  const screen = read('./src/main/duel.js');
+  // Gli archi del colpo e le scintille sono meshes in scena e vivono in `Fx`,
+  // che si consuma in `update`. Il duello non passa dal passo del gioco: senza
+  // questa riga ogni fendente resta appeso al ring per sempre.
+  assert.match(screen, /fx\?\.update\?\.\(/, 'il duello non fa girare gli effetti');
+  assert.match(screen, /fx\?\.clear\?\.\(\)/, 'uscendo gli effetti restano in scena');
+  const update = screen.indexOf('fx?.update?.(');
+  assert.ok(update > screen.indexOf('function update('), 'gli effetti girano fuori dall\'aggiornamento');
+});
+
+test('il mirino del duello è quello dei livelli, e in PvP non c\'è', () => {
+  const screen = read('./src/main/duel.js');
+  assert.ok(screen.includes("import { reticlePoint } from '../reticle.js'"), 'il mirino non è quello dei livelli');
+  assert.match(screen, /function reticleFor\(\)/, 'manca il mirino del duello');
+  assert.match(screen, /reticleFor[\s\S]{0,400}duelUsesSplit\(run\.config\.mode\)\) return null/, 'in PvP il mirino resta acceso');
+  assert.match(screen, /return \{ point, camera: run\.camA \}/, 'il mirino non sa con che camera è disegnato');
+  assert.ok(screen.includes('reticleFor, duelStart'), 'il mirino non esce dal modulo');
+  const hud = read('./src/main/camera.js');
+  assert.match(hud, /g\.state === 'duel-fight' \? \(api\.reticleFor\?\.\(\) \|\| null\)/, 'la camera dei livelli non chiede il mirino del duello');
+  assert.ok(hud.includes('.project(duel ? duel.camera : camera)'), 'il mirino va proiettato con la camera che ha disegnato');
 });
 
 test('«Torna alla home» smonta il duello prima di uscire', () => {

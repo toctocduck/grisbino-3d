@@ -10,6 +10,8 @@
 // regia: mondi, camere, morte, sostituzioni, schermo diviso, schermata finale.
 
 import * as THREE from 'three';
+import { ThirdPersonCamera, fieldOfViewFor, followDistanceFor } from '../camera.js';
+import { reticlePoint } from '../reticle.js';
 import { World } from '../world.js';
 import { touchDevice } from '../device.js';
 import { CpuPad } from '../duel-cpu.js';
@@ -21,9 +23,8 @@ import {
   duelTeamSquad, duelUsesSplit, duelWinScript, outOfRing,
 } from '../duel.js';
 
-/** Distanza e altezza della camera dietro ogni combattente: fisse, sempre. */
-const CAM_BACK = 6.6;
-const CAM_RISE = 3.1;
+/** Altezza del rig quando la schermata della camera non l'ha ancora detto. */
+const CAM_HEIGHT = 2.7;
 
 export function createDuelScreen(api) {
   const { audio, fx, g, hemi, progress, retro, scene, sun, ui, playerLight } = api;
@@ -108,14 +109,20 @@ export function createDuelScreen(api) {
         a: { side: 'a', team: duelTeamSquad(config.teams.a), queue: duelTeamSquad(config.teams.a).slice(1), alive: true, fighter: null },
         b: { side: 'b', team: duelTeamSquad(config.teams.b), queue: duelTeamSquad(config.teams.b).slice(1), alive: true, fighter: null },
       },
-      camA: new THREE.PerspectiveCamera(62, 1, 0.1, 300),
-      camB: new THREE.PerspectiveCamera(62, 1, 0.1, 300),
+      // Le stesse telecamere del gioco: il rig dei livelli ci scrive dentro, e
+      // il campo visivo lo decide l'aspetto del riquadro, come in partita.
+      camA: new THREE.PerspectiveCamera(fieldOfViewFor(1), 1, 0.1, 300),
+      camB: new THREE.PerspectiveCamera(fieldOfViewFor(1), 1, 0.1, 300),
+      rigA: null,
+      rigB: null,
       stage: 'cinema', dt: 0, entryT: 0, pending: null, overT: 0, winner: null, paused: false,
       opening: { t: 0, index: 0, script: duelIntroScript({ a: { team: config.teams.a, name: config.teams.a[0] }, b: { team: config.teams.b, name: config.teams.b[0] } }) },
     };
     spawns.a.y = arena.y + 0.06; spawns.b.y = arena.y + 0.06;
     run.sides.a.fighter = makeFighter('a', run.sides.a.team[0], spawns.a);
     run.sides.b.fighter = makeFighter('b', run.sides.b.team[0], spawns.b);
+    run.rigA = new ThirdPersonCamera(run.camA, { height: cameraHeight() });
+    run.rigB = new ThirdPersonCamera(run.camB, { height: cameraHeight() });
     placeCameras(1, true);
     ui.duelHud(hudState());
     ui.showDuelCinema({ a: run.sides.a.team[0], b: run.sides.b.team[0], text: run.opening.script.beats[0]?.text || '' });
@@ -181,6 +188,10 @@ export function createDuelScreen(api) {
   function update(dt) {
     if (!run || g.state !== 'duel-fight') return;
     run.dt = dt;
+    // Gli effetti del colpo (l'arco dell'arma, le scintille) vivono in `Fx`,
+    // che si consuma nel passo del gioco. Il duello non passa da lì: senza
+    // questa riga ogni fendente resta appeso al ring per sempre.
+    fx?.update?.(Math.max(0, Number(dt) || 0));
     if (run.paused) return;
     const pads = globalThis.navigator?.getGamepads?.() || [];
     for (const pad of [run.pads.a, run.pads.b]) if (typeof pad.poll === 'function') pad.poll(pads);
@@ -283,6 +294,9 @@ export function createDuelScreen(api) {
     side.fighter = makeFighter(side.side, pending.name, pending.spot);
     side.fighter.player.invuln = 1;
     run.stage = 'fight';
+    // Il sostituto entra in un punto nuovo: la camera riparte da lì, senza
+    // attraversare il ring a volo.
+    placeCameras(0, true);
     ui.duelHud(hudState());
   }
 
@@ -320,12 +334,56 @@ export function createDuelScreen(api) {
 
   /* ---------- camere e disegno ---------- */
 
+  /** L'altezza del rig: quella della schermata della camera, o il valore di sempre. */
+  function cameraHeight() {
+    const value = Number(api.cameraHeight);
+    return Number.isFinite(value) && value > 0 ? value : CAM_HEIGHT;
+  }
+
+  /** La camera agganciata dei livelli, se il giocatore l'ha scelta. */
+  function stickyCamera() {
+    return api.cameraSticky?.on === true;
+  }
+
+  /**
+   * L'aspetto di ogni riquadro: in PvP ognuno ha il suo mezzo schermo, in PvE è
+   * la finestra intera. Serve al campo visivo e alla distanza, che sui riquadri
+   * stretti si allargano come sul telefono.
+   */
+  function viewAspects() {
+    if (duelUsesSplit(run?.config?.mode)) {
+      const halves = duelSplit(innerWidth, innerHeight);
+      return { a: halves.left.aspect, b: halves.right.aspect };
+    }
+    const aspect = Math.max(0.1, innerWidth / Math.max(1, innerHeight));
+    return { a: aspect, b: aspect };
+  }
+
+  function rigFor(side) {
+    return side === 'a' ? run.rigA : run.rigB;
+  }
+
+  /**
+   * Le camere del duello sono quelle dei livelli, non una loro imitazione: il
+   * rig è `ThirdPersonCamera`, la distanza e il campo visivo arrivano dalle
+   * stesse funzioni di `src/camera.js`, l'altezza e l'inclinazione sono quelle
+   * del gioco, e lo sguardo cade sul personaggio come in partita. Quello che
+   * cambia è solo il motivo per cui la camera si sposta: qui è il combattente
+   * che gira, e non il mouse.
+   */
   function placeCameras(dt, instant = false) {
     if (!run) return;
+    const aspects = viewAspects();
     const a = run.sides.a.fighter, b = run.sides.b.fighter;
-    const follow = (camera, self, foe) => {
+    const follow = (side, self, foe) => {
       if (!self) return;
-      const k = instant ? 1 : Math.min(1, Math.max(0, run.dt || 0.016) * 5);
+      const camera = side === 'a' ? run.camA : run.camB;
+      const rig = rigFor(side);
+      if (!rig) return;
+      const aspect = aspects[side];
+      rig.options.distance = followDistanceFor(aspect);
+      rig.options.height = cameraHeight();
+      camera.up?.set?.(0, 1, 0);
       // Senza avversario (scena del vincitore) la camera gira davanti al
       // personaggio: un primo piano, non l'ultima inquadratura di lotta.
       if (!foe) {
@@ -335,43 +393,50 @@ export function createDuelScreen(api) {
           self.pos.y + 2.05,
           self.pos.z + Math.cos(look) * 4.2,
         );
+        const k = instant ? 1 : Math.min(1, Math.max(0, run.dt || 0.016) * 5);
         camera.position.lerp(wanted, k);
         camera.lookAt(self.pos.x, self.pos.y + 1.05, self.pos.z);
         return;
       }
-      // Inquadratura fissa: dietro il combattente, sempre alla stessa distanza,
-      // puntata sull'avversario. Niente zoom che si allarga con la distanza e
-      // niente mira al punto di mezzo: la camera si sposta perché si sposta chi
-      // la porta, non perché decide lei come inquadrare.
-      const dx = foe.pos.x - self.pos.x;
-      const dz = foe.pos.z - self.pos.z;
-      const length = Math.hypot(dx, dz) || 1;
-      const wanted = new THREE.Vector3(
-        self.pos.x - (dx / length) * CAM_BACK,
-        self.pos.y + CAM_RISE,
-        self.pos.z - (dz / length) * CAM_BACK,
-      );
-      camera.position.lerp(wanted, k);
-      camera.lookAt(foe.pos.x, foe.pos.y + 1.05, foe.pos.z);
+      // L'imbardata della camera è quella del combattente: guarda sempre
+      // l'avversario, quindi il rig si mette alle sue spalle e inquadra quello
+      // che lui ha davanti, con la stessa geometria di un livello.
+      const heading = Number(self.player.facing) || 0;
+      if (instant) rig.reset(self.pos, heading, stickyCamera());
+      else rig.update(self.pos, heading, { x: 0, y: 0 }, Math.max(0, Number(dt) || 0), { yaw: 0, pitch: 0 }, false, false, stickyCamera());
     };
     if (run.stage === 'cinema') {
-      // Anche la regia d'apertura è l'inquadratura di lotta: nessun allargamento
-      // automatico, cambiano le battute sotto, non l'obiettivo.
-      run.camA.zoom = 1; run.camB.zoom = 1;
-      run.camA.updateProjectionMatrix?.(); run.camB.updateProjectionMatrix?.();
-      follow(run.camA, a, b);
-      follow(run.camB, b, a);
+      follow('a', a, b);
+      follow('b', b, a);
       return;
     }
     if (run.stage === 'over' && run.winner) {
       const winnerSide = run.sides[run.winner];
-      const cam = run.winner === 'a' ? run.camA : run.camB;
-      follow(cam, winnerSide.fighter, null);
-      follow(run.winner === 'a' ? run.camB : run.camA, winnerSide.fighter, null);
+      follow(run.winner, winnerSide.fighter, null);
+      follow(run.winner === 'a' ? 'b' : 'a', winnerSide.fighter, null);
       return;
     }
-    follow(run.camA, a, b);
-    follow(run.camB, b, a);
+    follow('a', a, b);
+    follow('b', b, a);
+  }
+
+  /**
+   * Il mirino del duello: il punto davanti a chi gioca e la camera che l'ha
+   * disegnato. È lo stesso `reticlePoint` dei livelli, quindi la croce cade
+   * dove cade in partita. In PvP non c'è: il mirino è un nodo solo e i riquadri
+   * sono due.
+   */
+  function reticleFor() {
+    if (!run || g.state !== 'duel-fight') return null;
+    // Presentazione e ingresso non sono momenti di lotta: la croce comparirebbe
+    // sopra la scena d'apertura.
+    if (run.stage !== 'fight' || run.paused) return null;
+    if (duelUsesSplit(run.config.mode)) return null;
+    const self = run.sides.a.fighter;
+    if (!self || self.dead) return null;
+    const point = reticlePoint(self.player);
+    if (!point) return null;
+    return { point, camera: run.camA };
   }
 
   /**
@@ -381,16 +446,17 @@ export function createDuelScreen(api) {
    */
   function paint(targetScene, camera, options = {}) {
     if (g.state !== 'duel-fight' || !run) return false;
+    const aspects = viewAspects();
     if (!duelUsesSplit(run.config.mode)) {
       const solo = run.camA;
-      solo.fov = 62;
-      solo.aspect = Math.max(0.1, innerWidth / Math.max(1, innerHeight));
+      solo.fov = fieldOfViewFor(aspects.a);
+      solo.aspect = aspects.a;
       solo.updateProjectionMatrix?.();
       retro.render(targetScene, solo, options);
       return true;
     }
     const halves = duelSplit(innerWidth, innerHeight);
-    run.camA.fov = 62; run.camB.fov = 62;
+    run.camA.fov = fieldOfViewFor(halves.left.aspect); run.camB.fov = fieldOfViewFor(halves.right.aspect);
     run.camA.aspect = halves.left.aspect; run.camB.aspect = halves.right.aspect;
     run.camA.updateProjectionMatrix?.(); run.camB.updateProjectionMatrix?.();
     retro.renderSplit(targetScene, [run.camA, run.camB], options);
@@ -434,6 +500,9 @@ export function createDuelScreen(api) {
       run.pads?.a?.clear?.(); run.pads?.b?.clear?.();
       run = null;
     }
+    // Gli archi e le scintille dei colpi sono meshes nella scena: uscendo
+    // resterebbero appesi al campo che si smonta.
+    fx?.clear?.();
     // Il mondo del duello non deve restare dietro il menu: si smonta qui.
     if (g.world) { g.world.dispose?.(); g.world = null; }
     ui.hideDuelHud(); ui.hideDuelResult(); ui.hideDuelCinema(); ui.hideDuelBanner(); ui.showDuelPause(false);
@@ -468,5 +537,5 @@ export function createDuelScreen(api) {
   // I nomi escono prefissati: su `api` convivono le schermate di tutto il
   // gioco, e «open» o «start» da soli non direbbero di chi sono.
   const duelOpen = open, duelStart = start, duelUpdate = update, duelPaint = paint;
-  return { duelCleanup: cleanup, duelOpen, duelPaint, duelStart, duelUpdate };
+  return { duelCleanup: cleanup, duelOpen, duelPaint, reticleFor, duelStart, duelUpdate };
 }

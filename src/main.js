@@ -39,6 +39,7 @@ import { MenuStage } from './menu-stage.js';
 import { applyCheatMods, cheatTimeScale, createCheatState } from './cheats.js';
 import { createAudioScreen } from './main/audio.js';
 import { createNamesScreen } from './main/names.js';
+import { fieldOfViewFor, followDistanceFor } from './camera.js';
 import { createCameraScreen } from './main/camera.js';
 import { createSaveScreen } from './main/save.js';
 import { createScreensScreen } from './main/screens.js';
@@ -535,8 +536,7 @@ function step(dt) {
 function resize() {
   const width = Math.max(1, innerWidth), height = Math.max(1, innerHeight);
   retro.setSize(width, height); camera.aspect = width / height;
-  camera.fov = camera.aspect < 0.8 ? 74 : camera.aspect < 1.2 ? 66 : 60;
-  camDistance = camera.aspect < 0.8 ? 8.2 : camera.aspect < 1.2 ? 7.2 : 6.2;
+  camera.fov = fieldOfViewFor(camera.aspect); camDistance = followDistanceFor(camera.aspect);
   cameraRig.options.distance = camDistance;
   camera.updateProjectionMatrix();
 }

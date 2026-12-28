@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
-import { ThirdPersonCamera, CAMERA_DEFAULTS, shortestAngle, wrapAngle } from './src/camera.js';
+import { ThirdPersonCamera, CAMERA_DEFAULTS, fieldOfViewFor, followDistanceFor, shortestAngle, wrapAngle } from './src/camera.js';
 
 let tests = 0;
 function test(name, callback) {
@@ -177,6 +177,29 @@ test('update produce una posizione finita anche con dt nullo', () => {
   const view = rig.update(position(), 0, still, 0, { yaw: 0.2, pitch: 0.1 }, false);
   assert.ok(Number.isFinite(view.yaw) && Number.isFinite(view.pitch));
   assert.ok(Number.isFinite(camera.position.x + camera.position.y + camera.position.z));
+});
+
+test('campo visivo e distanza sono una regola sola, per il gioco e per il duello', () => {
+  // Strette le finestre del telefono, largo lo schermo del computer: i tre
+  // gradini stanno in un posto solo, perché il duello deve guardare come un
+  // livello e due copie degli stessi numeri divergono al primo ritocco.
+  assert.equal(fieldOfViewFor(0.5), 74);
+  assert.equal(fieldOfViewFor(1), 66);
+  assert.equal(fieldOfViewFor(2), 60);
+  close(followDistanceFor(0.5), 8.2);
+  close(followDistanceFor(1), 7.2);
+  close(followDistanceFor(2), CAMERA_DEFAULTS.distance);
+  // Un aspetto che non è un numero non deve produrre un campo visivo NaN.
+  assert.equal(fieldOfViewFor(null), 60);
+  assert.equal(fieldOfViewFor(0), 60);
+  close(followDistanceFor(undefined), CAMERA_DEFAULTS.distance);
+});
+
+test('il bootstrap non tiene più i suoi tre gradini di campo visivo', () => {
+  const main = readAll(new URL('./src/main.js', import.meta.url));
+  assert.ok(main.includes('camera.fov = fieldOfViewFor(camera.aspect)'), 'il bootstrap non usa la regola condivisa');
+  assert.ok(main.includes('camDistance = followDistanceFor(camera.aspect)'), 'la distanza non viene dalla regola condivisa');
+  assert.equal(/fov = .*\? 74/.test(main), false, 'restano i gradini scritti a mano');
 });
 
 console.log(`\n${tests} test camera superati.`);
