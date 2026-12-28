@@ -314,6 +314,15 @@ export function duelSplit(width, height) {
   };
 }
 
+/**
+ * Lo schermo diviso serve a due persone davanti allo stesso PC: in PvE il
+ * secondo lato è la CPU, e una camera per lei non serve a nessuno. In PvE resta
+ * una camera sola, quella del giocatore, a tutto schermo, come in partita.
+ */
+export function duelUsesSplit(mode) {
+  return String(mode) === 'pvp';
+}
+
 /** Tasti della tastiera per i due giocatori, quando il pad manca. */
 export const DUEL_BOARDS = Object.freeze({
   p1: Object.freeze({ up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', attack: 'KeyE', dash: 'ShiftLeft' }),

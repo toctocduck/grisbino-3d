@@ -14,7 +14,7 @@ import {
   duelArenaDef, duelArenaIsRing, duelControlsText, duelDefaultArena, duelDifficulty,
   duelIntroScript, duelPromote, duelRoster, duelSlotState, duelSplit, duelTeamAdd,
   duelTeamForCpu, duelTeamRandom, duelTeamRandomFill, duelTeamReady, duelTeamRemove,
-  DUEL_BOARDS, duelTeamSquad, duelWinner, duelWinScript, outOfRing,
+  DUEL_BOARDS, duelTeamSquad, duelUsesSplit, duelWinner, duelWinScript, outOfRing,
 } from './src/duel.js';
 import { CpuPad } from './src/duel-cpu.js';
 import { DuelPad, connectedPads, padActions, padStick } from './src/duel-input.js';
@@ -626,6 +626,21 @@ test('in una mappa di tappa il combattente si muove dove sta il campo', () => {
   // E il sostituto entra alla quota del campo, non a zero.
   const spot = fighter.handoverSpot(arenaWorld.arena.y + 0.06);
   assert.ok(Math.abs(spot.y - (arenaWorld.arena.y + 0.06)) < 0.001, `quota sbagliata: ${spot.y}`);
+});
+
+
+test('lo schermo diviso è del PvP: in PvE la camera è una sola', () => {
+  assert.equal(duelUsesSplit('pvp'), true, 'il PvP deve dividere lo schermo');
+  assert.equal(duelUsesSplit('cpu'), false, 'il PvE non deve dividere lo schermo');
+  assert.equal(duelUsesSplit(undefined), false, 'senza modalità non si divide');
+  const screen = read('./src/main/duel.js');
+  // Il disegno decide sul modo, non sul numero di camere disponibili.
+  assert.match(screen, /if \(!duelUsesSplit\(run\.config\.mode\)\)/, 'il disegno non guarda la modalità');
+  assert.match(screen, /retro\.render\(targetScene, solo, options\)/, 'in PvE non si disegna una camera sola');
+  assert.match(screen, /retro\.renderSplit\(targetScene, \[run\.camA, run\.camB\], options\)/, 'in PvP manca lo schermo diviso');
+  // Lo schermo diviso resta quello di prima, per quando serve.
+  const halves = duelSplit(1919, 1080);
+  assert.equal(halves.left.width + halves.right.width, 1919);
 });
 
 console.log(`\n${passed} test sul Duello Mandello passati.`);

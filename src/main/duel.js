@@ -18,7 +18,7 @@ import { DuelFighter } from '../duel-fighter.js';
 import {
   CINEMA_BEAT_SECONDS, CINEMA_VS_SECONDS, DUEL_SPAWN_GAP, ENTRY_SECONDS,
   duelArenaDef, duelArenaIsRing, duelIntroScript, duelSlotState, duelSplit,
-  duelTeamSquad, duelWinScript, outOfRing,
+  duelTeamSquad, duelUsesSplit, duelWinScript, outOfRing,
 } from '../duel.js';
 
 /** Distanza e altezza della camera dietro ogni combattente: fisse, sempre. */
@@ -374,9 +374,21 @@ export function createDuelScreen(api) {
     follow(run.camB, b, a);
   }
 
-  /** Disegno: due colonne, un fotogramma, il filtro retro sopra. */
+  /**
+   * Disegno. In PvP due colonne, una camera per giocatore; in PvE una camera
+   * sola a tutto schermo, quella di chi gioca, come in partita: la CPU non ha
+   * un occhio da servire.
+   */
   function paint(targetScene, camera, options = {}) {
     if (g.state !== 'duel-fight' || !run) return false;
+    if (!duelUsesSplit(run.config.mode)) {
+      const solo = run.camA;
+      solo.fov = 62;
+      solo.aspect = Math.max(0.1, innerWidth / Math.max(1, innerHeight));
+      solo.updateProjectionMatrix?.();
+      retro.render(targetScene, solo, options);
+      return true;
+    }
     const halves = duelSplit(innerWidth, innerHeight);
     run.camA.fov = 62; run.camB.fov = 62;
     run.camA.aspect = halves.left.aspect; run.camB.aspect = halves.right.aspect;
