@@ -27,6 +27,7 @@ import { showcaseFor } from '../loading-showcase.js';
 import { applyCheatMods } from '../cheats.js';
 import { teamSquad } from '../team.js';
 import { WAVES_SQUAD_MAX } from '../waves.js';
+import { loadDifficulty } from '../settings.js';
 
 export function createLevelScreen(api) {
   const { canvas, cheats, g, hemi, hint, input, persist, playerLight, progress, scene, sun, ui, fx, minigames } = api;
@@ -84,6 +85,10 @@ function settleCrowd() {
 }
 
 function clearLevel() {
+  // La difficoltà dell'AI si legge qui, all'inizio di ogni partita: una tappa,
+  // un'ondata, la gabbia, la corsa. Cambiarla nel pannello non riscrive le
+  // regole sotto ai piedi di chi sta già combattendo.
+  g.difficulty = loadDifficulty();
   ui.clearDamage();
   // La lezione di una tappa non vive in quella dopo: contatore e avviso spariti
   // finché non si entra in una lezione nuova.

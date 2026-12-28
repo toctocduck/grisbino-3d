@@ -1,11 +1,19 @@
 import { $, element } from './dom.js';
 import { FONTS, fontById, fontCssUrl, fontStack, fontsCssUrl } from '../fonts.js';
-import { loadSettings, saveFont } from '../settings.js';
+import { difficultyChoices, loadDifficulty, loadSettings, saveDifficulty, saveFont } from '../settings.js';
+import { difficultyLine, gameDifficulty } from '../difficulty.js';
 
 // Il collegamento che carica il carattere del gioco: quello di serie sta già in
 // index.html con l'id, gli altri si caricano riscrivendo il suo href. Una sola
 // famiglia per volta, non undici.
 const MAIN_LINK_ID = 'font-main';
+// L'etichetta corta sotto il nome della difficoltà: dice a chi è destinata
+// senza ripetere la nota intera, che sta sotto la fila dei pulsanti.
+const DIFFICULTY_TAGS = Object.freeze({
+  facile: 'per cominciare',
+  normale: 'di serie',
+  duro: 'senza sconti',
+});
 // Le anteprime hanno bisogno di tutte le famiglie insieme: un collegamento a
 // parte, creato la prima volta che si apre il pannello.
 const PREVIEW_LINK_ID = 'font-previews';
@@ -64,6 +72,62 @@ export const settingsScreen = {
     link.href = fontsCssUrl();
     doc.head.appendChild(link);
     return link;
+  },
+
+  /**
+   * Le tre difficoltà dell'AI: un pulsante per profilo, quello scelto acceso.
+   * Non tocca il Duello Mandello, che ha la sua scelta nel suo pannello.
+   */
+  renderSettingsDifficulty(selected = loadDifficulty()) {
+    const host = $('settings-diff');
+    if (!host) return [];
+    const current = gameDifficulty(selected).id;
+    host.replaceChildren();
+    for (const preset of difficultyChoices()) {
+      const button = element('button', 'settings-diff-choice');
+      button.type = 'button';
+      button.dataset.diff = preset.id;
+      button.setAttribute('role', 'radio');
+      button.setAttribute('aria-checked', preset.id === current ? 'true' : 'false');
+      button.classList.toggle('active', preset.id === current);
+      button.title = preset.note;
+      button.append(
+        element('span', 'settings-diff-name', preset.label),
+        element('span', 'settings-diff-tag', DIFFICULTY_TAGS[preset.id] || ''),
+      );
+      button.addEventListener('click', () => { button.blur?.(); this.setDifficulty(preset.id); });
+      host.appendChild(button);
+    }
+    this.paintDifficultyNote(current);
+    return difficultyChoices().map((preset) => preset.id);
+  },
+
+  /** La riga che spiega cosa cambia con la difficoltà accesa. */
+  paintDifficultyNote(id) {
+    const preset = gameDifficulty(id);
+    const note = $('settings-diff-note');
+    if (note) {
+      note.textContent = difficultyLine(preset.id);
+      if (note.dataset) note.dataset.diff = preset.id;
+    }
+    return preset.id;
+  },
+
+  /**
+   * Sceglie una difficoltà: la salva e sposta la spunta. Il valore vale dalla
+   * prossima tappa, perché il profilo si legge quando parte la partita: i
+   * nemici già in scena non cambiano regole sotto ai piedi di chi combatte.
+   */
+  setDifficulty(id) {
+    const chosen = saveDifficulty(id);
+    const host = $('settings-diff');
+    for (const button of host?.querySelectorAll?.('.settings-diff-choice') || []) {
+      const on = button.dataset?.diff === chosen;
+      button.setAttribute?.('aria-checked', on ? 'true' : 'false');
+      button.classList?.toggle('active', on);
+    }
+    this.paintDifficultyNote(chosen);
+    return chosen;
   },
 
   /**
@@ -137,6 +201,7 @@ export const settingsScreen = {
     this.ensurePreviewFonts();
     const font = this.applyFont(loadSettings().font);
     this.renderSettingsFonts(font);
+    this.renderSettingsDifficulty(loadDifficulty());
     this.show(this.settings, true);
     return font;
   },

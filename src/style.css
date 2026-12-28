@@ -1807,6 +1807,19 @@ html.mobile-gate .ost-body { max-height: none; }
 .settings-font-sample { font-size: 19px; letter-spacing: 0; text-transform: none; }
 .settings-font-name { font-family: "Courier New", monospace; font-size: 10px; letter-spacing: .5px; text-transform: uppercase; opacity: .75; }
 
+/* Le tre difficoltà dell'AI: pulsanti larghi, non una tendina. Quella scelta
+   resta accesa in giallo, come le schede dei caratteri. */
+.settings-diff { display: flex; flex-wrap: wrap; gap: 8px; }
+.settings-diff-choice {
+  display: grid; gap: 1px; min-width: 132px; padding: 8px 14px; text-align: left;
+  background: #fff; border: 3px solid var(--ink); border-radius: var(--r-control); box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+}
+.settings-diff-choice.active { background: var(--y); box-shadow: 0 3px 0 var(--ink), inset 0 0 0 3px #fff; }
+.settings-diff-name { font-size: 15px; font-weight: 800; letter-spacing: 0; }
+.settings-diff-tag { font-family: "Courier New", monospace; font-size: 10px; letter-spacing: .5px; text-transform: uppercase; opacity: .7; }
+.settings-diff-note { margin: 10px 0 0; font-size: 12px; line-height: 1.55; opacity: .85; }
+
 /* L'anteprima grande: il carattere scelto in due righe, titolo e testo lungo,
    più la nota che dice per cosa rende. Il riquadro ha il fondo scuro del
    gioco, così si vede come il carattere sta sopra il pannello in partita. */

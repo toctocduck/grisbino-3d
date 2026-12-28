@@ -6,12 +6,16 @@ import { MINIGAMES } from './minigame-core.js';
 import { collectiblesForLevel } from './collectibles.js';
 import { buildRelicModel } from './relic-models.js';
 import { shotFor, normalizeShot } from './projectiles.js';
+import { tuneFor } from './difficulty.js';
 
 const hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const FART_RANGE = 3.2;
 const FART_HALF_ANGLE = Math.PI * 7 / 18;
 const FART_REAR_DOT = -Math.cos(FART_HALF_ANGLE);
 const FART_HEIGHT = 2.2;
+// Da dove un nemico si accorge del giocatore: la difficoltà dell'AI allarga o
+// stringe questo raggio (src/difficulty.js).
+const ENEMY_SIGHT = 9;
 
 /* ---------- effetti ---------- */
 export class Fx {
@@ -321,13 +325,16 @@ export class Enemy {
     // Robot spento, o ricaricato ma ancora fermo dov'era: non è un bersaglio,
     // quindi il nemico torna a gironzolare invece di accanirsi su di lui.
     const hidden = g.player.untargetable === true;
+    // Il profilo dell'AI si legge dallo stato della partita: chi gioca non deve
+    // scegliere niente qui, e ogni nemico in scena segue la stessa taratura.
+    const tune = tuneFor(g);
     if (this.stun <= 0) {
-      let spd = this.def.speed;
+      let spd = this.def.speed * tune.speed;
       // Nell'arena (`hunt`) il nemico cerca il giocatore in tutta la mappa; nel
       // resto del gioco si accorge di lui solo da vicino e per il resto gira
       // intorno a dove è stato piantato.
-      const sees = this.def.hunt === true ? true : d < 9;
-      if (sees && !hidden && Math.abs(pl.y - this.pos.y) < 2.4) { this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z); spd *= 1.25; }
+      const sees = this.def.hunt === true ? true : d < ENEMY_SIGHT * tune.sight;
+      if (sees && !hidden && Math.abs(pl.y - this.pos.y) < 2.4) { this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z); spd *= 1.25 * tune.chase; }
       else { this.dir += Math.sin(this.t * 0.8) * dt; if (hd(this.pos, this.home) > 4) this.dir = Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z); spd *= 0.6; }
       const nx = this.pos.x + Math.sin(this.dir) * spd * dt, nz = this.pos.z + Math.cos(this.dir) * spd * dt;
       const gy = g.world.groundAt(nx, nz, this.pos.y + 0.7);
@@ -672,7 +679,7 @@ export class Boss extends Enemy {
     // Invulnerabile solo mentre è in aria o mentre sta caricando il colpo: la
     // posa è un avviso, non una difesa gratuita, quindi dura poco.
     if (this.dead || this.stun > 0 || this.state === 'air' || this.state === 'windup') return false;
-    this.hp--; this.flash = 0.6; this.stun = 1.4; this.state = 'chase'; this.timer = BOSS_REST;
+    this.hp--; this.flash = 0.6; this.stun = 1.4; this.state = 'chase'; this.timer = BOSS_REST * tuneFor(g).bossRest;
     this.attack = null; this.hitDone = false; this.weaponPose = 0;
     g.audio.sfx('hit'); g.fx.burst(this.pos.clone().setY(this.pos.y + 1.5), 0xffffff, 12, 6);
     g.ui.setBoss(this.name, this.hp / this.hpMax);
@@ -699,7 +706,9 @@ export class Boss extends Enemy {
     const roster = this.kit.attacks;
     this.attack = roster[this.turn % roster.length];
     this.turn += 1;
-    this.state = 'windup'; this.timer = this.attack.windup; this.hitDone = false;
+    // La posa è l'avviso: nella difficoltà facile dura di più, in quella dura
+    // di meno, così cambiare difficoltà cambia il tempo per schivare.
+    this.state = 'windup'; this.timer = this.attack.windup * tuneFor(g).windup; this.hitDone = false;
     g.audio?.sfx?.(this.attack.telegraphSfx);
     g.fx?.burst?.(this.pos.clone().setY(this.pos.y + 1.7), this.attack.color, 3, 2);
     g.ui?.setBoss?.(`${this.name} · ${this.attack.name}`, this.hp / this.hpMax);
@@ -780,6 +789,7 @@ export class Boss extends Enemy {
   update(dt, g) {
     if (this.dead) return;
     this.t += dt; this.stun -= dt; this.flash -= dt; this.timer -= dt;
+    const tune = tuneFor(g);
     const pl = g.player.p, d = hd(pl, this.pos), arena = g.world.arena;
     // Robot spento, o ricaricato ma ancora fermo dov'era: il boss non lo vede.
     // Si ferma, annulla la posa del colpo e aspetta che il bersaglio si muova.
@@ -791,7 +801,7 @@ export class Boss extends Enemy {
     if (this.state === 'chase') {
       // Fermo in attesa: il riposo non scade, così al ritorno del bersaglio il
       // boss non parte con il colpo già caricato.
-      if (hidden) this.timer = Math.max(this.timer, BOSS_REST);
+      if (hidden) this.timer = Math.max(this.timer, BOSS_REST * tune.bossRest);
       if (this.stun <= 0 && !hidden) {
         this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z);
         // Inseguimento con distanza di ingaggio: avanza, arretra o gira intorno.
@@ -803,7 +813,7 @@ export class Boss extends Enemy {
         this.strafeT -= dt;
         if (this.strafeT <= 0) { this.strafeT = 1.5 + (this.t % 1.3); this.strafeDir = -this.strafeDir; }
         const strafe = BOSS_STRAFE * (push === 0 ? 1 : 0.5) * this.strafeDir;
-        const speed = this.def.speed;
+        const speed = this.def.speed * tune.bossSpeed;
         const nx = this.pos.x + (Math.sin(this.dir) * push + Math.sin(this.dir + Math.PI / 2) * strafe) * speed * dt;
         const nz = this.pos.z + (Math.cos(this.dir) * push + Math.cos(this.dir + Math.PI / 2) * strafe) * speed * dt;
         this.moveTo(g, nx, nz);
@@ -816,7 +826,8 @@ export class Boss extends Enemy {
       // avanza: la posa non è un fermo immagine.
       this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z);
       const step = this.attack && (this.attack.type === 'swing' || this.attack.type === 'dash' || this.attack.type === 'jump') ? 0.8 : 0.4;
-      this.moveTo(g, this.pos.x + Math.sin(this.dir) * this.def.speed * step * dt, this.pos.z + Math.cos(this.dir) * this.def.speed * step * dt);
+      const march = this.def.speed * tune.bossSpeed * step;
+      this.moveTo(g, this.pos.x + Math.sin(this.dir) * march * dt, this.pos.z + Math.cos(this.dir) * march * dt);
       if (this.timer <= 0) this.beginAttack(g, pl);
     } else if (this.state === 'air') {
       this.vy -= 30 * dt; this.pos.y += this.vy * dt;
@@ -835,11 +846,11 @@ export class Boss extends Enemy {
       // Il respiro dopo il colpo è anche il momento in cui si riposiziona: esce
       // di lato e arretra un po', invece di restare piantato davanti al giocatore.
       this.dir = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z);
-      const drift = this.def.speed * 0.55;
+      const drift = this.def.speed * tune.bossSpeed * 0.55;
       const nx = this.pos.x + Math.sin(this.dir + Math.PI / 2) * drift * this.strafeDir * dt - Math.sin(this.dir) * drift * 0.4 * dt;
       const nz = this.pos.z + Math.cos(this.dir + Math.PI / 2) * drift * this.strafeDir * dt - Math.cos(this.dir) * drift * 0.4 * dt;
       this.moveTo(g, nx, nz);
-      if (this.timer <= 0) { this.state = 'chase'; this.timer = BOSS_REST; this.attack = null; this.mode = 'chase'; this.weaponPose = 0; }
+      if (this.timer <= 0) { this.state = 'chase'; this.timer = BOSS_REST * tune.bossRest; this.attack = null; this.mode = 'chase'; this.weaponPose = 0; }
     }
     this.place(dt);
   }
