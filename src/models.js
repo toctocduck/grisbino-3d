@@ -430,15 +430,124 @@ export function buildCreature(kind, color, scale = 1) {
  */
 export const BOSS_MODEL_SCALE = 2.1;
 
+/** Il nome del boss che non è una creatura ma una santa in persona. */
+export const BONARDA_BOSS = 'Santa Bonarda in Persona';
+/** Il nome del boss che non è una creatura ma un padrone di casa marziano. */
+export const MAGNATE_BOSS = 'Il Magnate di Marte';
+
+/**
+ * Le figure: nomi, non tipi. Il tipo `magnate` è di due boss diversi, il Magnate
+ * e l'AntiRazzoPupazzo, e il secondo deve restare la creatura con i tentacoli.
+ */
+const FIGURE_NAMES = Object.freeze({
+  [BONARDA_BOSS]: 'bonarda',
+  [MAGNATE_BOSS]: 'magnate',
+});
+
+/**
+ * Un boss con la figura al posto della creatura: il corpo sta in un gruppo
+ * interno, così l'oscillazione del boss (`Boss.animate`, `userData.inner`) muove
+ * la figura e non l'inquadratura, e la scala del boss resta una sola.
+ */
+function bossFigure(body) {
+  const g = new THREE.Group();
+  g.add(body);
+  g.scale.setScalar(BOSS_MODEL_SCALE);
+  g.userData = { inner: body, hover: false };
+  return g;
+}
+
+/**
+ * Il Magnate di Marte: un padrone di casa in doppiopetto, con la faccia del
+ * proprietario del pianeta e un fez rosso in testa. Non è un ritratto: è una
+ * caricatura da boss, quindi testa larga, fronte alta, capelli corti scuri,
+ * giacca nera, camicia bianca e cravatta, più una spilla a forma di razzo sul
+ * bavero, che ricorda da dove viene. Il fez è un tronco di cono rosso con la
+ * nappa nera sul fianco, e sta sopra tutto il resto perché è la cosa che si
+ * deve vedere da lontano.
+ */
+function buildMagnateFigure() {
+  const g = new THREE.Group();
+  const b = (m, x, y, z) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
+  const skin = 0xf0d2b4, hair = 0x2a1f18, suit = 0x14141a, shirt = 0xf4f4f0;
+  const headY = humanoid(b, g, { skin, top: suit, bottom: 0x22262e, shoes: 0x0d0d10, headY: 1.24 });
+  // Camicia e cravatta: due lembi bianchi sul petto e una striscia scura in mezzo.
+  b(box(0.16, 0.4, 0.04, shirt), 0, 0.78, 0.225);
+  b(box(0.05, 0.34, 0.03, 0x101014), 0, 0.74, 0.245);
+  for (const s of [-1, 1]) b(box(0.1, 0.12, 0.045, shirt), s * 0.1, 0.95, 0.225).rotation.z = s * -0.35;
+  // Fronte alta: la calotta dei capelli si alza, si tira indietro e resta bassa,
+  // così la testa legge come quella del padrone di Marte e non come un casco.
+  b(sph(0.245, hair, 1.04, 0.66, 1), 0, headY + 0.17, -0.05);
+  // Faccia: occhi rotondi e una piega della bocca appena storta.
+  b(box(0.17, 0.02, 0.02, 0x8a4a3a), 0, headY - 0.11, 0.22);
+  // Fez rosso: tronco di cono, fascia nera, nappa sul fianco destro.
+  b(cyl(0.13, 0.185, 0.2, 0xc0392b, 10), 0, headY + 0.31, -0.01);
+  b(cyl(0.188, 0.188, 0.035, 0x1a1a1a, 10), 0, headY + 0.22, -0.01);
+  b(cyl(0.012, 0.012, 0.13, 0x101010), 0.16, headY + 0.3, 0).rotation.z = -0.7;
+  b(sph(0.032, 0x101010), 0.21, headY + 0.24, 0.01);
+  // Spilla a razzo sul bavero: corpo chiaro e punta arancione.
+  b(box(0.035, 0.09, 0.02, 0xdadde4), -0.13, 0.86, 0.235);
+  b(cone(0.03, 0.06, 0xff7a2a, 6), -0.13, 0.93, 0.235);
+  return g;
+}
+
+/**
+ * Santa Bonarda in persona: la statua che si è messa in cammino. La sagoma è
+ * quella della statuetta (`statua` in relic-models.js): veste a cono chiara,
+ * testa tonda, aureola d'oro sopra la testa. La differenza è che qui è viva e
+ * la si riconosce: pelle al posto della pietra, occhi, un braccio alzato a
+ * benedire, il manto color del boss sulle spalle e il megafono del repertorio
+ * in mano. Resta rigida e simmetrica apposta: è una statua che cammina, e deve
+ * fare un po' impressione.
+ */
+function buildBonardaFigure(color = 0x6a4a5a) {
+  const g = new THREE.Group();
+  const b = (m, x, y, z) => { const mesh = at(m, x, y, z); g.add(mesh); return mesh; };
+  const ivory = 0xe8e2d0, gold = 0xd9b23a, skin = 0xf0d6bc, mantle = Number(color) || 0x6a4a5a;
+  // Veste a cono, orlo d'oro: la stessa forma del cimelio.
+  b(cone(0.5, 1.0, ivory, 12), 0, 0.5, 0);
+  b(cyl(0.5, 0.52, 0.06, gold, 12), 0, 0.03, 0);
+  // Manto sulle spalle, color del boss: la pietra qui è stoffa.
+  b(cone(0.44, 0.52, mantle, 12), 0, 1.1, 0);
+  b(cyl(0.44, 0.44, 0.04, gold, 12), 0, 0.86, 0);
+  // Braccio sinistro lungo il fianco, destro alzato a benedire.
+  b(cyl(0.075, 0.09, 0.46, ivory, 7), -0.3, 1.0, 0).rotation.z = 0.35;
+  b(sph(0.07, skin), -0.38, 0.75, 0);
+  b(cyl(0.075, 0.09, 0.46, ivory, 7), 0.34, 1.2, 0).rotation.z = -1.05;
+  b(sph(0.07, skin), 0.56, 1.33, 0);
+  // Collo, testa, velo e aureola.
+  b(cyl(0.07, 0.085, 0.12, skin, 7), 0, 1.32, 0);
+  b(sph(0.21, skin), 0, 1.48, 0.01);
+  b(cyl(0.23, 0.25, 0.07, ivory, 10), 0, 1.44, -0.03);
+  b(box(0.34, 0.36, 0.09, ivory), 0, 1.28, -0.19);
+  addEyes(g, 1.5, 0.2, 0.075, 0.045, 0x2a2028);
+  b(box(0.1, 0.016, 0.02, 0x9a5a5a), 0, 1.39, 0.2);
+  const halo = b(new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.028, 4, 16), mat(gold)), 0, 1.76, -0.02);
+  halo.rotation.x = Math.PI / 2;
+  // Medaglione sul petto: l'unico ornamento che si permette.
+  b(cyl(0.055, 0.055, 0.02, gold, 10), 0, 1.16, 0.2).rotation.x = Math.PI / 2;
+  return g;
+}
+
+/** Dove finisce l'arma in mano alle figure, in unità del modello (scala 2.1). */
+const FIGURE_GRIPS = Object.freeze({
+  magnate: Object.freeze([0.36, 0.5, 0.28]),
+  bonarda: Object.freeze([0.55, 1.4, 0.28]),
+});
+
 /**
  * Il modello di un boss: la creatura del suo tipo ingrandita, il gatto con i
- * guanti al posto della creatura generica, e l'arma del suo repertorio in mano.
+ * guanti, la persona di Marie Antoine, e due figure con un corpo vero: il
+ * Magnate di Marte e Santa Bonarda in persona. In mano l'arma del repertorio.
  * Lo usano `Boss` in entities.js e il visore della raccolta amici in
  * panel-viewer.js, così la scheda mostra il boss che si combatte davvero.
  */
 export function buildBossModel(def = {}) {
   const kind = def.kind || 'guard';
   const color = Number.isFinite(Number(def.color)) ? Number(def.color) : 0x8a3a3a;
+  // Due nomi hanno una figura loro, non una creatura: la scheda del boss e il
+  // campo devono mostrare la stessa persona, quindi la scelta sta qui, sul nome.
+  const figure = FIGURE_NAMES[def.name] || null;
   let g;
   if (kind === 'cat') {
     // Brisé combatte con i suoi guanti bianchi, non con i colori del nemico.
@@ -454,6 +563,10 @@ export function buildBossModel(def = {}) {
     g.scale.setScalar(BOSS_MODEL_SCALE);
     g.userData.inner = g;
     g.userData.hover = false;
+  } else if (figure === 'magnate') {
+    g = bossFigure(buildMagnateFigure());
+  } else if (figure === 'bonarda') {
+    g = bossFigure(buildBonardaFigure(color));
   } else {
     g = buildCreature(kind, color, BOSS_MODEL_SCALE);
     g.userData.hover = false;
@@ -461,7 +574,8 @@ export function buildBossModel(def = {}) {
   const kit = bossKit(kind);
   if (kit.weapon) {
     const prop = buildWeaponProp(kit.weapon, color);
-    prop.position.set(0.62, 0.55, 0.28);
+    const grip = FIGURE_GRIPS[figure] || [0.62, 0.55, 0.28];
+    prop.position.set(grip[0], grip[1], grip[2]);
     prop.scale.setScalar(0.85);
     g.add(prop);
     g.userData.weaponProp = prop;

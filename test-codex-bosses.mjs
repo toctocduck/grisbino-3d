@@ -101,6 +101,56 @@ test('il modello del boss è quello che si combatte: scala, tipo e arma', () => 
   }
 });
 
+/* ---------- le due figure, non creature ---------- */
+
+/** Il colore di un materiale, sia con three vero sia con il finto dei test. */
+const colorOf = (mesh) => {
+  const color = mesh?.material?.color;
+  if (!color) return null;
+  return typeof color.getHex === 'function' ? color.getHex() : color.value;
+};
+const colorsOf = (model) => meshesOf(model).map(colorOf);
+
+test('il Magnate di Marte è una figura col fez rosso, non una creatura', () => {
+  const magnate = buildBossModel({ kind: 'magnate', name: 'Il Magnate di Marte', color: 0xe8e0d8 });
+  const colors = colorsOf(magnate);
+  assert.ok(meshesOf(magnate).length > 20, 'il Magnate è ancora la creatura sferica');
+  assert.ok(colors.includes(0xc0392b), 'manca il fez rosso');
+  assert.ok(colors.includes(0x14141a), 'manca la giacca scura');
+  assert.ok(colors.includes(0xf0d2b4), 'manca la faccia');
+  assert.ok(colors.includes(0xf4f4f0), 'manca la camicia bianca');
+  // La nappa del fez e la spilla a razzo: i due dettagli che lo fanno leggere
+  // come un padrone di casa marziano e non come un uomo qualunque.
+  assert.ok(colors.includes(0x101010), 'manca la nappa nera');
+  assert.ok(colors.includes(0xff7a2a), 'manca la spilla a razzo');
+  // La figura oscilla dentro il gruppo, non con tutta l'inquadratura.
+  assert.equal(magnate.userData.inner.parent, magnate, 'l oscillazione muove il modello intero');
+  assert.equal(magnate.userData.hover, false);
+  // L'AntiRazzoPupazzo ha lo stesso tipo e deve restare la creatura coi tentacoli.
+  const pupazzo = buildBossModel({ kind: 'magnate', name: 'L’AntiRazzoPupazzo', color: 0xe8e0d8 });
+  assert.ok(!colorsOf(pupazzo).includes(0xc0392b), 'il fez è finito anche all AntiRazzoPupazzo');
+  assert.ok(!colorsOf(pupazzo).includes(0xf0d2b4), 'la faccia del Magnate è finita all AntiRazzoPupazzo');
+});
+
+test('Santa Bonarda in persona è la statua che cammina', () => {
+  const santa = buildBossModel({ kind: 'bigot', name: 'Santa Bonarda in Persona', color: 0x6a4a5a });
+  const colors = colorsOf(santa);
+  // Gli stessi tre colori del cimelio: veste chiara, oro, e la pelle al posto
+  // della pietra, perché qui è viva.
+  assert.ok(colors.includes(0xe8e2d0), 'manca la veste chiara della statua');
+  assert.ok(colors.includes(0xd9b23a), 'manca l oro della statua');
+  assert.ok(colors.includes(0xf0d6bc), 'manca la pelle: è ancora di pietra');
+  // L'aureola è un anello vero sopra la testa, come nel cimelio.
+  const halo = meshesOf(santa).find((mesh) => mesh.geometry?.constructor?.name === 'TorusGeometry');
+  assert.ok(halo, 'manca l aureola');
+  assert.ok(halo.position.y > 1.6, 'l aureola non sta sopra la testa');
+  // Più alta della creatura generica dello stesso tipo: è una figura, non un sasso.
+  const bigot = buildBossModel({ kind: 'bigot', name: 'Il Gran Neo-bigotto', color: 0x4a3a5a });
+  const top = (model) => Math.max(...meshesOf(model).map((mesh) => mesh.position.y));
+  assert.ok(top(santa) > top(bigot), 'la santa non si distingue dalla creatura del suo tipo');
+  assert.ok(!colorsOf(bigot).includes(0xe8e2d0), 'la veste della santa è finita al neo-bigotto');
+});
+
 test('Boss in campo e raccolta montano lo stesso modello, non due copie', () => {
   const entities = read('./src/entities.js');
   assert.ok(entities.includes('buildBossModel(base)'), 'il boss in campo non usa il modello condiviso');
