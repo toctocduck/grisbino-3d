@@ -190,11 +190,16 @@ export const teamScreen = {
         row.appendChild(element('span', 'team-slot-seat', String(seat + 1)));
         row.appendChild(element('span', 'team-slot-name', name));
         if (name === TEAM_HERO) row.appendChild(element('span', 'team-slot-hero', 'in campo'));
-        const drop = element('button', 'team-slot-drop', '×');
-        drop.type = 'button';
-        drop.setAttribute('aria-label', `Togli ${name} dalla squadra`);
-        drop.addEventListener('click', () => this.dropTeamMember(name));
-        row.appendChild(drop);
+        // Il posto di Grisbino non ha la ×: senza di lui la squadra non parte, e
+        // un pulsante che lascia il pannello in un vicolo cieco è un tranello.
+        // Restano toglibili gli altri quattro, che sono le riserve vere.
+        if (name !== TEAM_HERO) {
+          const drop = element('button', 'team-slot-drop', '×');
+          drop.type = 'button';
+          drop.setAttribute('aria-label', `Togli ${name} dalla squadra`);
+          drop.addEventListener('click', () => this.dropTeamMember(name));
+          row.appendChild(drop);
+        }
         slots.appendChild(row);
       }
     }
@@ -246,10 +251,19 @@ export const teamScreen = {
     }
     const start = $('btn-team-start');
     if (start) {
+      // Il pulsante dice sempre cosa fa, anche spento: prima diventava un
+      // contatore («Squadra 3/5») e a schermo il modo di entrare spariva.
+      // Perché è spento lo dicono il titolo, l'etichetta e la riga dei posti.
+      const action = info.mode === 'waves' ? 'Entra nell’arena' : 'Gioca la tappa';
+      const why = status.complete
+        ? ''
+        : (!status.hero
+          ? 'Manca Grisbino: in campo ci va lui.'
+          : (status.missing === 1 ? 'Manca un posto.' : `Mancano ${status.missing} posti.`));
       start.disabled = !status.complete;
-      start.textContent = status.complete
-        ? (info.mode === 'waves' ? 'Entra nell’arena' : 'Gioca la tappa')
-        : `Squadra ${status.size}/${TEAM_SIZE}`;
+      start.textContent = action;
+      start.title = why;
+      start.setAttribute?.('aria-label', why ? `${action}, spento: ${why}` : action);
       start.onclick = () => { if (start.disabled) return; this.startTeam(); };
     }
     const clear = $('btn-team-clear');

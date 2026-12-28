@@ -93,7 +93,10 @@ export function toggleTeamMember(team, name, pool = null) {
   if (Array.isArray(pool) && !pool.includes(name)) return list;
   const index = list.indexOf(name);
   if (index >= 0) {
-    if (name === TEAM_HERO && list.length <= 1) return list;
+    // Il posto di Grisbino non si libera: senza di lui la squadra non parte, e
+    // lasciarlo togliere voleva dire lasciare il pannello in un vicolo cieco
+    // con cinque posti pieni e il via spento.
+    if (name === TEAM_HERO) return list;
     list.splice(index, 1);
     return list;
   }
