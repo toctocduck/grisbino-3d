@@ -312,4 +312,34 @@ test('il CSS usa una variabile sola per il carattere e non ne nomina uno a mano'
   assert.ok(css.includes('.settings-font-name { font-family: "Courier New"'), 'l\'etichetta del pulsante segue il campione e diventa illeggibile');
 });
 
+test('i titoli stanno in minuscolo con l\'iniziale maiuscola, le etichette piccole no', () => {
+  const css = read('./src/style.css');
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.ok(start >= 0, `manca la regola ${selector}`);
+    // Ogni regola qui è un blocco solo: la prima graffa chiusa la termina.
+    return css.slice(start, css.indexOf('}', start));
+  };
+  // Un titolo forzato in maiuscolo, con il pixel font, chiude le lettere una
+  // sull'altra: la richiesta era leggere i titoli come sono scritti.
+  for (const selector of ['.settings-h', '.pause-check', '.cmd-group h3', '.credits-section h3',
+    '.saves-reset-title', '.bossrush-mutators-title', '.settings-preview-title']) {
+    assert.equal(/text-transform:\s*uppercase/.test(rule(selector)), false, `${selector} torna in maiuscolo forzato`);
+  }
+  // Le etichette da dieci pixel restano come prima: lì la spaziatura larga basta.
+  for (const selector of ['.settings-font-name', '.logo-kicker', '#streak .streak-tag', '.codex-meta']) {
+    assert.ok(/text-transform:\s*uppercase/.test(rule(selector)), `${selector} ha perso il maiuscolo dell'etichetta`);
+  }
+  // Il testo arriva già scritto così: il CSS non deve inventarsi le maiuscole.
+  const html = read('./index.html');
+  assert.ok(html.includes('>Visuale</h3>'), 'la sezione della visuale non è più in minuscolo');
+  assert.ok(html.includes(">Carattere dell'interfaccia</h3>"), 'il titolo del carattere non è più in minuscolo');
+  assert.ok(html.includes('>Camera agganciata, per frecce e croce del controller</strong>'), 'la casella della camera è scritta in maiuscolo nell\'HTML');
+  assert.ok(html.includes('>Ricomincia da zero</p>'), 'il titolo del riavvio è scritto in maiuscolo nell\'HTML');
+  assert.ok(html.includes('>Grisbino</p>'), 'l\'anteprima non parte più da una parola con l\'iniziale maiuscola');
+  const commands = read('./src/commands.js'), credits = read('./src/credits.js');
+  assert.ok(commands.includes("title: 'Tastiera e mouse'"), 'i gruppi dei comandi non sono in minuscolo');
+  assert.ok(credits.includes("title: 'Titoli di coda'"), 'le sezioni dei crediti non sono in minuscolo');
+});
+
 console.log(`\n${passed} test sulle impostazioni passati.`);

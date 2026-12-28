@@ -626,7 +626,7 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .pause-panel { width: min(880px, 94vw); }
 .pause-panel h2 { margin: 0 0 10px; }
 .pause-commands { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; max-height: 52vh; overflow: auto; padding-right: 4px; }
-.cmd-group h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; }
+.cmd-group h3 { margin: 0 0 6px; font-size: 13px; }
 .cmd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .cmd-row { display: grid; grid-template-columns: minmax(84px, 44%) 1fr; gap: 6px; font-size: 11px; line-height: 1.4; align-items: start; }
 .cmd-keys { display: flex; flex-wrap: wrap; gap: 3px; }
@@ -635,7 +635,7 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .pause-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
 .pause-buttons button { text-align: center; font-weight: 800; min-height: 44px; }
 /* Camera agganciata: una casella sotto i pulsanti, non un pulsante in mezzo. */
-.pause-check { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; min-height: 44px; padding: 0 10px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; cursor: pointer; }
+.pause-check { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; min-height: 44px; padding: 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .01em; cursor: pointer; }
 .pause-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--y); cursor: pointer; }
 .pause-check-text { display: grid; gap: 3px; }
 .pause-check-title { font-size: 12px; }
@@ -710,7 +710,7 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .save-status.ok { color: #2a7a32; }
 .save-status.bad { color: var(--r); }
 .saves-reset { margin-top: 14px; padding-top: 12px; border-top: 3px dashed rgba(20, 12, 10, .25); }
-.saves-reset-title { margin: 0 0 4px; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; }
+.saves-reset-title { margin: 0 0 4px; font-size: 13px; font-weight: 900; letter-spacing: .02em; }
 .saves-reset-text { margin: 0 0 8px; font-size: 11px; line-height: 1.5; opacity: .8; }
 .saves-danger { border-color: var(--r) !important; color: var(--r); }
 .saves-danger:hover, .saves-danger:focus-visible { background: var(--r); color: #fff8ea; }
@@ -843,7 +843,7 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 .credits-sub { margin: 0 0 12px; font-size: 13px; color: #c8c0d8; }
 .credits-body { max-height: min(58vh, 420px); overflow-y: auto; padding-right: 6px; }
 .credits-section { margin: 0 0 14px; }
-.credits-section h3 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--y); }
+.credits-section h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: .5px; color: var(--y); }
 .credits-section p { margin: 0 0 3px; font-size: 12px; line-height: 1.55; color: #e8e2d2; }
 .credits-footer { margin: 12px 0 0; font-size: 11px; color: #a8a0b8; }
 .credits-panel button { display: block; width: 100%; margin-top: 14px; min-height: 48px; text-align: center; font-weight: 800; font-size: 17px; }
@@ -855,7 +855,7 @@ kbd { border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-family: inherit; 
 /* La gabbia dei sette: i mutatori pescati si leggono prima di entrare, uno per
    riga, con il nome in evidenza. */
 .bossrush-mutators { display: grid; gap: 6px; margin: 0 0 16px; padding: 0; }
-.bossrush-mutators-title { margin: 0; color: #ffe14a; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; }
+.bossrush-mutators-title { margin: 0; color: #ffe14a; font-size: 11px; letter-spacing: .4px; }
 .bossrush-mutator { margin: 0; padding: 7px 10px; border: 2px solid rgba(255, 225, 74, .35); border-radius: 10px; background: rgba(255, 225, 74, .08); color: #e8e2f4; font-size: 12px; line-height: 1.45; }
 .bossrush-mutator b { color: #ffe14a; }
 .bossrushover-codex { color: #ffe14a; font-size: 12px; line-height: 1.45; }
@@ -1712,7 +1712,13 @@ html.mobile-gate .ost-body { max-height: none; }
 .settings-scroll { max-height: min(70vh, 620px); overflow-y: auto; padding-right: 4px; }
 .settings-block { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 3px dashed rgba(24, 16, 24, .28); }
 .settings-block:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
-.settings-h { margin: 0 0 6px; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: var(--r); }
+/* I titoli dei pannelli stanno in minuscolo con l'iniziale maiuscola, come li
+   scrivono l'HTML e i dati. In maiuscolo forzato il pixel font chiude le
+   lettere una sull'altra e un titolo lungo diventa un muro: la regola vale per
+   ogni titolo (sezioni, caselle, comandi, crediti), mentre le etichette piccole
+   (kicker, tag, nomi dei caratteri) restano in maiuscolo perché lì la spaziatura
+   larga le tiene leggibili. */
+.settings-h { margin: 0 0 6px; font-size: 15px; letter-spacing: 0; color: var(--r); }
 .settings-note { margin: 0 0 10px; font-size: 12px; line-height: 1.55; opacity: .82; }
 
 /* La griglia dei caratteri: ogni voce è scritta nel carattere che propone, con
@@ -1736,7 +1742,7 @@ html.mobile-gate .ost-body { max-height: none; }
   background: #141821; border: 3px solid var(--ink); border-radius: 14px;
   color: var(--paper); box-shadow: 0 4px 0 var(--ink);
 }
-.settings-preview-title { margin: 0 0 6px; font-size: 30px; line-height: 1.05; color: var(--y); text-transform: uppercase; letter-spacing: 1px; }
+.settings-preview-title { margin: 0 0 6px; font-size: 30px; line-height: 1.05; color: var(--y); letter-spacing: .5px; }
 .settings-preview-text { margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
 .settings-preview-note { margin: 0; padding-top: 8px; border-top: 2px dashed rgba(255, 248, 220, .28); font-size: 11px; line-height: 1.5; opacity: .85; }
 
