@@ -852,7 +852,7 @@ kbd { box-shadow: 2px 2px 0 var(--ink); font-family: inherit; }
 .console-in::before { content: "> "; }
 .console-out { color: #d8f0d0; }
 .console-err { color: #ff7a7a; }
-/* Bignamino a schede: le famiglie sono intestazioni con il conto dei codici,
+/* Aiutino a schede: le famiglie sono intestazioni con il conto dei codici,
    ogni codice è una riga con l'uso in colonna a sinistra e l'effetto a destra.
    Il testo incolonnato con gli spazi non reggeva un carattere proporzionale,
    quindi le colonne le fa la griglia, non il padding delle stringhe. */

@@ -28,7 +28,7 @@ export const consoleScreen = {
   consoleClear() { this.consoleLog?.replaceChildren(); }
 ,
   /**
-   * Il bignamino come elenco vero: una famiglia per volta, una scheda per
+   * L'aiutino come elenco vero: una famiglia per volta, una scheda per
    * codice con l'uso in colonna a sinistra e l'effetto a destra. Il testo
    * incolonnato con gli spazi si sfasciava con il carattere scelto, perché
    * nessuna famiglia dell'interfaccia è a spaziatura fissa.

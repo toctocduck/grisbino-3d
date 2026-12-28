@@ -145,16 +145,16 @@ const fail = (text) => ({ ok: false, text });
 const toggleText = (on, onText, offText) => (on ? onText : offText);
 
 /**
- * Elenco dei codici, nell'ordine in cui compaiono nel bignamino e nel README.
+ * Elenco dei codici, nell'ordine in cui compaiono nell'aiutino e nel README.
  * Il nome è solo la parola da digitare: `summary` dice l'effetto con i numeri,
- * senza raccontare il personaggio dietro il nome, perché chi apre il bignamino
+ * senza raccontare il personaggio dietro il nome, perché chi apre l'aiutino
  * deve capire cosa cambia, non chi lo cambia. `run` riceve (ctx, args) e
  * ritorna { ok, text }: nessun comando parla direttamente al DOM, così i test
  * possono eseguirli con un contesto finto.
  */
 export const CHEAT_COMMANDS = Object.freeze([
   {
-    id: 'bignamino', aliases: ['comandi', 'help', 'aiuto', 'elenco', '?'], usage: 'bignamino', family: 'console',
+    id: 'aiutino', aliases: ['comandi', 'help', 'aiuto', 'elenco', '?'], usage: 'aiutino', family: 'console',
     summary: 'stampa questo elenco: uso, effetto e alias di ogni codice, divisi per famiglia',
     run: () => ({ ok: true, text: cheatCatalog(), catalog: cheatCatalogData() }),
   },
@@ -386,8 +386,8 @@ export function parseCheat(line) {
  */
 export function runCheat(line, ctx = {}) {
   const { command, args, raw } = parseCheat(line);
-  if (!raw) return { ok: false, text: 'Riga vuota. Scrivi «bignamino» per l\'elenco.', close: false, save: false };
-  if (!command) return { ok: false, text: `Codice sconosciuto: «${raw}». Scrivi «bignamino» per l'elenco.`, close: false, save: false };
+  if (!raw) return { ok: false, text: 'Riga vuota. Scrivi «aiutino» per l\'elenco.', close: false, save: false };
+  if (!command) return { ok: false, text: `Codice sconosciuto: «${raw}». Scrivi «aiutino» per l'elenco.`, close: false, save: false };
   let result;
   try {
     result = command.run(ctx, args);
@@ -397,7 +397,7 @@ export function runCheat(line, ctx = {}) {
   const text = typeof result === 'string' ? result : result?.text;
   const close = typeof result === 'object' && result?.close === true;
   const valid = result?.ok !== false;
-  // Il bignamino porta anche la versione a schede: la console la disegna come
+  // L'aiutino porta anche la versione a schede: la console la disegna come
   // elenco, tutto il resto resta una riga di testo.
   const catalog = (typeof result === 'object' && result?.catalog) || null;
   // `save` dice a main se il comando ha toccato l'avanzamento: solo quelli
@@ -405,7 +405,7 @@ export function runCheat(line, ctx = {}) {
   return { ok: valid, text: String(text ?? ''), close, catalog, save: valid && command.saves === true };
 }
 
-/** Le famiglie del bignamino, nell'ordine in cui vanno lette. */
+/** Le famiglie dell'aiutino, nell'ordine in cui vanno lette. */
 export const CHEAT_FAMILIES = Object.freeze([
   { id: 'conti', title: 'Conti, cuori e munizioni' },
   { id: 'fisica', title: 'Fisica e proporzioni' },
@@ -429,7 +429,7 @@ export function cheatHelp() {
  */
 export function cheatCatalogData() {
   return {
-    note: `Bignamino dei codici: ${CHEAT_COMMANDS.length} codici, uso ed effetto. «interruttore» vuol dire che lo stesso codice lo spegne.`,
+    note: `Aiutino dei codici: ${CHEAT_COMMANDS.length} codici, uso ed effetto. «interruttore» vuol dire che lo stesso codice lo spegne.`,
     footer: 'I codici restano nella sessione e spariscono al ricaricamento. Scrive nel salvataggio solo «grimaldello».',
     families: CHEAT_FAMILIES
       .map((family) => ({

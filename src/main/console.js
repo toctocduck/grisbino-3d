@@ -93,7 +93,7 @@ function openConsole() {
   ui.show(ui.menu, false); ui.show(ui.pause, false); ui.show(ui.done, false); ui.show(hint, false);
   if (wasPlay) api.stopMusic();
   ui.openConsole();
-  if (!ui.consoleLog?.children.length) ui.consoleWrite('Console dei codici. «bignamino» elenca tutto, «nanna» o Esc per uscire.', 'out');
+  if (!ui.consoleLog?.children.length) ui.consoleWrite('Console dei codici. «aiutino» elenca tutto, «nanna» o Esc per uscire.', 'out');
   applyCheatMods(g.player, cheats);
   return true;
 }
@@ -120,11 +120,11 @@ function closeConsole() {
 function submitCheat(line) {
   if (g.state !== 'console') return;
   const raw = String(line ?? '').trim();
-  if (!raw) { ui.consoleWrite('Riga vuota. Scrivi un codice, oppure «bignamino».', 'err'); return; }
+  if (!raw) { ui.consoleWrite('Riga vuota. Scrivi un codice, oppure «aiutino».', 'err'); return; }
   ui.consoleRemember(raw);
   ui.consoleWrite(raw, 'in');
   const result = runCheat(raw, cheatContext());
-  // Il bignamino ha una versione a schede: il testo resta per la copia, ma a
+  // L'aiutino ha una versione a schede: il testo resta per la copia, ma a
   // schermo si legge l'elenco, non il paragrafo incolonnato con gli spazi.
   if (result.catalog) ui.consoleCatalog(result.catalog);
   else if (result.text) ui.consoleWrite(result.text, result.ok ? 'out' : 'err');

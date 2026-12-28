@@ -105,7 +105,7 @@ test('parseCheat riconosce comando, alias e argomenti', () => {
   assert.equal(parseCheat('avatar marie antoine').args.join(' '), 'marie antoine');
   assert.equal(parseCheat('').command, null);
   assert.equal(parseCheat('nonsense').command, null);
-  assert.equal(findCommand('help').id, 'bignamino');
+  assert.equal(findCommand('help').id, 'aiutino');
   assert.equal(findCommand('boh'), null);
 });
 
@@ -127,7 +127,7 @@ test('i nomi vengono dalla saga e gli alias vecchi portano allo stesso codice', 
   const saga = [
     'grimaldello', 'gattabuia', 'sbobbapizza', 'guanti', 'gattone', 'forno', 'frateivan',
     'sindacopo', 'lumachino', 'antirazzo', 'rapa', 'stivali', 'glassato', 'baba',
-    'nightclub', 'grandine', 'doppelganger', 'saloon', 'esorcismo', 'nanna', 'bignamino',
+    'nightclub', 'grandine', 'doppelganger', 'saloon', 'esorcismo', 'nanna', 'aiutino',
   ];
   assert.deepEqual(CHEAT_COMMANDS.map((command) => command.id).sort(), [...saga].sort());
   const pairs = [
@@ -136,12 +136,12 @@ test('i nomi vengono dalla saga e gli alias vecchi portano allo stesso codice', 
     ['gigante', 'sindacopo'], ['piccolo', 'lumachino'], ['luna', 'antirazzo'], ['testa', 'rapa'],
     ['turbo', 'stivali'], ['congelati', 'glassato'], ['lento', 'baba'], ['disco', 'nightclub'],
     ['pioggia', 'grandine'], ['avatar', 'doppelganger'], ['vai', 'saloon'],
-    ['reset', 'esorcismo'], ['chiudi', 'nanna'], ['comandi', 'bignamino'],
+    ['reset', 'esorcismo'], ['chiudi', 'nanna'], ['comandi', 'aiutino'],
   ];
   for (const [alias, id] of pairs) assert.equal(findCommand(alias).id, id, `${alias} deve portare a ${id}`);
 });
 
-test('bignamino stampa ogni codice con famiglia, effetto e alias', () => {
+test('aiutino stampa ogni codice con famiglia, effetto e alias', () => {
   const catalog = cheatCatalog();
   const lines = catalog.split('\n');
   assert.ok(lines[0].includes(String(CHEAT_COMMANDS.length)), 'l intestazione conta i codici');
@@ -152,18 +152,18 @@ test('bignamino stampa ogni codice con famiglia, effetto e alias', () => {
   for (const command of CHEAT_COMMANDS) {
     const line = lines.find((text) => text.trim().startsWith(command.usage));
     assert.ok(line, `riga mancante per ${command.id}`);
-    assert.ok(line.includes(command.id), `il bignamino non nomina ${command.id}`);
+    assert.ok(line.includes(command.id), `l'aiutino non nomina ${command.id}`);
     assert.ok(line.includes(command.summary), `manca l effetto di ${command.id}`);
     for (const alias of command.aliases) assert.ok(line.includes(alias), `${command.id}: manca l alias ${alias}`);
   }
-  const result = runCheat('bignamino', context());
+  const result = runCheat('aiutino', context());
   assert.equal(result.ok, true);
   assert.ok(result.text.split('\n').length > CHEAT_COMMANDS.length, 'l elenco deve essere su più righe');
-  assert.equal(runCheat('comandi', context()).text, result.text, '«comandi» resta alias del bignamino');
+  assert.equal(runCheat('comandi', context()).text, result.text, "«comandi» resta alias dell'aiutino");
   assert.equal(runCheat('help', context()).text, result.text);
 });
 
-test('il bignamino ha una versione a schede, e nasce dagli stessi dati del testo', () => {
+test("l'aiutino ha una versione a schede, e nasce dagli stessi dati del testo", () => {
   const data = cheatCatalogData();
   assert.ok(data.note.includes(String(CHEAT_COMMANDS.length)), 'la nota non conta i codici');
   assert.ok(data.footer.includes('grimaldello'), 'il fondo non dice chi scrive nel salvataggio');
@@ -188,7 +188,7 @@ test('il bignamino ha una versione a schede, e nasce dagli stessi dati del testo
     cursor = at;
     for (const item of family.items) assert.ok(catalog.includes(item.usage));
   }
-  const result = runCheat('bignamino', context());
+  const result = runCheat('aiutino', context());
   assert.equal(result.catalog.families.length, CHEAT_FAMILIES.length, 'runCheat non passa le schede');
   assert.equal(result.catalog.families.flatMap((family) => family.items).length, CHEAT_COMMANDS.length);
   // Gli altri codici non portano schede: restano una riga di testo.
@@ -414,7 +414,7 @@ test('console e interfaccia esistono nel DOM e nei fogli di stile', () => {
   assert.ok(css.includes('.console-log'));
   // L'elenco dei codici non è più un paragrafo incolonnato con gli spazi: ha
   // schede vere, con la griglia a fare le colonne.
-  assert.ok(ui.includes('consoleCatalog('), 'manca il disegno a schede del bignamino');
+  assert.ok(ui.includes('consoleCatalog('), "manca il disegno a schede dell'aiutino");
   for (const rule of ['.console-note', '.console-family', '.console-codes', '.console-code', '.console-usage', '.console-summary', '.console-alias']) {
     assert.ok(css.includes(`${rule} {`), `manca la regola ${rule}`);
   }
@@ -440,10 +440,10 @@ test('console e interfaccia esistono nel DOM e nei fogli di stile', () => {
   assert.ok(consoleMain.includes("else if (result.text) ui.consoleWrite(result.text"), 'il testo deve restare per gli altri codici');
 });
 
-test('il README documenta la console, i codici e il bignamino', () => {
+test("il README documenta la console, i codici e l'aiutino", () => {
   const readme = read('./README.md');
   assert.ok(readme.includes('console dei codici'));
-  assert.ok(readme.includes('`bignamino` stampa l'));
+  assert.ok(readme.includes('`aiutino` stampa l'));
   for (const command of CHEAT_COMMANDS) {
     assert.ok(readme.includes(`\`${command.id}`), `codice non documentato: ${command.id}`);
   }
@@ -454,7 +454,7 @@ test('il README documenta la console, i codici e il bignamino', () => {
 });
 
 test('le descrizioni dicono l effetto, non il personaggio', () => {
-  // Il bignamino è un elenco di comandi, non un almanacco: la riga deve dire
+  // L'aiutino è un elenco di comandi, non un almanacco: la riga deve dire
   // cosa cambia. I nomi dei personaggi restano nei codici da digitare, non
   // nelle descrizioni.
   const vietati = ['Brisé', 'Paolone', 'Ciriaco', 'Rapa Nui', 'Frate Ivan', 'babà',
@@ -467,7 +467,7 @@ test('le descrizioni dicono l effetto, non il personaggio', () => {
     // un interruttore: senza uno dei due non si sa cosa aspettarsi.
     const number = /\d|×/.test(command.summary);
     const toggle = command.summary.includes('interruttore');
-    const speciale = command.id === 'bignamino' || command.id === 'nanna';
+    const speciale = command.id === 'aiutino' || command.id === 'nanna';
     assert.ok(speciale || number || toggle, `${command.id}: né un numero né «interruttore»`);
   }
   // Il catalogo stampa gli alias fra parentesi quadre, così non si confondono
