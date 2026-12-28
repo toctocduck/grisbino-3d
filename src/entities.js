@@ -400,10 +400,62 @@ export function fartAttack(g, player) {
 
 /* ---------- colpi a distanza ---------- */
 /**
+ * Quanto dura la sfumatura di un colpo speso. Non è il tempo in cui il colpo
+ * resta a terra: è il tempo in cui la mesh si dissolve, e il tetto dice che
+ * comunque non si vede mai per più di due secondi dopo aver finito di volare.
+ */
+export const SHOT_FADE = 0.35;
+
+/** Tetto dichiarato: oltre questo, un colpo spento non resta in scena. */
+export const SHOT_FADE_MAX = 2;
+
+/**
+ * Copia i materiali della mesh prima di toccarne l'opacità. `mat()` in
+ * src/models.js tiene una cache per colore e opzioni, quindi i modelli
+ * condividono le stesse istanze: abbassare l'opacità su quelle originali
+ * spegnerebbe anche i personaggi e gli altri oggetti dello stesso colore.
+ */
+function fadeMaterials(mesh) {
+  const materials = [];
+  mesh.traverse((node) => {
+    if (!node.material) return;
+    const copies = (Array.isArray(node.material) ? node.material : [node.material]).map((material) => {
+      // `clone` è il metodo vero di three; la copia per assegnazione serve solo
+      // al three finto dei test, che i materiali non li sa clonare.
+      const copy = typeof material.clone === 'function' ? material.clone() : { ...material };
+      copy.userData = copy.userData || {};
+      copy.transparent = true;
+      copy.userData.baseOpacity = material.opacity;
+      materials.push(copy);
+      return copy;
+    });
+    node.material = Array.isArray(node.material) ? copies : copies[0];
+  });
+  return materials;
+}
+
+/**
+ * Ripulisce una lista di entità dopo l'update: chi è morto esce e libera la
+ * mesh, chi sta sfumando resta ancora un istante per dissolversi. Senza questa
+ * distinzione la sfumatura dei colpi non si vedrebbe mai.
+ */
+export function sweepDead(entities, g) {
+  return entities.filter((entity) => {
+    if (entity.dead && !entity.fading) entity.dispose?.(g);
+    return !entity.dead || Boolean(entity.fading);
+  });
+}
+
+/**
  * Il colpo personale di chi è in campo (src/projectiles.js). Consuma munizioni,
  * non punteggio, e colpisce qualunque nemico: nessuna debolezza lo ferma. I
  * comportamenti cambiano la traiettoria: dritto, a parabola, a campanile,
  * perforante, e la chiazza che colpisce dove atterra.
+ *
+ * Quando ha finito — atterra, prende un muro, si esaurisce — il colpo non
+ * rimane a terra e non sparisce di colpo: resta fermo sul posto e si dissolve
+ * in `SHOT_FADE` secondi. Subito dopo il colpo non fa più danni (`dead`),
+ * quindi la sfumatura è solo un fatto visivo e non allunga la finestra utile.
  */
 export class Shot {
   constructor(g, player, spec = null) {
@@ -411,6 +463,9 @@ export class Shot {
     const dir = Number(player.facing) || 0;
     this.spec = shot; this.dir = dir;
     this.life = shot.life; this.dead = false; this.t = 0; this.spin = 0;
+    // Fase di spegnimento: `dead` vale subito, `fading` dice che la mesh è
+    // ancora in scena solo per dissolversi.
+    this.fading = false; this.fadeT = 0; this.fadeMats = [];
     // Ogni nemico preso una volta sola: serve al colpo perforante.
     this.hits = new Set();
     this.pos = player.p.clone().add(new THREE.Vector3(Math.sin(dir) * 0.7, 0.95, Math.cos(dir) * 0.7));
@@ -425,12 +480,33 @@ export class Shot {
     const p = this.pos;
     return world.boxes.some((b) => b.solid && p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && p.y > b.y0 && p.y < b.y1);
   }
+  /**
+   * Il colpo ha finito di volare. Da qui non tocca più niente: si ferma dove
+   * si trova e comincia a dissolversi, così non resta a terra come un sasso e
+   * non sparisce nemmeno di colpo.
+   */
+  _spend() {
+    if (this.dead) return;
+    this.dead = true; this.fading = true; this.fadeT = 0;
+    this.vel.set(0, 0, 0);
+    this.fadeMats = fadeMaterials(this.mesh);
+  }
+  /** Un passo di dissolvenza; a fine corsa `fading` scende e la mesh va via. */
+  _fade(dt) {
+    this.fadeT += dt;
+    const span = Math.max(0.05, Math.min(SHOT_FADE, SHOT_FADE_MAX));
+    const k = Math.min(1, this.fadeT / span);
+    for (const material of this.fadeMats) {
+      material.opacity = (material.userData.baseOpacity ?? 1) * (1 - k);
+    }
+    if (k >= 1 || this.fadeT >= SHOT_FADE_MAX) this.fading = false;
+  }
   /** Il colpo tocca un nemico; il perforante ne prende più di uno. */
   _hit(g, enemy) {
     this.hits.add(enemy);
     enemy.hit(g, 'shot', this.spec.damage);
     g.fx.burst(this.pos.clone(), this.spec.color, 6, 4);
-    if (this.spec.behavior !== 'pierce') { this.dead = true; return true; }
+    if (this.spec.behavior !== 'pierce') { this._spend(); return true; }
     return false;
   }
   /**
@@ -439,7 +515,11 @@ export class Shot {
    * chiudere un gruppo invece di colpire il primo che passa.
    */
   _land(g) {
-    this.dead = true;
+    this._spend();
+    // Il colpo si posa appena sopra il suolo, invece di affondarci: la mesh
+    // resta visibile mentre sfuma.
+    this.pos.y = Math.max(this.pos.y, (g.world.groundAt?.(this.pos.x, this.pos.z, this.pos.y + 0.3) ?? this.pos.y) + 0.08);
+    this.mesh.position.copy(this.pos);
     if (this.spec.behavior !== 'splash') return;
     const ground = this.pos.y;
     g.fx.ring(this.pos.clone().setY(ground + 0.1), this.spec.color, this.spec.radius * 2.4, 0.34);
@@ -452,6 +532,8 @@ export class Shot {
     }
   }
   update(dt, g) {
+    // Spento: resta in scena solo per la dissolvenza, fermo dov'è.
+    if (this.dead) { if (this.fading) this._fade(dt); return; }
     this.t += dt; this.life -= dt;
     if (this.spec.gravity > 0) this.vel.y -= this.spec.gravity * dt;
     this.pos.addScaledVector(this.vel, dt);
@@ -460,7 +542,7 @@ export class Shot {
     this.mesh.position.copy(this.pos);
     const ground = g.world.groundAt?.(this.pos.x, this.pos.z, this.pos.y + 0.3) ?? -Infinity;
     if (this.pos.y <= ground + 0.2) { this._land(g); return; }
-    if (this.life <= 0 || this.pos.y < g.world.killY || this._insideSolid(g.world)) { this.dead = true; return; }
+    if (this.life <= 0 || this.pos.y < g.world.killY || this._insideSolid(g.world)) { this._spend(); return; }
     // La chiazza non colpisce in volo: il suo senso è l'area dove arriva, non
     // un proiettile grosso che prende il primo che trova per strada.
     if (this.spec.behavior === 'splash') return;
@@ -471,7 +553,13 @@ export class Shot {
       if (this._hit(g, enemy)) return;
     }
   }
-  dispose(g) { (g?.scene || this.scene).remove(this.mesh); }
+  dispose(g) {
+    (g?.scene || this.scene).remove(this.mesh);
+    // I materiali della dissolvenza sono copie fatte per questo colpo: senza
+    // dispose resterebbero in memoria fino alla chiusura della scheda.
+    for (const material of this.fadeMats) material.dispose?.();
+    this.fadeMats = [];
+  }
 }
 
 /* ---------- boss ---------- */
@@ -821,6 +909,8 @@ export class BossShot {
     return group;
   }
   update(dt, g) {
+    // Spento: resta in scena solo per la dissolvenza, fermo dov'è.
+    if (this.dead) { if (this.fading) this._fade(dt); return; }
     this.t += dt; this.life -= dt;
     const pl = g.player.p;
     if (this.kind === 'ground') {

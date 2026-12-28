@@ -8,7 +8,7 @@ import { World } from '../world.js';
 import { Player } from '../player.js';
 import { audioBridge } from '../audio-bridge.js';
 import { LEVELS, findFriend } from '../levels.js';
-import { Enemy, fartAttack } from '../entities.js';
+import { Enemy, fartAttack, sweepDead } from '../entities.js';
 import { sliceStreakReset } from '../slices.js';
 import { emptyActive, powerupHud } from '../powerups.js';
 import { buildFriendAvatar } from '../models.js';
@@ -289,9 +289,9 @@ function stepWaves(dt) {
   }
   // I colpi a distanza volano anche nell'arena: senza questa riga restavano
   // fermi a mezz'aria davanti al giocatore.
-  for (const key of ['gems', 'enemies', 'thrown']) {
+  for (const key of ['gems', 'enemies', 'thrown', 'shots']) {
     g[key].forEach((entity) => { if (!(cheats.freeze && key === 'enemies')) entity.update?.(dt, g); });
-    g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
+    g[key] = sweepDead(g[key], g);
   }
   api.settleCrowd();
   fx.update(dt);

@@ -8,7 +8,7 @@ import { World } from '../world.js';
 import { Player } from '../player.js';
 import { audioBridge } from '../audio-bridge.js';
 import { LEVELS } from '../levels.js';
-import { fartAttack, populateDaily } from '../entities.js';
+import { fartAttack, populateDaily, sweepDead } from '../entities.js';
 import { sliceStreakReset } from '../slices.js';
 import { emptyActive, powerupHud } from '../powerups.js';
 import { BASS_WEAPON } from '../weapons.js';
@@ -181,9 +181,11 @@ function stepDaily(dt) {
   if (g.throwCd > 0) g.throwCd -= dt;
   // Nemici e trampolini: i nemici della corsa sono mostri normali, quindi
   // seguono, toccano e si abbattono come nelle tappe della storia.
-  for (const key of ['enemies', 'springs']) {
+  // Stesse chiavi della corsa: se in pista arrivano boss o colpi, devono
+  // muoversi e uscire di scena come nella storia.
+  for (const key of ['enemies', 'springs', 'thrown', 'shots']) {
     g[key].forEach((entity) => entity.update?.(dt, g));
-    g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
+    g[key] = sweepDead(g[key], g);
   }
   api.chargeCollisions();
   fx.update(dt);

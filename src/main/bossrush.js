@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { World } from '../world.js';
 import { Player } from '../player.js';
 import { audioBridge } from '../audio-bridge.js';
-import { Boss, fartAttack } from '../entities.js';
+import { Boss, fartAttack, sweepDead } from '../entities.js';
 import { sliceStreakReset } from '../slices.js';
 import { emptyActive, powerupHud } from '../powerups.js';
 import { BASS_WEAPON } from '../weapons.js';
@@ -212,9 +212,13 @@ function stepBossRush(dt) {
   if (input.hit('KeyQ', 'Mouse0')) api.throwShot();
   api.chargeCollisions();
   if (events.fell) player.respawn();
-  for (const key of ['gems', 'enemies']) {
+  // Anche `thrown` e `shots` girano: prima i colpi del giocatore e quelli dei
+  // boss, creati ma mai aggiornati qui, restavano fermi in scena per tutta la
+  // gabbia. `fading` tiene un istante la mesh di un colpo atterrato, che deve
+  // dissolversi invece di sparire di colpo.
+  for (const key of ['gems', 'enemies', 'thrown', 'shots']) {
     g[key].forEach((entity) => { if (!(cheats.freeze && key === 'enemies')) entity.update?.(dt, g); });
-    g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
+    g[key] = sweepDead(g[key], g);
   }
   api.settleCrowd();
   fx.update(dt);

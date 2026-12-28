@@ -377,7 +377,7 @@ test('main.js popola la corsa, punta il vento contro e accende lo shader', () =>
   assert.ok(main.includes('g.dailyHazards = def.hazards'), 'la corsa non conserva gli ostacoli');
   assert.ok(main.includes('const dailyPsyche = g.mode === \'daily\''), 'lo shader non tiene conto della corsa');
   assert.ok(main.includes('const psycheTarget = Math.max(closing ? 1 : 0, dailyPsyche)'));
-  assert.ok(main.includes("for (const key of ['enemies', 'springs'])"), 'la corsa non muove i nemici');
+  assert.ok(main.includes("for (const key of ['enemies', 'springs', 'thrown', 'shots'])"), 'la corsa non muove nemici e colpi');
   assert.ok(main.includes('Ostacoli di oggi:'), 'la corsa non annuncia gli ostacoli');
   assert.ok(main.includes('wind: events.wind, windEnabled: Boolean(player.rules?.wind)'), 'manca il vento nell’HUD');
   // I nemici della corsa si abbattono con le armi di sempre.

@@ -4,7 +4,7 @@ import { Sound } from './audio.js';
 import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
 import { LEVELS, GIFT_LESSON } from './levels.js';
-import { Boss, Fx, Gem, fartAttack } from './entities.js';
+import { Boss, Fx, Gem, fartAttack, sweepDead } from './entities.js';
 import {
   addSlices,
   createSliceStreak,
@@ -496,7 +496,7 @@ function step(dt) {
   for (const key of ['gems', 'crates', 'enemies', 'friends', 'checkpoints', 'springs', 'thrown', 'relics', 'shots']) {
     // «Congelati» ferma solo i nemici: le fette e i portali devono continuare.
     g[key].forEach((entity) => { if (cheats.freeze && key === 'enemies') return; entity.update?.(dt, g); });
-    g[key] = g[key].filter((entity) => { if (entity.dead) entity.dispose?.(g); return !entity.dead; });
+    g[key] = sweepDead(g[key], g);
   }
   // I personaggi si separano dopo essersi mossi: nessuno finisce dentro un altro.
   settleCrowd();

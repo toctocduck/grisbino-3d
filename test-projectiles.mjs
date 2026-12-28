@@ -11,7 +11,7 @@ import {
   AMMO_MAX, SHOT_BEHAVIORS, SHOTS, GENERIC_SHOT, shotFor, shotOwners, normalizeShot,
   spendAmmo, gainAmmo, refillAmmo, ammoLabel,
 } from './src/projectiles.js';
-import { Enemy, Shot } from './src/entities.js';
+import { Enemy, Shot, SHOT_FADE, SHOT_FADE_MAX } from './src/entities.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -185,6 +185,84 @@ test('il colpo esce di scena e libera la mesh', () => {
   const mesh = shot.mesh;
   shot.dead = true; shot.dispose(g);
   assert.equal(g.scene.children.includes(mesh), false);
+});
+
+test('il colpo atterrato sfuma e sparisce, mai oltre due secondi', () => {
+  const { g } = makeGame();
+  const shot = new Shot(g, playerAt(0, 0, 0, 'Povia'));
+  const mesh = shot.mesh;
+  // Il giro del gioco, ridotto: update, poi il filtro che tiene in scena chi
+  // sta sfumando e libera chi ha finito.
+  const step = (dt) => {
+    shot.update(dt, g);
+    if (shot.dead && !shot.fading) shot.dispose(g);
+  };
+  let t = 0;
+  while (!shot.dead && t < 5) { step(1 / 60); t += 1 / 60; }
+  assert.equal(shot.dead, true, 'a terra il colpo ha finito');
+  assert.equal(shot.fading, true, 'la mesh non sparisce di colpo');
+  assert.ok(g.scene.children.includes(mesh), 'la mesh resta in scena mentre sfuma');
+  assert.ok(Math.abs(shot.pos.y) < 1, 'si posa vicino al suolo');
+  assert.equal(shot.fadeMats.length > 0, true, 'ci sono materiali da sfumare');
+
+  // `dispose` azzera `fadeMats` a fine corsa: la lista va presa prima.
+  const mats = shot.fadeMats;
+  const first = mats[0].opacity;
+  let fade = 0;
+  while (shot.fading && fade < 5) { step(1 / 60); fade += 1 / 60; }
+  assert.ok(fade > 0, 'la sfumatura dura qualcosa');
+  assert.ok(fade <= SHOT_FADE_MAX + 1e-9, `la sfumatura supera i due secondi: ${fade}`);
+  assert.ok(Math.abs(fade - Math.min(SHOT_FADE, SHOT_FADE_MAX)) < 1 / 30, 'la sfumatura dura il tempo dichiarato');
+  assert.ok(mats[0].opacity < first, 'l opacità scende');
+  assert.ok(mats[0].opacity <= 0.01, 'arriva a zero');
+  assert.equal(g.scene.children.includes(mesh), false, 'a fine sfumatura la mesh esce di scena');
+  assert.equal(SHOT_FADE_MAX, 2, 'il tetto è di due secondi');
+});
+
+test('la sfumatura non spegne gli altri oggetti dello stesso colore', () => {
+  // `mat()` in src/models.js tiene una cache: se la sfumatura toccasse i
+  // materiali condivisi, sparirebbe anche il colpo appena lanciato.
+  const first = makeGame(), second = makeGame();
+  const fading = new Shot(first.g, playerAt(0, 0, 0, 'Povia'));
+  const twin = new Shot(second.g, playerAt(0, 0, 0, 'Povia'));
+  const materialsOf = (mesh) => {
+    const list = [];
+    mesh.traverse((node) => {
+      if (!node.material) return;
+      for (const material of (Array.isArray(node.material) ? node.material : [node.material])) list.push(material.opacity);
+    });
+    return list;
+  };
+  const twinOpacity = materialsOf(twin.mesh);
+  for (let i = 0; i < 200 && !fading.dead; i++) fading.update(1 / 60, first.g);
+  for (let i = 0; i < 60 && fading.fading; i++) fading.update(1 / 60, first.g);
+  assert.deepEqual(materialsOf(twin.mesh), twinOpacity, 'il colpo gemello resta opaco');
+  assert.ok(fading.fadeMats.length > 0);
+  assert.ok(fading.fadeMats.every((material) => material.opacity < 0.5), 'quello atterrato è sbiadito');
+});
+
+test('anche il colpo dritto che si esaurisce sfuma invece di sparire', () => {
+  const { g } = makeGame();
+  const shot = new Shot(g, playerAt(0, 0, 0, 'Alex'));
+  const mesh = shot.mesh;
+  let t = 0;
+  while (!shot.dead && t < 3) { shot.update(1 / 60, g); t += 1 / 60; }
+  assert.equal(shot.dead, true);
+  assert.equal(shot.fading, true, 'a fine vita la mesh si dissolve sul posto');
+  assert.ok(g.scene.children.includes(mesh));
+  for (let i = 0; i < 120 && shot.fading; i++) shot.update(1 / 60, g);
+  assert.equal(shot.fading, false);
+});
+
+test('ogni modalità aggiorna i colpi lanciati e quelli dei boss', () => {
+  // La gabbia del boss rush aggiornava solo fette e nemici: i colpi del
+  // giocatore restavano appesi in scena per tutta la partita.
+  for (const path of ['./src/main.js', './src/main/waves.js', './src/main/bossrush.js', './src/main/daily.js']) {
+    const code = read(path);
+    assert.ok(code.includes("'thrown'"), `${path}: i colpi del giocatore non vengono aggiornati`);
+    assert.ok(code.includes("'shots'"), `${path}: i colpi dei boss non vengono aggiornati`);
+    assert.ok(code.includes('sweepDead('), `${path}: chi sfuma viene tolto subito di scena`);
+  }
 });
 
 test('main.js usa i colpi e le munizioni al posto delle fette', () => {

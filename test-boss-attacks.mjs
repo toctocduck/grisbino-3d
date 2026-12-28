@@ -218,7 +218,9 @@ test('un attacco impossibile viene riportato nei limiti', () => {
 test('main.js aggiorna e ripulisce anche i colpi dei boss', () => {
   const main = read('./src/main.js');
   assert.ok(main.includes('shots: []'), 'il gioco deve nascere con la lista dei colpi');
-  assert.equal(count(main, "'shots']"), 2, 'i due cicli di aggiornamento devono includere i colpi');
+  // Storia, ondate, gabbia e corsa tengono i colpi nei loro giri; la tappa in
+  // più è level.js che li ripulisce al cambio di livello.
+  assert.equal(count(main, "'shots']"), 5, 'ogni ciclo di aggiornamento deve includere i colpi');
   assert.ok(main.includes('g.shots = [];'), 'la partita a ondate deve azzerare i colpi');
   const entities = read('./src/entities.js');
   assert.ok(entities.includes("import { bossKit } from './boss-attacks.js';"));
