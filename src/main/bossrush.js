@@ -209,7 +209,7 @@ function stepBossRush(dt) {
   if (events.slapBlocked) { audio.sfx('clang'); ui.toast('Serve il basso: nella gabbia arriva con i quattro stivali.', 2400); }
   if (events.slap) api.weaponStrike();
   if (g.throwCd > 0) g.throwCd -= dt;
-  if (input.hit('KeyQ')) api.throwShot();
+  if (input.hit('KeyQ', 'Mouse0')) api.throwShot();
   api.chargeCollisions();
   if (events.fell) player.respawn();
   for (const key of ['gems', 'enemies']) {

@@ -38,7 +38,7 @@ export const TUTORIAL_KEYS = {
   jump: 'SPAZIO (SALTO)',
   charge: 'SHIFT (TURBO)',
   slap: 'E (ATTACCA)',
-  shot: 'Q (COLPO)',
+  shot: 'Q o click sinistro (COLPO)',
   scudo: '1', fette: '2', vento: '3',
   continue: 'SPAZIO', continueTouch: 'tocca qui',
 };
@@ -98,7 +98,7 @@ export const TUTORIAL_STEPS = {
       id: 'tiro',
       title: 'Lancio',
       short: 'Tre tiri',
-      text: 'Premi Q: parte la palla di pelo, a parabola. Ogni tiro consuma una carica del caricatore, che si riempie a ogni tappa, ai checkpoint e abbattendo nemici. Tre tiri.',
+      text: 'Premi Q, o il tasto sinistro del mouse: parte la palla di pelo, a parabola. Ogni tiro consuma una carica del caricatore, che si riempie a ogni tappa, ai checkpoint e abbattendo nemici. Tre tiri.',
       on: ['shot'], need: 3,
     },
     {
@@ -112,7 +112,7 @@ export const TUTORIAL_STEPS = {
       id: 'colpi-illimitati',
       title: 'Tasto 2 · Colpi illimitati',
       short: 'Premi 2 e spara',
-      text: 'Premi 2: per quindici secondi i tiri non consumano munizioni. Spara una volta: il colpo parte lo stesso e il caricatore resta pieno.',
+      text: 'Premi 2: per quindici secondi i tiri non consumano munizioni. Spara una volta, con Q o col tasto sinistro: il colpo parte lo stesso e il caricatore resta pieno.',
       on: ['freeShot'], need: 1,
     },
     {

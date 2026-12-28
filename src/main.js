@@ -476,7 +476,7 @@ function step(dt) {
   if (g.noShotT > 0) g.noShotT -= dt;
   sliceStreakTick(g.streak, dt);
   if (g.throwCd > 0) g.throwCd -= dt;
-  if (input.hit('KeyQ')) throwShot();
+  if (input.hit('KeyQ', 'Mouse0')) throwShot();
   chargeCollisions();
   if (events.fell) {
     // Caduta nel vuoto: si torna al checkpoint con lo stesso personaggio.

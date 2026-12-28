@@ -208,4 +208,17 @@ test('main.js usa i colpi e le munizioni al posto delle fette', () => {
   assert.equal(main.includes('spendSlice'), false);
 });
 
+test('il colpo a distanza parte da Q e dal tasto sinistro, mai dal colpo di basso', () => {
+  // Stesso attacco, due modi di chiederlo: il tasto sinistro del mouse non è
+  // più il colpo di basso.
+  for (const name of ['main.js', 'main/waves.js', 'main/bossrush.js']) {
+    const source = read(`./src/${name}`);
+    assert.ok(source.includes("input.hit('KeyQ', 'Mouse0')"), `${name}: il tiro legge anche il tasto sinistro`);
+    assert.equal(source.includes("input.hit('KeyQ')"), false, `${name}: il tiro non può restare solo su Q`);
+  }
+  const player = read('./src/player.js');
+  assert.ok(player.includes("if (input.hit('KeyE', 'KeyF') && this.slapCd <= 0)"), 'il colpo di basso resta su E e F');
+  assert.equal(player.includes("input.hit('KeyE', 'KeyF', 'Mouse0')"), false, 'il tasto sinistro non fa anche il colpo di basso');
+});
+
 console.log(`\n${passed} test sui colpi a distanza superati.`);

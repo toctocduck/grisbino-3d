@@ -67,7 +67,9 @@ test('i testi dicono il tasto vero e cosa succede', () => {
   assert.ok(byId['salto'].text.includes(TUTORIAL_KEYS.jump.split(' ')[0]));
   assert.ok(byId['turbo'].text.includes('SHIFT'));
   assert.match(byId['colpo-di-basso'].text, /Premi E[ :]/, 'il colpo di basso dice E');
-  assert.match(byId['tiro'].text, /Premi Q[ :]/, 'il tiro dice Q');
+  assert.match(byId['tiro'].text, /Premi Q[ ,:]/, 'il tiro dice Q');
+  assert.match(byId['tiro'].text, /tasto sinistro/, 'il tiro dice anche il tasto sinistro, che fa lo stesso colpo');
+  assert.match(byId['colpi-illimitati'].text, /tasto sinistro/, 'la prova dei colpi illimitati vale con tutti e due i modi');
   for (const [id, key] of [['scudo', '1'], ['colpi-illimitati', '2'], ['vento', '3']]) {
     assert.ok(byId[id].text.includes(`Premi ${key}`), `${id} deve dire «Premi ${key}»`);
   }

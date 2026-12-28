@@ -188,8 +188,8 @@ Serve Node 18+. Il deploy su GitHub Pages è configurato in `.github/workflows/p
 | **Vista dall'alto stile GTA 2**: la telecamera sale sopra il personaggio e gli gira intorno, con l'avanti verso l'alto dello schermo; il mouse allarga il giro restando sul personaggio e i nomi sopra la testa spariscono | `V`, poi mouse o stick destro per girare | `Vista dall'alto` nel pannello pausa, con D-pad e A/Cross |
 | Salto / doppio salto / planata | `Spazio`, di nuovo `Spazio`, poi tieni premuto | pulsante inferiore, A/Cross |
 | **TURBO degli stivali**: scatto in avanti; la puzzetta ferisce i nemici nel cono posteriore e rompe casse e gabbie | `Shift` | pulsante sinistro, X/Quadrato |
-| **Colpo di basso**: onda sonora ravvicinata; con un amico in campo diventa la sua arma personale | `E`, `F` o click | pulsante destro, B/Cerchio |
-| **Colpo a distanza**: il colpo del personaggio in campo, palla di pelo o nota o badile o chiazza d'olio; consuma un colpo | `Q` | Y/Triangolo |
+| **Colpo di basso**: onda sonora ravvicinata; con un amico in campo diventa la sua arma personale | `E` o `F` | pulsante destro, B/Cerchio |
+| **Colpo a distanza**: il colpo del personaggio in campo, palla di pelo o nota o badile o chiazza d'olio; consuma un colpo | `Q` o click sinistro | Y/Triangolo |
 | **Poteri temporanei**: scudo, colpi illimitati, vento in coda | `1`, `2`, `3` | LB/RB/LT |
 | Entrare in una porta bonus | `E`, `F` o click | B/Cerchio vicino alla porta |
 | Pausa | `P` o `Esc` | Start |
@@ -259,6 +259,8 @@ Le misure sono pensate per la gabbia alta 1,9: nessun modello supera 1,95 di alt
 Grisbino ha tre modi di attaccare. Il **TURBO degli stivali** copre il cono posteriore e rompe casse e gabbie. Il **Colpo di basso** è l'onda ravvicinata frontale; con un amico in campo diventa la sua arma personale, con nome, suono, gittata e recupero suoi (`src/weapons.js`). Il terzo modo è il **colpo a distanza del personaggio**: non è più la fetta di sbobbapizza lanciata come uno shuriken, è il colpo di chi sta giocando. Grisbino sputa la palla di pelo, Joe soffia la nota, Luca tira il badile, Matteo lascia la chiazza d'olio, Paolone la padella rovente, Elena l'archetto che passa oltre. Il nome, il modello, il colore e il comportamento stanno in `src/projectiles.js`, uno per personaggio, trenta in tutto.
 
 Le fette sono solo punteggio e i colpi sono una riserva separata, per personaggio. Sono due mestieri diversi sullo stesso schermo: se la fetta fosse anche la munizione il contatore non potrebbe dire né quanto si è raccolto né quanto si può tirare.
+
+Il colpo a distanza si chiede con `Q` o col tasto sinistro del mouse: `input.hit('KeyQ', 'Mouse0')` in `src/main.js`, `src/main/waves.js` e `src/main/bossrush.js`, quindi vale in storia, arena e gabbia. Il tasto sinistro non fa più il Colpo di basso, che resta su `E` e `F` in `src/player.js`: un tasto, un attacco, altrimenti lo stesso click avrebbe fatto partire due colpi insieme. Il click resta la scorciatoia per entrare nelle porte bonus. Prima della fondina della zona 0 il click mostra l'avviso del colpo che non parte ancora, perché il colpo a distanza arriva con la consegna di Marie Antoine.
 
 Le munizioni sono trenta per personaggio (`AMMO_MAX` in `src/projectiles.js`) e ognuno ha il suo conto: `g.ammoOf(nome)` legge il suo, `gainAmmo()` lo alza, `refillAmmo()` svuota la mappa e quindi riporta tutti al tetto. Si ricaricano a ogni tappa, all'amplificatore che fa da checkpoint, quando cade un boss, vincendo un minigioco e con un colpo per ogni nemico abbattuto. Il potere «Colpi illimitati» e il codice `sbobbapizza` sospendono il consumo, non il resto. Il contatore delle fette non ha più un «infinito»: fino alla 0.80.5 mostrava `∞` quando i colpi erano illimitati, che era il residuo di quando la fetta era la munizione. Ora l'infinito sta solo nella pastiglia dei colpi, dove significa qualcosa.
 

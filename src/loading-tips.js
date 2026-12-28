@@ -45,7 +45,7 @@ export const LOADING_TIPS = [
   {
     id: 'lancio',
     title: 'Il colpo che lanci',
-    line: 'Ogni nemico abbattuto ti restituisce un colpo. I colpi lanciati feriscono qualsiasi nemico.',
+    line: 'Ogni nemico abbattuto ti restituisce un colpo. I colpi lanciati feriscono qualsiasi nemico, con Q o col tasto sinistro.',
     keys: ['Q'],
     tags: ['combat'],
   },

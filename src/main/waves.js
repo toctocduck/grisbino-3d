@@ -266,7 +266,7 @@ function stepWaves(dt) {
   if (events.slapBlocked) { audio.sfx('clang'); ui.toast('Serve il basso: nell’arena arriva con i quattro stivali.', 2400); }
   if (events.slap) api.weaponStrike();
   if (g.throwCd > 0) g.throwCd -= dt;
-  if (input.hit('KeyQ')) api.throwShot();
+  if (input.hit('KeyQ', 'Mouse0')) api.throwShot();
   api.chargeCollisions();
   if (events.fell) player.respawn();
   // Compagni CPU: attaccano, e i nemici che li toccano tolgono loro un cuore.

@@ -298,7 +298,7 @@ export class Player {
         this.chargeDir = moving ? Math.atan2(mx, mz) : this.facing;
       }
     }
-    if (input.hit('KeyE', 'KeyF', 'Mouse0') && this.slapCd <= 0) {
+    if (input.hit('KeyE', 'KeyF') && this.slapCd <= 0) {
       if (!this.hasBass) ev.slapBlocked = true;
       else {
         this.slapCd = clamp(Number(this.weapon?.cooldown) || 0.7, 0.25, 2);
