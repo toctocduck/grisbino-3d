@@ -5,13 +5,8 @@ import { audioBridge } from './audio-bridge.js';
 import { UI } from './ui.js';
 import { LEVELS, GIFT_LESSON } from './levels.js';
 import { Boss, Fx, Gem, fartAttack, sweepDead } from './entities.js';
-import {
-  addSlices,
-  createSliceStreak,
-  sliceStreakCollect,
-  sliceStreakLive,
-  sliceStreakTick,
-} from './slices.js';
+import { addSlices, createSliceStreak, sliceStreakCollect, sliceStreakLive, sliceStreakTick } from './slices.js';
+import { frameSeconds, substeps } from './tick.js';
 import { AMMO_MAX, shotFor, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
 import { voiceFor } from './voices.js';
 import { loadSettings } from './settings.js';
@@ -131,8 +126,7 @@ const loadSave = () => {
   // contiene più fette: sblocca il colpo a distanza del personaggio.
   try {
     const stored = localStorage.getItem(SAVE);
-    if (!stored) return newGameProgress();
-    return normalizeProgress(JSON.parse(stored));
+    return stored ? normalizeProgress(JSON.parse(stored)) : newGameProgress();
   } catch { return newGameProgress(); }
 };
 const progress = loadSave();
@@ -582,23 +576,21 @@ document.getElementById('btn-pause-cheats')?.addEventListener('click', () => ope
 document.getElementById('cheat-close')?.addEventListener('click', () => closeConsole());
 document.getElementById('cheat-form')?.addEventListener('submit', (event) => {
   event.preventDefault();
-  const field = document.getElementById('cheat-input');
-  const line = field?.value || '';
-  if (field) field.value = '';
-  submitCheat(line);
+  const field = document.getElementById('cheat-input'), line = field?.value || '';
+  if (field) field.value = ''; submitCheat(line);
 });
 document.getElementById('cheat-input')?.addEventListener('keydown', (event) => {
   if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
   event.preventDefault();
   const field = event.currentTarget;
-  if (field) field.value = ui.consoleHistoryEntry(event.key === 'ArrowUp' ? -1 : 1);
+  if (field) field.value = ui.consoleHistoryEntry(event.key === 'ArrowUp' ? -1 : 1); // frecce: cronologia
 });
 
 let last = performance.now();
 let psyche = 0, psycheTime = 0, dreamClock = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+  const raw = frameSeconds((now - last) / 1000), dt = Math.min(raw, 1 / 30); last = now;
   // Schermata di caricamento aperta: disegna lei, il mondo resta fermo e non
   // consuma fotogrammi. Uscendo, `last` è già aggiornato: nessun salto di tempo.
   if (loading.isOpen()) return;
@@ -606,16 +598,19 @@ function loop(now) {
   handleSystemInput();
   tickShimmer(dt);
   // «Lento» rallenta il mondo, non l'interfaccia: il tempo passa solo per il gioco.
-  const tick = dt * cheatTimeScale(cheats);
-  if (g.state === 'play') { (g.mode === 'waves' ? stepWaves : g.mode === 'bossrush' ? stepBossRush : g.mode === 'daily' ? stepDaily : step)(tick); updateCamera(tick); }
+  const tick = raw * cheatTimeScale(cheats);
+  if (g.state === 'play') {
+    const stepFn = g.mode === 'waves' ? stepWaves : g.mode === 'bossrush' ? stepBossRush : g.mode === 'daily' ? stepDaily : step;
+    // Passo fisso: sotto i 30 fps più passi corti, non uno lungo (tempo vero, niente buchi nei muri).
+    for (const d of substeps(tick)) { if (g.state !== 'play') break; stepFn(d); updateCamera(d); }
+  }
   else if (g.state === 'cinema') updateCinema(dt);
   else if (g.state === 'minigame') minigames.update(dt, input);
   else if (g.state === 'duel-fight') api.duelUpdate(dt);
   // «Disco» colora le luci esistenti: nessuna geometry in più, solo luce a caso.
   if (cheats.disco && g.world) {
     discoPhase += dt * 0.9; discoWas = true;
-    hemi.color.setHSL(discoPhase % 1, 0.9, 0.62);
-    sun.color.setHSL((discoPhase + 0.5) % 1, 0.92, 0.6);
+    hemi.color.setHSL(discoPhase % 1, 0.9, 0.62); sun.color.setHSL((discoPhase + 0.5) % 1, 0.92, 0.6);
   } else if (discoWas) {
     discoWas = false; hemi.color.setHex(g.levelHemi ?? 0xffffff); sun.color.setHex(0xffffff);
   }

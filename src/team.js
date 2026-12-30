@@ -138,25 +138,42 @@ export function randomTeamMember(team, pool, rng = Math.random) {
   return free[index];
 }
 
+/**
+ * Quanti posti si possono riempire davvero: i cinque di sempre, oppure quanti
+ * ne ha il pool quando gli amici liberati sono meno di quattro. Senza questo
+ * taglio, chi ha pochi amici in salvataggio non arriva mai a cinque e il via
+ * resta spento per sempre: né la rigiocata né le ondate partono.
+ * @param {string[]} team squadra attuale
+ * @param {string[]|null} pool nomi selezionabili, null per il massimo
+ */
+export function teamSeatsIn(team, pool = null) {
+  const seats = teamSeats(team);
+  if (!Array.isArray(pool)) return seats;
+  // Grisbino c'è sempre nel pool, quindi il minimo utile è uno.
+  return Math.min(seats, Math.max(1, pool.length));
+}
+
 /** La squadra è piena? Non basta: serve anche Grisbino, che è chi va in campo. */
-export function teamComplete(team) {
+export function teamComplete(team, pool = null) {
   const list = Array.isArray(team) ? team : [];
-  return list.length >= TEAM_SIZE && list.includes(TEAM_HERO);
+  return list.length >= teamSeatsIn(list, pool) && list.includes(TEAM_HERO);
 }
 
 /**
  * Come sta la squadra, per la riga sotto i posti e per il pulsante del via.
  * @returns {{size:number,max:number,full:boolean,hero:boolean,missing:number,complete:boolean,squad:string[]}}
  */
-export function teamStatus(team) {
-  const list = normalizeTeam(team);
-  const missing = Math.max(0, TEAM_SIZE - list.length);
+export function teamStatus(team, pool = null) {
+  const list = normalizeTeam(team, pool);
+  // I posti sono quelli del pool quando è più corto di cinque, altrimenti cinque.
+  const seats = teamSeatsIn(list, pool);
+  const missing = Math.max(0, seats - list.length);
   return {
     size: list.length,
     max: TEAM_SIZE,
     // Pieno vuol dire «non entra più nessuno»: con Grisbino fuori il quinto
     // posto è suo, quindi a quattro la squadra è già chiusa.
-    full: list.length >= teamSeats(list),
+    full: list.length >= seats,
     hero: list.includes(TEAM_HERO),
     missing,
     complete: missing === 0 && list.includes(TEAM_HERO),

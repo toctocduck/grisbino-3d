@@ -7,7 +7,7 @@ import { audioBridge } from '../audio-bridge.js';
 import { drawMutators } from '../boss-rush.js';
 import { LEVELS } from '../levels.js';
 import { resumeLevelIndex } from '../progression.js';
-import { teamSquad } from '../team.js';
+import { TEAM_HERO, teamSquad } from '../team.js';
 
 export function createPanelsScreen(api) {
   const { camera, g, progress, retro, ui } = api;
@@ -93,8 +93,11 @@ function openPanel(name, back = null, options = {}) {
     ui.openTeam(progress, {
       mode: 'level',
       // Si riparte da com'era la squadra l'ultima volta: la rigiocata continua,
-      // non ricomincia da capo a ogni tappa scelta dalla mappa.
-      team: Array.isArray(g.teamPick) ? [...g.teamPick] : [],
+      // non ricomincia da capo a ogni tappa scelta dalla mappa. `g.teamPick`
+      // tiene solo i compagni (Grisbino è chi va in campo), quindi va rimesso in
+      // testa: senza, il pannello si riapriva con lui «fuori squadra» e il via
+      // spento, e la scelta precedente sembrava persa.
+      team: [TEAM_HERO, ...(Array.isArray(g.teamPick) ? g.teamPick : [])],
       note: def ? `${def.name} · ${def.sub}` : '',
       // Lo stato torna al menu prima di entrare: la barra di caricamento si
       // apre con lo stato di sempre, non con uno che aspetta una scelta.

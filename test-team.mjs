@@ -509,4 +509,38 @@ test('pagina, stile e schermate si parlano: pannello, posti, schede e chiusura',
   assert.ok(ui.includes('startTeam()'));
 });
 
+test('con pochi amici liberati il via si accende lo stesso: comanda il pool', () => {
+  // Salvataggio magro: Grisbino e due amici. Con la regola dei cinque fissi il
+  // pulsante restava spento per sempre e la rigiocata non partiva mai.
+  const small = ['Grisbino', 'Alex', 'Joe'];
+  assert.equal(teamComplete(['Grisbino', 'Alex', 'Joe'], small), true);
+  assert.equal(teamComplete(['Grisbino', 'Alex'], small), false, 'manca un posto');
+  assert.equal(teamComplete(['Alex', 'Joe'], small), false, 'senza Grisbino non parte');
+  const status = teamStatus(['Grisbino', 'Alex', 'Joe'], small);
+  assert.equal(status.complete, true);
+  assert.equal(status.full, true);
+  assert.equal(status.missing, 0);
+  // Il pool pieno continua a chiedere cinque posti, come prima.
+  const wide = ['Grisbino', 'Alex', 'Joe', 'Tom', 'Ciriaco', 'Luca'];
+  assert.equal(teamComplete(['Grisbino', 'Alex', 'Joe'], wide), false);
+  assert.equal(teamStatus(['Grisbino', 'Alex', 'Joe'], wide).missing, 2);
+});
+
+test('il pannello riapre con Grisbino in testa alla squadra che torna dal gioco', () => {
+  const ui = new UI();
+  // Il gioco tiene solo i compagni (`g.teamPick`); il pannello riceve la
+  // squadra intera, quindi Grisbino resta il primo posto e non va ricliccato.
+  ui.openTeam(PROGRESS, { mode: 'level', team: ['Grisbino', 'Alex', 'Joe'] });
+  assert.deepEqual(ui.teamNames, ['Grisbino', 'Alex', 'Joe']);
+  // Con sei amici liberati i posti sono ancora cinque: il via dice cosa manca.
+  assert.equal(document.getElementById('btn-team-start').disabled, true);
+});
+
+test('salvataggio magro: tre nomi bastano e il via è acceso', () => {
+  const ui = new UI();
+  ui.openTeam({ friends: ['Alex', 'Joe'] }, { mode: 'level', team: ['Grisbino', 'Alex', 'Joe'] });
+  assert.deepEqual(ui.teamNames, ['Grisbino', 'Alex', 'Joe']);
+  assert.equal(document.getElementById('btn-team-start').disabled, false, 'il pool è di tre: la squadra è completa');
+});
+
 console.log(`\n${passed} test sulla scelta della squadra superati`);

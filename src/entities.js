@@ -665,7 +665,7 @@ export class Boss extends Enemy {
     this.weaponProp = this.mesh.userData.weaponProp || null;
     this.weaponPose = 0;
   }
-  hit(g, kind) {
+  hit(g, kind, power = 1) {
     // Boss di prova: il colpo si vede e si sente, ma la salute non scende e non
     // resta stordito. Torna comunque `true`, perché per il gioco è un colpo
     // andato a segno: è la prova del Colpo di basso che conta.
@@ -679,7 +679,9 @@ export class Boss extends Enemy {
     // Invulnerabile solo mentre è in aria o mentre sta caricando il colpo: la
     // posa è un avviso, non una difesa gratuita, quindi dura poco.
     if (this.dead || this.stun > 0 || this.state === 'air' || this.state === 'windup') return false;
-    this.hp--; this.flash = 0.6; this.stun = 1.4; this.state = 'chase'; this.timer = BOSS_REST * tuneFor(g).bossRest;
+    // L'affinità vale anche qui: `power` arriva da weaponStrike come per i nemici
+    // normali, quindi un amico con il doppio danno toglie due punti, non uno.
+    this.hp -= Math.max(1, Math.floor(Number(power) || 1)); this.flash = 0.6; this.stun = 1.4; this.state = 'chase'; this.timer = BOSS_REST * tuneFor(g).bossRest;
     this.attack = null; this.hitDone = false; this.weaponPose = 0;
     g.audio.sfx('hit'); g.fx.burst(this.pos.clone().setY(this.pos.y + 1.5), 0xffffff, 12, 6);
     g.ui.setBoss(this.name, this.hp / this.hpMax);

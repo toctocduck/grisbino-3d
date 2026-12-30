@@ -193,6 +193,13 @@ export function createDuelScreen(api) {
     // questa riga ogni fendente resta appeso al ring per sempre.
     fx?.update?.(Math.max(0, Number(dt) || 0));
     if (run.paused) return;
+    // Il mondo gira in ogni fase, non solo in lotta: la folla, il meteo e le
+    // piattaforme mobili si fermavano durante la presentazione, l'ingresso del
+    // sostituto e la scena finale, cioè proprio quando la camera le inquadra.
+    // Gira senza il giocatore della storia (`null`): la trappola per topi e
+    // l'isola che cede leggono `g.player`, e qui il giocatore è un altro.
+    // Nessun fantasma che le scatta al posto di chi combatte.
+    g.world?.update?.(dt, null);
     const pads = globalThis.navigator?.getGamepads?.() || [];
     for (const pad of [run.pads.a, run.pads.b]) if (typeof pad.poll === 'function') pad.poll(pads);
     if (run.stage === 'cinema') { advanceCinema(dt); placeCameras(dt); return; }
@@ -209,11 +216,6 @@ export function createDuelScreen(api) {
       return;
     }
     // Lotta.
-    // Il mondo gira (piattaforme che si muovono, folla, meteo), ma senza il
-    // giocatore della storia: la trappola per topi e l'isola che cede leggono
-    // `g.player`, e qui il giocatore è un altro. Nessun fantasma che scatta le
-    // trappole al posto di chi combatte.
-    g.world?.update?.(dt, null);
     const a = run.sides.a, b = run.sides.b;
     for (const [side, foe] of [[a, b], [b, a]]) {
       const fighter = side.fighter;

@@ -203,6 +203,16 @@ test('il boss è colpibile mentre insegue, non mentre salta o carica il colpo', 
   assert.equal(boss.hp, 5);
 });
 
+test('l’affinità vale anche sui boss: il doppio danno toglie due punti', () => {
+  const { g, boss } = makeGame({ kind: 'guard', distance: 8 });
+  const before = boss.hp;
+  assert.equal(boss.hit(g, 'slap', 2), true);
+  assert.equal(boss.hp, before - 2, 'il boss ignora il moltiplicatore del colpo');
+  const { g: g2, boss: boss2 } = makeGame({ kind: 'guard', distance: 8 });
+  assert.equal(boss2.hit(g2, 'slap', 1), true);
+  assert.equal(boss2.hp, before - 1, 'senza affinità resta un punto');
+});
+
 test('un attacco impossibile viene riportato nei limiti', () => {
   const attack = normalizeAttack({ type: 'swing', windup: 9, active: -3, recover: 40, range: 99, arc: 12, speed: 0 });
   assert.equal(attack.windup, 1.4);

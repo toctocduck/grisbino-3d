@@ -117,7 +117,7 @@ export const teamScreen = {
 ,
   startTeam() {
     const info = this.teamInfo || {};
-    if (!teamComplete(this.teamNames)) return false;
+    if (!teamComplete(this.teamNames, this.teamPoolNames())) return false;
     const team = [...this.teamNames];
     this.closeTeam();
     info.onStart?.(team);
@@ -159,7 +159,7 @@ export const teamScreen = {
   renderTeam() {
     const info = this.teamInfo || {};
     const names = Array.isArray(this.teamNames) ? this.teamNames : [];
-    const status = teamStatus(names);
+    const status = teamStatus(names, this.teamPoolNames());
     const mode = $('team-mode');
     if (mode) mode.textContent = info.mode === 'level' ? 'Rigiocata di una tappa' : WAVES_TITLE;
     const record = $('team-record');
