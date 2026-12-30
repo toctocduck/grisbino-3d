@@ -85,9 +85,11 @@ await test('main.js chiude la partita solo quando finisce la fila della zona', (
   // handleDeath è l'ultima funzione della schermata game over: il ritaglio
   // arriva fino alla fine del modulo invece che alla funzione successiva.
   const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('return { availableFriends'));
-  const outcomeAt = death.indexOf('deathOutcome(availableFriends(), g.usedAvatars, cagedFriends())');
+  const outcomeAt = death.indexOf('deathOutcome(availableFriends(), spent, cagedFriends())');
   const overAt = death.indexOf('gameOver();');
   assert.ok(outcomeAt > 0, 'handleDeath non chiede il sostituto');
+  assert.ok(death.includes('const spent = entryUsedAvatars([...g.usedAvatars, ...g.fallenAvatars]);'),
+    'il sostituto va cercato fra chi non è già speso');
   assert.ok(overAt > outcomeAt, 'il game over deve arrivare solo dopo il fallimento della riserva');
   assert.ok(death.indexOf('g.fallenAvatars.push(fallenNow)') < outcomeAt, 'il caduto va registrato prima');
   assert.ok(!death.includes('refillAtCheckpoint'), 'il checkpoint non deve più resuscitare nessuno');

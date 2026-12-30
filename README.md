@@ -1040,6 +1040,16 @@ Tone e `@tonejs/midi` non sono in `package.json` né in `package-lock.json`, e `
 
 Il limite da dichiarare: qui non c'è browser né uscita audio, quindi la resa timbrica, la differenza percepita tra i kit e il mix non sono stati ascoltati. I test verificano struttura, routing, conteggi di eventi, cancellazione del trasporto, catena dei nodi con un Tone finto e che i campioni di due kit siano davvero diversi, non il suono. Resta anche il limite del motore di riserva: `audio.js` sintetizza gli effetti e i versi ma non conosce i kit, quindi se la CDN di Tone non risponde le musiche di livello tornano senza carattere di zona.
 
+## L'amico che sostituiva se stesso: cosa è cambiato in 0.104.0
+
+Questo difetto non è di prestazioni: si vede giocando, e toglie alla zona la regola che il gioco promette da tre versioni, cioè che chi va ko resta fuori.
+
+Il comando passa all'ultimo amico liberato. Quando un amico prende il posto di Grisbino, alla fine della tappa resta in campo: la tappa dopo comincia con lui, e questo è voluto. Il guasto stava nell'elenco di chi ha già giocato. All'ingresso in una tappa `g.usedAvatars` veniva riempito con i soli caduti, e l'amico che scendeva in campo non ci finiva mai. Alla sua morte `handleDeath` lo segnava fra i caduti e poi chiedeva il sostituto passando `g.usedAvatars`, che non lo conteneva: `pickReserve` lo ritrovava nell'elenco dei liberati della zona e lo richiamava in campo. Il risultato era l'amico che sostituiva se stesso, con un cuore nuovo e un avviso che diceva «Alex prende il posto di Alex, fuori per il resto della zona». La zona guadagnava una vita che non aveva, e la regola del ko definitivo saltava.
+
+La correzione è una funzione nuova in `src/avatar.js`, `entryUsedAvatars(fallenNames, inFieldName)`: gli spesi sono i caduti più l'avatar che scende in campo, senza doppioni e senza Grisbino, che una riserva non è. `src/main/level.js` la usa quando sa chi è in campo, cioè dopo la scelta dell'avatar, e `src/main/gameover.js` cerca il sostituto passando l'unione di `g.usedAvatars` e `g.fallenAvatars`: chi ha appena ceduto è appena entrato nei caduti, e il sostituto va cercato senza di lui. Come conseguenza si sistema anche il conto delle riserve: prima includeva l'amico in campo, che in panchina non c'è.
+
+`test-zone.mjs` ha la prova, con le stesse funzioni pure del gioco: con Alex in campo e un solo liberato, `pickReserve` non trova nessuno e `deathOutcome` dice che la zona finisce lì. La riga accanto mostra il difetto: con l'elenco senza l'avatar in campo `pickReserve` ritrova Alex. La simulazione della zona intera ora passa anche l'avatar in campo a ogni ingresso, come fa il gioco, invece di ricavare l'elenco dai soli caduti. Le asserzioni sui sorgenti in `test-avatar.mjs`, `test-gameover.mjs` e `test-life.mjs` sono state aggiornate al nuovo modo di chiamare `deathOutcome`, che è il punto: quei test controllavano la riga sbagliata e per questo il difetto era passato.
+
 ## Il riquadro dei minigiochi che si ferma: cosa è cambiato in 0.103.0
 
 La porta dei minigiochi aveva due difetti della stessa famiglia della 0.102.0, e il secondo è quello che si sente sul telefono.

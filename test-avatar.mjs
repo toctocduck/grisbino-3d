@@ -279,7 +279,10 @@ test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   assert.ok(fallBlock.includes('if (player.hp <= 0) handleDeath(); else player.respawn();'), 'la caduta non cambia avatar finché restano vite');
   assert.ok(!fallBlock.includes('swapToReserve') && !fallBlock.includes('deathOutcome'), 'la caduta non deve cambiare avatar da sola');
   assert.ok(main.includes('function cagedFriends()'));
-  assert.ok(main.includes('const outcome = deathOutcome(availableFriends(), g.usedAvatars, cagedFriends());'));
+  // Gli "spesi" sono caduti e avatar in campo messi insieme: chi ha appena
+  // ceduto è in `fallenAvatars` e non sempre in `usedAvatars`.
+  assert.ok(main.includes('const spent = entryUsedAvatars([...g.usedAvatars, ...g.fallenAvatars]);'));
+  assert.ok(main.includes('const outcome = deathOutcome(availableFriends(), spent, cagedFriends());'));
   assert.ok(!main.includes('backToGrisbino'), 'il gatto non torna in campo');
   assert.ok(main.includes('swapToReserve(outcome.reserve, outcome.hearts, fallenNow || \'Grisbino\');'));
   assert.ok(main.includes('player.applySpecies(reserve.name, hearts);'), 'la vita nuova riparte con le vite della specie e la barra piena');
@@ -289,7 +292,8 @@ test('la morte per danno passa dal cambio avatar, la caduta no', () => {
   // Le vite avanzano di una per tappa: chi chiude con tre comincia la tappa dopo con quattro.
   assert.ok(main.includes('g.zoneLives = g.player ? { name: g.zoneAvatar'), 'la tappa chiusa registra le vite rimaste');
   assert.ok(main.includes("nextLevelLives(carriedFor(null), 'Grisbino', { fresh: zone.reset })"), 'la tappa dopo parte da quelle rimaste più una');
-  assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'));
+  assert.ok(main.includes('g.usedAvatars = entryUsedAvatars(g.fallenAvatars, g.player?.avatar);'),
+    'l’avatar in campo deve entrare fra gli spesi');
   assert.ok(main.includes('const inField = g.player.avatar;'));
   assert.ok(!main.includes('grisbinoDown'), 'non deve restare stato morto del gatto');
 });

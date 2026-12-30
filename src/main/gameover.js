@@ -6,7 +6,7 @@
 import { INTRO_BLOCK, LEVELS, LEVEL_BLOCKS } from '../levels.js';
 import { buildFriendAvatar } from '../models.js';
 import { weaponFor } from '../weapons.js';
-import { deathOutcome, isRobot, livesFor, zoneFirstLevelIndex, zoneFriendNames, zoneHero, zonePool } from '../avatar.js';
+import { deathOutcome, entryUsedAvatars, isRobot, livesFor, zoneFirstLevelIndex, zoneFriendNames, zoneHero, zonePool } from '../avatar.js';
 import { natureSummary } from '../affinity.js';
 
 export function createGameoverScreen(api) {
@@ -118,7 +118,10 @@ function handleDeath() {
   if (fallenNow && isRobot(fallenNow)) ui.toast(`${fallenNow} è caduto: i robot non tornano in campo.`, 3400);
   // Chi è ancora in gabbia in questa tappa non può entrare in campo: sarebbe
   // prigioniero e soccorritore nello stesso momento.
-  const outcome = deathOutcome(availableFriends(), g.usedAvatars, cagedFriends());
+  // Chi è già caduto non torna in campo, e chi ha appena ceduto è appena
+  // entrato in `fallenAvatars`: gli "spesi" sono l'unione dei due elenchi.
+  const spent = entryUsedAvatars([...g.usedAvatars, ...g.fallenAvatars]);
+  const outcome = deathOutcome(availableFriends(), spent, cagedFriends());
   if (outcome.reserve) {
     if (!g.usedAvatars.includes(outcome.reserve.name)) g.usedAvatars.push(outcome.reserve.name);
     swapToReserve(outcome.reserve, outcome.hearts, fallenNow || 'Grisbino');

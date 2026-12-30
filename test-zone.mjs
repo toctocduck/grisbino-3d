@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { importsFrom, readAll } from './test-source.mjs';
 
 import {
-  FRIEND_LIVES, GRISBINO_LIVES, deathOutcome, pickReserve, reserveCount, zoneEntry, zoneKeyFor,
+  FRIEND_LIVES, GRISBINO_LIVES, deathOutcome, entryUsedAvatars, pickReserve, reserveCount, zoneEntry, zoneKeyFor,
   zoneFirstLevelIndex, zoneFriendNames, zonePool,
 } from './src/avatar.js';
 import { LEVELS, LEVEL_BLOCKS } from './src/levels.js';
@@ -81,10 +81,11 @@ await test('una zona intera: il gatto scende a sette vite, poi la fila si accorc
   const freed = ['Joe', 'Alex'];
   let fallen = [];
   let key = '';
-  const enter = (level) => {
+  const enter = (level, inField = null) => {
     const zone = zoneEntry({ level, previousKey: key, fallen });
     key = zone.key; fallen = zone.fallen;
-    let used = [...fallen];
+    // L'avatar che scende in campo è già speso, come nel gioco.
+    let used = entryUsedAvatars(fallen, inField);
     return {
       get usedList() { return used; },
       add(name) { used = [...used, name]; },
@@ -134,6 +135,26 @@ await test('una zona intera: il gatto scende a sette vite, poi la fila si accorc
   assert.equal(reserveCount(freed, next.usedList), 2);
 });
 
+await test('l’amico portato dalla tappa prima non è una riserva di se stesso', () => {
+  const freed = ['Alex'];
+  // Alex ha chiuso la tappa 1 in campo: la tappa 2 comincia con lui, non con
+  // Grisbino. Senza registrarlo fra gli spesi tornava come sostituto di sé.
+  const used = entryUsedAvatars([], 'Alex');
+  assert.deepEqual(used, ['Alex'], 'l’avatar in campo è già speso');
+  assert.equal(reserveCount(freed, used), 0, 'chi è in campo non è in panchina');
+  assert.equal(pickReserve(freed, used), null, 'non può sostituire se stesso');
+  assert.equal(deathOutcome(freed, used, []).reserve, null, 'la zona finisce qui, non regala una vita');
+  // Prova del contrario: con l'elenco senza l'avatar in campo il difetto c'era.
+  assert.equal(pickReserve(freed, [])?.name, 'Alex');
+  // Grisbino non è una riserva e non entra nell'elenco.
+  assert.deepEqual(entryUsedAvatars([], null), []);
+  assert.deepEqual(entryUsedAvatars([], 'Grisbino'), []);
+  assert.deepEqual(entryUsedAvatars([], '  '), []);
+  assert.deepEqual(entryUsedAvatars(['Alex'], 'Alex'), ['Alex'], 'niente doppioni');
+  assert.deepEqual(entryUsedAvatars(['Joe', 7], 'Alex'), ['Joe', 'Alex'], 'solo nomi veri');
+  assert.notEqual(entryUsedAvatars(['Joe'], null), entryUsedAvatars(['Joe'], null));
+});
+
 await test('il game over fa ripartire la zona dalla sua prima tappa', () => {
   const second = LEVEL_BLOCKS[3].levels[1];
   const firstOfZone = LEVEL_BLOCKS[3].levels[0];
@@ -161,6 +182,8 @@ await test('main.js tiene i caduti nella zona e trasporta le vite con un +1 per 
   assert.ok(main.includes('const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });'));
   assert.ok(main.includes('g.zoneKey = zone.key; g.fallenAvatars = zone.fallen;'));
   assert.ok(main.includes('g.usedAvatars = [...g.fallenAvatars];'), 'la tappa deve ereditare i caduti della zona');
+  assert.ok(main.includes('g.usedAvatars = entryUsedAvatars(g.fallenAvatars, g.player?.avatar);'),
+    'l’avatar in campo non deve passare per una riserva');
   // Le vite si trasportano con un +1 per tappa, ma solo dentro la zona: la
   // tappa nuova non riparte da sette, riparte da quelle rimaste più una.
   const start = main.slice(main.indexOf('function startLevel('), main.indexOf('function failLevel('));
@@ -178,7 +201,7 @@ await test('main.js tiene i caduti nella zona e trasporta le vite con un +1 per 
   const death = main.slice(main.indexOf('function handleDeath()'), main.indexOf('return { availableFriends'));
   const recordAt = death.indexOf('const fallenNow = inField && !g.fallenAvatars.includes(inField) ? inField : null;');
   const pushAt = death.indexOf('if (fallenNow) g.fallenAvatars.push(fallenNow);');
-  const outcomeAt = death.indexOf('deathOutcome(availableFriends(), g.usedAvatars, cagedFriends())');
+  const outcomeAt = death.indexOf('deathOutcome(availableFriends(), spent, cagedFriends())');
   assert.ok(recordAt > 0 && pushAt > recordAt, 'il ko dell’amico non viene registrato');
   assert.ok(outcomeAt > pushAt, 'prima si registra il caduto, poi si sceglie il sostituto');
   assert.ok(death.includes('swapToReserve(outcome.reserve, outcome.hearts, fallenNow || \'Grisbino\');'), 'il sostituto deve sapere chi è caduto');

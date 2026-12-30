@@ -183,6 +183,31 @@ export function zonePool(freedNames, rosterNames) {
 }
 
 /**
+ * Amici già "spesi" quando la tappa comincia: i caduti della zona e l'avatar che
+ * scende in campo.
+ *
+ * L'avatar in campo è un amico già usato, non una riserva. Senza questa riga
+ * l'amico che ha preso il comando nella tappa prima tornava come sostituto di se
+ * stesso: alla sua morte `pickReserve` lo ritrovava fra i liberati perché nessuno
+ * lo aveva segnato come speso, il rimpiazzo annunciava «Alex prende il posto di
+ * Alex», il conto delle riserve lo includeva mentre era in campo e la zona
+ * guadagnava una vita che non aveva. Grisbino non entra nell'elenco: non è una
+ * riserva, e chi cade per primo lo aggiunge da sé a `fallenNames`.
+ * @param {string[]} fallenNames nomi dei caduti della zona
+ * @param {string|null} inFieldName avatar in campo all'ingresso, vuoto per Grisbino
+ * @returns {string[]} nomi senza doppioni, caduti prima e avatar in campo in coda
+ */
+export function entryUsedAvatars(fallenNames = [], inFieldName = null) {
+  const out = [];
+  for (const name of Array.isArray(fallenNames) ? fallenNames : []) {
+    if (typeof name === 'string' && name && !out.includes(name)) out.push(name);
+  }
+  const inField = typeof inFieldName === 'string' ? inFieldName.trim() : '';
+  if (inField && inField !== 'Grisbino' && !out.includes(inField)) out.push(inField);
+  return out;
+}
+
+/**
  * Ingresso in una tappa: dice quanti amici sono già ko e se la zona riparte
  * piena. Gli amici caduti restano fuori per tutta la zona e tornano disponibili
  * solo entrando in una zona nuova o ripartendo dalla sua prima tappa.

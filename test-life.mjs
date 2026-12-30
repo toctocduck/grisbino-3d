@@ -222,7 +222,8 @@ test('le specie arrivano fino a main: gatti, amici e robot', () => {
   assert.ok(main.includes('g.zoneLives = g.player ? { name: g.zoneAvatar'), 'la tappa chiusa registra le vite rimaste');
   assert.equal(main.includes('zoneHp'), false, 'la tappa non deve ereditare i cuori persi');
   assert.match(main, /g\.player\.applySpecies\(result\.next, livesFor\(result\.next\)\)/, 'anche il comando nell’arena segue la specie');
-  assert.match(main, /deathOutcome\(availableFriends\(\), g\.usedAvatars, cagedFriends\(\)\)/);
+  assert.match(main, /const spent = entryUsedAvatars\(\[\.\.\.g\.usedAvatars, \.\.\.g\.fallenAvatars\]\);/);
+  assert.match(main, /deathOutcome\(availableFriends\(\), spent, cagedFriends\(\)\)/);
   assert.match(main, /if \(fallenNow && isRobot\(fallenNow\)\)/, 'il robot caduto va annunciato');
   const hud = main.match(/robot: player\.robot, stall: player\.chargeStall, stallMax: player\.stallMax/g) || [];
   assert.equal(hud.length, 4, 'HUD con la carica in zona, nelle ondate, nella gabbia e nella corsa del giorno');

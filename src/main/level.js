@@ -13,7 +13,7 @@ import { addSlices, sliceStreakReset } from '../slices.js';
 import { emptyActive } from '../powerups.js';
 import { buildFriendAvatar } from '../models.js';
 import { BASS_WEAPON, weaponFor } from '../weapons.js';
-import { nextLevelLives, reserveCount, zoneEntry, zoneFriendNames, zoneHero } from '../avatar.js';
+import { entryUsedAvatars, nextLevelLives, reserveCount, zoneEntry, zoneFriendNames, zoneHero } from '../avatar.js';
 import { PLAYER_RADIUS, bodyRadius, crowdMove } from '../colliders.js';
 import { levelLock } from '../progression.js';
 import { mulberry32 } from '../util.js';
@@ -193,6 +193,8 @@ function startLevel(index, options = {}) {
   // tutte e cinque le tappe e torna solo entrando in una zona nuova.
   const zone = zoneEntry({ level: def, previousKey: g.zoneKey, fallen: g.fallenAvatars });
   g.zoneKey = zone.key; g.fallenAvatars = zone.fallen;
+  // Elenco provvisorio: i caduti. L'avatar che scende in campo si aggiunge più
+  // sotto, quando si sa chi è (può essere l'amico portato dalla tappa prima).
   g.usedAvatars = [...g.fallenAvatars];
   // Ogni zona ricomincia senza squadra e con le sette vite del gatto: al primo
   // livello non c'è nessuno in panchina, e i liberati entrano man mano che si
@@ -283,6 +285,10 @@ function startLevel(index, options = {}) {
   // Il nome sopra la testa parte dall'eroe della zona: senza questo, la prima
   // tappa della zona 7 chiamerebbe «Grisbino» un detective in impermeabile.
   g.zoneAvatar = g.zoneAvatar || (heroName !== 'Grisbino' ? heroName : null);
+  // Chi scende in campo è già speso: senza questa riga l'amico portato dalla
+  // tappa prima poteva sostituire se stesso alla propria morte, e il conto delle
+  // riserve lo includeva mentre era in campo (src/avatar.js, entryUsedAvatars).
+  g.usedAvatars = entryUsedAvatars(g.fallenAvatars, g.player?.avatar);
   applyCheatMods(g.player, cheats);
   // L'etichetta del tasto attacco segue l'arma in mano: in zona 7 è l'armonica
   // di Stefano, non il basso di Grisbino.
