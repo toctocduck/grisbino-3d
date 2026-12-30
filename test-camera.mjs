@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readAll } from './test-source.mjs';
 import * as THREE from 'three';
-import { ThirdPersonCamera, CAMERA_DEFAULTS, fieldOfViewFor, followDistanceFor, shortestAngle, wrapAngle } from './src/camera.js';
+import {
+  ThirdPersonCamera, CAMERA_DEFAULTS, fieldOfViewFor, followDistanceFor, rampBetween, scaleFraming,
+  shortestAngle, wrapAngle,
+} from './src/camera.js';
 
 let tests = 0;
 function test(name, callback) {
@@ -193,6 +196,65 @@ test('campo visivo e distanza sono una regola sola, per il gioco e per il duello
   assert.equal(fieldOfViewFor(null), 60);
   assert.equal(fieldOfViewFor(0), 60);
   close(followDistanceFor(undefined), CAMERA_DEFAULTS.distance);
+});
+
+test('campo visivo e distanza cambiano senza gradini, anche alle vecchie soglie', () => {
+  // Prima erano tre scalini: attraversare 0,8 o 1,2 di aspetto faceva saltare
+  // l'obiettivo di 8 gradi e di un'unità di distanza, e il salto si vedeva come
+  // uno scatto ogni volta che la finestra cambiava forma. Ora la regola è una
+  // spezzata: un aspetto che si muove di poco muove poco anche la telecamera.
+  const step = 0.001;
+  let lastFov = fieldOfViewFor(0.4);
+  let lastDistance = followDistanceFor(0.4);
+  for (let aspect = 0.4 + step; aspect <= 2.4; aspect += step) {
+    const fov = fieldOfViewFor(aspect);
+    const distance = followDistanceFor(aspect);
+    assert.ok(Math.abs(fov - lastFov) < 0.1, `il campo visivo salta a ${aspect.toFixed(3)}: ${lastFov} -> ${fov}`);
+    assert.ok(Math.abs(distance - lastDistance) < 0.02, `la distanza salta a ${aspect.toFixed(3)}: ${lastDistance} -> ${distance}`);
+    assert.ok(fov <= lastFov + 1e-9, 'il campo visivo non deve allargarsi quando lo schermo si allarga');
+    assert.ok(distance <= lastDistance + 1e-9, 'la distanza non deve crescere quando lo schermo si allarga');
+    lastFov = fov; lastDistance = distance;
+  }
+  // Ai bordi valgono ancora i numeri di prima: il telefono stretto e il desktop.
+  close(fieldOfViewFor(0.4), 74);
+  close(fieldOfViewFor(2.4), 60);
+  close(followDistanceFor(0.4), 8.2);
+  close(followDistanceFor(2.4), CAMERA_DEFAULTS.distance);
+});
+
+test('la spezzata legge i punti e resta piatta fuori dagli estremi', () => {
+  const stops = [[0.5, 10], [1, 20]];
+  close(rampBetween(0.2, stops), 10);
+  close(rampBetween(1.5, stops), 20);
+  // A metà strada la curva addolcita passa esattamente per il punto medio.
+  close(rampBetween(0.75, stops), 15);
+  // Due punti alla stessa x non devono dividere per zero: vince il primo.
+  close(rampBetween(1, [[1, 5], [1, 7]]), 5);
+  assert.equal(Number.isFinite(rampBetween(NaN, stops)), true, 'un valore non numerico non deve dare NaN');
+});
+
+test('gigante e piccolo seguono la taglia senza scalini', () => {
+  // Codici accesi: 2,4 per gigante e 0,34 per piccolo. A taglia normale non
+  // deve cambiare niente, altrimenti la telecamera si sposta anche senza codici.
+  const normal = scaleFraming(1);
+  close(normal.top, 1); close(normal.distance, 1); close(normal.height, 1);
+  const giant = scaleFraming(2.4);
+  close(giant.top, 1.35); close(giant.distance, 1.55); close(giant.height, 1.7);
+  const tiny = scaleFraming(0.34);
+  close(tiny.top, 0.8); close(tiny.distance, 0.95); close(tiny.height, 1);
+  // La taglia passa da 0,34 a 2,4: fra un passo e l'altro i fattori si muovono
+  // di poco, e le vecchie soglie 0,8 e 1,2 non sono più un gradino.
+  let previous = scaleFraming(0.34);
+  for (let scale = 0.35; scale <= 2.4; scale += 0.005) {
+    const framing = scaleFraming(scale);
+    for (const key of ['top', 'distance', 'height']) {
+      assert.ok(Math.abs(framing[key] - previous[key]) < 0.02, `${key} salta a taglia ${scale.toFixed(3)}`);
+    }
+    previous = framing;
+  }
+  // Un valore assente vale taglia normale: nessun NaN dentro la camera.
+  const fallback = scaleFraming(undefined);
+  close(fallback.top, 1); close(fallback.distance, 1); close(fallback.height, 1);
 });
 
 test('il bootstrap non tiene più i suoi tre gradini di campo visivo', () => {

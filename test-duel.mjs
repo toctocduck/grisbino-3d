@@ -604,16 +604,18 @@ test('i colpi si consumano: il duello fa girare gli effetti e li smonta uscendo'
   assert.ok(update > screen.indexOf('function update('), 'gli effetti girano fuori dall\'aggiornamento');
 });
 
-test('il mirino del duello è quello dei livelli, e in PvP non c\'è', () => {
+test('il duello non ha mirino: i colpi sono a distanza d\'arma, non proiettili', () => {
   const screen = read('./src/main/duel.js');
-  assert.ok(screen.includes("import { reticlePoint } from '../reticle.js'"), 'il mirino non è quello dei livelli');
-  assert.match(screen, /function reticleFor\(\)/, 'manca il mirino del duello');
-  assert.match(screen, /reticleFor[\s\S]{0,400}duelUsesSplit\(run\.config\.mode\)\) return null/, 'in PvP il mirino resta acceso');
-  assert.match(screen, /return \{ point, camera: run\.camA \}/, 'il mirino non sa con che camera è disegnato');
-  assert.ok(screen.includes('reticleFor, duelStart'), 'il mirino non esce dal modulo');
+  // Un mirino qui sarebbe una bugia: nel duello nessuno spara, si colpisce con
+  // l'arma in mano entro il suo raggio (2,5-4,2 unità), e la croce stava dieci
+  // unità davanti al personaggio. In PvP i due riquadri devono restare puliti:
+  // il nome e la barra di ogni lato dicono già chi è chi.
+  assert.equal(screen.includes('reticlePoint'), false, 'il duello si porta dietro il mirino dei livelli');
+  assert.equal(screen.includes('reticleFor'), false, 'il duello espone ancora un mirino');
+  assert.ok(screen.includes('duelPaint, duelStart'), 'le funzioni del duello non escono dal modulo');
   const hud = read('./src/main/camera.js');
-  assert.match(hud, /g\.state === 'duel-fight' \? \(api\.reticleFor\?\.\(\) \|\| null\)/, 'la camera dei livelli non chiede il mirino del duello');
-  assert.ok(hud.includes('.project(duel ? duel.camera : camera)'), 'il mirino va proiettato con la camera che ha disegnato');
+  assert.equal(hud.includes('duel-fight'), false, 'la camera dei livelli chiede ancora il mirino del duello');
+  assert.ok(hud.includes('.project(camera)'), 'il mirino dei livelli va proiettato con la sua camera');
 });
 
 test('«Torna alla home» smonta il duello prima di uscire', () => {

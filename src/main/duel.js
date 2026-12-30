@@ -11,7 +11,6 @@
 
 import * as THREE from 'three';
 import { ThirdPersonCamera, fieldOfViewFor, followDistanceFor } from '../camera.js';
-import { reticlePoint } from '../reticle.js';
 import { World } from '../world.js';
 import { touchDevice } from '../device.js';
 import { CpuPad } from '../duel-cpu.js';
@@ -423,25 +422,6 @@ export function createDuelScreen(api) {
   }
 
   /**
-   * Il mirino del duello: il punto davanti a chi gioca e la camera che l'ha
-   * disegnato. È lo stesso `reticlePoint` dei livelli, quindi la croce cade
-   * dove cade in partita. In PvP non c'è: il mirino è un nodo solo e i riquadri
-   * sono due.
-   */
-  function reticleFor() {
-    if (!run || g.state !== 'duel-fight') return null;
-    // Presentazione e ingresso non sono momenti di lotta: la croce comparirebbe
-    // sopra la scena d'apertura.
-    if (run.stage !== 'fight' || run.paused) return null;
-    if (duelUsesSplit(run.config.mode)) return null;
-    const self = run.sides.a.fighter;
-    if (!self || self.dead) return null;
-    const point = reticlePoint(self.player);
-    if (!point) return null;
-    return { point, camera: run.camA };
-  }
-
-  /**
    * Disegno. In PvP due colonne, una camera per giocatore; in PvE una camera
    * sola a tutto schermo, quella di chi gioca, come in partita: la CPU non ha
    * un occhio da servire.
@@ -539,5 +519,5 @@ export function createDuelScreen(api) {
   // I nomi escono prefissati: su `api` convivono le schermate di tutto il
   // gioco, e «open» o «start» da soli non direbbero di chi sono.
   const duelOpen = open, duelStart = start, duelUpdate = update, duelPaint = paint;
-  return { duelCleanup: cleanup, duelOpen, duelPaint, reticleFor, duelStart, duelUpdate };
+  return { duelCleanup: cleanup, duelOpen, duelPaint, duelStart, duelUpdate };
 }

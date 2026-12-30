@@ -127,7 +127,7 @@ test('i nomi vengono dalla saga e gli alias vecchi portano allo stesso codice', 
   const saga = [
     'grimaldello', 'gattabuia', 'sbobbapizza', 'guanti', 'gattone', 'forno', 'frateivan',
     'sindacopo', 'lumachino', 'antirazzo', 'rapa', 'stivali', 'glassato', 'baba',
-    'nightclub', 'grandine', 'doppelganger', 'saloon', 'esorcismo', 'nanna', 'aiutino',
+    'nightclub', 'grandine', 'doppelganger', 'saloon', 'remastered', 'esorcismo', 'nanna', 'aiutino',
   ];
   assert.deepEqual(CHEAT_COMMANDS.map((command) => command.id).sort(), [...saga].sort());
   const pairs = [
@@ -136,6 +136,7 @@ test('i nomi vengono dalla saga e gli alias vecchi portano allo stesso codice', 
     ['gigante', 'sindacopo'], ['piccolo', 'lumachino'], ['luna', 'antirazzo'], ['testa', 'rapa'],
     ['turbo', 'stivali'], ['congelati', 'glassato'], ['lento', 'baba'], ['disco', 'nightclub'],
     ['pioggia', 'grandine'], ['avatar', 'doppelganger'], ['vai', 'saloon'],
+    ['remaster', 'remastered'], ['nitido', 'remastered'], ['hd', 'remastered'],
     ['reset', 'esorcismo'], ['chiudi', 'nanna'], ['comandi', 'aiutino'],
   ];
   for (const [alias, id] of pairs) assert.equal(findCommand(alias).id, id, `${alias} deve portare a ${id}`);
@@ -394,8 +395,11 @@ test('la console è collegata al gioco: tasto, pausa e codice in esecuzione', ()
 test('gigante e piccolo sistemano anche la telecamera', () => {
   const main = read('./src/main.js');
   assert.ok(main.includes('const cameraHeight = cameraRig.options.height;'));
-  assert.ok(main.includes('cameraRig.options.distance = api.camDistance * (cheatScale > 1.2'));
-  assert.ok(main.includes('cameraRig.options.height = cameraHeight *'));
+  // I fattori dell'inquadratura vengono da una spezzata, non da tre scalini: la
+  // taglia passa da 0,34 a 2,4 e la telecamera la segue senza saltare.
+  assert.ok(main.includes('const framing = scaleFraming(player.cheatScale)'));
+  assert.ok(main.includes('cameraRig.options.distance = api.camDistance * framing.distance'));
+  assert.ok(main.includes('cameraRig.options.height = cameraHeight * framing.height'));
 });
 
 test('console e interfaccia esistono nel DOM e nei fogli di stile', () => {

@@ -10,13 +10,12 @@ import { frameSeconds, substeps } from './tick.js';
 import { AMMO_MAX, shotFor, gainAmmo as addAmmo, ammoLabel } from './projectiles.js';
 import { voiceFor } from './voices.js';
 import { loadSettings } from './settings.js';
+import { loadSave } from './save-load.js';
 import { emptyActive, effectState, powerupHud } from './powerups.js';
 import { recordCollectible } from './collectibles.js';
 import { creditsFor } from './credits.js';
 import { MinigameUI } from './minigames.js';
 import {
-  normalizeProgress,
-  newGameProgress,
   nextLevelIndex,
   portalStatus,
   portalStatusText as formatPortalStatus,
@@ -119,17 +118,9 @@ if (touchDevice) {
   }
 }
 
-const SAVE = 'grisbino3d:v1';
-const loadSave = () => {
-  // Nessun salvataggio vuol dire partita nuova: Grisbino scalzo, senza basso e
-  // senza fondina, come nella prima lezione di Marie Antoine. La fondina non
-  // contiene più fette: sblocca il colpo a distanza del personaggio.
-  try {
-    const stored = localStorage.getItem(SAVE);
-    return stored ? normalizeProgress(JSON.parse(stored)) : newGameProgress();
-  } catch { return newGameProgress(); }
-};
-const progress = loadSave();
+// Salvataggio rapido e partita: la lettura sta in src/save-load.js, che dice
+// anche quando il dato in memoria non si legge invece di ripartire in silenzio.
+const { progress, issue: saveIssue } = loadSave();
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(progress)); } catch { /* storage non disponibile */ } };
 
 const cheats = createCheatState();
@@ -375,7 +366,7 @@ Object.defineProperties(api, {
 
 Object.assign(api, {
   THREE, canvas, hint, renderer, retro, scene, camera, hemi, sun, playerLight,
-  input, audio, ui, minigames, fx, backdrop, stage, g, cheats, progress, SAVE, loadSave, persist,
+  input, audio, ui, minigames, fx, backdrop, stage, g, cheats, progress, loadSave, saveIssue, persist,
 });
 
 const screens = {

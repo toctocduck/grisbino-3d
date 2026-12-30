@@ -7,6 +7,7 @@ import { audioBridge } from '../audio-bridge.js';
 import { drawMutators } from '../boss-rush.js';
 import { LEVELS } from '../levels.js';
 import { resumeLevelIndex } from '../progression.js';
+import { saveIssueText } from '../save-load.js';
 import { TEAM_HERO, teamSquad } from '../team.js';
 
 export function createPanelsScreen(api) {
@@ -27,7 +28,13 @@ function openPanel(name, back = null, options = {}) {
   ui.show(ui.menu, false); ui.show(ui.home, false); ui.show(ui.done, false); ui.closeCinema();
   if (name === 'codex') { g.state = 'codex'; ui.openCodex({ ...progress, friends: progress.friends }); }
   else if (name === 'collection') { g.state = 'collection'; ui.openCollection(progress); }
-  else if (name === 'saves') { g.state = 'saves'; ui.openSaves(progress); }
+  // Il pannello dei salvataggi dice anche com'è andata la lettura all'avvio: se
+  // il dato in memoria era rotto, il motivo resta scritto qui e non solo nel
+  // toast che è già sparito.
+  else if (name === 'saves') {
+    g.state = 'saves';
+    ui.openSaves(progress, api.saveIssue ? { text: saveIssueText(api.saveIssue), tone: 'bad' } : {});
+  }
   else if (name === 'library') { g.state = 'library'; ui.openLibrary(progress); }
   else if (name === 'commands') { g.state = 'commands'; ui.renderCommands(); ui.show(ui.commands, true); }
   // Impostazioni: le stesse preferenze di visuale della pausa (le caselle sono

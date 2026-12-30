@@ -17,6 +17,50 @@ export const CAMERA_DEFAULTS = Object.freeze({
 });
 
 /**
+ * Legge una spezzata di riferimento senza gradini.
+ *
+ * Si passa `[[x, y], ...]` in ordine di x crescente e la funzione restituisce
+ * la y interpolata, con la curva addolcita agli estremi (smoothstep): così il
+ * valore è continuo e anche la sua pendenza lo è. Fuori dagli estremi vale il
+ * valore del primo o dell'ultimo punto. Prima di questa funzione le regole
+ * erano a scalini: attraversare una soglia faceva saltare campo visivo e
+ * distanza di colpo, e il salto si vedeva come uno scatto della telecamera.
+ */
+export function rampBetween(value, stops) {
+  const x = Number(value);
+  if (!Array.isArray(stops) || stops.length === 0) return x;
+  if (!Number.isFinite(x)) return stops[0][1];
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  if (x <= first[0]) return first[1];
+  if (x >= last[0]) return last[1];
+  for (let index = 1; index < stops.length; index++) {
+    const [x1, y1] = stops[index];
+    if (x > x1) continue;
+    const [x0, y0] = stops[index - 1];
+    // Due punti alla stessa x sarebbero un gradino: si prende il secondo.
+    if (x1 === x0) return y1;
+    const t = (x - x0) / (x1 - x0);
+    return y0 + (y1 - y0) * (t * t * (3 - 2 * t));
+  }
+  return last[1];
+}
+
+// Gli stessi numeri di prima, letti come spezzata invece che come scalini: 74
+// gradi sul telefono stretto, 66 sul mezzo, 60 sullo schermo largo. Il passaggio
+// da 74 a 66 avviene fra 0,7 e 0,95 di aspetto, quello da 66 a 60 fra 1,2 e 1,5:
+// trascinare la finestra non fa più scattare l'obiettivo di otto gradi in un
+// fotogramma, e i valori ai due capi sono quelli di sempre.
+const FOV_STOPS = Object.freeze([[0.7, 74], [0.95, 66], [1.2, 66], [1.5, 60]]);
+const DISTANCE_STOPS = Object.freeze([[0.7, 8.2], [0.95, 7.2], [1.2, 7.2], [1.5, CAMERA_DEFAULTS.distance]]);
+// Inquadratura per la taglia del personaggio (gigante e piccolo dei codici):
+// arretrare e salire in proporzione, non a scatti quando la taglia supera 1,2
+// o scende sotto 0,8.
+const SCALE_TOP = Object.freeze([[0.34, 0.8], [1, 1], [2.4, 1.35]]);
+const SCALE_DISTANCE = Object.freeze([[0.34, 0.95], [1, 1], [2.4, 1.55]]);
+const SCALE_HEIGHT = Object.freeze([[0.34, 1], [1, 1], [2.4, 1.7]]);
+
+/**
  * Campo visivo del gioco per un dato aspetto della finestra: sul telefono la
  * finestra è più stretta, quindi il campo si allarga per inquadrare la stessa
  * cosa. La regola sta qui perché la usano il gioco e il duello: due copie dello
@@ -25,14 +69,31 @@ export const CAMERA_DEFAULTS = Object.freeze({
 export function fieldOfViewFor(aspect) {
   const a = Number(aspect);
   if (!Number.isFinite(a) || a <= 0) return 60;
-  return a < 0.8 ? 74 : a < 1.2 ? 66 : 60;
+  return rampBetween(a, FOV_STOPS);
 }
 
 /** Distanza della camera da dietro le spalle per lo stesso aspetto. */
 export function followDistanceFor(aspect) {
   const a = Number(aspect);
   if (!Number.isFinite(a) || a <= 0) return CAMERA_DEFAULTS.distance;
-  return a < 0.8 ? 8.2 : a < 1.2 ? 7.2 : CAMERA_DEFAULTS.distance;
+  return rampBetween(a, DISTANCE_STOPS);
+}
+
+/**
+ * Quanto allargare l'inquadratura per la taglia del personaggio.
+ *
+ * `top` è il fattore della quota nella vista dall'alto, `distance` e `height`
+ * quelli del rig da dietro le spalle. A taglia normale valgono tutti 1, quindi
+ * senza codici non cambia niente; con gigante e piccolo seguono la taglia senza
+ * gradini, così la telecamera accompagna la crescita invece di scattare a metà.
+ */
+export function scaleFraming(scale) {
+  const s = Math.max(0.05, Number(scale) || 1);
+  return {
+    top: rampBetween(s, SCALE_TOP),
+    distance: rampBetween(s, SCALE_DISTANCE),
+    height: rampBetween(s, SCALE_HEIGHT),
+  };
 }
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));

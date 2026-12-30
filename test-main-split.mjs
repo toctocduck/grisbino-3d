@@ -132,7 +132,11 @@ test('il bootstrap prende da api solo nomi che una schermata fornisce', () => {
   // I contenitori passati ad api sono roba del bootstrap (scena, renderer, UI,
   // gioco) oppure funzioni che una schermata fornisce.
   for (const name of containers) {
+    // Un nome può nascere da un'assegnazione o da una destrutturazione (la
+    // partita arriva da `const { progress, issue } = loadSave()`).
     const declared = new RegExp(`^(const|let) [^\\n]*\\b${name} =`, 'm').test(boot)
+      || new RegExp(`^(const|let) \\{[^}\\n]*\\b${name}\\b[^}\\n]*\\} =`, 'm').test(boot)
+      || new RegExp(`^import \\{[^}\\n]*\\b${name}\\b[^}\\n]*\\} from`, 'm').test(boot)
       || boot.includes(`import * as ${name} from`) || new RegExp(`^const ${name} =`, 'm').test(boot);
     assert.ok(provided.has(name) || declared, `${name} non è né del bootstrap né di una schermata`);
   }
@@ -282,7 +286,7 @@ test('le schermate si caricano davvero: il grafo dei moduli non si rompe', () =>
 const IMMEDIATE = [
   'THREE', 'canvas', 'hint', 'renderer', 'retro', 'scene', 'camera', 'hemi', 'sun', 'playerLight',
   'input', 'audio', 'ui', 'minigames', 'fx', 'backdrop', 'stage', 'g', 'cheats', 'progress',
-  'SAVE', 'loadSave', 'persist',
+  'loadSave', 'saveIssue', 'persist',
 ];
 const SHARED_SCALARS = ['camYaw', 'camDistance', 'hintTimer', 'cinema', 'creditsReturn', 'panelYaw', 'discoPhase', 'discoWas'];
 
@@ -318,7 +322,10 @@ function bareCode(text) {
 }
 
 const apiNames = (() => {
-  const call = main.match(/const \{([\s\S]*?)\} = api;/);
+  // Ancore di riga, e l'elenco deve cominciare a capo: una destrutturazione su
+  // una riga sola (per esempio `const { progress } = loadSave();`) non deve
+  // trascinare dentro il grande elenco finale del bootstrap e i suoi nomi.
+  const call = main.match(/^const \{\n([\s\S]*?)^\} = api;$/m);
   assert.ok(call, 'il bootstrap non destruttura api');
   return new Set(call[1].match(/[A-Za-z_$][\w$]*/g) || []);
 })();

@@ -5,9 +5,13 @@
 // c'è nessun riferimento al bootstrap: se serve qualcosa, si aggiunge ad api.
 import { audioBridge } from '../audio-bridge.js';
 import { applyRemaster } from '../remaster.js';
+import { saveIssueText } from '../save-load.js';
 
 export function createScreensScreen(api) {
   const { cheats, g, hint, input, progress, minigames, retro, scene, ui } = api;
+// Il salvataggio illeggibile si annuncia una volta sola, alla prima home: un
+// avviso ripetuto a ogni ritorno al menu diventa rumore che si impara a saltare.
+let saveIssueTold = false;
 function clearScreens() {
   clearTimeout(api.hintTimer);
   // Uscire al menu chiude anche il remaster: la resa di serie è quella pixelata,
@@ -42,6 +46,10 @@ function showHome() {
   api.homePlayer.play(0);
   ui.setHomePlayer(api.homePlayer.view());
   ui.setHomePlayerProgress(api.homePlayer.view());
+  if (api.saveIssue && !saveIssueTold) {
+    saveIssueTold = true;
+    ui.toast(saveIssueText(api.saveIssue), 6500);
+  }
 }
 
 /** Hub del gioco: l'elenco verticale con mappa, raccolte e salvataggi. */

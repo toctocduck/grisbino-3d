@@ -4,7 +4,7 @@
 // contenitori delle scene, funzioni delle altre schermate). Qui dentro non
 // c'è nessun riferimento al bootstrap: se serve qualcosa, si aggiunge ad api.
 import * as THREE from 'three';
-import { ThirdPersonCamera } from '../camera.js';
+import { ThirdPersonCamera, scaleFraming } from '../camera.js';
 import { StickyAim } from '../camera-sticky.js';
 import { loadCameraMode, loadCameraSticky, saveCameraMode, saveCameraSticky } from '../camera-prefs.js';
 import { CAMERA_MODES, dampYaw, normalizeCameraMode, orbitYaw, topHeightFor, topPose, topViewYaw } from '../camera-top.js';
@@ -156,8 +156,10 @@ function driftPanelCamera(dt) {
 function updateCamera(dt) {
   const player = g.player; if (!player) return;
   // Con «gigante» e «piccolo» la telecamera arretra e sale, altrimenti la testa
-  // del modello finirebbe fuori campo: il codice cambia il modello, non le collisioni.
-  const cheatScale = Math.max(0.3, Number(player.cheatScale) || 1);
+  // del modello finirebbe fuori campo: il codice cambia il modello, non le
+  // collisioni. I fattori seguono la taglia senza gradini (src/camera.js), così
+  // attraversare 0,8 o 1,2 non fa scattare l'inquadratura.
+  const framing = scaleFraming(player.cheatScale);
   if (cameraMode.id === 'alto') {
     // Vista dall'alto: nessun rig, nessuno swipe, nessuna collisione. La quota
     // sale col personaggio gigante, altrimenti il modello esce dal campo visivo.
@@ -174,7 +176,7 @@ function updateCamera(dt) {
       yaw: viewYaw,
       // La quota tiene conto del campo visivo: sul telefono è più larga, quindi
       // la telecamera scende e l'area inquadrata resta la stessa del desktop.
-      height: topHeightFor(camera.fov) * (cheatScale > 1.2 ? 1.35 : cheatScale < 0.8 ? 0.8 : 1),
+      height: topHeightFor(camera.fov) * framing.top,
     });
     camera.position.set(pose.position.x, pose.position.y, pose.position.z);
     // L'alto dello schermo è la direzione della vista: senza scarto del mouse
@@ -196,8 +198,8 @@ function updateCamera(dt) {
   // Tornando dietro le spalle l'alto della camera deve essere di nuovo il cielo,
   // altrimenti la vista resta coricata su un fianco.
   camera.up.set(0, 1, 0);
-  cameraRig.options.distance = api.camDistance * (cheatScale > 1.2 ? 1.55 : cheatScale < 0.8 ? 0.95 : 1);
-  cameraRig.options.height = cameraHeight * (cheatScale > 1.2 ? 1.7 : 1);
+  cameraRig.options.distance = api.camDistance * framing.distance;
+  cameraRig.options.height = cameraHeight * framing.height;
   const swipe = {
     yaw: input.yaw + ((input.down('ArrowLeft') ? 1 : 0) - (input.down('ArrowRight') ? 1 : 0)) * dt * 1.8,
     pitch: input.pitch + ((input.down('ArrowUp') ? -1 : 0) + (input.down('ArrowDown') ? 1 : 0)) * dt * 1.2,
@@ -220,23 +222,21 @@ function updateCamera(dt) {
  * Si chiama dopo il disegno, non prima: è il render a lasciare aggiornata la
  * matrice della camera, e proiettare con quella del fotogramma prima farebbe
  * tremare la croce appena la telecamera si muove.
+ *
+ * Nel duello non c'è: i combattenti non sparano, colpiscono con l'arma che
+ * hanno in mano entro il suo raggio (2,5-4,2 unità), e la croce stava dieci
+ * unità davanti al personaggio, quindi indicava un colpo che non esiste. La
+ * barra dei nomi dice già chi è chi nei due riquadri del PvP.
  */
 function updateReticle() {
-  // In duello il mirino è quello del combattente di turno, e la schermata del
-  // duello dice anche con quale camera è stato disegnato: in PvE è una sola a
-  // tutto schermo, quindi i pixel valgono come in partita; in PvP torna null,
-  // perché il mirino è un nodo solo e i riquadri sono due.
-  const duel = g.state === 'duel-fight' ? (api.reticleFor?.() || null) : null;
-  let point = null;
-  if (duel) point = duel.point;
-  else if (reticleVisible({
+  const point = reticleVisible({
     playing: g.state === 'play',
     // La fondina arriva alla fine della zona 0: prima il mirino non avrebbe
     // niente da indicare.
     hasShot: progress.kit?.slices === true,
-  })) point = reticlePoint(g.player);
+  }) ? reticlePoint(g.player) : null;
   if (!point) { ui.setReticle(null, null, false); return; }
-  reticleVector.set(point.x, point.y, point.z).project(duel ? duel.camera : camera);
+  reticleVector.set(point.x, point.y, point.z).project(camera);
   const spot = reticleScreen(reticleVector, innerWidth, innerHeight);
   if (!spot) { ui.setReticle(null, null, false); return; }
   ui.setReticle(spot.x, spot.y, true);
