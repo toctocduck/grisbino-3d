@@ -64,10 +64,14 @@ export class MinigameUI {
     this.finished = false;
     this.reward = '';
     this.jumpAxisHeld = false;
+    // Cache della porta, non della partita: la riga di stato e il disegno finale
+    // si rileggono da capo a ogni minigioco, anche se il testo è lo stesso.
+    this._statusShown = null;
+    this._paintClosed = null;
     const meta = MINIGAMES[def.type];
     this.title.textContent = `${meta.name} · T${def.tier}`;
     this.help.textContent = this.touchDevice ? meta.touchHelp : meta.help;
-    this.status.textContent = this.game.statusText();
+    this._setStatus(this.game.statusText());
     this.retryButton.classList.add('hidden');
     this.quitButton.textContent = 'Esci';
     this.chargeButton?.classList.add('hidden');
@@ -98,6 +102,22 @@ export class MinigameUI {
     };
   }
 
+  /**
+   * Un fotogramma della porta. Due cose si risparmiano, e sono la ragione per
+   * cui questo metodo non è più una riga di seguito.
+   *
+   * La riga di stato va nel DOM solo quando il testo cambia: riscrivere lo
+   * stesso `textContent` sessanta volte al secondo sostituisce il nodo di testo
+   * anche a stringa identica, e il browser rifà stile e disposizione della
+   * riga mentre il canvas disegna. La conta la fa `_setStatus`, e la cache si
+   * azzera a ogni partita nuova.
+   *
+   * Il disegno si ferma quando la partita è finita. Da quel momento il gioco
+   * non avanza più, quindi il riquadro è sempre lo stesso: ridisegnarlo a ogni
+   * fotogramma mentre il giocatore legge «VITTORIA» è lavoro pagato in batteria
+   * sul telefono. L'ultimo disegno è quello che mette la scritta finale, e
+   * avviene nel fotogramma in cui la partita si chiude.
+   */
   update(dt, input) {
     if (!this.active || !this.game) return;
     if (document.hidden) return;
@@ -111,8 +131,24 @@ export class MinigameUI {
         this.reward = this.callbacks.onFinish?.({ won: this.game.won, score: this.game.score }) || '';
       }
     }
-    this.status.textContent = `${this.game.statusText()}${this.finished ? this.game.won ? ' · Vittoria!' : ' · Sconfitta.' : ''}${this.reward ? ` · ${this.reward}` : ''}`;
-    this.render();
+    const suffix = this.finished ? (this.game.won ? ' · Vittoria!' : ' · Sconfitta.') : '';
+    this._setStatus(`${this.game.statusText()}${suffix}${this.reward ? ` · ${this.reward}` : ''}`);
+    if (!this.finished) this.render();
+    else if (this._paintClosed !== this.game) { this._paintClosed = this.game; this.render(); }
+  }
+
+  /**
+   * Riga di stato, scritta solo sul cambiamento vero. `_statusShown` vive sulla
+   * porta, non sulla partita: `start` la azzera, così la prima riga di un
+   * minigioco nuovo finisce comunque a schermo anche se ha lo stesso testo di
+   * quella di prima.
+   */
+  _setStatus(text) {
+    const line = String(text ?? '');
+    if (line === this._statusShown) return line;
+    this._statusShown = line;
+    if (this.status) this.status.textContent = line;
+    return line;
   }
 
   _background(top, bottom) {
