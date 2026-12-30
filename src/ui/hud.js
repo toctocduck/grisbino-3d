@@ -41,16 +41,63 @@ export const hudScreen = {
     this._reticleX = left; this._reticleY = top;
     node.style.transform = `translate3d(${left}px, ${top}px, 0)`;
   },
+  /**
+   * Il nodo dell'HUD per un selettore, cercato una volta sola.
+   *
+   * `setHud` gira a ogni fotogramma: otto `querySelector` per sessanta volte al
+   * secondo sono cinquecento ricerche al secondo per nodi che non cambiano mai.
+   * La cache si butta quando cambia il contenitore (`this.hud`), così un HUD
+   * ricostruito legge i nodi nuovi e non scrive su quelli vecchi.
+   */
+  _hudNode(selector) {
+    if (!this._hudOwner || this._hudOwner !== this.hud) {
+      this._hudOwner = this.hud;
+      this._hudNodes = new Map();
+      this._hudTexts = new WeakMap();
+      this._hudAttrs = new WeakMap();
+    }
+    if (!this._hudNodes.has(selector)) this._hudNodes.set(selector, this.hud?.querySelector?.(selector) || null);
+    return this._hudNodes.get(selector);
+  },
+  /**
+   * Testo scritto solo quando cambia.
+   *
+   * `textContent =` sostituisce il nodo di testo anche quando la stringa è la
+   * stessa: il browser deve rifare lo stile e il layout di quella pastiglia, e
+   * sul telefono lo fa sessanta volte al secondo per un numero fermo. Con il
+   * confronto, la scrittura avviene solo quando il valore cambia davvero.
+   */
+  _hudText(node, value) {
+    if (!node) return false;
+    const text = String(value);
+    if (!this._hudTexts) this._hudTexts = new WeakMap();
+    if (this._hudTexts.get(node) === text) return false;
+    this._hudTexts.set(node, text);
+    node.textContent = text;
+    return true;
+  },
+  /** Attributo scritto solo quando cambia, stesso motivo di `_hudText`. */
+  _hudAttr(node, name, value) {
+    if (!node) return false;
+    const text = String(value);
+    if (!this._hudAttrs) this._hudAttrs = new WeakMap();
+    let bag = this._hudAttrs.get(node);
+    if (!bag) { bag = new Map(); this._hudAttrs.set(node, bag); }
+    if (bag.get(name) === text) return false;
+    bag.set(name, text);
+    node.setAttribute(name, text);
+    return true;
+  },
   _setHearts(hp, hpMax, robot = false) {
-    const node = this.hud.querySelector('.hp');
+    const node = this._hudNode('.hp');
     if (!node) return;
     node.classList.toggle('robot', robot === true);
     if (robot) {
       const hearts = node.querySelector('.hearts');
       if (hearts) hearts.replaceChildren();
       this._heartsKey = 'robot';
-      node.setAttribute('role', 'img');
-      node.setAttribute('aria-label', 'Robot: nessun cuore, conta la carica');
+      this._hudAttr(node, 'role', 'img');
+      this._hudAttr(node, 'aria-label', 'Robot: nessun cuore, conta la carica');
       return;
     }
     const max = Math.max(0, Math.floor(Number(hpMax) || 0));
@@ -67,8 +114,8 @@ export const hudScreen = {
       this._heartsKey = key;
     }
     node.classList.toggle('many', max > 5);
-    node.setAttribute('role', 'img');
-    node.setAttribute('aria-label', `Vite rimaste: ${current} su ${max}`);
+    this._hudAttr(node, 'role', 'img');
+    this._hudAttr(node, 'aria-label', `Vite rimaste: ${current} su ${max}`);
   }
 
   /**
@@ -77,7 +124,7 @@ export const hudScreen = {
    * piene.
    */,
   _setHealth(health, healthMax) {
-    const node = this.hud.querySelector('.hp');
+    const node = this._hudNode('.hp');
     if (!node) return;
     const max = Math.max(0, Math.floor(Number(healthMax) || 0));
     const current = Math.min(max, Math.max(0, Math.floor(Number(health) || 0)));
@@ -94,8 +141,8 @@ export const hudScreen = {
       bar.replaceChildren(...pips);
       this._healthKey = key;
     }
-    bar.setAttribute('role', 'img');
-    bar.setAttribute('aria-label', `Salute della vita in corso: ${current} su ${max}`);
+    this._hudAttr(bar, 'role', 'img');
+    this._hudAttr(bar, 'aria-label', `Salute della vita in corso: ${current} su ${max}`);
   }
   /**
    * Carica di un robot: icona della batteria, barra continua e percentuale,
@@ -106,7 +153,7 @@ export const hudScreen = {
    * e nell'etichetta per gli screen reader.
    */,
   _setCharge(charge, chargeMax, stall = 0, stallMax = 0) {
-    const node = this.hud.querySelector('.hp');
+    const node = this._hudNode('.hp');
     if (!node) return;
     const max = Math.max(1, Math.floor(Number(chargeMax) || 1));
     const current = Math.min(max, Math.max(0, Math.floor(Number(charge) || 0)));
@@ -143,18 +190,18 @@ export const hudScreen = {
       fill.style.width = `${percent}%`;
       value.textContent = `${percent}%`;
       const level = icon.querySelector?.('.battery-level');
-      if (level) level.setAttribute('width', String(Math.round(BATTERY_LEVEL_WIDTH * ratio * 10) / 10));
+      if (level) this._hudAttr(level, 'width', String(Math.round(BATTERY_LEVEL_WIDTH * ratio * 10) / 10));
       this._chargeKey = key;
     }
-    bar.setAttribute('role', 'img');
-    bar.setAttribute('aria-label', stalled
+    this._hudAttr(bar, 'role', 'img');
+    this._hudAttr(bar, 'aria-label', stalled
       ? `Ricarica: ${percent} per cento, ${seconds} secondi al pieno`
       : `Carica: ${percent} per cento, ${current} su ${max}`);
-    bar.title = stalled ? `Ricarica in corso: ${seconds}s al pieno` : `Carica ${percent}%`;
+    this._hudAttr(bar, 'title', stalled ? `Ricarica in corso: ${seconds}s al pieno` : `Carica ${percent}%`);
   }
 ,
   _setIconStat(selector, icon, value, label) {
-    const node = this.hud.querySelector(selector);
+    const node = this._hudNode(selector);
     // Un HUD ridotto (test, pannelli) può non avere quella statistica: non è un
     // errore, si aggiorna quello che c'è.
     if (!node) return;
@@ -163,13 +210,13 @@ export const hudScreen = {
       number = element('span', 'hud-number');
       node.replaceChildren(hudIcon(icon), number);
     }
-    number.textContent = String(value);
-    node.setAttribute('role', 'img');
-    node.setAttribute('aria-label', label);
+    this._hudText(number, value);
+    this._hudAttr(node, 'role', 'img');
+    this._hudAttr(node, 'aria-label', label);
   }
   /** Righe dei poteri temporanei: solo quelli sbloccati, con cariche o secondi. */,
   setPowerups(list) {
-    const node = this.hud.querySelector('.powerups');
+    const node = this._hudNode('.powerups');
     if (!node) return;
     const items = Array.isArray(list) ? list.filter((power) => power && power.unlocked) : [];
     node.classList.toggle('hidden', items.length === 0);
@@ -213,7 +260,7 @@ export const hudScreen = {
     this._setIconStat('.friends', 'friends', `${friends}/${friendsTotal}`, `Amici liberati: ${friends} su ${friendsTotal}`);
     // Nella corsa del giorno gli amici non esistono: il contatore si nasconde
     // invece di restare lì a dire zero su zero.
-    const friendsChip = this.hud.querySelector('.friends');
+    const friendsChip = this._hudNode('.friends');
     if (friendsChip) friendsChip.classList.toggle('hidden', state.friendsHidden === true);
     // I colpi del personaggio: seconda risorsa, separata dalle fette.
     const ammoMax = Math.max(1, Math.floor(Number(state.ammoMax) || 30));
@@ -223,23 +270,23 @@ export const hudScreen = {
       ammoInfinite ? 'Colpi illimitati' : (state.ammoLabel || `Colpi: ${ammo} su ${ammoMax}`));
     this.setPowerups(state.powerups);
     const level = String(state.level || '');
-    const levelNode = this.hud.querySelector('.lvl');
+    const levelNode = this._hudNode('.lvl');
     if (this._levelName !== level) {
       levelNode.textContent = level;
       levelNode.title = level;
       this._levelName = level;
     }
-    levelNode.setAttribute('aria-label', `Livello: ${level}`);
-    const goal = this.hud.querySelector('.goal');
+    this._hudAttr(levelNode, 'aria-label', `Livello: ${level}`);
+    const goal = this._hudNode('.goal');
     goal.classList.toggle('hidden', !state.gemGoal);
-    goal.textContent = `Indizi ${Math.min(state.goalCount ?? state.slices, state.gemGoal || 0)}/${state.gemGoal || 0}`;
-    const timer = this.hud.querySelector('.timer');
+    this._hudText(goal, `Indizi ${Math.min(state.goalCount ?? state.slices, state.gemGoal || 0)}/${state.gemGoal || 0}`);
+    const timer = this._hudNode('.timer');
     timer.classList.toggle('hidden', !Number.isFinite(state.timeLeft));
-    timer.textContent = `Tempo ${timeText(state.timeLeft || 0)}`;
+    this._hudText(timer, Number.isFinite(state.timeLeft) ? `Tempo ${timeText(state.timeLeft)}` : '');
     timer.classList.toggle('urgent', Number.isFinite(state.timeLeft) && state.timeLeft <= 30);
-    const wind = this.hud.querySelector('.wind');
+    const wind = this._hudNode('.wind');
     wind.classList.toggle('hidden', !state.windEnabled);
-    wind.textContent = Math.abs(state.wind || 0) < 0.08 ? 'Vento: calma' : `Vento ${state.wind > 0 ? '+' : '-'}${Math.abs(state.wind).toFixed(1)}`;
+    this._hudText(wind, Math.abs(state.wind || 0) < 0.08 ? 'Vento: calma' : `Vento ${state.wind > 0 ? '+' : '-'}${Math.abs(state.wind).toFixed(1)}`);
     this.setStreak(state.streak);
   }
 

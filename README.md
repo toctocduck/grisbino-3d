@@ -1040,6 +1040,16 @@ Tone e `@tonejs/midi` non sono in `package.json` né in `package-lock.json`, e `
 
 Il limite da dichiarare: qui non c'è browser né uscita audio, quindi la resa timbrica, la differenza percepita tra i kit e il mix non sono stati ascoltati. I test verificano struttura, routing, conteggi di eventi, cancellazione del trasporto, catena dei nodi con un Tone finto e che i campioni di due kit siano davvero diversi, non il suono. Resta anche il limite del motore di riserva: `audio.js` sintetizza gli effetti e i versi ma non conosce i kit, quindi se la CDN di Tone non risponde le musiche di livello tornano senza carattere di zona.
 
+## L'HUD che non riscrive: cosa è cambiato in 0.102.0
+
+`setHud` gira una volta per fotogramma e riscriveva il DOM ogni volta, anche quando niente era cambiato. I tre contatori a icona (fette, amici, colpi) rifacevano testo, ruolo ed etichetta a ogni fotogramma, vite e barra della salute idem, e obiettivo, timer, vento e nome del livello rifacevano il testo anche a numero fermo: sette testi e una decina di attributi per fotogramma, sessanta volte al secondo, più otto `querySelector` per ritrovare nodi che non cambiano mai. Assegnare `textContent` sostituisce il nodo di testo anche quando la stringa è identica, e il browser deve rifare stile e layout della pastiglia: sul telefono è lavoro pagato in frame.
+
+Ora i nodi si cercano una volta e la cache si butta quando cambia il contenitore (`_hudNode`), mentre testo e attributi passano da `_hudText` e `_hudAttr`, che scrivono solo sul cambiamento vero. Quello che si vede non cambia: stessi numeri, stesse etichette per i lettori di schermo, stesse classi. `test-hud-write.mjs` conta le scritture su un DOM finto: sessanta fotogrammi con lo stesso stato fanno zero testi, zero attributi e zero ricerche; un valore cambiato fa una scrittura sola; il timer si aggiorna quando cambia il secondo mostrato, non a ogni frazione; un HUD ricostruito legge i nodi nuovi e non scrive sui vecchi.
+
+Il limite, dichiarato: qui si contano scritture, non millisecondi. Il guadagno di frame su un telefono vero non è misurato, e una parte delle scritture di attributo il browser la assorbe comunque; la voce che pesava è `textContent`, sette volte a fotogramma.
+
+Nello stesso giro `test-boot-save.mjs` chiude un buco della 0.101.0, dove il salvataggio rotto era provato sulla funzione ma non sul bootstrap: ora il test scrive un JSON troncato in `localStorage`, importa `src/main.js`, e controlla che la partita riparta da zero, che la copia rotta resti in `grisbino3d:v1:illeggibile` anche dopo qualche fotogramma, e che l'avviso sia davvero a schermo.
+
 ## Mirino, inquadratura e salvataggio: cosa è cambiato in 0.101.0
 
 I tre difetti che la 0.100.0 aveva lasciato aperti si chiudono qui, e uno dei tre si chiude al contrario di come l'audit lo aveva descritto.
@@ -1078,7 +1088,7 @@ La UI segue la stessa regola. `src/ui.js` sono due righe che riesportano `UI` da
 
 I test non sono stati riscritti per il nuovo layout: leggono `main.js` e `ui.js` con `readAll` di `test-source.mjs`, che concatena il file con la directory omonima, quindi il contratto di un test resta la schermata intera invece del nome del file che la conteneva. La stessa helper espone `importsFrom(testo, nome, file)`, che accetta sia `./x.js` sia `../x.js`, così un test sulle importazioni non dipende da quale dei diciotto file contiene la riga. `test-main-split.mjs` è il test dei confini: diciotto file con un solo export, nessuna importazione fra schermate, nessun nome esportato da due file, ogni `api.<nome>` realmente esistente, le otto variabili condivise senza copie locali, nessun import inutilizzato nel bootstrap, soglia di righe, e la stessa verifica sul lato `src/ui/`. Due controlli guardano la stessa cosa da due lati: `test-main-split.mjs` verifica che nessuna schermata destruttura una funzione che non esiste ancora e che nessun nome di `api` sia usato senza il prefisso, mentre `test-boot.mjs` monta un DOM finto (`test-dom.mjs`) e importa `src/main.js` per davvero, eseguendo il bootstrap e dieci fotogrammi. Il primo dice dove sta l'errore, il secondo lo riproduce: un nome libero dentro una funzione resta invisibile a ogni test che legge soltanto i sorgenti.
 
-Il limite dichiarato: qui non c'è browser né bundler, quindi il comportamento a runtime del gioco unito non è verificato. La verifica è statica (confini, nomi, import, sha dei file), sintattica (`node --check` su ognuno dei diciotto moduli) e con i centotré file di test; il primo caricamento vero lo dice solo la pagina pubblicata.
+Il limite dichiarato: qui non c'è browser né bundler, quindi il comportamento a runtime del gioco unito non è verificato. La verifica è statica (confini, nomi, import, sha dei file), sintattica (`node --check` su ognuno dei diciotto moduli) e con i centocinque file di test; il primo caricamento vero lo dice solo la pagina pubblicata.
 
 ## Struttura
 
