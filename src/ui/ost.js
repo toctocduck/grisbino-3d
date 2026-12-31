@@ -3,6 +3,17 @@ import { OST_MODES, OST_MODE_DEFAULT, ostClock, ostMode, ostSeekRatio } from '..
 import { createOstVisualizer } from '../ost-visualizer.js';
 import { OST_GROUPS, OST_TRACKS, ostTrack } from '../ost.js';
 
+/** Larghezza massima del fumetto della nota: oltre, la riga di testo si perde. */
+const OST_NOTE_WIDTH = 320;
+
+/** Spazio della finestra, con valori di riserva per i test senza browser. */
+function ostViewport() {
+  const win = globalThis.window || {};
+  const width = Math.max(240, Math.floor(Number(win.innerWidth) || 1024));
+  const height = Math.max(240, Math.floor(Number(win.innerHeight) || 768));
+  return { width, height };
+}
+
 // Schermata ost: solo i suoi metodi, nessuno stato condiviso oltre a this.
 export const ostScreen = {
   renderOst(handlers = {}) {
@@ -10,6 +21,8 @@ export const ostScreen = {
     const host = this.ostBody || $('ost-body');
     if (!host) return [];
     this.ostButtons = new Map();
+    this.ostNoteButtons = new Map();
+    this.hideOstNote();
     host.replaceChildren();
     for (const group of OST_GROUPS) {
       const section = element('section', 'ost-group');
@@ -18,15 +31,16 @@ export const ostScreen = {
       if (group.note) section.appendChild(element('p', 'ost-group-note', group.note));
       const list = element('div', 'ost-list');
       for (const track of group.tracks) {
+        // La riga porta i dati; la descrizione teorica, quando c'è, sta dietro
+        // il pulsante «i» in un fumetto. Prima finiva dentro la riga, e c'erano
+        // tracce da 227 caratteri.
+        const item = element('div', 'ost-item');
+        item.dataset.ostItem = track.id;
         const row = element('button', 'ost-row');
         row.type = 'button';
         row.dataset.ostId = track.id;
-        // La riga mostra i dati; la descrizione del brano, quando c'è, sta nel
-        // titolo del pulsante e nella riga di stato del player. Prima finiva
-        // dentro la riga e c'erano tracce da 227 caratteri.
-        const detail = track.note ? `${track.where} · ${track.note}` : track.where;
-        row.setAttribute('aria-label', `${track.name}. ${detail}. Premi per suonare.`);
-        row.title = `${track.name} · ${detail}`;
+        row.setAttribute('aria-label', `${track.name}. ${track.where}. Premi per suonare.`);
+        row.title = `${track.name} · ${track.where}`;
         row.appendChild(element('span', 'ost-caret', '▶'));
         const text = element('span', 'ost-row-text');
         text.appendChild(element('b', '', track.name));
@@ -34,7 +48,10 @@ export const ostScreen = {
         row.appendChild(text);
         row.addEventListener('click', () => this.ostHandlers?.onPlay?.(track));
         this.ostButtons.set(track.id, row);
-        list.appendChild(row);
+        item.appendChild(row);
+        const note = typeof track.note === 'string' ? track.note.trim() : '';
+        if (note) item.appendChild(this.ostNoteButton(track, note));
+        list.appendChild(item);
       }
       section.appendChild(list);
       host.appendChild(section);
@@ -44,7 +61,114 @@ export const ostScreen = {
     if (count) count.textContent = `${OST_TRACKS.length} tracce in ${OST_GROUPS.length} gruppi`;
     return OST_TRACKS;
   }
-
+,
+  /**
+   * Il pulsante «i» di una riga con descrizione. Non è un pulsante dentro un
+   * pulsante: sta accanto alla riga, nello stesso contenitore, quindi il tocco
+   * sull'uno non fa partire la traccia dell'altra. Sul mouse il fumetto si apre
+   * al passaggio, sul dito al tocco, da tastiera con Invio o Spazio.
+   */
+  ostNoteButton(track, note) {
+    const info = element('button', 'ost-info', 'i');
+    info.type = 'button';
+    info.dataset.ostNote = track.id;
+    info.setAttribute('aria-expanded', 'false');
+    info.setAttribute('aria-label', `Dettagli su ${track.name}`);
+    info.title = 'Dettagli del brano';
+    info.addEventListener('click', (event) => {
+      event?.stopPropagation?.();
+      this.toggleOstNote(info, note);
+    });
+    info.addEventListener('pointerenter', () => { if (!this.ostNotePinned) this.showOstNote(info, note); });
+    info.addEventListener('pointerleave', () => { if (!this.ostNotePinned) this.hideOstNote(); });
+    info.addEventListener('focus', () => { if (!this.ostNotePinned) this.showOstNote(info, note); });
+    info.addEventListener('blur', () => { if (!this.ostNotePinned) this.hideOstNote(); });
+    if (!this.ostNoteButtons) this.ostNoteButtons = new Map();
+    this.ostNoteButtons.set(track.id, info);
+    return info;
+  }
+,
+  /**
+   * Mostra il fumetto sotto il pulsante che l'ha chiesto, in posizione fissa:
+   * dentro `.ost-body`, che scorre, un fumetto assoluto verrebbe tagliato dal
+   * bordo. La larghezza è chiusa e il testo va a capo, così su un telefono
+   * resta leggibile senza sbordare.
+   */
+  showOstNote(anchor, text) {
+    const bubble = this.ostBubbleNode || this.createOstBubble();
+    if (!bubble || !anchor || !text) return null;
+    this.watchOstNote();
+    const view = ostViewport();
+    const rect = anchor.getBoundingClientRect?.() || {};
+    bubble.textContent = text;
+    bubble.hidden = false;
+    const width = Math.min(OST_NOTE_WIDTH, Math.max(200, view.width - 24));
+    bubble.style.width = `${width}px`;
+    const height = Number(bubble.getBoundingClientRect?.()?.height) || 0;
+    const right = Number(rect.right) || (Number(rect.left) || 0) + (Number(rect.width) || 0);
+    const left = Math.max(12, Math.min(right - width, view.width - width - 12));
+    const below = (Number(rect.bottom) || 0) + 8;
+    const above = (Number(rect.top) || 0) - height - 8;
+    const top = below + height > view.height - 12 && above > 12 ? above : below;
+    bubble.style.left = `${Math.round(left)}px`;
+    bubble.style.top = `${Math.round(top)}px`;
+    bubble.setAttribute('aria-hidden', 'false');
+    this.ostNoteAnchor = anchor;
+    this.ostNoteButtons?.forEach((button) => button.setAttribute('aria-expanded', String(button === anchor)));
+    return bubble;
+  }
+,
+  /** Un clic sul pulsante apre il fumetto e lo lascia aperto; un altro lo chiude. */
+  toggleOstNote(anchor, text) {
+    this.watchOstNote();
+    if (this.ostNotePinned && this.ostNoteAnchor === anchor) {
+      this.hideOstNote();
+      return null;
+    }
+    this.ostNotePinned = true;
+    return this.showOstNote(anchor, text);
+  }
+,
+  /** Chiude il fumetto e rimette tutti i pulsanti a «chiuso». */
+  hideOstNote() {
+    this.ostNotePinned = false;
+    this.ostNoteAnchor = null;
+    if (this.ostBubbleNode) {
+      this.ostBubbleNode.hidden = true;
+      this.ostBubbleNode.setAttribute('aria-hidden', 'true');
+    }
+    this.ostNoteButtons?.forEach((button) => button.setAttribute('aria-expanded', 'false'));
+    return null;
+  }
+,
+  /** Un fumetto solo per tutto il pannello, in fondo al documento. */
+  createOstBubble() {
+    const host = globalThis.document?.body;
+    if (!host) return null;
+    const bubble = element('div', 'ost-bubble');
+    bubble.hidden = true;
+    bubble.setAttribute('role', 'tooltip');
+    bubble.setAttribute('aria-hidden', 'true');
+    host.appendChild(bubble);
+    this.ostBubbleNode = bubble;
+    return bubble;
+  }
+,
+  /**
+   * Scorrimento, ridimensionamento e Esc chiudono il fumetto: un fumetto
+   * ancorato a una riga che si è spostata indicherebbe il vuoto.
+   */
+  watchOstNote() {
+    if (this.ostNoteWatched) return;
+    const doc = globalThis.document;
+    if (!doc?.addEventListener) return;
+    this.ostNoteWatched = true;
+    doc.addEventListener('keydown', (event) => {
+      if (event?.key === 'Escape') this.hideOstNote();
+    }, true);
+    doc.addEventListener('scroll', () => this.hideOstNote(), true);
+    globalThis.window?.addEventListener?.('resize', () => this.hideOstNote());
+  }
   /**
    * I cinque modi di ripetizione e i quattro comandi di trasporto. I pulsanti
    * sono simboli con un'etichetta accessibile: play, stop, indietro e avanti.
@@ -384,8 +508,9 @@ export const ostScreen = {
     const now = $('ost-now');
     if (now) now.textContent = track ? track.name : 'Niente in riproduzione';
     const meta = $('ost-now-meta');
-    // Il player ha lo spazio che la riga non ha: qui la descrizione ci sta.
-    if (meta) meta.textContent = track ? (track.note ? `${track.where} · ${track.note}` : track.where) : 'Scegli una traccia dall\'elenco.';
+    // Qui restano i dati della traccia: la descrizione teorica sta nel fumetto
+    // del pulsante «i», dove chi la cerca la trova, e non si ripete a ogni brano.
+    if (meta) meta.textContent = track ? track.where : 'Scegli una traccia dall\'elenco.';
     const stop = $('btn-ost-stop');
     if (stop) stop.disabled = !track;
     // La barra riparte da zero quando si cambia traccia o si ferma tutto.

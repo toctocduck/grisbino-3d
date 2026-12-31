@@ -61,6 +61,9 @@ class MockElement {
 }
 
 const elements = new Map();
+// Il documento finto registra i gestori globali: servono a provare che Esc e
+// lo scorrimento chiudono il fumetto della nota.
+const docListeners = new Map();
 globalThis.document = {
   getElementById(id) {
     if (!elements.has(id)) elements.set(id, new MockElement('div'));
@@ -69,8 +72,22 @@ globalThis.document = {
   createElement(tag) { return new MockElement(tag); },
   createElementNS(namespace, tag) { return new MockElement(tag); },
   querySelectorAll() { return []; },
+  addEventListener(type, handler) { docListeners.set(type, handler); },
+  removeEventListener(type) { docListeners.delete(type); },
   body: new MockElement('body'),
   activeElement: null,
+};
+function fireDocument(type, event = {}) {
+  assert.ok(docListeners.has(type), `nessun gestore «${type}» sul documento`);
+  docListeners.get(type)(event);
+}
+// La finestra finta è quella di un telefono stretto: il fumetto deve starci.
+const winListeners = new Map();
+globalThis.window = {
+  innerWidth: 390,
+  innerHeight: 780,
+  addEventListener(type, handler) { winListeners.set(type, handler); },
+  removeEventListener(type) { winListeners.delete(type); },
 };
 
 const { UI } = await import('./src/ui.js');
@@ -302,6 +319,144 @@ test('aprire il pannello azzera la barra e riporta il play a fermo', () => {
   assert.equal(document.getElementById('btn-ost-play').dataset.state, 'idle');
   assert.equal(document.getElementById('ost-progress-fill').style.width, '0.00%');
   assert.equal(document.getElementById('ost-progress').getAttribute('aria-valuenow'), '0');
+});
+
+test('solo le tracce con descrizione hanno il pulsante «i», accanto alla riga', () => {
+  ui.renderOst({ onPlay: () => {} });
+  const noted = OST_TRACKS.filter((track) => track.note);
+  assert.ok(noted.length >= 15, `tracce con nota: ${noted.length}`);
+  const infoButtons = body.querySelectorAll('.ost-info');
+  assert.equal(infoButtons.length, noted.length, `pulsanti «i»: ${infoButtons.length}`);
+  // Il pulsante sta nello stesso contenitore della riga, non dentro la riga:
+  // un pulsante dentro un pulsante non si preme.
+  for (const button of infoButtons) {
+    assert.equal(button.tagName, 'BUTTON');
+    assert.equal(button.textContent, 'i');
+    const item = button.parentNode;
+    assert.ok(item.classList.contains('ost-item'), 'il pulsante non ha il contenitore');
+    assert.equal(item.children.length, 2, `elementi nel contenitore: ${item.children.length}`);
+    const row = item.children.find((child) => child.classList.contains('ost-row'));
+    assert.ok(row && row.tagName === 'BUTTON');
+    assert.equal(row.parentNode, item, 'la riga è finita dentro un pulsante');
+    assert.ok(row.querySelectorAll('.ost-info').length === 0, 'il pulsante «i» è dentro la riga');
+    assert.ok(row.querySelectorAll('button').length === 0, 'la riga contiene un pulsante');
+  }
+});
+
+test('il pulsante «i» dichiara lo stato e a quale brano appartiene', () => {
+  ui.renderOst({ onPlay: () => {} });
+  const track = OST_TRACKS.find((item) => item.note);
+  const info = body.querySelector(`.ost-info[data-ost-note="${track.id}"]`)
+    || body.querySelectorAll('.ost-info').find((button) => button.dataset.ostNote === track.id);
+  assert.ok(info, `manca il pulsante di ${track.id}`);
+  assert.equal(info.getAttribute('aria-expanded'), 'false');
+  assert.ok(info.getAttribute('aria-label').includes(track.name), `etichetta: ${info.getAttribute('aria-label')}`);
+  assert.ok(info.title.length > 3, 'manca il suggerimento del pulsante');
+});
+
+test('il clic sull «i» apre il fumetto e non fa partire la traccia', () => {
+  const played = [];
+  ui.renderOst({ onPlay: (item) => played.push(item.id) });
+  const track = OST_TRACKS.find((item) => item.note);
+  const info = body.querySelectorAll('.ost-info').find((button) => button.dataset.ostNote === track.id);
+  info.rect = { left: 300, right: 326, top: 400, bottom: 426, width: 26, height: 26 };
+  info.click();
+  assert.deepEqual(played, [], 'il tocco sull «i» ha fatto partire la traccia');
+  const bubble = document.body.querySelector('.ost-bubble');
+  assert.ok(bubble, 'il fumetto non è nato in fondo al documento');
+  assert.equal(bubble.getAttribute('role'), 'tooltip');
+  assert.equal(bubble.hidden, false, 'il fumetto è rimasto chiuso');
+  assert.equal(bubble.textContent, track.note);
+  assert.equal(info.getAttribute('aria-expanded'), 'true');
+  // Un solo fumetto acceso per volta: gli altri pulsanti sono chiusi.
+  const open = body.querySelectorAll('.ost-info').filter((button) => button.getAttribute('aria-expanded') === 'true');
+  assert.equal(open.length, 1, `pulsanti accesi: ${open.length}`);
+  // Il secondo clic chiude.
+  info.click();
+  assert.equal(bubble.hidden, true, 'il secondo clic non ha chiuso il fumetto');
+  assert.equal(info.getAttribute('aria-expanded'), 'false');
+});
+
+test('il fumetto resta dentro la finestra, anche su un telefono stretto', () => {
+  ui.renderOst({ onPlay: () => {} });
+  const track = OST_TRACKS.find((item) => item.note);
+  const info = body.querySelectorAll('.ost-info').find((button) => button.dataset.ostNote === track.id);
+  info.rect = { left: 360, right: 386, top: 200, bottom: 226, width: 26, height: 26 };
+  info.click();
+  const bubble = document.body.querySelector('.ost-bubble');
+  const width = Number(String(bubble.style.width).replace('px', ''));
+  const left = Number(String(bubble.style.left).replace('px', ''));
+  const top = Number(String(bubble.style.top).replace('px', ''));
+  assert.ok(width > 180 && width <= 320, `larghezza del fumetto: ${bubble.style.width}`);
+  assert.ok(left >= 0 && left + width <= 390, `fumetto fuori a destra: ${left} + ${width}`);
+  assert.ok(top > 226, `il fumetto non sta sotto il pulsante: ${top}`);
+  // Il fumetto non si prende il tocco: la riga sotto resta cliccabile.
+  assert.equal(bubble.classList.contains('ost-bubble'), true);
+});
+
+test('il passaggio del mouse apre e chiude il fumetto, il clic lo appunta', () => {
+  ui.renderOst({ onPlay: () => {} });
+  const track = OST_TRACKS.find((item) => item.note);
+  const info = body.querySelectorAll('.ost-info').find((button) => button.dataset.ostNote === track.id);
+  info.fire('pointerenter', {});
+  const node = document.body.querySelector('.ost-bubble');
+  assert.ok(node, 'il fumetto non esiste');
+  assert.equal(node.hidden, false, 'il passaggio del mouse non ha aperto il fumetto');
+  info.fire('pointerleave', {});
+  assert.equal(node.hidden, true, 'il fumetto è rimasto aperto dopo il mouse fuori');
+  // Appuntato col clic, il mouse fuori non lo chiude più.
+  info.click();
+  info.fire('pointerleave', {});
+  assert.equal(node.hidden, false, 'il fumetto appuntato si è chiuso da solo');
+  // Il fumetto è uno solo per tutto il pannello: le riaperture riusano il nodo.
+  assert.equal(document.body.children.length, 1, `fumetti nel documento: ${document.body.children.length}`);
+  ui.hideOstNote();
+  assert.equal(node.hidden, true, 'hideOstNote non ha chiuso il fumetto');
+});
+
+test('Esc, scorrimento e ridimensionamento chiudono il fumetto', () => {
+  ui.renderOst({ onPlay: () => {} });
+  const track = OST_TRACKS.find((item) => item.note);
+  const info = body.querySelectorAll('.ost-info').find((button) => button.dataset.ostNote === track.id);
+  info.click();
+  const bubble = document.body.querySelector('.ost-bubble');
+  assert.equal(bubble.hidden, false);
+  fireDocument('keydown', { key: 'Escape' });
+  assert.equal(bubble.hidden, true, 'Esc non ha chiuso il fumetto');
+  // Un tasto qualsiasi non lo chiude.
+  info.click();
+  fireDocument('keydown', { key: 'a' });
+  assert.equal(bubble.hidden, false, 'un tasto qualsiasi ha chiuso il fumetto');
+  fireDocument('scroll', {});
+  assert.equal(bubble.hidden, true, 'lo scorrimento non ha chiuso il fumetto');
+  info.click();
+  assert.ok(winListeners.has('resize'), 'manca il gestore del ridimensionamento');
+  winListeners.get('resize')({});
+  assert.equal(bubble.hidden, true, 'il ridimensionamento non ha chiuso il fumetto');
+});
+
+test('la riga tiene i dati e la nota non finisce nei suggerimenti', () => {
+  ui.renderOst({ onPlay: () => {} });
+  for (const track of OST_TRACKS) {
+    const row = body.querySelectorAll('.ost-row').find((node) => node.dataset.ostId === track.id);
+    assert.ok(row, `manca la riga di ${track.id}`);
+    assert.equal(row.getAttribute('aria-label'), `${track.name}. ${track.where}. Premi per suonare.`);
+    assert.equal(row.title, `${track.name} · ${track.where}`);
+    if (track.note) {
+      assert.equal(row.getAttribute('aria-label').includes(track.note.slice(0, 24)), false, `nota nell etichetta di ${track.id}`);
+      assert.equal(row.title.includes(track.note.slice(0, 24)), false, `nota nel titolo di ${track.id}`);
+    }
+  }
+});
+
+test('la traccia in ascolto scrive la riga di dati, non la descrizione', () => {
+  ui.renderOst({ onPlay: () => {} });
+  const target = OST_TRACKS.find((track) => track.note);
+  const meta = document.getElementById('ost-now-meta');
+  ui.setOstPlaying(target.id);
+  assert.equal(meta.textContent, target.where, `riga in ascolto: ${meta.textContent}`);
+  assert.equal(meta.textContent.includes(target.note.slice(0, 24)), false);
+  ui.setOstPlaying(null);
 });
 
 console.log(`\n${passed} test del pannello OST passati`);

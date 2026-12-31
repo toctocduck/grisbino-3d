@@ -186,7 +186,15 @@ test('le cinque variazioni di Jingle Balls portano le tappe in cui suonano', () 
     assert.equal(track.bpm, ZONE0_BPM);
     assert.equal(track.seconds, ZONE0_LENGTH);
     // La frase sui timbri sta nel `note`: la riga dell'elenco tiene i dati.
-    assert.ok(`${track.where} ${track.note}`.includes(ZONE0_VARIANTS[index].name), `variazione ${index}: timbro assente`);
+    // La variante zero si chiama «base» e non dice niente: la sua nota spiega
+    // la griglia che resta uguale nelle altre quattro.
+    assert.equal(typeof track.note, 'string', `variazione ${index}: nota assente`);
+    if (index === 0) {
+      assert.ok(track.note.includes('La griglia com'), `variazione 0: nota senza griglia (${track.note})`);
+    } else {
+      const timbri = ZONE0_VARIANTS[index].name.replace(/^boss:\s*/, '');
+      assert.ok(track.note.includes(timbri), `variazione ${index}: timbro assente (${track.note})`);
+    }
     assert.equal(/[.!?]\s/.test(track.where), false, `variazione ${index}: frase nella riga (${track.where})`);
     assert.ok(track.where.includes('110 BPM'));
   }

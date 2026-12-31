@@ -194,6 +194,21 @@ function levelTrack(level) {
   };
 }
 
+/**
+ * La spiegazione di una variazione di «Jingle Balls». Il nome della variante
+ * dice già quali timbri cambiano, ma da solo non spiega che cosa resta fermo:
+ * la frase aggiunge proprio quello, perché il fumetto del pannello serve a chi
+ * vuole capire la differenza, non a chi legge un'etichetta.
+ */
+function zone0Note(spec) {
+  const timbri = String(spec?.name || '').replace(/^boss:\s*/, '');
+  if (!timbri || timbri === 'base') {
+    return 'La griglia com’è: basso e lead a triangolo, batteria senza sostituzioni, nessun filtro. Le altre quattro variazioni cambiano timbri e colpi: questa è il metro con cui si sente la differenza.';
+  }
+  const head = String(spec.name).startsWith('boss') ? 'La versione del boss' : 'Variazione di timbri';
+  return `${head}: ${timbri}. Le note sono le stesse della griglia, cambia il vestito e il peso.`;
+}
+
 /** Le cinque variazioni di «Jingle Balls», con le tappe in cui suonano. */
 function zone0Tracks() {
   return ZONE0_VARIANTS.map((spec, index) => {
@@ -208,10 +223,12 @@ function zone0Tracks() {
       bpm: ZONE0_BPM,
       seconds: ZONE0_LENGTH,
       // La frase sui timbri è una descrizione, non un dato: sta nel `note`,
-      // che il pannello mostra quando la traccia suona. La riga dell'elenco
-      // resta un'informazione sola, come tutte le altre.
+      // che il pannello apre in un fumetto dal pulsante «i». La riga
+      // dell'elenco resta un'informazione sola, come tutte le altre.
       where: `«${OPENING_TUNE}» · variazione ${index + 1}/${ZONE0_VARIANTS.length} · ${ZONE0_BARS} battute in ${ZONE0_BEATS_PER_BAR}/4 · ${ZONE0_BPM} BPM · ${ostSeconds(ZONE0_LENGTH)}${used.length ? ` · tappe: ${used.map((level) => level.name).join(', ')}` : ''}`,
-      note: spec.name,
+      // «base» da sola non spiega niente: la variante zero si descrive con
+      // quello che non cambia, che è il metro delle altre quattro.
+      note: zone0Note(spec),
     };
   });
 }
