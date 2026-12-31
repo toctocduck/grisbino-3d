@@ -50,13 +50,14 @@ export const TOP_DEFAULTS = Object.freeze({
   maxHeight: 30,
 });
 
-/** Le due modalità. `spalla` è quella storica, dietro al personaggio. */
-export const CAMERA_MODES = Object.freeze(['spalla', 'alto']);
-
-/** Qualsiasi cosa non sia esattamente «alto» vale «spalla»: una preferenza rotta non rompe il gioco. */
-export function normalizeCameraMode(value) {
-  return value === 'alto' ? 'alto' : 'spalla';
-}
+/**
+ * L'elenco delle viste e la normalizzazione dei loro nomi vivono in
+ * src/camera-views.js, insieme alle due viste nuove. Qui restano i nomi
+ * storici, perché questo file è nato con la sola vista dall'alto e il resto del
+ * codice li conosce così: rinominarli avrebbe voluto dire toccare mezza
+ * partita per un cambio di parola.
+ */
+export { VIEW_IDS as CAMERA_MODES, normalizeViewMode as normalizeCameraMode } from './camera-views.js';
 
 const finite = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));

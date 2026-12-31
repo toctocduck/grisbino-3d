@@ -7,7 +7,11 @@ import * as THREE from 'three';
 import { ThirdPersonCamera, scaleFraming } from '../camera.js';
 import { StickyAim } from '../camera-sticky.js';
 import { loadCameraMode, loadCameraSticky, saveCameraMode, saveCameraSticky } from '../camera-prefs.js';
-import { CAMERA_MODES, dampYaw, normalizeCameraMode, orbitYaw, topHeightFor, topPose, topViewYaw } from '../camera-top.js';
+import { dampYaw, orbitYaw, topHeightFor, topPose, topViewYaw } from '../camera-top.js';
+import {
+  VIEW_IDS, isoPose, levelSpan, normalizeViewMode, orthoFrame, portalYawFor,
+  sideDistanceFor, sidePose, viewCenteringAllowed, viewInputYaw, viewIsOrtho, viewSpec,
+} from '../camera-views.js';
 import { reticlePoint, reticleScreen, reticleVisible } from '../reticle.js';
 
 export function createCameraScreen(api) {
@@ -16,6 +20,89 @@ const cameraRig = new ThirdPersonCamera(camera);
 // Un vettore solo per il mirino: riusarlo evita un'allocazione per fotogramma.
 const reticleVector = new THREE.Vector3();
 const cameraHeight = cameraRig.options.height;
+
+/* ---------- la telecamera delle due viste tecniche ---------- */
+// Ortografica e separata da quella di gioco: la prospettiva e l'ortografica non
+// si raggiungono cambiando un parametro, sono due proiezioni diverse. Tenerle
+// in vita entrambe evita di ricreare la camera a ogni cambio di vista, e il
+// disegno sceglie quale delle due usare (`drawCamera`).
+const orthoCamera = new THREE.OrthographicCamera(-11, 11, 11, -11, 0.1, 400);
+orthoCamera.position.set(0, 20, 20);
+// Stati in cui una vista tecnica vale: quelli in cui si vede il livello. Il
+// cinema resta fuori apposta, perché lì la telecamera la muove il copione, e i
+// minigiochi hanno una scena loro.
+const ORTHO_STATES = new Set([
+  'play', 'paused', 'saves', 'complete', 'failed', 'gameover',
+  'waves', 'wavesover', 'bossrush', 'bossrushover', 'dailyover',
+]);
+
+/**
+ * Ingombro del livello, letto una volta per mondo: le piattaforme non si
+ * spostano, e ricalcolarlo a ogni fotogramma sarebbe lavoro inutile su una
+ * lista che cambia solo quando si cambia tappa.
+ */
+let spanWorld = null;
+let spanCache = levelSpan([]);
+function levelSpanCached() {
+  if (spanWorld !== g.world) { spanWorld = g.world; spanCache = levelSpan(g.world?.platforms || []); }
+  return spanCache;
+}
+
+/**
+ * Le due viste ortografiche hanno un'altezza visibile fissa: la finestra dice
+ * solo quante unità di mondo ci stanno in orizzontale. L'ingrandimento del
+ * personaggio (i codici gigante e piccolo) scala anche questa, altrimenti con
+ * «gigante» la testa uscirebbe dal campo come nella vista dall'alto.
+ */
+function applyOrthoFrame(scale = 1) {
+  const frame = orthoFrame(cameraMode.id, camera.aspect, scale);
+  if (orthoCamera.left === -frame.halfWidth && orthoCamera.top === frame.halfHeight) return frame;
+  orthoCamera.left = -frame.halfWidth; orthoCamera.right = frame.halfWidth;
+  orthoCamera.top = frame.halfHeight; orthoCamera.bottom = -frame.halfHeight;
+  orthoCamera.updateProjectionMatrix();
+  return frame;
+}
+
+/**
+ * La nebbia del livello è tarata per una telecamera a pochi metri di distanza:
+ * nelle viste tecniche la camera sta decine di unità indietro e il livello
+ * sarebbe tutto grigio. Invece di riscrivere le distanze a ogni tappa, la
+ * nebbia si mette da parte e si rimette al ritorno. Se nel frattempo il livello
+ * ne ha installata una nuova, quella vecchia si scarta.
+ */
+let parkedFog = null;
+function syncFog(ortho) {
+  if (ortho) {
+    if (g.scene?.fog) { parkedFog = g.scene.fog; g.scene.fog = null; }
+    return;
+  }
+  if (!parkedFog) return;
+  if (!g.scene?.fog) g.scene.fog = parkedFog;
+  parkedFog = null;
+}
+
+/**
+ * Il portale (e le porte dei minigiochi) si girano verso la telecamera nelle due
+ * viste tecniche: un anello guardato di fianco è una barretta, e l'uscita del
+ * livello deve leggersi da lontano. Nelle viste 3D restano come sono modellati,
+ * perché lì il giocatore arriva dal lato giusto.
+ */
+function orientPortals(cam) {
+  const targets = [g.portal, ...(g.doors || [])];
+  for (const entity of targets) {
+    const mesh = entity?.mesh;
+    if (!mesh?.position || !mesh.rotation) continue;
+    const yaw = portalYawFor(cameraMode.id, mesh.position, cam.position);
+    mesh.rotation.y = yaw === null ? 0 : yaw;
+  }
+}
+
+/** La camera con cui si disegna: quella di gioco o l'ortografica della vista. */
+function drawCamera() {
+  const ortho = viewIsOrtho(cameraMode.id) && ORTHO_STATES.has(g.state);
+  syncFog(ortho);
+  return ortho ? orthoCamera : camera;
+}
 
 /* ---------- camera agganciata ---------- */
 // La preferenza vive fuori da g: vale per ogni livello e per le ondate, e si
@@ -28,11 +115,27 @@ const cameraSticky = { on: loadCameraSticky() };
 const stickyAim = new StickyAim();
 
 /* ---------- modalità della camera ---------- */
-// Due inquadrature sullo stesso gioco, non due giochi: «spalla» è quella
-// storica, «alto» guarda il personaggio dall'alto con l'avanti verso l'alto
-// dello schermo, come in GTA 2. La scelta vale per tutti i livelli e si salva
-// accanto all'aggancio, in src/camera-prefs.js.
-const cameraMode = { id: normalizeCameraMode(loadCameraMode()) };
+// Quattro inquadrature sullo stesso gioco, non quattro giochi: «spalla» è quella
+// storica, «alto» guarda il personaggio dal cielo con l'avanti verso l'alto
+// dello schermo come in GTA 2, «due-d» guarda il livello di fianco e la
+// «iso» lo guarda di tre quarti. Le ultime due sono ortografiche. La scelta vale
+// per tutti i livelli e si salva accanto alla centratura, in
+// src/camera-prefs.js; la matematica delle due nuove sta in
+// src/camera-views.js.
+const cameraMode = {
+  id: normalizeViewMode(loadCameraMode()),
+  get ortho() { return viewIsOrtho(this.id); },
+  get spec() { return viewSpec(this.id); },
+};
+
+/**
+ * La centratura automatica vale solo nella vista da dietro: nelle altre non
+ * c'è un «dietro» da inseguire. La preferenza salvata resta, quindi tornando
+ * alla 3D da dietro si ritrova la scelta di prima invece di doverla rifare.
+ */
+function stickyOn() {
+  return cameraSticky.on === true && viewCenteringAllowed(cameraMode.id);
+}
 // Imbardata della camera dall'alto: insegue quella del personaggio, smorzata.
 // Con la mappa delle collisioni non c'entra nulla: è solo un angolo.
 let topYaw = 0;
@@ -50,7 +153,7 @@ let topOrbit = 0;
  * premuta resta ferma finché non cambia il settore della croce.
  */
 function movementYaw() {
-  if (!cameraSticky.on && cameraMode.id !== 'alto') return api.camYaw;
+  if (!stickyOn() && cameraMode.id !== 'alto') return api.camYaw;
   return stickyAim.yawFor(api.camYaw, input.movement());
 }
 
@@ -59,72 +162,95 @@ function resetCameraBehind(position = g.player?.p, facing = g.player?.facing ?? 
   topYaw = Number(facing) || 0;
   topOrbit = 0;
   if (!position) { api.camYaw = 0; topYaw = 0; stickyAim.reset(api.camYaw); return api.camYaw; }
-  cameraRig.reset(position, facing, cameraSticky.on);
+  cameraRig.reset(position, facing, stickyOn());
   api.camYaw = cameraRig.baseYaw;
   stickyAim.reset(api.camYaw);
   return api.camYaw;
 }
 
 /**
- * Riga della pausa per la vista dall'alto: spuntata quando è accesa, nascosta
- * nella pausa dei minigiochi, dove la camera è un'altra. Se il pannello non ha
- * la riga (una versione vecchia dell'HTML) non succede nulla: la modalità si
- * cambia lo stesso con il tasto.
+ * Le due tendine della visuale (pausa e impostazioni) e la riga della
+ * centratura: spuntata quando è accesa, spenta e bloccata quando la vista non
+ * la prevede, nascosta nella pausa dei minigiochi, dove la camera è un'altra.
+ * Se l'HTML è di una versione vecchia e i nodi mancano, non succede nulla: la
+ * vista si cambia lo stesso col tasto V.
  */
 function syncCameraModeRow(visible = true) {
-  // Due caselle per la stessa preferenza: la pausa e le impostazioni. Quella
-  // che manca (HTML vecchio) si salta senza rompere niente.
-  const on = cameraMode.id === 'alto';
-  for (const [boxId, rowId] of [['btn-pause-camera-top', 'pause-topdown-row'], ['set-camera-top', 'set-topdown-row']]) {
+  const spec = cameraMode.spec;
+  ui.setCameraView?.(cameraMode.id, { note: spec.note });
+  ui.setCameraSticky?.(stickyOn(), visible, !viewCenteringAllowed(cameraMode.id));
+  for (const [boxId, rowId] of [['btn-pause-camera-view', 'pause-view-row'], ['set-camera-view', 'set-view-row']]) {
     const box = document.getElementById(boxId);
     if (!box) continue;
-    box.checked = on;
-    box.setAttribute('aria-checked', on ? 'true' : 'false');
     const row = document.getElementById(rowId) || box;
-    row.classList.toggle('active', on);
     row.classList.toggle('hidden', visible === false);
   }
   return cameraMode.id;
 }
 
 /**
- * Passa da «spalla» ad «alto» e viceversa. Il cambio è immediato: la posizione
- * non viene interpolata, perché una telecamera che scende a metà fra i due assi
- * guarderebbe il personaggio di sbieco senza mostrare né il davanti né l'alto.
+ * Il cambio di vista è immediato: la posizione non viene interpolata, perché una
+ * telecamera che si ferma a metà fra due proiezioni diverse guarderebbe il
+ * personaggio di sbieco senza mostrare né una cosa né l'altra.
  */
-function toggleCameraMode() {
-  const index = Math.max(0, CAMERA_MODES.indexOf(cameraMode.id));
-  cameraMode.id = normalizeCameraMode(CAMERA_MODES[(index + 1) % CAMERA_MODES.length]);
-  saveCameraMode(cameraMode.id);
-  syncCameraModeRow();
-  if (cameraMode.id === 'alto') {
+function setCameraMode(id) {
+  const next = normalizeViewMode(id);
+  if (next === cameraMode.id) { syncCameraModeRow(); return cameraMode.id; }
+  cameraMode.id = next;
+  saveCameraMode(next);
+  const spec = cameraMode.spec;
+  if (next === 'alto') {
     topYaw = Number(g.player?.facing) || 0;
     topOrbit = 0;
     api.camYaw = topYaw;
     stickyAim.reset(api.camYaw);
-    ui.toast('Vista dall\'alto: la telecamera guarda il personaggio dal cielo, e il mouse le gira intorno restando su di lui. Le direzioni restano quelle dello schermo. Si torna indietro con V o dalla pausa.', 3400);
+  } else if (viewIsOrtho(next)) {
+    // Nelle viste tecniche l'imbardata non insegue niente: è quella che legge i
+    // comandi, e resta fissa finché si resta nella vista.
+    api.camYaw = viewInputYaw(next);
+    stickyAim.reset(api.camYaw);
   } else {
     resetCameraBehind();
-    ui.toast('Vista da dietro le spalle: la telecamera torna a filo del personaggio.', 3000);
   }
+  // Il portale cambia padrone subito, non al primo fotogramma della nuova
+  // vista: passando da una vista tecnica alla 3D deve rigirarsi all'istante.
+  orientPortals(viewIsOrtho(next) ? orthoCamera : camera);
+  syncCameraModeRow();
+  const suffix = viewCenteringAllowed(next) ? '' : ' La centratura automatica resta salvata e torna con la vista da dietro le spalle.';
+  ui.toast(`Visuale ${spec.short}: ${spec.note}${suffix}`, 3600);
   return cameraMode.id;
 }
 
+/** Il tasto V: gira fra le quattro viste nell'ordine dell'elenco. */
+function toggleCameraMode() {
+  const index = Math.max(0, VIEW_IDS.indexOf(cameraMode.id));
+  return setCameraMode(VIEW_IDS[(index + 1) % VIEW_IDS.length]);
+}
+
 /**
- * Accende o spegne la camera agganciata. Il pulsante della pausa mostra lo
+ * Accende o spegne la centratura automatica. Il pulsante della pausa mostra lo
  * stato, e con il controller si raggiunge con la croce direzionale e si
  * conferma con A: è l'unico modo che ha chi gioca senza stick destro.
+ *
+ * Fuori dalla vista da dietro non c'è niente da centrare: la richiesta viene
+ * rifiutata con una riga che spiega perché, invece di accendere una preferenza
+ * che non avrebbe effetto.
  */
 function toggleCameraSticky() {
+  if (!viewCenteringAllowed(cameraMode.id)) {
+    ui.toast('La centratura automatica si accende solo con la visuale 3D da dietro le spalle: qui la telecamera è fissa sulla vista.', 3200);
+    ui.setCameraSticky(stickyOn(), true, true);
+    return cameraSticky.on;
+  }
   cameraSticky.on = !cameraSticky.on;
   saveCameraSticky(cameraSticky.on);
-  ui.setCameraSticky(cameraSticky.on);
+  ui.setCameraSticky(stickyOn(), true, false);
   // Accesa o spenta, si riparte dalla visuale che si sta guardando: nessuna
   // giravolta improvvisa al momento del cambio.
   stickyAim.reset(api.camYaw);
   ui.toast(cameraSticky.on
-    ? 'Camera agganciata: le direzioni girano il personaggio e la visuale gli resta dietro. È la modalità per frecce e croce del controller.'
-    : 'Camera libera: si inclina con il mouse o con lo stick destro.', 3200);
+    ? 'Centratura automatica accesa: le direzioni girano il personaggio e la visuale gli resta dietro. È la modalità per frecce e croce del controller.'
+    : 'Centratura automatica spenta: la visuale si inclina con il mouse o con lo stick destro.', 3200);
   return cameraSticky.on;
 }
 
@@ -195,16 +321,51 @@ function updateCamera(dt) {
     playerLight.position.copy(player.p).add(new THREE.Vector3(0, 3, 0));
     return;
   }
-  // Tornando dietro le spalle l'alto della camera deve essere di nuovo il cielo,
-  // altrimenti la vista resta coricata su un fianco.
+  // Viste tecniche: ortografica, nessun rig, nessuno swipe, nessuna collisione.
+  // La camera segue il personaggio in Z e in Y (le due direzioni dello schermo)
+  // e resta ferma in X, che è la profondità: se inseguisse anche quella, il
+  // movimento verso il fondo non si vedrebbe più.
+  if (viewIsOrtho(cameraMode.id)) {
+    const span = levelSpanCached();
+    const pose = cameraMode.id === 'due-d'
+      ? sidePose(
+        { x: player.p.x, y: player.p.y, z: player.p.z, anchorX: span.centerX },
+        { distance: sideDistanceFor(span.halfSpanX) },
+      )
+      : isoPose({ x: player.p.x, y: player.p.y, z: player.p.z });
+    orthoCamera.position.set(pose.position.x, pose.position.y, pose.position.z);
+    orthoCamera.up.set(pose.up.x, pose.up.y, pose.up.z);
+    orthoCamera.lookAt(pose.target.x, pose.target.y, pose.target.z);
+    applyOrthoFrame(framing.top);
+    // Il portale si gira verso questa telecamera: da qui l'anello si vedrebbe
+    // di taglio.
+    orientPortals(orthoCamera);
+    const yaw = viewInputYaw(cameraMode.id);
+    if (Number.isFinite(yaw)) api.camYaw = yaw;
+    // Il tremolio dei colpi si applica alla posa ortografica, che è quella che
+    // si vede: senza, i colpi non si sentirebbero con la camera.
+    if (ui.shakeT > 0) {
+      ui.shakeT -= dt;
+      orthoCamera.position.z += (Math.random() - 0.5) * ui.shakeT;
+      orthoCamera.lookAt(pose.target.x, pose.target.y, pose.target.z);
+    }
+    sun.position.set(player.p.x + 22, player.p.y + 40, player.p.z + 14); sun.target.position.copy(player.p);
+    playerLight.position.copy(player.p).add(new THREE.Vector3(0, 3, 0));
+    return;
+  }
+  // Tornando dietro le spalle (o dall'alto) l'alto della camera deve essere di
+  // nuovo il cielo, altrimenti la vista resta coricata su un fianco.
   camera.up.set(0, 1, 0);
+  // Le due viste tecniche hanno lasciato il portale girato verso di loro: qui
+  // torna come è modellato, cioè rivolto verso chi arriva dalla partenza.
+  orientPortals(camera);
   cameraRig.options.distance = api.camDistance * framing.distance;
   cameraRig.options.height = cameraHeight * framing.height;
   const swipe = {
     yaw: input.yaw + ((input.down('ArrowLeft') ? 1 : 0) - (input.down('ArrowRight') ? 1 : 0)) * dt * 1.8,
     pitch: input.pitch + ((input.down('ArrowUp') ? -1 : 0) + (input.down('ArrowDown') ? 1 : 0)) * dt * 1.2,
   };
-  const view = cameraRig.update(player.p, player.facing, input.movement(), dt, swipe, player.charging > 0, input.freeMouseLook, cameraSticky.on);
+  const view = cameraRig.update(player.p, player.facing, input.movement(), dt, swipe, player.charging > 0, input.freeMouseLook, stickyOn());
   api.camYaw = view.yaw;
   if (ui.shakeT > 0) {
     ui.shakeT -= dt;
@@ -236,11 +397,13 @@ function updateReticle() {
     hasShot: progress.kit?.slices === true,
   }) ? reticlePoint(g.player) : null;
   if (!point) { ui.setReticle(null, null, false); return; }
-  reticleVector.set(point.x, point.y, point.z).project(camera);
+  reticleVector.set(point.x, point.y, point.z).project(drawCamera());
   const spot = reticleScreen(reticleVector, innerWidth, innerHeight);
   if (!spot) { ui.setReticle(null, null, false); return; }
   ui.setReticle(spot.x, spot.y, true);
 }
 
-  return { cameraHeight, cameraMode, cameraRig, cameraSticky, driftPanelCamera, movementYaw, resetCameraBehind, stickyAim, syncCameraModeRow, toggleCameraMode, toggleCameraSticky, updateCamera, updateReticle };
+  // Una riga sola: il contratto di api si legge a colpo d'occhio, e test-main-split
+  // lo controlla con un'espressione che vuole il blocco intero su una riga.
+  return { cameraHeight, cameraMode, cameraRig, cameraSticky, drawCamera, driftPanelCamera, movementYaw, orthoCamera, resetCameraBehind, setCameraMode, stickyAim, syncCameraModeRow, toggleCameraMode, toggleCameraSticky, updateCamera, updateReticle };
 }

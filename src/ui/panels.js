@@ -1,5 +1,13 @@
 import { $, element, audioIcon } from './dom.js';
 import { commandGroups } from '../commands.js';
+import { VIEW_MODES, normalizeViewMode, viewSpec } from '../camera-views.js';
+
+// Le due tendine della visuale: pausa e impostazioni. Stanno in un elenco solo
+// perché il codice che le riempie e quello che le rilegge non possano
+// dimenticarne una.
+const VIEW_SELECTS = Object.freeze(['btn-pause-camera-view', 'set-camera-view']);
+// Le due righe che spiegano la vista scelta, una sotto ogni tendina.
+const VIEW_NOTES = Object.freeze(['pause-camera-view-note', 'set-camera-view-note']);
 
 // Schermata panels: solo i suoi metodi, nessuno stato condiviso oltre a this.
 export const panelsScreen = {
@@ -98,25 +106,75 @@ export const panelsScreen = {
    * Serve al CSS per il palco a mezza pagina sulla home e per i veli dei
    * pannelli; nessun'altra logica legge questo valore.
    */,
-  setCameraSticky(on, visible = true) {
-    const active = on === true;
+  setCameraSticky(on, visible = true, locked = false) {
+    // Con una vista diversa da quella da dietro non c'è niente da centrare: la
+    // casella si spegne e si blocca, invece di mostrare accesa una preferenza
+    // che non ha effetto. La scelta salvata resta, e torna al suo posto quando
+    // si ritorna alla vista da dietro.
+    const active = on === true && locked !== true;
     // Due caselle, una preferenza: quella della pausa e quella del pannello
     // delle impostazioni. Se una delle due manca (HTML vecchio) l'altra
     // continua a dire la verità invece di restare indietro.
     for (const [boxId, rowId] of [['btn-pause-camera', 'pause-camera-row'], ['set-camera-sticky', 'set-camera-row']]) {
       const input = $(boxId);
       if (!input) continue;
-      // La casella è spuntata quando la camera è agganciata: lo stato si legge
+      // La casella è spuntata quando la centratura è accesa: lo stato si legge
       // dalla spunta, non dal testo, e la riga intera prende l'evidenza gialla.
       input.checked = active;
+      input.disabled = locked === true;
       input.setAttribute('aria-checked', active ? 'true' : 'false');
       const row = $(rowId) || input;
       row.classList.toggle('active', active);
+      row.classList.toggle('locked', locked === true);
       // Nella pausa di un minigioco la camera del livello non c'entra: la riga
       // si nasconde invece di mentire sullo stato di un'altra schermata.
       row.classList.toggle('hidden', visible === false);
     }
     return active;
+  }
+,
+  /**
+   * Riempie le due tendine dalle quattro viste. Le voci si ricostruiscono da
+   * capo ogni volta: sono quattro, e una tendina duplicata costa meno di un
+   * confronto sbagliato.
+   */
+  renderCameraViews() {
+    const filled = [];
+    for (const selectId of VIEW_SELECTS) {
+      const select = $(selectId);
+      if (!select) continue;
+      select.replaceChildren?.();
+      for (const view of VIEW_MODES) {
+        const option = element('option', '', view.label);
+        option.value = view.id;
+        select.appendChild(option);
+      }
+      filled.push(selectId);
+    }
+    return filled;
+  }
+,
+  /**
+   * Scrive la vista scelta nelle due tendine e la sua spiegazione sotto.
+   * `options.note` serve a chi ha già la frase pronta; senza, si usa quella
+   * della scheda della vista.
+   */
+  setCameraView(mode, options = {}) {
+    const id = normalizeViewMode(mode);
+    this.renderCameraViews();
+    for (const selectId of VIEW_SELECTS) {
+      const select = $(selectId);
+      if (!select) continue;
+      select.value = id;
+      if (select.dataset) select.dataset.view = id;
+      select.setAttribute?.('title', viewSpec(id).label);
+    }
+    const note = options.note || viewSpec(id).note;
+    for (const noteId of VIEW_NOTES) {
+      const node = $(noteId);
+      if (node) node.textContent = note;
+    }
+    return id;
   }
 
   /** Comandi dal menu: la parte dettagliata, in una finestra che scorre. */,

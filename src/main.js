@@ -407,7 +407,7 @@ const {
   announceWeapon, applyPowerEffects, availableFriends, bossRushOpen, bossRushRecord, cagedFriends,
   cameraHeight, cameraMode, cameraRig, cameraSticky, chargeCollisions, cheatActions, cheatContext,
   clearLevel, clearScreens, closeConsole, closeCreditsPanel, closePanel, completedCount,
-  controllerStatus, currentWeapon, dailyGoalReached, dailyIslandCount, dailyPlayerRules,
+  controllerStatus, currentWeapon, dailyGoalReached, dailyIslandCount, dailyPlayerRules, drawCamera,
   downloadSave, driftPanelCamera, endWaves, failLevel, finishBossRush, finishDaily,
   gameOver, handleDeath, handleSystemInput, hintThrowOnce, homePlayer, launchDaily, launchLevel,
   launchMinigame, loading, mapCenter, modeMusic, movementYaw, openBossRushPanel, openConsole,
@@ -616,10 +616,16 @@ function loop(now) {
   psycheTime += dt;
   dreamClock += dt; setDreamTime(dreamClock); setNoirTime(dreamClock);
   if (g.world) {
+    // Una camera sola per fotogramma: il disegno e i cartellini devono leggere
+    // la stessa, altrimenti nelle viste tecniche i nomi restano attaccati alla
+    // proiezione prospettica e finiscono fuori posto.
+    const view = drawCamera();
     // Dall'alto i nomi sopra la testa diventano un muro di cartellini: resta la
-    // barra vita, che serve a capire chi è a terra, e sparisce il testo.
-    plates.update(camera, g.state === 'play', { hideNames: cameraMode.id === 'alto' });
-    if (!api.duelPaint(scene, camera, { psychedelic: psyche, time: psycheTime })) retro.render(scene, camera, { psychedelic: psyche, time: psycheTime });
+    // barra vita, che serve a capire chi è a terra, e sparisce il testo. Nelle
+    // viste ortografiche la telecamera sta molto più lontana, quindi il limite
+    // di distanza dei nomi si alza: se no non se ne vedrebbe nessuno.
+    plates.update(view, g.state === 'play', { hideNames: cameraMode.id === 'alto', maxDistance: cameraMode.ortho ? 400 : undefined });
+    if (!api.duelPaint(scene, view, { psychedelic: psyche, time: psycheTime })) retro.render(scene, view, { psychedelic: psyche, time: psycheTime });
   } else retro.clear();
   // Il mirino legge la matrice della camera appena usata dal disegno.
   updateReticle();

@@ -5,10 +5,10 @@ import { touchUi } from './device.js';
 export const COMMANDS = {
   desktop: [
     { keys: ['WASD'], text: 'muoviti sulle isole' },
-    { keys: ['Mouse'], text: 'visuale libera a 360°' },
+    { keys: ['Mouse'], text: 'visuale libera a 360°, nelle due viste 3D' },
     { keys: ['Frecce'], text: 'inclina la camera' },
-    { keys: ['C'], text: 'in pausa: camera agganciata, la modalità per frecce e croce del controller' },
-    { keys: ['V'], text: "vista dall'alto stile GTA 2, l'altra inquadratura" },
+    { keys: ['C'], text: 'in pausa: centratura automatica, la modalità per frecce e croce del controller. Vale solo con la visuale da dietro le spalle' },
+    { keys: ['V'], text: "gira fra le quattro visuali: 3D da dietro, 3D dall'alto, 2D laterale, isometrica" },
     { keys: ['Spazio'], text: 'salta, doppio salto, planata tenendo premuto' },
     { keys: ['Shift'], text: 'TURBO degli stivali con puzzetta posteriore' },
     { keys: ['E', 'F'], text: "Colpo di basso, o l'arma dell'amico in campo" },
@@ -30,7 +30,8 @@ export const COMMANDS = {
     { keys: ['START'], text: 'pausa' },
     { keys: ['SELECT'], text: 'audio on/off' },
     { keys: ['Codici'], text: 'console dei codici, dal pannello pausa' },
-    { keys: ['Casella pausa'], text: "vista dall'alto stile GTA 2" },
+    { keys: ['Tendina pausa'], text: 'la visuale: 3D da dietro, 3D in alto, 2D laterale, isometrica' },
+    { keys: ['Casella pausa'], text: 'centratura automatica, solo con la visuale da dietro le spalle' },
   ],
   controller: [
     { keys: ['Stick sinistro', 'D-pad'], text: 'muoviti' },
@@ -43,7 +44,7 @@ export const COMMANDS = {
     { keys: ['LB/RB/LT'], text: 'i tre poteri temporanei' },
     { keys: ['Start'], text: 'pausa' },
     { keys: ['Select'], text: 'audio on/off' },
-    { keys: ['D-pad', 'A'], text: "in pausa: la casella della vista dall'alto" },
+    { keys: ['D-pad', 'A'], text: 'in pausa: la tendina della visuale e la casella della centratura' },
     { keys: ['D-pad', 'A'], text: 'nei menu: sposta e conferma' },
   ],
   menu: [

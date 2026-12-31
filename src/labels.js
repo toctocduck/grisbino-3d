@@ -346,12 +346,16 @@ export class Nameplates {
   /**
    * @param {object} camera camera corrente, per la distanza massima
    * @param {boolean} [active] false nasconde tutti i cartellini (menu, pausa)
-   * @param {{hideNames?: boolean}} [options] `hideNames` lascia la barra vita e
-   *   toglie il testo: è quello che serve alla vista dall'alto.
+   * @param {{hideNames?: boolean, maxDistance?: number}} [options] `hideNames`
+   *   lascia la barra vita e toglie il testo: è quello che serve alla vista
+   *   dall'alto. `maxDistance` allarga la portata del cartellino: nelle viste
+   *   ortografiche la telecamera sta decine di unità indietro, e con il limite
+   *   normale i nomi sparirebbero tutti insieme.
    */
   update(camera, active = true, options = {}) {
     this.active = active;
     this.hideNames = options?.hideNames === true;
+    const maxDistance = Number(options?.maxDistance) > 0 ? Number(options.maxDistance) : null;
     for (let index = this.entries.length - 1; index >= 0; index--) {
       const entry = this.entries[index];
       const position = entry.position();
@@ -368,7 +372,7 @@ export class Nameplates {
       ) : 0;
       const visible = plateVisible({
         dead: state.dead === true, active,
-        distance, maxDistance: entry.maxDistance ?? PLATE_MAX_DISTANCE,
+        distance, maxDistance: maxDistance ?? entry.maxDistance ?? PLATE_MAX_DISTANCE,
       });
       entry.plate.sprite.visible = visible;
       if (!visible) continue;

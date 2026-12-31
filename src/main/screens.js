@@ -85,7 +85,8 @@ function setPause(on) {
     audioBridge.pauseMuffle(on);
     if (on) {
       ui.show(hint, false); api.stopMusic();
-      ui.setCameraSticky(api.cameraSticky.on, false);
+      // La riga della visuale si nasconde tutta (tendina e casella): qui la
+      // telecamera è quella del minigioco, e le preferenze non c'entrano.
       api.syncCameraModeRow(false);
       quitButton.textContent = 'Esci dal minigioco';
       quitButton.onclick = () => { setPause(false); minigames.requestExit(); };
@@ -93,7 +94,7 @@ function setPause(on) {
     return;
   }
   g.state = on ? 'paused' : 'play';
-  if (on) { ui.renderPauseCommands(); ui.setCameraSticky(api.cameraSticky.on, true); api.syncCameraModeRow(true); }
+  if (on) { ui.renderPauseCommands(); api.syncCameraModeRow(true); }
   ui.show(ui.pause, on);
   quitButton.textContent = 'Menu'; quitButton.onclick = toMenu;
   audioBridge.pauseMuffle(on);

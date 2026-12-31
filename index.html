@@ -280,21 +280,21 @@
         <button id="btn-pause-saves" type="button">Salvataggi</button>
         <button id="btn-quit" type="button">Menu</button>
       </div>
+      <!-- La visuale è una tendina, non una casella: le inquadrature sono
+           quattro, e una casella può dire solo acceso o spento. Le voci le
+           scrive src/ui/panels.js dalle schede di src/camera-views.js. Il tasto
+           V gira fra le stesse quattro, ma il pannello serve a chi gioca con la
+           croce direzionale o col dito, che il tasto non ce l'ha. -->
+      <div class="pause-view" id="pause-view-row">
+        <label class="pause-view-label" for="btn-pause-camera-view">Visuale</label>
+        <select id="btn-pause-camera-view" class="pause-select"></select>
+        <span class="pause-view-note" id="pause-camera-view-note"></span>
+      </div>
       <label class="pause-check" id="pause-camera-row" for="btn-pause-camera">
         <input id="btn-pause-camera" type="checkbox">
         <span class="pause-check-text">
-          <strong class="pause-check-title">Camera agganciata, per frecce e croce del controller</strong>
-          <span class="pause-check-note">La visuale resta dietro al personaggio e le direzioni lo fanno girare. Togli la spunta per la camera libera, che si inclina con il mouse o con lo stick destro.</span>
-        </span>
-      </label>
-      <!-- Seconda inquadratura: non sostituisce quella normale, la affianca.
-           Il tasto V fa la stessa cosa, ma il pannello serve a chi gioca con la
-           croce direzionale o col dito, che il tasto non ce l'ha. -->
-      <label class="pause-check" id="pause-topdown-row" for="btn-pause-camera-top">
-        <input id="btn-pause-camera-top" type="checkbox">
-        <span class="pause-check-text">
-          <strong class="pause-check-title">Vista dall'alto, stile GTA 2</strong>
-          <span class="pause-check-note">La telecamera sale sopra il personaggio e gli gira intorno, con l'avanti verso l'alto dello schermo: si vede l'arena intera e chi arriva da dietro. In gioco si cambia anche con V.</span>
+          <strong class="pause-check-title">Centratura automatica, per frecce e croce del controller</strong>
+          <span class="pause-check-note">La visuale resta dietro al personaggio e le direzioni lo fanno girare. Togli la spunta per la camera libera, che si inclina con il mouse o con lo stick destro. Si accende solo con la visuale 3D da dietro le spalle.</span>
         </span>
       </label>
     </div>
@@ -312,18 +312,16 @@
       <div class="settings-scroll">
         <section class="settings-block" aria-labelledby="settings-view-title">
           <h3 id="settings-view-title" class="settings-h">Visuale</h3>
+          <div class="settings-field" id="set-view-row">
+            <label class="settings-label" for="set-camera-view">Inquadratura</label>
+            <select id="set-camera-view" class="settings-select"></select>
+            <p class="settings-note" id="set-camera-view-note"></p>
+          </div>
           <label class="pause-check" id="set-camera-row" for="set-camera-sticky">
             <input id="set-camera-sticky" type="checkbox">
             <span class="pause-check-text">
-              <strong class="pause-check-title">Camera agganciata, per frecce e croce del controller</strong>
-              <span class="pause-check-note">La visuale resta dietro al personaggio e le direzioni lo fanno girare. Senza spunta la camera è libera e si inclina con il mouse o con lo stick destro.</span>
-            </span>
-          </label>
-          <label class="pause-check" id="set-topdown-row" for="set-camera-top">
-            <input id="set-camera-top" type="checkbox">
-            <span class="pause-check-text">
-              <strong class="pause-check-title">Vista dall'alto, stile GTA 2</strong>
-              <span class="pause-check-note">La telecamera sale sopra il personaggio e gli gira intorno, con l'avanti verso l'alto dello schermo. In gioco si cambia anche con V.</span>
+              <strong class="pause-check-title">Centratura automatica, per frecce e croce del controller</strong>
+              <span class="pause-check-note">La visuale resta dietro al personaggio e le direzioni lo fanno girare. Senza spunta la camera è libera e si inclina con il mouse o con lo stick destro. Vale solo con la visuale 3D da dietro le spalle: con le altre resta spenta e la scelta salvata non si perde.</span>
             </span>
           </label>
         </section>

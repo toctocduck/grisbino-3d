@@ -37,10 +37,12 @@ function openPanel(name, back = null, options = {}) {
   }
   else if (name === 'library') { g.state = 'library'; ui.openLibrary(progress); }
   else if (name === 'commands') { g.state = 'commands'; ui.renderCommands(); ui.show(ui.commands, true); }
-  // Impostazioni: le stesse preferenze di visuale della pausa (le caselle sono
-  // due copie, sincronizzate) più il carattere dell'interfaccia. Si apre dalla
-  // home e dall'hub, e non c'è niente da caricare oltre alle famiglie dei font.
-  else if (name === 'settings') { g.state = 'settings'; ui.openSettings(); ui.setCameraSticky(api.cameraSticky.on, true); api.syncCameraModeRow(true); }
+  // Impostazioni: le stesse preferenze di visuale della pausa (tendina e
+  // casella sono due copie, sincronizzate) più il carattere dell'interfaccia.
+  // Si apre dalla home e dall'hub, e non c'è niente da caricare oltre alle
+  // famiglie dei font. La riga della visuale la allinea `syncCameraModeRow`,
+  // che conosce anche la vista corrente: qui basta chiederglielo.
+  else if (name === 'settings') { g.state = 'settings'; ui.openSettings(); api.syncCameraModeRow(true); }
   else if (name === 'ost') {
     // L'OST non ha niente da sbloccare: si apre sempre. La musica del menu si
     // spegne prima, altrimenti la traccia scelta suonerebbe sopra quella.
@@ -146,10 +148,12 @@ document.getElementById('btn-commands')?.addEventListener('click', () => openPan
 document.getElementById('btn-settings-home')?.addEventListener('click', () => openPanel('settings'));
 document.getElementById('btn-settings-hub')?.addEventListener('click', () => { if (g.state === 'menu') openPanel('settings'); });
 document.getElementById('btn-settings-close')?.addEventListener('click', closePanel);
-// Le due caselle del pannello agiscono sulle stesse preferenze di quelle della
-// pausa: cambiano lo stato per tutti e due i punti, non solo per sé.
+// La tendina e la casella del pannello agiscono sulle stesse preferenze di
+// quelle della pausa: cambiano lo stato per tutti e due i punti, non solo per
+// sé. La tendina porta un valore su quattro, quindi si legge dalla scelta e
+// non si fa toggle: chi scrive le voci è src/ui/panels.js.
 document.getElementById('set-camera-sticky')?.addEventListener('change', () => api.toggleCameraSticky());
-document.getElementById('set-camera-top')?.addEventListener('change', () => api.toggleCameraMode());
+document.getElementById('set-camera-view')?.addEventListener('change', (event) => api.setCameraMode?.(event.target?.value));
 document.getElementById('btn-commands-close')?.addEventListener('click', closePanel);
 document.getElementById('btn-codex')?.addEventListener('click', () => openPanel('codex'));
 document.getElementById('btn-collection')?.addEventListener('click', () => openPanel('collection'));
@@ -170,7 +174,7 @@ document.getElementById('btn-play')?.addEventListener('click', () => {
   api.launchLevel(resumeLevelIndex(progress));
 });
 document.getElementById('btn-pause-camera')?.addEventListener('change', () => api.toggleCameraSticky());
-document.getElementById('btn-pause-camera-top')?.addEventListener('change', () => api.toggleCameraMode());
+document.getElementById('btn-pause-camera-view')?.addEventListener('change', (event) => api.setCameraMode?.(event.target?.value));
 // La riga della camera si allinea al salvataggio all'avvio, ma la funzione che
 // la spunta vive nella schermata camera: qui non esiste ancora. La chiama il
 // bootstrap una volta montate tutte le schermate (vedi src/main.js).
