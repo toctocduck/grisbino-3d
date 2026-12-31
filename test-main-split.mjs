@@ -4,7 +4,7 @@
 // se qualcuno rimette la logica in main.js o collega due schermate di nascosto,
 // qui si vede.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { readAll } from './test-source.mjs';
 
@@ -390,6 +390,22 @@ test('il bootstrap chiude il montaggio con le chiamate che una schermata non pu�
   const mount = main.indexOf('Object.assign(api, screen);');
   const call = main.indexOf('api.syncCameraModeRow();');
   assert.ok(call > mount, 'la chiamata arriva prima che le schermate esistano');
+});
+
+test('nessuna prova resta fuori da npm test', () => {
+  // Una prova che non è nella lista di `npm test` non gira mai, e non se ne
+  // accorge nessuno: è il modo più silenzioso di perdere copertura. Gli aiuti
+  // condivisi sono tre e sono dichiarati qui, non scoperti per esclusione.
+  const helpers = new Set(['test-dom.mjs', 'test-painted.mjs', 'test-source.mjs']);
+  const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+  const scripted = pkg.scripts.test.split('&&').map((part) => part.trim().split(/\s+/).pop());
+  const scriptedSet = new Set(scripted);
+  const onDisk = readdirSync(new URL('.', import.meta.url)).filter((name) => /^test-.*\.mjs$/.test(name));
+  const forgotten = onDisk.filter((name) => !scriptedSet.has(name) && !helpers.has(name));
+  assert.deepEqual(forgotten, [], 'prove fuori da npm test: ' + forgotten.join(', '));
+  const missing = scripted.filter((name) => !onDisk.includes(name));
+  assert.deepEqual(missing, [], 'la lista cita file che non esistono: ' + missing.join(', '));
+  assert.equal(new Set(scripted).size, scripted.length, 'la lista ripete una prova');
 });
 
 console.log(`\n${passed} test sui confini di main.js e ui.js passati.`);

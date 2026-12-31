@@ -132,11 +132,15 @@ test('la profondità della laterale pesa poco sull’altezza dello schermo', () 
   const pose = sidePose({ x: 0, y: 0, z: 0, anchorX: 0 });
   const rise = Math.sin(pose.pitch);
   const fall = Math.cos(pose.pitch);
+  // I numeri che il README dichiara: peso 0,218 per unità di X, cioè 3,05 unità
+  // su una cornice di 22 quando il livello è largo ±14, e un gradone da 0,9 che
+  // vale 4,0 unità di profondità. Si controllano qui perché la prosa non li
+  // tiene onesti da sola.
+  close(rise, 0.2182, 1e-3);
+  close(rise * 14, 3.05, 0.02);
+  close(fall / rise * 0.9, 4.02, 0.02);
   assert.ok(rise < 0.24, `la profondità pesa ancora troppo: ${rise}`);
   assert.ok(fall > 0.95, `un gradone si accorcia troppo: ${fall}`);
-  // Il gradone tipico (0,9) vale più di quattro unità di profondità: sotto
-  // questa soglia camminare di lato non si confonde con un salto.
-  assert.ok(fall / rise * 0.9 > 3.5, 'un gradone vale meno di tre unità e mezzo di profondità');
   // E la telecamera non scende al punto da nascondere il personaggio dietro i
   // prop: a distanza 24 sta almeno quattro unità sopra i piedi.
   assert.ok(Math.sin(pose.pitch) * SIDE_DEFAULTS.minDistance > 4, 'la telecamera è troppo bassa per vedere oltre i prop');
@@ -435,15 +439,26 @@ test('a trenta gradi la piastrella è due a uno', () => {
 });
 
 test('in verticale la cornice non si gonfia e il personaggio resta leggibile', () => {
-  // Il minimo di larghezza alzava anche l'altezza: a 0,46 di aspetto si vedevano
-  // sessantacinque unità di cielo con il gatto alto l'1,6 per cento. Con il
-  // minimo basso la cornice resta sotto le trenta unità e il gatto sopra il
-  // quattro per cento, come in orizzontale.
+  // Il minimo di larghezza alzava anche l'altezza, e il minimo agisce sulla
+  // larghezza: a un aspetto di 0,46 con il minimo di trenta la cornice diventava
+  // di 65,2 unità, con un gatto da 1,6 alto il 2,5 per cento dello schermo.
+  // Questi sono i numeri che il README dichiara, quindi si controllano qui.
   const portrait = orthoFrame('due-d', 0.46);
-  assert.ok(portrait.height < 30, `cornice verticale troppo alta: ${portrait.height}`);
-  const catFraction = 1.4 / portrait.height;
-  assert.ok(catFraction > 0.04, `personaggio troppo piccolo in verticale: ${(catFraction * 100).toFixed(1)}%`);
+  close(portrait.height, 12 / 0.46, 1e-9);
+  assert.ok(portrait.height < 65.2 / 2, `cornice verticale troppo alta: ${portrait.height}`);
   close(portrait.width / portrait.height, 0.46, 1e-9);
+  // L'isometrica ha una cornice sua, più alta di sei unità: a 0,46 misura 30,4.
+  close(orthoFrame('iso', 0.46).height, 14 / 0.46, 1e-9);
+  // Il personaggio: 1,6 unità sono il sei per cento nella laterale e il cinque e
+  // tre nell'isometrica.
+  const catFraction = 1.6 / portrait.height;
+  close(catFraction, 1.6 / (12 / 0.46), 1e-12);
+  assert.ok(catFraction > 0.06, `personaggio troppo piccolo in verticale: ${(catFraction * 100).toFixed(1)}%`);
+  assert.ok(1.6 / orthoFrame('iso', 0.46).height > 0.05, 'personaggio troppo piccolo nell\'isometrica');
+  // Il minimo entra in gioco solo sotto un aspetto di 0,545, e sopra quella
+  // soglia l'altezza è quella nominale della vista.
+  close(orthoFrame('due-d', 0.6).height, 22, 1e-9);
+  assert.ok(orthoFrame('due-d', 0.5).height > 22, 'il minimo non alza più l\'altezza sotto la soglia');
   const landscape = orthoFrame('due-d', 2.16);
   assert.ok(landscape.height < portrait.height, 'la verticale non deve essere più larga della orizzontale');
 });

@@ -277,11 +277,13 @@ export function isoPose(input = {}, options = {}) {
 export const ORTHO_FRAMES = Object.freeze({
   // Ventidue unità di altezza sono un gradone e mezzo sopra la testa: si vede
   // dove si salta, e il gatto resta grande come nella vista dall'alto.
-  // Il minimo di larghezza è basso di proposito: alzava anche l'altezza, e su un
-  // telefono in verticale (aspetto 0,46) con un minimo di trenta si vedevano
-  // sessantacinque unità di cielo, con il personaggio alto l'1,6 per cento dello
-  // schermo. Con dodici unità il minimo entra in gioco solo sotto un aspetto di
-  // 0,55 e l'altezza resta sotto le ventisei.
+  // Il minimo di larghezza è basso di proposito: alza anche l'altezza, perché
+  // l'inquadratura non deve deformare il mondo. Su un telefono in verticale
+  // (aspetto 0,46) con un minimo di trenta la cornice diventava di 65,2 unità e
+  // il personaggio alto il 2,5 per cento dello schermo. Con dodici il minimo
+  // entra in gioco solo sotto un aspetto di 0,545, e a 0,46 la cornice misura
+  // 26,1 unità (30,4 nell'isometrica): il personaggio passa al 6,1 per cento,
+  // 5,3 nell'isometrica. I numeri stanno anche in test-camera-views.mjs.
   'due-d': { height: 22, minWidth: 12 },
   // L'isometrica comprime l'altezza nel disegno (cos 30°), quindi ne serve
   // un po' di più per inquadrare la stessa cosa.
