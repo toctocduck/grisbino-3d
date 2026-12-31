@@ -3,6 +3,7 @@
 // audio. L'engine si limita a schedare questi eventi sul Transport.
 
 import { DRUM_MAP } from './audio-samples.js';
+import { isMode, modeChord, modeOf, modeStep, nearestInMode } from './modes.js';
 import { BOOM_BAP_BPM, boomBapHits } from './boom-bap.js';
 import { DNB_BPM, dnbHits } from './dnb.js';
 
@@ -415,6 +416,9 @@ export function patternPassSeconds(bpm, loops = PATTERN_LOOPS) {
  * i dati musicali.
  */
 export function legacyPatternToEvents(music = {}, { loops = PATTERN_LOOPS, patterns = LEGACY_PATTERNS } = {}) {
+  // Una griglia che dichiara un modo non è più la pentatonica minore del 2016:
+  // la rilegge `modalPatternToEvents`, che i modi li conosce.
+  if (isMode(music.mode)) return modalPatternToEvents(music, { loops });
   const bpm = Number(music.bpm) || 120;
   const root = Number(music.root) || 57;
   // Nel gioco `pat` è l'indice della griglia, non l'array: si accettano entrambi.
@@ -447,5 +451,70 @@ export function legacyPatternToEvents(music = {}, { loops = PATTERN_LOOPS, patte
     }
   }
   events.sort((a, b) => a.time - b.time);
+  return { bpm, bars: loops, duration: patternPassSeconds(bpm, loops), events };
+}
+
+/** Grado della scala su cui sta il basso, battuta per battuta: I, V, ♭VII, ♭III
+ * letti nel modo, quindi con i semitoni che il modo ha davvero. */
+export const MODAL_PATTERN_BASS = [0, 4, 6, 1];
+
+/**
+ * La stessa griglia a sedici passi dei livelli, riletta in un modo.
+ *
+ * Non è una trasposizione: cambiano le note del basso (i gradi del modo, non la
+ * pentatonica), cambia la melodia (le distanze della griglia vecchia vengono
+ * agganciate al grado più vicino del modo) e cambia il battere, che prende il
+ * 3+3+2 dell'analisi di Pokémon invece della cassa dritta. Il grado
+ * caratteristico cade sul primo passo delle battute dispari, e senza quello il
+ * modo non si sentirebbe: è la nota per cui esiste tutta la faccenda.
+ */
+export function modalPatternToEvents(music = {}, { loops = PATTERN_LOOPS } = {}) {
+  const bpm = Number(music.bpm) || 120;
+  const root = Number(music.root) || 57;
+  const mode = isMode(music.mode) ? music.mode : 'lydian';
+  const scale = k => modeStep(mode, k);
+  const colour = modeOf(mode)?.characteristic?.[0] ?? 0;
+  const grid = Array.isArray(music.pat)
+    ? music.pat
+    : LEGACY_PATTERNS[Number(music.pat) || 0] ?? LEGACY_PATTERNS[0];
+  const beat = BEAT(bpm);
+  const stepBeats = PATTERN_STEP_BEATS;
+  const events = [];
+  for (let loop = 0; loop < loops; loop += 1) {
+    const baseBeats = loop * PATTERN_STEPS * stepBeats;
+    const degree = MODAL_PATTERN_BASS[loop % MODAL_PATTERN_BASS.length];
+    // 3+3+2 sugli ottavi: cassa al primo e al quarto ottavo, rullante sul
+    // terzo e sul settimo. È lo stesso passo dei brani scritti, così la zona
+    // suona come i pezzi del catalogo invece che come un metronomo.
+    events.push({ instrument: 'drums', midi: DRUM_MAP.kick, time: baseBeats * beat, duration: 0.12, velocity: 0.9 });
+    events.push({ instrument: 'drums', midi: DRUM_MAP.kick, time: (baseBeats + 3 * stepBeats) * beat, duration: 0.12, velocity: 0.78 });
+    events.push({ instrument: 'drums', midi: DRUM_MAP.snare, time: (baseBeats + 4) * beat, duration: 0.12, velocity: 0.86 });
+    events.push({ instrument: 'drums', midi: DRUM_MAP.snare, time: (baseBeats + 12) * beat, duration: 0.12, velocity: 0.8 });
+    for (let step = 0; step < PATTERN_STEPS; step += 2) {
+      events.push({ instrument: 'drums', midi: DRUM_MAP.hatClosed, time: (baseBeats + step * stepBeats) * beat, duration: 0.08, velocity: step % 6 === 0 ? 0.28 : 0.16 });
+    }
+    // Basso: la fondamentale del grado, un'ottava sotto la tonica, più la
+    // quinta del modo a metà battuta.
+    events.push({ instrument: 'bass', midi: root - 24 + scale(degree), time: baseBeats * beat, duration: 2 * beat, velocity: 0.9 });
+    events.push({ instrument: 'bass', midi: root - 24 + scale(degree + 4), time: (baseBeats + 8) * beat, duration: 1.6 * beat, velocity: 0.7 });
+    // Accordi: la triade del grado, tenuta per metà battuta.
+    for (const interval of modeChord(mode, degree, 'triad')) {
+      const midi = root + interval;
+      events.push({ instrument: 'keys', midi, time: baseBeats * beat, duration: 1.8 * beat, velocity: 0.24 });
+      events.push({ instrument: 'keys', midi, time: (baseBeats + 8) * beat, duration: 1.4 * beat, velocity: 0.2 });
+    }
+    // Melodia: la griglia vecchia agganciata al modo. Le altezze restano quelle
+    // della griglia, le distanze no: è il modo a decidere dove cadono.
+    grid.forEach((offset, step) => {
+      if (offset === null || offset === undefined) return;
+      const semitone = nearestInMode(mode, offset);
+      events.push({ instrument: 'lead', midi: root + semitone, time: (baseBeats + step * stepBeats) * beat, duration: 0.35 * beat, velocity: 0.35 });
+    });
+    // Il grado caratteristico, sul tempo forte delle battute dispari del giro.
+    if (loop % 2 === 1) {
+      events.push({ instrument: 'lead', midi: root + colour + 12, time: baseBeats * beat, duration: 1.5 * beat, velocity: 0.4 });
+    }
+  }
+  events.sort((a, b) => a.time - b.time || a.midi - b.midi || a.instrument.localeCompare(b.instrument));
   return { bpm, bars: loops, duration: patternPassSeconds(bpm, loops), events };
 }

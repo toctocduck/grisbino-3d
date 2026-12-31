@@ -22,7 +22,10 @@ export const LEGACY_LEVELS = [
       { name: 'Alex', title: 'Alex, genio informatico', color: 0x2a2f3a, line: 'Ho provato a riavviare la gabbia. Non ha funzionato. Grazie, eh.' },
       { name: 'Joe', title: 'Joe, la papera col flauto', color: 0xffd83a, line: 'Sberequak! Mi ero perso di nuovo. Qualcuno ha visto il mio flauto?' },
     ],
-    music: { root: 55, bpm: 112, pat: 0 },
+    // I cinque archivi suonano i cinque modi dell'OST, uno a testa: la
+    // griglia pentatonica che avevano è finita in fondo al gruppo legacy del
+    // catalogo, e qui resta solo il modo con cui il livello suona adesso.
+    music: { root: 55, bpm: 112, pat: 0, mode: 'lydian' },
   },
   {
     id: 'carpaneto',
@@ -40,7 +43,7 @@ export const LEGACY_LEVELS = [
       { name: 'Frate Ivan', title: 'Frate Ivan', color: 0x7a5a38, line: 'Pax et sbobbapizza. La Via di Carpaneto ti ringrazia, gattone.' },
       { name: 'Tom', title: 'Tom, il paladino', color: 0xc8ccd6, line: 'Il paladino è libero! Dov’è la prima donzella da proteggere?' },
     ],
-    music: { root: 49, bpm: 100, pat: 1 },
+    music: { root: 49, bpm: 100, pat: 1, mode: 'phrygian-dominant' },
   },
   {
     id: 'pittolo',
@@ -58,7 +61,7 @@ export const LEGACY_LEVELS = [
       { name: 'Ciriaco', title: 'Ciriaco, re dei sogni', color: 0x9ad48a, line: 'Mi sono addormentato in gabbia. Bel sogno, però. C’era la sbobbapizza.' },
       { name: 'Luca', title: 'Luca, corvo col badile', color: 0x1b1b24, line: 'Il badile non si tocca. Per il resto: grazie.' },
     ],
-    music: { root: 58, bpm: 120, pat: 2 },
+    music: { root: 58, bpm: 120, pat: 2, mode: 'mixolydian' },
   },
   {
     id: 'rapanui',
@@ -76,7 +79,7 @@ export const LEGACY_LEVELS = [
       { name: 'Brisé', title: 'Brisé, gatto coi guanti', color: 0x6a6a7a, line: 'In gabbia facevo il buffone per Rapa Nui. Adesso il numero lo faccio col guanto.' },
       { name: 'Didino', title: 'Didino, rapa umanoide', color: 0xe6d6f2, line: 'Non dirmi grazie. E niente agrodolce, o vomito.' },
     ],
-    music: { root: 52, bpm: 126, pat: 0 },
+    music: { root: 52, bpm: 126, pat: 0, mode: 'locrian' },
   },
   {
     id: 'marte',
@@ -94,7 +97,7 @@ export const LEGACY_LEVELS = [
     friends: [
       { name: 'ChatGippitì', title: 'ChatGippitì, IA prigioniera', color: 0xf2f2f2, line: 'Mi hanno costretto a fare l’eremita nei corridoi. Lunga storia, ve la scrivo.' },
     ],
-    music: { root: 46, bpm: 132, pat: 1 },
+    music: { root: 46, bpm: 132, pat: 1, mode: 'phrygian' },
   },
 ];
 

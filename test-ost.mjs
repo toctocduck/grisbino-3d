@@ -69,7 +69,10 @@ test('le righe dei brani scritti mostrano il titolo, non la sigla del file', () 
   // gara di bob» (assedio finale) portano il nome della tappa e il titolo del
   // tema nel dettaglio, quindi si controllano a parte.
   const battle = [ROSSO_MARTE, EPIC_BATTLE];
+  // I cinque brani modali hanno un nome loro e un modo dichiarato: si
+  // controllano in `test-modi.mjs`, qui non hanno una voce in CHART_TITLES.
   const charts = OST_TRACKS.filter((track) => track.kind === 'chart' && !track.chart.startsWith('ma-')
+    && !track.chart.startsWith('modo-')
     && !battle.some((entry) => entry.id === track.chart) && track.chart !== NOIR_CUE.id);
   assert.ok(charts.length >= 4, `brani scritti in elenco: ${charts.length}`);
   for (const track of OST_TRACKS.filter((entry) => entry.chart?.startsWith('ma-'))) {
@@ -125,8 +128,8 @@ test('le tracce hanno id unici, nome, dettaglio e kit esistenti', () => {
   assert.equal(ostCount(), OST_TRACKS.length);
 });
 
-test('i gruppi sono quindici: home, brani, remix, zona 0, dieci zone e legacy', () => {
-  assert.equal(OST_GROUPS.length, 15, `gruppi: ${OST_GROUPS.length}`);
+test('i gruppi sono sedici: home, brani, remix, zona 0, dieci zone, modi e legacy', () => {
+  assert.equal(OST_GROUPS.length, 16, `gruppi: ${OST_GROUPS.length}`);
   assert.deepEqual(OST_GROUPS.slice(0, 3).map((group) => group.id), ['menu', 'scritti', 'remix']);
   const introIndex = OST_GROUPS.findIndex((group) => group.id === 'zona-0');
   assert.equal(introIndex, 3);

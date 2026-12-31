@@ -28,6 +28,8 @@ import { MA_BARS, MA_REMIXES, maRemixSeconds } from './ma-remixes.js';
 import { MARTE_FACTS, ROSSO_MARTE } from './marte-remix.js';
 import { EPIC_BATTLE, EPIC_FACTS } from './finale-epic.js';
 import { NOIR_CUE, NOIR_FACTS } from './noir-jazz.js';
+import { MODAL_CUES, MODAL_BARS, MODAL_BEATS_PER_BAR, modalSeconds } from './modal-tracks.js';
+import { modeLabel } from './modes.js';
 
 /**
  * I titoli dei brani scritti, con la zona in cui nascono. I nomi stanno in
@@ -107,7 +109,8 @@ function chartWhere(slug, kit) {
 
 function patternWhere(music) {
   const pat = Number.isInteger(music.pat) ? music.pat : 0;
-  return `griglia ${pat + 1}/${ostPatternCount()} · ${PATTERN_LOOPS} battute · ${ostKeyName(music.root)} · ${music.bpm} BPM · ${ostSeconds(patternPassSeconds(music.bpm))} · kit ${kitName(music.kit)}`;
+  const mode = music.mode ? ` · ${modeLabel(music.mode)}, griglia riletta nel modo` : '';
+  return `griglia ${pat + 1}/${ostPatternCount()} · ${PATTERN_LOOPS} battute · ${ostKeyName(music.root)} · ${music.bpm} BPM · ${ostSeconds(patternPassSeconds(music.bpm))} · kit ${kitName(music.kit)}${mode}`;
 }
 
 /** Quante griglie procedurali esistono: il motore ne ha tre. */
@@ -148,7 +151,10 @@ function levelTrack(level) {
     // passi, e senza di lei il player non saprebbe quando il giro finisce.
     bars: PATTERN_LOOPS,
     seconds: patternPassSeconds(music.bpm),
-    music: { root: music.root, bpm: music.bpm, pat: music.pat ?? 0, kit },
+    // Il modo viaggia con la griglia: senza, il motore rileggerebbe la
+    // pentatonica e il livello suonerebbe un altro pezzo.
+    mode: music.mode || null,
+    music: { root: music.root, bpm: music.bpm, pat: music.pat ?? 0, kit, ...(music.mode ? { mode: music.mode } : {}) },
     levelId: level.id,
     where: patternWhere({ ...music, kit }),
   };
@@ -170,6 +176,27 @@ function zone0Tracks() {
       where: `${spec.name} · ${ZONE0_BARS} battute in ${ZONE0_BEATS_PER_BAR}/4 · ${ZONE0_BPM} BPM · ${ostSeconds(ZONE0_LENGTH)}${used.length ? ` · ${used.map((level) => level.name).join(', ')}` : ''}`,
     };
   });
+}
+
+/**
+ * I cinque brani modali: uno per modo, tutti con il banco del bosco dei sogni.
+ * Sono brani nuovi e non remix: il modo è la materia del brano, non una tinta
+ * data dopo. `where` dice anche il modo, perché è la prima cosa da sapere.
+ */
+function modalTracks() {
+  return MODAL_CUES.map((cue) => ({
+    id: `modal-${cue.id}`,
+    name: cue.name,
+    code: cue.id,
+    kind: 'chart',
+    chart: cue.id,
+    variant: 0,
+    kit: kitFor('onirico').id,
+    bpm: cue.bpm,
+    mode: cue.mode,
+    seconds: modalSeconds(cue.id),
+    where: `${modeLabel(cue.mode)} · ${cue.style} · ${cue.note} · ${MODAL_BARS} battute in ${MODAL_BEATS_PER_BAR}/4 · ${cue.bpm} BPM · ${ostSeconds(modalSeconds(cue.id))} · kit ${kitName(kitFor('onirico').id)}`,
+  }));
 }
 
 function writtenTracks() {
@@ -237,7 +264,7 @@ function legacyGroup() {
     id: 'legacy',
     label: 'Tappe legacy',
     note: 'Le cinque tappe fuori dalla campagna a blocchi, ognuna con il kit della zona che le somiglia, e in fondo le griglie ritirate: quelle che suonavano nella zona 7 prima del jazz noir. Restano ascoltabili perché sono ancora suonabili, ma nessuna tappa le usa più.',
-    tracks: [...levels.map(levelTrack), ...retiredTracks()],
+    tracks: [...levels.map(levelTrack), ...retiredTracks(), ...retiredArchiveTracks()],
   };
 }
 
@@ -270,6 +297,38 @@ function retiredTracks() {
     music: { root: item.root, bpm: item.bpm, pat: item.pat, kit },
     where: `griglia ritirata · zona 7, tappa ${index + 1} · griglia ${item.pat + 1}/${ostPatternCount()} · ${PATTERN_LOOPS} battute · ${ostKeyName(item.root)} · ${item.bpm} BPM · ${ostSeconds(patternPassSeconds(item.bpm))} · kit ${kitName(kit)} · sostituita da «${NOIR_CUE.name}»`,
   }));
+}
+
+/**
+ * Le cinque griglie pentatoniche che i livelli d'archivio suonavano prima di
+ * passare ai modi. I livelli adesso suonano le griglie modali, quindi queste
+ * non le suona più nessuno: restano qui, con il loro giro e il loro passo, come
+ * le griglie ritirate della zona 7.
+ */
+const RETIRED_ARCHIVE_PATTERNS = [
+  { id: 'gossolombolo', level: 'Gossolombolo', root: 55, bpm: 112, pat: 0, mode: 'lydian' },
+  { id: 'carpaneto', level: 'Carpaneto Shinken', root: 49, bpm: 100, pat: 1, mode: 'phrygian-dominant' },
+  { id: 'pittolo', level: 'Pittolo', root: 58, bpm: 120, pat: 2, mode: 'mixolydian' },
+  { id: 'rapanui', level: 'Rapa Nui e il 5G', root: 52, bpm: 126, pat: 0, mode: 'locrian' },
+  { id: 'marte', level: 'Marte', root: 46, bpm: 132, pat: 1, mode: 'phrygian' },
+];
+
+function retiredArchiveTracks() {
+  return RETIRED_ARCHIVE_PATTERNS.map((item, index) => {
+    const kit = kitFor(item.id).id;
+    return {
+      id: `legacy-archivio-${index + 1}`,
+      name: `Griglia ritirata · ${item.level}`,
+      kind: 'pattern',
+      kit,
+      bpm: item.bpm,
+      root: item.root,
+      bars: PATTERN_LOOPS,
+      seconds: patternPassSeconds(item.bpm),
+      music: { root: item.root, bpm: item.bpm, pat: item.pat, kit },
+      where: `griglia ritirata · archivio, tappa ${index + 1} · griglia ${item.pat + 1}/${ostPatternCount()} · ${PATTERN_LOOPS} battute · ${ostKeyName(item.root)} · ${item.bpm} BPM · ${ostSeconds(patternPassSeconds(item.bpm))} · kit ${kitName(kit)} · sostituita dalla griglia ${modeLabel(item.mode).toLowerCase()}`,
+    };
+  });
 }
 
 const zoneGroups = () => LEVEL_BLOCKS.map((block, index) => ({
@@ -307,6 +366,12 @@ export const OST_GROUPS = [
   },
   introGroup(),
   ...zoneGroups(),
+  {
+    id: 'modi',
+    label: 'Varianti modali',
+    note: 'Cinque brani nuovi, uno per modo, scritti con le regole che l\'analisi della colonna sonora di Pokémon Rosso e Blu mette in fila: introduzione cromatica su quinte vuote, armonia che si inspessisce da triade a settima a nona, sincope 3+3+2 che si allarga a 3+3+1, pedale di tonica nel climax e grado caratteristico tenuto sul tempo forte. Lidio, misolidio, frigio dominante, locrio e frigio: nessuno di questi brani è una griglia con una tinta sopra.',
+    tracks: modalTracks(),
+  },
   legacyGroup(),
 ];
 

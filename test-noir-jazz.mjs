@@ -204,11 +204,11 @@ test('le cinque griglie ritirate stanno nel gruppo legacy e non le suona più ne
 test('il motore prova il jazz noir prima dei MIDI, su desktop e da telefono', () => {
   const main = read('./src/main.js');
   assert.ok(importsFrom(main, 'noirMusic', './noir-jazz.js'), 'main.js non importa il brano');
-  assert.match(main, /epicMusic\(track\.chart\) \|\| noirMusic\(track\.chart\) \|\| midiChartMusic\(track\.chart\)/, 'la tappa non prova il jazz noir');
-  assert.match(main, /epicMusic\(spec\.chart\) \|\| noirMusic\(spec\.chart\) \|\| midiChartMusic\(spec\.chart\)/, 'il pannello OST non prova il jazz noir');
+  assert.match(main, /epicMusic\(track\.chart\) \|\| noirMusic\(track\.chart\) \|\| modalMusic\(track\.chart\) \|\| midiChartMusic\(track\.chart\)/, 'la tappa non prova il jazz noir');
+  assert.match(main, /epicMusic\(spec\.chart\) \|\| noirMusic\(spec\.chart\) \|\| modalMusic\(spec\.chart\) \|\| midiChartMusic\(spec\.chart\)/, 'il pannello OST non prova il jazz noir');
   const mobile = read('./src/mobile.js');
   assert.ok(mobile.includes("import { noirMusic } from './noir-jazz.js';"), 'la pagina da telefono non importa il brano');
-  assert.match(mobile, /epicMusic\(spec\.chart\) \|\| noirMusic\(spec\.chart\) \|\| midiChartMusic\(spec\.chart\)/, 'da telefono il jazz noir non parte');
+  assert.match(mobile, /epicMusic\(spec\.chart\) \|\| noirMusic\(spec\.chart\) \|\| modalMusic\(spec\.chart\) \|\| midiChartMusic\(spec\.chart\)/, 'da telefono il jazz noir non parte');
   // Il banco del brano è quello della zona, non quello della battaglia.
   assert.equal(ostTrack(`level-${LEVELS.find((level) => level.blockIndex === 6).id}`).kit, 'noir');
 });
