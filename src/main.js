@@ -27,6 +27,7 @@ import { setNoirTime } from './noir.js';
 import { bootsAfterPickup } from './intro.js';
 import { tickShimmer } from './shimmer.js';
 import { dailyCode } from './daily.js';
+import { windScreenWordFor } from './wind-screen.js';
 import { Backdrop, backdropScreenFor } from './backdrop.js';
 import { MenuStage } from './menu-stage.js';
 // Schermata di caricamento: cinque secondi, barra, consiglio e un modello che gira.
@@ -513,7 +514,7 @@ function step(dt) {
     powerups: powerupHud(progress, g.activePowers, { training: g.trainingPowers === true }),
     friends: g.freedNow, friendsTotal: def.friends.length,
     level: def.name, gemGoal: g.gemGoal, goalCount: g.goalCount, timeLeft: rules.timeLimit ? Math.max(0, rules.timeLimit - g.time) : undefined,
-    wind: events.wind, windEnabled: Boolean(rules.wind),
+    wind: events.wind, windEnabled: Boolean(rules.wind), windWord: windScreenWordFor(rules, camYaw, events.wind),
     streak: { count: g.streak.count, live: sliceStreakLive(g.streak) },
   });
 }
@@ -620,11 +621,12 @@ function loop(now) {
     // la stessa, altrimenti nelle viste tecniche i nomi restano attaccati alla
     // proiezione prospettica e finiscono fuori posto.
     const view = drawCamera();
-    // Dall'alto i nomi sopra la testa diventano un muro di cartellini: resta la
-    // barra vita, che serve a capire chi è a terra, e sparisce il testo. Nelle
-    // viste ortografiche la telecamera sta molto più lontana, quindi il limite
-    // di distanza dei nomi si alza: se no non se ne vedrebbe nessuno.
-    plates.update(view, g.state === 'play', { hideNames: cameraMode.id === 'alto', maxDistance: cameraMode.ortho ? 400 : undefined });
+    // Fuori dalla vista da dietro i nomi sopra la testa diventano un muro di
+    // cartellini: resta la barra vita, che serve a capire chi è a terra, e il
+    // testo sparisce, anche nelle viste ortografiche. Lì però la telecamera sta
+    // molto più lontana, quindi il limite di distanza dei nomi si alza: se no
+    // non se ne vedrebbe nessuno.
+    plates.update(view, g.state === 'play', { hideNames: cameraMode.id !== 'spalla', maxDistance: cameraMode.ortho ? 400 : undefined });
     if (!api.duelPaint(scene, view, { psychedelic: psyche, time: psycheTime })) retro.render(scene, view, { psychedelic: psyche, time: psycheTime });
   } else retro.clear();
   // Il mirino legge la matrice della camera appena usata dal disegno.
@@ -652,12 +654,11 @@ function loop(now) {
     ui.setOstProgress(ostPlayer.progress());
     ui.paintOst(ostSpectrum(), dt);
   }
-  // Sfondi dei pannelli: disegno dove la scena 3D non c'è (raccolta, crediti,
-  // console), scena viva dove c'è (pausa, salvataggi). Il fondale disegna solo
-  // quando il passo di tempo cambia, quindi da fermo non costa niente.
-  // Palco dei menu: scena 3D o shader a seconda del pannello. Il dataset lo
-  // scrive qui, una volta per cambio, e il CSS sceglie la tela da mostrare.
-  // Quando WebGL non c'è il valore è "none": i pannelli usano il fondo CSS.
+  // Sfondi dei pannelli: il fondale Canvas 2D disegna dove la scena 3D non c'è
+  // (raccolta, crediti, console) e da fermo non costa niente. Il palco dei menu
+  // sceglie scena 3D o shader, e il dataset lo scrive qui una volta per cambio:
+  // il CSS legge quello per sapere quale tela mostrare. Senza WebGL il valore è
+  // "none" e i pannelli usano il fondo CSS.
   const stagePanel = stagePanelFor(g.state);
   if (stagePanel !== stage.panel) {
     const mode = stage.show(stagePanel);

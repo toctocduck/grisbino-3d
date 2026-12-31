@@ -61,7 +61,7 @@ function startWaves(squadNames = []) {
   g.waveRun = newWaveRun({ squad, hearts: WAVES_ALLY_HEARTS });
   g.waveSpawnT = 0; g.waveTimer = WAVES_READY_DELAY;
   scene.background = api.skyTexture(def.sky[0], def.sky[1]);
-  scene.fog = new THREE.Fog(def.fog, def.atmosphere.fogNear, def.atmosphere.fogFar);
+  g.worldFog = new THREE.Fog(def.fog, def.atmosphere.fogNear, def.atmosphere.fogFar); scene.fog = g.worldFog;
   g.levelHemi = def.atmosphere.hemi;
   hemi.color.setHex(g.levelHemi); hemi.intensity = 0.9; sun.intensity = 1.2; playerLight.intensity = 0;
   g.world = new World(scene, def, { lowPower: touchDevice });

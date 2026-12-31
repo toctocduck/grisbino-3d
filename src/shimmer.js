@@ -35,7 +35,18 @@ vec3 hsv2rgb(vec3 c) {
 
 void main() {
   vec3 normal = normalize(vWorldNormal);
-  vec3 view = normalize(cameraPosition - vWorldPosition);
+  // Direzione di vista. In prospettiva è quella vera, dal punto all'occhio. In
+  // ortografica tutti i raggi sono paralleli e cameraPosition sta decine di
+  // unità indietro: prendendo quella, il bordo luminoso si appiattisce e gli
+  // oggetti olografici diventano piatti. Il test è sul tipo di proiezione,
+  // ricavato dalla matrice (1 nell'ultimo elemento solo per l'ortografica):
+  // così non serve nessuna uniforme da aggiornare e nessuno stato da azzerare.
+  float parallel = step(0.5, projectionMatrix[3][3]);
+  // viewMatrix[2].xyz è l'asse che esce dallo schermo, cioè la direzione
+  // verso l'osservatore: in ortografica si finge un occhio a otto unità, la
+  // stessa distanza media della vista da dietro le spalle.
+  vec3 flatEye = viewMatrix[2].xyz * 8.0;
+  vec3 view = normalize(mix(cameraPosition - vWorldPosition, flatEye, parallel));
   float fresnel = pow(1.0 - clamp(abs(dot(normal, view)), 0.0, 1.0), 2.0);
   float hue = fract(uSeed + vUv.y * 0.75 + uTime * 0.17);
   float bands = 0.5 + 0.5 * sin(vUv.y * 34.0 - uTime * 3.4 + uSeed * 8.0);

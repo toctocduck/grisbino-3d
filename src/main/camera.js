@@ -19,6 +19,9 @@ export function createCameraScreen(api) {
 const cameraRig = new ThirdPersonCamera(camera);
 // Un vettore solo per il mirino: riusarlo evita un'allocazione per fotogramma.
 const reticleVector = new THREE.Vector3();
+// Idem per il tremolio dei colpi nelle viste tecniche: due assi dello schermo.
+const shakeRight = new THREE.Vector3();
+const shakeUp = new THREE.Vector3();
 const cameraHeight = cameraRig.options.height;
 
 /* ---------- la telecamera delle due viste tecniche ---------- */
@@ -26,7 +29,12 @@ const cameraHeight = cameraRig.options.height;
 // si raggiungono cambiando un parametro, sono due proiezioni diverse. Tenerle
 // in vita entrambe evita di ricreare la camera a ogni cambio di vista, e il
 // disegno sceglie quale delle due usare (`drawCamera`).
-const orthoCamera = new THREE.OrthographicCamera(-11, 11, 11, -11, 0.1, 400);
+// Piano vicino e lontano: le piattaforme non stanno mai a meno di dieci unità
+// dalla telecamera in laterale, e il lontano deve arrivare oltre i piani d'acqua
+// da cinquecento unità che alcune tappe hanno, altrimenti si vede il taglio del
+// piano là dove finisce il frustum. In ortografica la profondità è lineare,
+// quindi allargare il lontano non costa precisione.
+const orthoCamera = new THREE.OrthographicCamera(-11, 11, 11, -11, 0.5, 1500);
 orthoCamera.position.set(0, 20, 20);
 // Stati in cui una vista tecnica vale: quelli in cui si vede il livello. Il
 // cinema resta fuori apposta, perché lì la telecamera la muove il copione, e i
@@ -67,18 +75,22 @@ function applyOrthoFrame(scale = 1) {
  * La nebbia del livello è tarata per una telecamera a pochi metri di distanza:
  * nelle viste tecniche la camera sta decine di unità indietro e il livello
  * sarebbe tutto grigio. Invece di riscrivere le distanze a ogni tappa, la
- * nebbia si mette da parte e si rimette al ritorno. Se nel frattempo il livello
- * ne ha installata una nuova, quella vecchia si scarta.
+ * nebbia del livello vive in `g.worldFog` (la scrivono `main/level.js`,
+ * `main/waves.js`, `main/daily.js`, `main/bossrush.js` e `main/duel.js`) e qui
+ * si decide se il disegno la vede o no.
+ *
+ * Prima la nebbia si «parcheggiava» in una variabile e si rimetteva al ritorno:
+ * due difetti, entrambi chiusi da questo schema. Se il livello cambiava nebbia
+ * mentre era in parcheggio, quella vecchia tornava al ritorno; e `scene.fog`
+ * restava l'unica verità, quindi il cinema, che la nebbia la anima, la trovava
+ * a null senza sapere perché. Adesso la nebbia è sempre quella giusta per il
+ * livello, e la vista decide solo se mostrarla.
  */
-let parkedFog = null;
 function syncFog(ortho) {
-  if (ortho) {
-    if (g.scene?.fog) { parkedFog = g.scene.fog; g.scene.fog = null; }
-    return;
-  }
-  if (!parkedFog) return;
-  if (!g.scene?.fog) g.scene.fog = parkedFog;
-  parkedFog = null;
+  if (!g.scene) return null;
+  const wanted = ortho ? null : (g.worldFog || null);
+  if (g.scene.fog !== wanted) g.scene.fog = wanted;
+  return wanted;
 }
 
 /**
@@ -97,10 +109,92 @@ function orientPortals(cam) {
   }
 }
 
+/* ---------- la posa delle viste tecniche, in un posto solo ---------- */
+// Fase dello scorrimento lento che tiene viva la scena dietro il pannello: la
+// avanza driftPanelCamera, così la pausa non è un fotogramma congelato
+// nemmeno nelle viste tecniche.
+let panelPhase = 0;
+// Il promemoria «qui la telecamera non gira» si dà una volta per partita.
+let rotateHinted = false;
+
+/**
+ * Il segnaposto sopra la testa, disegnato sopra ogni cosa, per le viste
+ * tecniche. Serve perché in proiezione ortografica l'occlusione non dipende
+ * dalla distanza: la telecamera è un cilindro di raggi paralleli, quindi l'unica
+ * leva contro un prop alto fra camera e personaggio è l'inclinazione, e
+ * abbassarla (per non far sembrare un salto la profondità) peggiora il problema.
+ * Il segnaposto chiude il cerchio: si sa sempre dove si è, anche dietro una casa.
+ */
+let locator = null;
+function locatorFor() {
+  if (!g.scene) return null;
+  // Se la scena è cambiata il segnaposto si riaggancia: la variabile è una per
+  // tutta la partita, il padre no.
+  if (locator) {
+    if (locator.parent !== g.scene) g.scene.add(locator);
+    return locator;
+  }
+  const mesh = new THREE.Mesh(
+    new THREE.ConeGeometry(0.26, 0.34, 4),
+    new THREE.MeshBasicMaterial({ color: 0xf8d800, depthTest: false, depthWrite: false }),
+  );
+  mesh.rotation.x = Math.PI; // la punta guarda i piedi
+  mesh.renderOrder = 12;
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  g.scene.add(mesh);
+  locator = mesh;
+  return locator;
+}
+
+/**
+ * Posa dell'ortografica, una volta sola per tutte le schermate che la mostrano.
+ *
+ * `drift` è lo scarto lento lungo Z che tiene viva la scena dietro il pannello.
+ * La chiamano updateCamera durante il gioco e drawCamera in ogni altro stato che
+ * disegna il livello: prima la posa esisteva solo nel ramo di gioco, quindi in
+ * pausa e nei salvataggi il disegno restava fermo sull'ultimo fotogramma (o
+ * sulla posa di costruzione, la prima volta che si sceglieva una vista tecnica)
+ * e cambiare visuale dalla tendina non si vedeva fino alla ripresa. Lo stesso
+ * valeva per il ridimensionamento della finestra, che ricalcola l'aspetto della
+ * cornice solo qui.
+ */
+function poseOrthoCamera(drift = 0) {
+  const player = g.player; if (!player) return null;
+  const span = levelSpanCached();
+  const z = player.p.z + drift;
+  const pose = cameraMode.id === 'due-d'
+    ? sidePose(
+      { x: player.p.x, y: player.p.y, z, anchorX: span.centerX },
+      { distance: sideDistanceFor(span.halfSpanX) },
+    )
+    : isoPose({ x: player.p.x, y: player.p.y, z });
+  orthoCamera.position.set(pose.position.x, pose.position.y, pose.position.z);
+  orthoCamera.up.set(pose.up.x, pose.up.y, pose.up.z);
+  orthoCamera.lookAt(pose.target.x, pose.target.y, pose.target.z);
+  applyOrthoFrame(scaleFraming(player.cheatScale).top);
+  // Il portale si gira verso questa telecamera: da qui l'anello si vedrebbe di
+  // taglio.
+  orientPortals(orthoCamera);
+  const yaw = viewInputYaw(cameraMode.id);
+  if (Number.isFinite(yaw)) api.camYaw = yaw;
+  const marker = locatorFor();
+  if (marker) {
+    marker.position.set(player.p.x, player.p.y + 2.05, player.p.z);
+    marker.visible = true;
+  }
+  return pose;
+}
+
 /** La camera con cui si disegna: quella di gioco o l'ortografica della vista. */
 function drawCamera() {
   const ortho = viewIsOrtho(cameraMode.id) && ORTHO_STATES.has(g.state);
+  // Fuori dal gioco la posa non la scrive nessun altro: qui si posa a ogni
+  // fotogramma, così il cambio di vista dalla pausa e il ridimensionamento si
+  // vedono subito invece di aspettare la ripresa.
+  if (ortho && g.state !== 'play') poseOrthoCamera(Math.sin(panelPhase) * 1.6);
   syncFog(ortho);
+  if (locator) locator.visible = ortho;
   return ortho ? orthoCamera : camera;
 }
 
@@ -264,6 +358,11 @@ function driftPanelCamera(dt) {
   const dz = camera.position.z - player.p.z;
   if (api.panelYaw === null) api.panelYaw = Math.atan2(dx, dz) || 0;
   api.panelYaw += dt * 0.16;
+  // Stessa fase per le viste tecniche: lì la telecamera non gira intorno al
+  // personaggio (l'ancora in X è quella che rende leggibile la profondità), ma
+  // la scena scivola piano di lato, così il pannello non sta su un fotogramma
+  // fermo.
+  panelPhase += dt * 0.2;
   // La distanza resta quella dell'inquadratura di gioco, dentro limiti sensati.
   const distance = Math.max(6, Math.min(11, Math.hypot(dx, dz) || 7.5));
   // Dietro il pannello la scena si guarda di fianco anche se si arriva
@@ -326,27 +425,31 @@ function updateCamera(dt) {
   // e resta ferma in X, che è la profondità: se inseguisse anche quella, il
   // movimento verso il fondo non si vedrebbe più.
   if (viewIsOrtho(cameraMode.id)) {
-    const span = levelSpanCached();
-    const pose = cameraMode.id === 'due-d'
-      ? sidePose(
-        { x: player.p.x, y: player.p.y, z: player.p.z, anchorX: span.centerX },
-        { distance: sideDistanceFor(span.halfSpanX) },
-      )
-      : isoPose({ x: player.p.x, y: player.p.y, z: player.p.z });
-    orthoCamera.position.set(pose.position.x, pose.position.y, pose.position.z);
-    orthoCamera.up.set(pose.up.x, pose.up.y, pose.up.z);
-    orthoCamera.lookAt(pose.target.x, pose.target.y, pose.target.z);
-    applyOrthoFrame(framing.top);
-    // Il portale si gira verso questa telecamera: da qui l'anello si vedrebbe
-    // di taglio.
-    orientPortals(orthoCamera);
-    const yaw = viewInputYaw(cameraMode.id);
-    if (Number.isFinite(yaw)) api.camYaw = yaw;
+    const pose = poseOrthoCamera(0);
+    // In queste viste il mouse e lo stick destro non girano niente: la
+    // telecamera è fissa per costruzione, e l'imbardata coi comandi non si
+    // tocca. Meglio dirlo una volta che lasciare il gesto senza risposta.
+    if (!rotateHinted && (input.yaw !== 0 || input.pitch !== 0)) {
+      rotateHinted = true;
+      ui.toast('In questa visuale la telecamera non gira: il tasto V passa alle altre.', 3200);
+    }
     // Il tremolio dei colpi si applica alla posa ortografica, che è quella che
-    // si vede: senza, i colpi non si sentirebbero con la camera.
-    if (ui.shakeT > 0) {
+    // si vede: senza, i colpi non si sentirebbero con la camera. Lo scarto va
+    // preso sugli assi dello schermo (destra e alto della posa), non su X, Y o Z
+    // del mondo: nella laterale la Z è la destra e la Y l'alto, ma
+    // nell'isometrica le due direzioni sono diagonali, quindi un tremolio scritto
+    // sugli assi del mondo arrivava di traverso.
+    if (pose && ui.shakeT > 0) {
       ui.shakeT -= dt;
-      orthoCamera.position.z += (Math.random() - 0.5) * ui.shakeT;
+      const right = shakeRight.set(
+        pose.forward.y * pose.up.z - pose.forward.z * pose.up.y,
+        pose.forward.z * pose.up.x - pose.forward.x * pose.up.z,
+        pose.forward.x * pose.up.y - pose.forward.y * pose.up.x,
+      );
+      const up = shakeUp.set(pose.up.x, pose.up.y, pose.up.z);
+      orthoCamera.position
+        .addScaledVector(right, (Math.random() - 0.5) * ui.shakeT)
+        .addScaledVector(up, (Math.random() - 0.5) * ui.shakeT);
       orthoCamera.lookAt(pose.target.x, pose.target.y, pose.target.z);
     }
     sun.position.set(player.p.x + 22, player.p.y + 40, player.p.z + 14); sun.target.position.copy(player.p);
@@ -390,12 +493,18 @@ function updateCamera(dt) {
  * barra dei nomi dice già chi è chi nei due riquadri del PvP.
  */
 function updateReticle() {
+  // Nelle viste tecniche la croce va presa sul primo tratto della traiettoria,
+  // non a dieci unità: lì la profondità si comprime e il punto a dieci unità
+  // finiva un terzo di schermo sopra il personaggio, come se si mirasse al
+  // cielo. Il tiro è orizzontale, quindi ogni punto della traiettoria dà la
+  // stessa direzione; questo resta vicino al gatto e si legge per quello che è.
+  const ortho = viewIsOrtho(cameraMode.id);
   const point = reticleVisible({
     playing: g.state === 'play',
     // La fondina arriva alla fine della zona 0: prima il mirino non avrebbe
     // niente da indicare.
     hasShot: progress.kit?.slices === true,
-  }) ? reticlePoint(g.player) : null;
+  }) ? reticlePoint(g.player, ortho ? { distance: 3.2 } : undefined) : null;
   if (!point) { ui.setReticle(null, null, false); return; }
   reticleVector.set(point.x, point.y, point.z).project(drawCamera());
   const spot = reticleScreen(reticleVector, innerWidth, innerHeight);

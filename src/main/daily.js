@@ -83,7 +83,7 @@ function startDaily() {
   if (scene.background?.isTexture) scene.background.dispose();
   scene.background = api.skyTexture(def.sky[0], def.sky[1]);
   const mood = def.atmosphere || {};
-  scene.fog = new THREE.Fog(def.fog, mood.fogNear ?? 36, mood.fogFar ?? 130);
+  g.worldFog = new THREE.Fog(def.fog, mood.fogNear ?? 36, mood.fogFar ?? 130); scene.fog = g.worldFog;
   g.levelHemi = mood.hemi ?? 0xffffff;
   hemi.color.setHex(g.levelHemi); hemi.intensity = 0.9; sun.intensity = 1.2; playerLight.intensity = 0;
   g.world = new World(scene, def, { lowPower: touchDevice });

@@ -286,7 +286,12 @@ export const hudScreen = {
     timer.classList.toggle('urgent', Number.isFinite(state.timeLeft) && state.timeLeft <= 30);
     const wind = this._hudNode('.wind');
     wind.classList.toggle('hidden', !state.windEnabled);
-    this._hudText(wind, Math.abs(state.wind || 0) < 0.08 ? 'Vento: calma' : `Vento ${state.wind > 0 ? '+' : '-'}${Math.abs(state.wind).toFixed(1)}`);
+    // Il numero da solo non dice da che parte spinge, e con la tela vista di
+    // lato la spinta è verticale: la parola arriva da src/wind-screen.js, con la
+    // stessa imbardata con cui si leggono i comandi.
+    const calm = Math.abs(state.wind || 0) < 0.08;
+    const word = calm || !state.windWord ? '' : ` ${state.windWord}`;
+    this._hudText(wind, calm ? 'Vento: calma' : `Vento ${state.wind > 0 ? '+' : '-'}${Math.abs(state.wind).toFixed(1)}${word}`);
     this.setStreak(state.streak);
   }
 

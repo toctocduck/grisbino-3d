@@ -226,7 +226,7 @@ function startLevel(index, options = {}) {
   scene.background = skyTexture(def.sky[0], def.sky[1]);
   // Ogni zona ha la sua aria: colore della luce e distanza della nebbia.
   const mood = def.atmosphere || {};
-  scene.fog = new THREE.Fog(def.fog, darkness ? 10 : (mood.fogNear ?? 36), darkness ? 52 : (mood.fogFar ?? 130));
+  g.worldFog = new THREE.Fog(def.fog, darkness ? 10 : (mood.fogNear ?? 36), darkness ? 52 : (mood.fogFar ?? 130)); scene.fog = g.worldFog;
   // Zona 0: la lezione accende il suo sogno (src/dream.js). Tutte le altre
   // tappe lo spengono, quindi lo shader resta un ramo mai preso. Con il sogno
   // acceso la luce si ammorbidisce davvero, non solo sullo schermo: più ambiente

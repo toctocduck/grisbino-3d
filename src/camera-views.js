@@ -143,13 +143,25 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
  * inclinata mostra la profondità.
  */
 export const SIDE_DEFAULTS = Object.freeze({
-  // 19,5°: abbastanza da vedere la faccia superiore delle piattaforme, poco
-  // abbastanza da non scambiare la vista per una dall'alto.
-  pitch: 0.34,
+  // 12,6°. Il numero si legge in verticale: nella laterale l'alto dello schermo
+  // è (sen p, cos p, 0), quindi un'unità di profondità sale di sen(p) e un
+  // gradone scende di cos(p). Con 0,34 un passo verso il fondo valeva 0,333
+  // unità di schermo, cioè un gradone da 0,9 ogni 2,5 unità di profondità, e su
+  // un livello largo ±14 la X pesava ±4,7 unità su una cornice di 22: camminare
+  // verso il fondo sembrava salire. Con 0,22 il peso scende a 0,218 (±3,05 su
+  // ±14) e la faccia superiore delle piattaforme si vede ancora.
+  // Contropartita dichiarata: la proiezione ortografica è parallela, quindi la
+  // distanza non cambia l'occlusione; l'unica leva è l'inclinazione. Più bassa
+  // è, più facilmente un prop alto nasconde il personaggio. A 0,22 la telecamera
+  // sta 5,2 unità sopra i piedi a distanza 24 e 14 sopra a distanza 66.
+  pitch: 0.22,
   // Distanza dall'ancora: si allarga con la larghezza del livello, così nessuna
-  // piattaforma finisce dietro il piano vicino della telecamera.
+  // piattaforma finisce dietro il piano vicino della telecamera. In
+  // ortografica la distanza non cambia la scala, quindi il tetto può essere
+  // alto: 160 copre livelli fino a 300 unità di larghezza senza avvicinare il
+  // piano vicino alle piattaforme.
   minDistance: 24,
-  maxDistance: 78,
+  maxDistance: 160,
   // Quanto il punto inquadrato sta avanti (Z) e in alto (Y) rispetto ai piedi:
   // il personaggio resta un po' a sinistra e un po' sotto il centro, quindi si
   // vede di più dove si sta andando.
@@ -206,12 +218,16 @@ export function sidePose(input = {}, options = {}) {
 /**
  * Isometrica. Elevazione 30° e pianta 45°.
  *
- * Precisione, perché il numero non è neutro: l'isometrica «vera» dei manuali
- * (i tre assi accorciati allo stesso modo) sta a 35,26°, e il 2:1 dei giochi a
- * piastrelle, dove un quadrato occupa il doppio in larghezza, sta a 26,57°.
- * Trenta gradi è in mezzo: mostra abbastanza faccia superiore delle piattaforme
- * da leggere i gradoni, e non schiaccia il personaggio come farebbe il 2:1.
- * Chi vuole il 2:1 esatto cambia `elevation` qui, e non c'è altro da toccare.
+ * Precisione, perché il numero non è neutro. Con la pianta a 45° la pendenza con
+ * cui una direzione di marcia scende sullo schermo vale sen(elevazione): il 2:1
+ * dei giochi a piastrelle, dove un quadrato occupa il doppio in larghezza,
+ * vuole quindi sen(e) = 0,5, cioè esattamente trenta gradi, che è il valore
+ * usato qui. I 26,57° che si leggono nei manuali sono un'altra cosa: sono
+ * l'arcotangente di 0,5, l'angolo del lato della piastrella disegnata, non
+ * l'elevazione della telecamera; a 26,57° il rapporto sarebbe 2,236:1.
+ * L'isometrica «vera», quella con i tre assi accorciati allo stesso modo, sta
+ * invece a 35,26°. Chi vuole un'altra inclinazione cambia `elevation` qui, e non
+ * c'è altro da toccare.
  */
 export const ISO_DEFAULTS = Object.freeze({
   elevation: Math.PI / 6,
@@ -261,10 +277,15 @@ export function isoPose(input = {}, options = {}) {
 export const ORTHO_FRAMES = Object.freeze({
   // Ventidue unità di altezza sono un gradone e mezzo sopra la testa: si vede
   // dove si salta, e il gatto resta grande come nella vista dall'alto.
-  'due-d': { height: 22, minWidth: 30 },
+  // Il minimo di larghezza è basso di proposito: alzava anche l'altezza, e su un
+  // telefono in verticale (aspetto 0,46) con un minimo di trenta si vedevano
+  // sessantacinque unità di cielo, con il personaggio alto l'1,6 per cento dello
+  // schermo. Con dodici unità il minimo entra in gioco solo sotto un aspetto di
+  // 0,55 e l'altezza resta sotto le ventisei.
+  'due-d': { height: 22, minWidth: 12 },
   // L'isometrica comprime l'altezza nel disegno (cos 30°), quindi ne serve
   // un po' di più per inquadrare la stessa cosa.
-  iso: { height: 26, minWidth: 34 },
+  iso: { height: 26, minWidth: 14 },
 });
 
 /**
@@ -272,9 +293,11 @@ export const ORTHO_FRAMES = Object.freeze({
  *
  * L'altezza visibile è fissa e la larghezza segue l'aspetto, con un minimo: su
  * uno schermo stretto (telefono in verticale) la finestra è più alta che larga,
- * e senza il minimo si vedrebbero dieci unità di livello per cinquanta di cielo.
+ * e senza un minimo si vedrebbero poche unità di livello per molte di cielo.
  * Quando il minimo di larghezza entra in gioco, cresce anche l'altezza, così il
- * mondo non si deforma: cambia la scala, non le proporzioni.
+ * mondo non si deforma: cambia la scala, non le proporzioni. Il minimo è basso
+ * perché è l'altezza a decidere quanto è grande il personaggio: alzandolo troppo
+ * la scala crolla in verticale, dove il gatto finirebbe alto un paio di pixel.
  *
  * @param {string} mode id della vista
  * @param {number} aspect larghezza divisa altezza della finestra

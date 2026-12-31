@@ -31,9 +31,9 @@ export const panelsScreen = {
       host.appendChild(block);
     }
     return groups;
-  }
+  },
 
-  /** Riepilogo della pausa: muto, si legge restando nel livello. */,
+  /** Libreria dei libri: il lettore si carica alla prima apertura, non all'avvio. */
   async openLibrary(progress) {
     if (!this.library) return null;
     const token = this.libraryToken = (this.libraryToken || 0) + 1;
@@ -48,17 +48,13 @@ export const panelsScreen = {
     }
     return this.bookViewer.open(this.summarizeLibrary(progress));
   }
-,
+
+  /** Riepilogo della pausa: muto, si legge restando nel livello. */,
   renderPauseCommands() {
     return this._fillCommands($('pause-commands'));
-  }
+  },
 
-  /**
-   * Casella della camera agganciata. Lo stato lo dice la spunta, non il testo:
-   * la pausa si legge di sfuggita, e chi gioca con la croce direzionale deve
-   * capire subito se la camera è accesa o spenta. L'etichetta fissa sta
-   * nell'HTML e dice a chi serve la modalità; qui si muove solo lo stato.
-   */,
+  /** Comandi in gioco: la tabella dei tasti, costruita da src/commands.js. */
   renderCommands() {
     return this._fillCommands($('commands-body'));
   }
@@ -100,11 +96,12 @@ export const panelsScreen = {
     return !off;
   }
 
-  /* ---------- schermata corrente: la legge il CSS, non il codice ---------- */
+  /* ---------- visuale: la casella della centratura ---------- */
   /**
-   * Scrive su <body> quale schermata è aperta (home, hub, tomo, pannelli).
-   * Serve al CSS per il palco a mezza pagina sulla home e per i veli dei
-   * pannelli; nessun'altra logica legge questo valore.
+   * Casella della camera agganciata. Lo stato lo dice la spunta, non il testo:
+   * la pausa si legge di sfuggita, e chi gioca con la croce direzionale deve
+   * capire subito se la camera è accesa o spenta. L'etichetta fissa sta
+   * nell'HTML e dice a chi serve la modalità; qui si muove solo lo stato.
    */,
   setCameraSticky(on, visible = true, locked = false) {
     // Con una vista diversa da quella da dietro non c'è niente da centrare: la

@@ -83,7 +83,7 @@ export function createDuelScreen(api) {
     const tournament = isRing(config.arena);
     scene.background = api.skyTexture(def.sky[0], def.sky[1]);
     const mood = def.atmosphere || {};
-    scene.fog = new THREE.Fog(def.fog, mood.fogNear ?? 36, mood.fogFar ?? 130);
+    g.worldFog = new THREE.Fog(def.fog, mood.fogNear ?? 36, mood.fogFar ?? 130); scene.fog = g.worldFog;
     // Le stesse luci della tappa in storia: il campo deve essere quello, non una
     // sua versione più chiara costruita per il ring.
     hemi.color.setHex(mood.hemi ?? 0xffffff); hemi.intensity = 0.75;

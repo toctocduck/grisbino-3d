@@ -74,7 +74,11 @@ function startCinema(def, onDone) {
   };
   // La nebbia dei livelli è tarata per la visuale bassa: dall'alto taglierebbe
   // via mezza mappa, quindi durante l'aereo si allarga e dopo torna com'era.
-  const fog = scene.fog ? { near: scene.fog.near, far: scene.fog.far } : null;
+  // La nebbia del livello vive in `g.worldFog` e la scena la mostra solo nelle
+  // viste 3D: qui si prende quella, non `scene.fog`, che in una vista tecnica è
+  // staccata dalla scena.
+  const levelFog = g.worldFog || scene.fog;
+  const fog = levelFog ? { near: levelFog.near, far: levelFog.far } : null;
   const runner = createCinemaRunner({ script, targets, camera, ui, onDone: () => finishCinema() });
   api.cinema = { script, onDone, targets, runner, fog };
   g.state = 'cinema'; input.reset();
@@ -93,7 +97,8 @@ function finishCinema() {
   const fog = api.cinema.fog;
   api.cinema = null;
   ui.closeCinema(); ui.show(ui.cinema, false);
-  if (scene.fog && fog) { scene.fog.near = fog.near; scene.fog.far = fog.far; }
+  const levelFog = g.worldFog || scene.fog;
+  if (levelFog && fog) { levelFog.near = fog.near; levelFog.far = fog.far; }
   // Il tasto che ha saltato il filmato non deve far saltare anche Grisbino.
   input.reset();
   // Comandi a schermo e suggerimento erano stati spenti per il filmato: tornano
@@ -129,10 +134,11 @@ function updateCinema(dt) {
   // il mondo si muove con le sue regole, non con quelle del filmato.
   if (api.cinema !== active) return;
   animateCinemaCast(dt);
-  if (scene.fog && active.fog) {
+  const levelFog = g.worldFog || scene.fog;
+  if (levelFog && active.fog) {
     const aerial = frame?.shot === 'aerial';
-    scene.fog.near = aerial ? Math.max(active.fog.near, 45) : active.fog.near;
-    scene.fog.far = aerial ? Math.max(active.fog.far, 220) : active.fog.far;
+    levelFog.near = aerial ? Math.max(active.fog.near, 45) : active.fog.near;
+    levelFog.far = aerial ? Math.max(active.fog.far, 220) : active.fog.far;
   }
 }
 

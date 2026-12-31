@@ -50,7 +50,7 @@ export const TUTORIAL_STEPS = {
       id: 'muoviti',
       title: 'Muoversi',
       short: 'Muoviti per due secondi',
-      text: 'La prima cosa è spostarsi. WASD per camminare, il mouse per girare la camera; sul telefono la levetta sotto il pollice e uno striscio col dito per guardarti intorno. Cammina finché il contatore arriva a 2.',
+      text: 'La prima cosa è spostarsi. WASD per camminare, il mouse per girare la camera; sul telefono la levetta sotto il pollice e uno striscio col dito per guardarti intorno. Il tasto V cambia visuale: nelle due viste tecniche, la laterale e l’isometrica, la telecamera è fissa e il mouse non la gira. Cammina finché il contatore arriva a 2.',
       on: ['move'], need: 2, seconds: true,
     },
     {
