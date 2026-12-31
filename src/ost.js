@@ -28,7 +28,7 @@ import { MA_BARS, MA_REMIXES, maRemixSeconds } from './ma-remixes.js';
 import { MARTE_FACTS, ROSSO_MARTE } from './marte-remix.js';
 import { EPIC_BATTLE, EPIC_FACTS } from './finale-epic.js';
 import { NOIR_CUE, NOIR_FACTS } from './noir-jazz.js';
-import { MODAL_CUES, MODAL_BARS, MODAL_BEATS_PER_BAR, modalSeconds } from './modal-tracks.js';
+import { MODAL_CUES, MODAL_FACTS, MODAL_BARS, MODAL_BEATS_PER_BAR, modalSeconds } from './modal-tracks.js';
 import { modeLabel } from './modes.js';
 
 /**
@@ -91,8 +91,11 @@ const BATTLE_CHARTS = {
 
 const chartName = (slug) => BATTLE_CHARTS[slug]?.name || CHART_TITLES[slug]?.name || slug;
 
+/** Un brano modale dal suo id di brano (`modo-lidio`), o null. */
+const modalCueOf = (slug) => MODAL_CUES.find((cue) => cue.id === slug) || null;
+
 /** Misure di un brano suonabile: i tre MIDI trascritti e i due brani di tappa. */
-const chartFactsOf = (slug) => BATTLE_CHARTS[slug]?.facts || CHART_FACTS[slug] || null;
+const chartFactsOf = (slug) => BATTLE_CHARTS[slug]?.facts || CHART_FACTS[slug] || MODAL_FACTS[slug] || null;
 const kitName = (kit) => KITS[kitFor(kit).id]?.name || kitFor(kit).id;
 
 /**
@@ -105,6 +108,16 @@ function chartWhere(slug, kit) {
   const facts = chartFactsOf(slug);
   if (!facts) return `«${title}» · kit ${kit}`;
   return `«${title}» · ${facts.bars} battute in ${facts.beatsPerBar}/4 · ${facts.bpm} BPM · ${ostSeconds(facts.seconds)} · kit ${kit}`;
+}
+
+/**
+ * Il dettaglio di una tappa che suona una variante modale: il titolo del brano,
+ * il modo con il suo grado caratteristico, la durata e il banco della zona. Il
+ * banco è quello della tappa e non quello del gruppo «Varianti modali», perché
+ * in partita il brano suona con i tamburi e il pad del posto in cui si trova.
+ */
+function modalChartWhere(cue, kit) {
+  return `«${cue.name}» · ${modeLabel(cue.mode)} · ${MODAL_BARS} battute in ${MODAL_BEATS_PER_BAR}/4 · ${cue.bpm} BPM · ${ostSeconds(modalSeconds(cue.id))} · kit ${kit}`;
 }
 
 function patternWhere(music) {
@@ -123,6 +136,27 @@ function levelTrack(level) {
   const music = level.music || {};
   const kit = music.kit || DEFAULT_KIT;
   if (music.chart) {
+    // Le varianti modali sono brani scritti come gli altri, ma la loro scheda
+    // deve dire il modo: senza questo ramo la riga di una tappa modale
+    // mostrerebbe zero BPM e una durata nulla, perché le misure stanno in
+    // `modal-tracks.js` e non fra i MIDI.
+    const cue = modalCueOf(music.chart);
+    if (cue) {
+      return {
+        id: `level-${level.id}`,
+        name: level.name,
+        code: cue.id,
+        kind: 'chart',
+        chart: cue.id,
+        variant: 0,
+        kit,
+        bpm: cue.bpm,
+        mode: cue.mode,
+        seconds: modalSeconds(cue.id),
+        levelId: level.id,
+        where: modalChartWhere(cue, kitName(kit)),
+      };
+    }
     const variant = Number.isInteger(music.variant) ? music.variant : 0;
     const spec = music.chart === 'zone0' ? ZONE0_VARIANTS[variant % ZONE0_VARIANTS.length] : null;
     return {

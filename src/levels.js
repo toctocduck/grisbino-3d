@@ -183,11 +183,11 @@ const BLOCK_DEFS = [
     boss: { kind: 'cultist', name: 'Lo Spettro della Candela', color: 0xc85a2a, hp: 8 }, music: { root: 49, bpm: 102, pat: 1 },
     atmosphere: { weather: 'braci', hemi: 0xffdcb4, fogNear: 28, fogFar: 100 }, traps: ['latte', 'topo'],
     levels: [
-      { name: 'La biblioteca di Giorgio Lodigiani', sub: 'I manoscritti nella biblioteca della magione', chapter: 'XIX', friend: 'giorgio', landmarks: ['bookshelf'], intro: 'Giorgio Lodigiani custodisce i manoscritti nella biblioteca della magione. Liberalo e apri il portale.' },
+      { name: 'La biblioteca di Giorgio Lodigiani', sub: 'I manoscritti nella biblioteca della magione', chapter: 'XIX', friend: 'giorgio', landmarks: ['bookshelf'], intro: 'Giorgio Lodigiani custodisce i manoscritti nella biblioteca della magione. Liberalo e apri il portale.', music: { chart: 'modo-frigio' } },
       { name: 'Il colpo a palazzo Lodigiani', sub: 'Luca e la sicurezza della magione', chapter: 'XX', friend: 'luca', landmarks: ['loot'], intro: 'Dopo il colpo a palazzo Lodigiani, Luca sorveglia i corridoi della magione. Liberalo e apri il portale.' },
       { name: 'Il convento di Frate Ivan', sub: 'Frate Ivan nel convento annesso', chapter: 'XXII', friend: 'ivan', landmarks: ['convent'], intro: 'Frate Ivan è prigioniero nel convento annesso alla magione. Liberalo e apri il portale.' },
       { name: 'I lavori di Gian', sub: 'Il cantiere dentro la magione', chapter: 'XXIII', friend: 'gian', landmarks: ['scaffold'], intro: 'Gian sta ristrutturando la magione. Attraversa il cantiere e liberalo.' },
-      { name: 'La festa che prese fuoco', sub: 'La torta, la candela e lo Spettro', chapter: 'XXIV', friend: 'joe', friend2: 'tom', landmarks: ['cake'], intro: 'Durante la festa nella magione Joe ha fatto cadere una candela. Ferma lo Spettro della Candela e libera Joe e Tom.' },
+      { name: 'La festa che prese fuoco', sub: 'La torta, la candela e lo Spettro', chapter: 'XXIV', friend: 'joe', friend2: 'tom', landmarks: ['cake'], intro: 'Durante la festa nella magione Joe ha fatto cadere una candela. Ferma lo Spettro della Candela e libera Joe e Tom.', music: { chart: 'modo-misolidio' } },
     ],
   },
   {
@@ -200,7 +200,7 @@ const BLOCK_DEFS = [
       { name: 'Ghirlande di caramelle', sub: 'Le ghirlande di Marie Antoine', chapter: 'XXX', friend: 'marie', landmarks: ['candyGarland'], intro: 'Marie Antoine ha appeso ghirlande di caramelle sulle isole. Liberalo e attraversa le piattaforme mobili.' },
       { name: 'Il babà del re dei sogni', sub: 'Ciriaco e il babà sulle isole mobili', chapter: 'XXXI', friend: 'ciriaco', landmarks: ['baba'], intro: 'Ciriaco custodisce il babà sulle isole mobili. Liberalo e fai attenzione ai salti.' },
       { name: 'Il fantasma del Natale glassato', sub: 'Il Fantasma del Natale glassato e la torta', chapter: 'XXXII', friend: 'balthazar', landmarks: ['cake'], boss: { kind: 'cultist', name: 'Il Fantasma del Natale glassato', color: 0x9ad8ff }, intro: 'Il Fantasma del Natale glassato custodisce una torta glassata. Sconfiggilo e libera Balthazar.' },
-      { name: 'Una poltrona per due pennuti', sub: 'Joe, Susina e la poltrona', chapter: 'XXXIII', friend: 'joe', friend2: 'susina', landmarks: ['armchair'], intro: 'Joe e Susina sono vicini alla poltrona sulle isole mobili. Libera entrambi e fai attenzione ai salti.' },
+      { name: 'Una poltrona per due pennuti', sub: 'Joe, Susina e la poltrona', chapter: 'XXXIII', friend: 'joe', friend2: 'susina', landmarks: ['armchair'], intro: 'Joe e Susina sono vicini alla poltrona sulle isole mobili. Libera entrambi e fai attenzione ai salti.', music: { chart: 'modo-misolidio' } },
       { name: 'Il lumino di Susina', sub: 'Il lumino e il Fantasma del Natale glassato', chapter: 'XXXIV', friend: 'susina', friend2: 'joe', landmarks: ['lantern'], intro: 'Joe e Susina sono prigionieri vicino al lumino. Sconfiggi il Fantasma del Natale glassato e liberali.' },
     ],
   },
@@ -211,11 +211,11 @@ const BLOCK_DEFS = [
     boss: { kind: 'tree', name: 'Sindacopo, il barbalbero', color: 0x6a4a2a, hp: 9 }, music: { root: 46, bpm: 96, pat: 1 },
     atmosphere: { weather: 'spore', hemi: 0xa08ccc, fogNear: 18, fogFar: 62 }, traps: ['latte', 'topo'],
     levels: [
-      { name: 'La caccia alle fette della strega', sub: 'Balthazar e le fette nel Bosco', chapter: 'VII', friend: 'balthazar', landmarks: ['lantern'], intro: 'Balthazar ha nascosto le fette nel Bosco. Segui la lanterna e liberala.' },
+      { name: 'La caccia alle fette della strega', sub: 'Balthazar e le fette nel Bosco', chapter: 'VII', friend: 'balthazar', landmarks: ['lantern'], intro: 'Balthazar ha nascosto le fette nel Bosco. Segui la lanterna e liberala.', music: { chart: 'modo-locrio' } },
       { name: 'La mantide col rossetto', sub: 'La mantide e il sentiero del Bosco', chapter: 'XLIV', friend: 'marie', weak: 'charge', landmarks: ['tree'], enemy: { kind: 'mantis', name: 'Mantide col rossetto', color: 0x5a9a4a }, boss: { kind: 'mantis', name: 'La mantide col rossetto', color: 0x5a9a4a }, intro: 'La mantide col rossetto blocca il sentiero. Usa il TURBO degli stivali e libera Marie Antoine.' },
       { name: 'Il libro del multiverso', sub: 'Jacopo e il libro magico', chapter: 'XII', friend: 'jacopo', weak: 'slap', landmarks: ['book'], intro: 'Il libro del multiverso è nel Bosco. Libera Jacopo e non cadere.' },
       { name: 'I sogni di Sindacopo', sub: 'Sindacopo nel Bosco dei sogni', chapter: 'XL', friend: 'alexa', weak: 'both', landmarks: ['tree'], boss: { kind: 'tree', name: 'Sindacopo, il barbalbero', color: 0x6a4a2a }, intro: 'Sindacopo deforma il Bosco nei suoi sogni. Sconfiggilo e libera Alexa.' },
-      { name: 'Il risveglio di Sindacopo', sub: 'Sindacopo, il barbalbero', chapter: 'XLI', friend: 'jacopo', friend2: 'alexa', landmarks: ['tree'], intro: 'Sindacopo si risveglia nel Bosco. Sconfiggilo e libera Jacopo e Alexa.' },
+      { name: 'Il risveglio di Sindacopo', sub: 'Sindacopo, il barbalbero', chapter: 'XLI', friend: 'jacopo', friend2: 'alexa', landmarks: ['tree'], intro: 'Sindacopo si risveglia nel Bosco. Sconfiggilo e libera Jacopo e Alexa.', music: { chart: 'modo-lidio' } },
     ],
   },
   {
@@ -226,7 +226,7 @@ const BLOCK_DEFS = [
     atmosphere: { weather: 'sabbia', hemi: 0xffd7a2, fogNear: 30, fogFar: 112 }, traps: ['topo', 'latte'],
     levels: [
       { name: 'Loschi affari a Pittolo', sub: 'Didino e i banditi di Pittolo', chapter: 'LX', friend: 'didino', landmarks: ['saloon'], intro: 'Didino e i banditi vogliono incastrare Grisbino a Pittolo. Libera Didino prima che scada il tempo.' },
-      { name: 'Il carico di sogni di Matteo', sub: 'Matteo e il carico luminoso', chapter: 'LXI', friend: 'matteo', landmarks: ['truck'], intro: 'Matteo trasporta sogni luminosi su Pittolo. Libera Matteo prima che scada il tempo.' },
+      { name: 'Il carico di sogni di Matteo', sub: 'Matteo e il carico luminoso', chapter: 'LXI', friend: 'matteo', landmarks: ['truck'], intro: 'Matteo trasporta sogni luminosi su Pittolo. Libera Matteo prima che scada il tempo.', music: { chart: 'modo-frigio-dominante' } },
       { name: 'Ciriaco sceriffo', sub: 'Ciriaco e il distintivo da sceriffo', chapter: 'LXII', friend: 'ciriaco', landmarks: ['sheriffStar'], intro: 'Ciriaco è il nuovo sceriffo. Sconfiggi il capo dei banditi e libera Ciriaco prima che scada il tempo.' },
       { name: 'Trambusto al Dream Saloon', sub: 'La sbobbabirra del coyote', chapter: 'LXIII', friend: 'sbobburza', landmarks: ['saloon', 'mug'], intro: 'Il coyote ha messo qualcosa nella sbobbabirra del Dream Saloon. Libera Sbobburza prima che scada il tempo.' },
       { name: 'La fine dello sceriffo', sub: 'Brisé, Ciriaco e il distintivo', chapter: 'LXVI', friend: 'luca', friend2: 'ciriaco', landmarks: ['sheriffStar', 'saloon'], intro: 'Ciriaco ha perso il distintivo. Sconfiggi Brisé e libera Ciriaco e Luca prima che scada il tempo.' },
@@ -278,7 +278,7 @@ const BLOCK_DEFS = [
     atmosphere: { weather: 'scintille', hemi: 0x9ad8e8, fogNear: 20, fogFar: 76 }, traps: ['latte', 'topo'],
     levels: [
       { name: 'Puzza di silicio', sub: 'I server e il vento del covo', chapter: 'LXXVI', friend: 'alex', landmarks: ['server'], intro: 'Alex entra nei server del covo. Il vento laterale spinge Grisbino verso il vuoto.' },
-      { name: 'Lacrime di coccodrillo', sub: 'Elena e i coccodrilli del covo', chapter: 'LXXVIII', friend: 'elena', weak: 'slap', landmarks: ['bar', 'tears'], intro: 'Elena vuole entrare nel bar del covo da cliente. Il vento, però, non era nel piano.' },
+      { name: 'Lacrime di coccodrillo', sub: 'Elena e i coccodrilli del covo', chapter: 'LXXVIII', friend: 'elena', weak: 'slap', landmarks: ['bar', 'tears'], intro: 'Elena vuole entrare nel bar del covo da cliente. Il vento, però, non era nel piano.', music: { chart: 'modo-frigio-dominante' } },
       { name: 'Recrudescenze coccodrillesche', sub: 'La pizzeria di Paolone', chapter: 'LXXIX', friend: 'paolone', weak: 'charge', landmarks: ['pizza', 'bar'], intro: 'I coccodrilli irrompono nella pizzeria di Paolone. Raccogli le fette, resisti al vento e libera Paolone.' },
       { name: 'Lotta contro il 5G', sub: 'Ciriaco, le antenne e il vento', chapter: 'LXXXV', friend: 'ciriaco', weak: 'both', intro: 'Le antenne alterano il vento. Libera Ciriaco e raggiungi il portale.' },
       { name: 'Lo scontro del badile', sub: 'Luca, il badile e Rapa Joe', chapter: 'LXXXVIII', friend: 'luca', friend2: 'joe', landmarks: ['shovel'], intro: 'Luca impugna il badile contro Rapa Joe. Sconfiggi Rapa Joe e libera Luca e Joe.' },
@@ -291,7 +291,7 @@ const BLOCK_DEFS = [
     boss: { kind: 'bigot', name: 'Navi, il doppelganger', color: 0x3a2a4a, hp: 12 }, music: { root: 49, bpm: 106, pat: 1 },
     atmosphere: { weather: 'foglie', hemi: 0xffe2c2, fogNear: 30, fogFar: 106 }, traps: ['topo', 'latte'],
     levels: [
-      { name: 'Ritorno a Gossolombolo', sub: 'Frate Ivan e le isole che crollano', chapter: 'CIV', friend: 'ivan', landmarks: ['house'], intro: 'Frate Ivan torna a Gossolombolo. Attraversa le isole prima che crollino.' },
+      { name: 'Ritorno a Gossolombolo', sub: 'Frate Ivan e le isole che crollano', chapter: 'CIV', friend: 'ivan', landmarks: ['house'], intro: 'Frate Ivan torna a Gossolombolo. Attraversa le isole prima che crollino.', music: { chart: 'modo-lidio' } },
       { name: 'Carpaneto Shinken', sub: 'Padre Picchio e il monastero', chapter: 'CVI', friend: 'picchio', landmarks: ['monastery'], intro: 'Padre Picchio custodisce la sfida di Carpaneto Shinken. Attraversa le isole del monastero e liberalo.' },
       { name: 'Il miracolo di Santa Bonarda', sub: 'La statua di Santa Bonarda', chapter: 'CVII', friend: 'tom', landmarks: ['statue', 'tree'], intro: 'La statua di Santa Bonarda veglia sulle isole che crollano. Libera Tom e raggiungi il portale.' },
       { name: 'L’arma segreta', sub: 'Il monopattino di Frate Ivan', chapter: 'CXII', friend: 'alex', friend2: 'ivan', landmarks: ['scooter'], intro: 'Il monopattino di Frate Ivan è rimasto tra le isole. Libera Frate Ivan e Alex prima che crollino le isole.' },

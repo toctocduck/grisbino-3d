@@ -12,6 +12,7 @@ import { LEVELS, NEW_LEVELS, INTRO_LEVELS, LEVEL_BLOCKS } from './src/levels.js'
 import { ROSSO_MARTE } from './src/marte-remix.js';
 import { EPIC_BATTLE } from './src/finale-epic.js';
 import { NOIR_CUE } from './src/noir-jazz.js';
+import { MODAL_CUES } from './src/modal-tracks.js';
 
 const read = (path) => readAll(new URL(path, import.meta.url));
 
@@ -145,7 +146,10 @@ test('il brano resta nei quattro livelli del primo blocco dopo l’apertura', ()
 });
 
 test('gli altri livelli pescano soltanto i brani scritti', () => {
-  const allowed = new Set(['gto', 'gt', 'ma', ROSSO_MARTE.id, EPIC_BATTLE.id, NOIR_CUE.id]);
+  // Le varianti modali sono tappe scelte, non sorteggi: entrano fra i brani
+  // ammessi, ma restano fuori dal conto dei pescati a sorte.
+  const modalIds = MODAL_CUES.map((cue) => cue.id);
+  const allowed = new Set(['gto', 'gt', 'ma', ROSSO_MARTE.id, EPIC_BATTLE.id, NOIR_CUE.id, ...modalIds]);
   const drawn = NEW_LEVELS.filter((level) => level.music.chart && level.music.chart !== 'zone0');
   for (const level of drawn) {
     assert.ok(allowed.has(level.music.chart), `${level.id} pesca solo un brano scritto`);
@@ -171,7 +175,7 @@ test('gli altri livelli pescano soltanto i brani scritti', () => {
   assert.deepEqual(noir.map((level) => level.id),
     ['indagini-1', 'indagini-2', 'indagini-3', 'indagini-4', 'indagini-5'], 'il noir copre la zona 7');
   for (const level of noir) assert.equal(level.music.kit, 'noir', `${level.id}: kit del brano`);
-  const fixed = new Set(['ma', ROSSO_MARTE.id, EPIC_BATTLE.id, NOIR_CUE.id]);
+  const fixed = new Set(['ma', ROSSO_MARTE.id, EPIC_BATTLE.id, NOIR_CUE.id, ...modalIds]);
   const rolled = drawn.filter((level) => !fixed.has(level.music.chart));
   assert.ok(rolled.length <= NEW_LEVELS.length * 0.2, 'pochi livelli sorteggiati, non tutti');
 });

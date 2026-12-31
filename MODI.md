@@ -109,11 +109,53 @@ confrontare le note, non solo la durata.
   scala, quindi la porta che scricchiola non è un prestito: è il primo gradino
   della melodia.
 
-I cinque brani non suonano in partita: stanno nel gruppo «Varianti modali» del
-pannello OST, si ascoltano da lì e si possono mettere in coda come qualsiasi
-altra traccia. Il motivo è che il gioco ha già una traccia per livello e
-sostituirla con una variante modale avrebbe voluto dire riscrivere le tappe, non
-l'OST.
+## Dove suonano: otto tappe, cinque zone
+
+I cinque brani non stanno solo nel pannello OST: sono la musica di otto tappe,
+con il banco della zona in cui si trovano e alternati alle tre griglie
+procedurali che il gioco suonava prima. La scelta di quale brano su quale tappa
+segue tre criteri, in quest'ordine.
+
+Il primo è il banco e il carattere del posto: il locrio e il lidio, che sono i
+modi sospesi, vanno nel bosco dei sogni; il frigio, che è il ♭2 di una porta che
+scricchiola, va nella magione dei Lodigiani, dove il brano porta anche il loro
+nome; il misolidio, che è la strada di casa, va nella magione a fine festa e
+sotto l'albero di Natale; il frigio dominante, che è una processione, va nel
+Dream Saloon e fra le onde del 5G; il lidio torna a Gossolombolo, dove c'è
+l'oceano e quindi un faro che nessuno guarda.
+
+Il secondo è l'andatura: nessuna tappa dichiara un BPM che si allontani più di
+dieci battiti da quello del brano che suona. Non è pignoleria. La tappa non
+cambia tempo quando cambia brano, quindi un brano a 88 BPM dentro una zona che
+corre a 134 si sente come un freno tirato, non come un cambio di clima.
+
+Il terzo è l'alternanza: mai due tappe modali di seguito nella stessa zona, mai
+più di due per zona, e ogni zona che ne ha una tiene almeno una griglia. Così le
+tre griglie non spariscono e il passaggio da griglia a brano scritto si sente
+come una scelta, non come un rimpiazzo.
+
+| tappa | brano | modo | BPM del brano | banco |
+| --- | --- | --- | --- | --- |
+| sogni-1, la caccia alle fette della strega | La botola sotto il palco | locrio | 88 | bosco dei sogni |
+| sogni-5, il risveglio di Sindacopo | Il faro senza guardiano | lidio | 100 | bosco dei sogni |
+| lodigiani-1, la biblioteca di Giorgio | La cripta dei Lodigiani | frigio | 96 | salotto della magione |
+| lodigiani-5, la festa che prese fuoco | La strada di casa | misolidio | 112 | salotto della magione |
+| natale-4, una poltrona per due pennuti | La strada di casa | misolidio | 112 | campanelle e neve |
+| west-2, il carico di sogni di Matteo | La processione di Carpaneto | frigio dominante | 126 | deserto e Dream Saloon |
+| silicio-2, lacrime di coccodrillo | La processione di Carpaneto | frigio dominante | 126 | silicio e 5G |
+| carpaneto-1, ritorno a Gossolombolo | Il faro senza guardiano | lidio | 100 | campagna e monastero |
+
+Il banco dà tamburi, pad e riverbero della zona. Il brano porta la sua onda di
+basso e di lead, perché è quella che lo identifica: se il faro suonasse con il
+basso del saloon sarebbe un altro brano con le stesse note. È un compromesso
+dichiarato, non una regola generale del motore.
+
+Le zone fuori da questa tabella continuano con le tre griglie: il torneo e la
+corsa finale corrono sopra i 130 BPM e nessuno dei cinque brani ci sta senza
+essere stravolto, e le indagini hanno già il loro jazz noir su tutte e cinque le
+tappe. I cinque brani restano anche nel gruppo «Varianti modali» del pannello
+OST, con il banco onirico: lì sono la versione da ascolto, in partita sono la
+versione del posto.
 
 ## Le cinque griglie che sono andate in archivio
 
@@ -154,3 +196,6 @@ griglie è servito a non dover mentire nella scheda.
 - La forma è fissa in sedici battute e non si allunga. Un brano modale più lungo
   avrebbe voluto dire un arrangiamento, non una griglia, e non c'era motivo di
   farlo prima di sapere se i cinque piacciono.
+- In partita il brano suona nella sua tonalità, non in quella dichiarata dalla
+  tappa: il motore non traspone. La tappa tiene radice e BPM per la musica di
+  riserva, quando Tone.js non arriva, e quelli sì sono i suoi.

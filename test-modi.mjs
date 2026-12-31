@@ -15,7 +15,8 @@ import {
   MODAL_CUES, modalMusic, modalNeighbour, modalPitchClasses, modalSectionAt, modalTrack,
 } from './src/modal-tracks.js';
 import { modalPatternToEvents, legacyPatternToEvents } from './src/audio-arranger.js';
-import { LEVELS } from './src/levels.js';
+import { LEVELS, LEVEL_BLOCKS, NEW_LEVELS } from './src/levels.js';
+import { kitFor } from './src/audio-kits.js';
 import { OST_GROUPS, OST_TRACKS, ostPlaySpec } from './src/ost.js';
 
 let passed = 0;
@@ -277,6 +278,93 @@ test('le cinque griglie di prima sono in fondo al gruppo legacy, con i loro nume
     assert.deepEqual([track.music.root, track.music.bpm, track.music.pat], EXPECTED[index]);
   });
   assert.equal(legacy.note.includes('ritirate'), true, 'la nota del gruppo legacy non parla delle griglie ritirate');
+});
+
+/**
+ * La distribuzione in partita: le cinque varianti non stanno solo nel pannello
+ * OST, sono la musica di otto tappe, con il banco della zona e alternate alle
+ * tre griglie. La tabella qui sotto è la decisione, non un'eco del codice: se
+ * qualcuno cambia una tappa senza cambiare questa riga, il test lo dice.
+ */
+const MODAL_LEVELS = {
+  'lodigiani-1': 'modo-frigio',
+  'lodigiani-5': 'modo-misolidio',
+  'natale-4': 'modo-misolidio',
+  'sogni-1': 'modo-locrio',
+  'sogni-5': 'modo-lidio',
+  'west-2': 'modo-frigio-dominante',
+  'silicio-2': 'modo-frigio-dominante',
+  'carpaneto-1': 'modo-lidio',
+};
+
+test('otto tappe suonano le varianti modali, con il banco della loro zona', () => {
+  const modal = NEW_LEVELS.filter((level) => String(level.music.chart || '').startsWith('modo-'));
+  assert.equal(modal.length, Object.keys(MODAL_LEVELS).length, `tappe modali: ${modal.length}`);
+  assert.deepEqual(modal.map((level) => level.id).sort(), Object.keys(MODAL_LEVELS).sort());
+  for (const level of modal) {
+    assert.equal(level.music.chart, MODAL_LEVELS[level.id], `${level.id}: brano sbagliato`);
+    const block = LEVEL_BLOCKS[level.blockIndex];
+    assert.equal(level.music.kit, kitFor(block.id).id, `${level.id}: non usa il banco della zona`);
+    assert.ok(MODAL_CUES.some((cue) => cue.id === level.music.chart), `${level.id}: id di brano sconosciuto`);
+  }
+});
+
+test('tutti e cinque i modi arrivano in partita, nessuno resta solo nel pannello', () => {
+  const used = new Set(NEW_LEVELS
+    .filter((level) => String(level.music.chart || '').startsWith('modo-'))
+    .map((level) => MODAL_CUES.find((cue) => cue.id === level.music.chart).mode));
+  assert.deepEqual([...used].sort(), [...MODE_IDS].sort(), `modi in partita: ${[...used].join(', ')}`);
+});
+
+test('le tappe modali sono alternate alle griglie: mai due di fila, mai una zona senza griglia', () => {
+  for (const block of LEVEL_BLOCKS) {
+    const modal = block.levels.filter((level) => String(level.music.chart || '').startsWith('modo-'));
+    assert.ok(modal.length <= 2, `${block.id}: ${modal.length} tappe modali in una zona`);
+    const positions = modal.map((level) => level.levelInBlock);
+    for (let i = 1; i < positions.length; i += 1) {
+      assert.notEqual(positions[i] - positions[i - 1], 1, `${block.id}: due tappe modali di seguito`);
+    }
+    if (!modal.length) continue;
+    const grids = block.levels.filter((level) => !level.music.chart);
+    assert.ok(grids.length >= 1, `${block.id}: nessuna griglia rimasta, non c'è alternanza`);
+  }
+});
+
+test('le tre griglie restano in partita, una per giro', () => {
+  const grids = NEW_LEVELS.filter((level) => !level.music.chart);
+  const pats = new Set(grids.map((level) => level.music.pat));
+  assert.deepEqual([...pats].sort(), [0, 1, 2], `griglie usate: ${[...pats].join(', ')}`);
+  assert.ok(grids.length > 8 * 2, `griglie rimaste: ${grids.length}`);
+});
+
+test('una tappa modale non cambia andatura di più di dieci battiti', () => {
+  for (const level of NEW_LEVELS) {
+    const cue = MODAL_CUES.find((entry) => entry.id === level.music.chart);
+    if (!cue) continue;
+    const drift = Math.abs(cue.bpm - level.music.bpm);
+    assert.ok(drift <= 10, `${level.id}: ${level.music.bpm} BPM dichiarati contro ${cue.bpm} del brano (${drift})`);
+  }
+});
+
+test('la riga di catalogo di una tappa modale dice brano, modo, durata e banco', () => {
+  for (const level of NEW_LEVELS) {
+    const cue = MODAL_CUES.find((entry) => entry.id === level.music.chart);
+    if (!cue) continue;
+    const row = OST_TRACKS.find((track) => track.levelId === level.id);
+    assert.ok(row, `${level.id}: manca la riga dell'OST`);
+    assert.equal(row.kind, 'chart');
+    assert.equal(row.chart, cue.id);
+    assert.equal(row.mode, cue.mode);
+    assert.equal(row.bpm, cue.bpm);
+    assert.ok(Math.abs(row.seconds - (64 * 60) / cue.bpm) < 1e-9, `${level.id}: durata sbagliata`);
+    assert.ok(row.where.includes(cue.name), `${level.id}: la scheda non nomina il brano`);
+    assert.ok(row.where.includes(MODES[cue.mode].name), `${level.id}: la scheda non nomina il modo`);
+    const spec = ostPlaySpec(row);
+    assert.equal(spec.kind, 'chart');
+    assert.equal(spec.chart, cue.id);
+    assert.equal(spec.kit, level.music.kit, `${level.id}: il pannello non usa il banco della tappa`);
+    assert.ok(modalMusic(spec.chart), `${level.id}: il brano non si costruisce`);
+  }
 });
 
 console.log(`\n${passed} test superati`);
