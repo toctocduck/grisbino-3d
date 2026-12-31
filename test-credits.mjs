@@ -139,7 +139,9 @@ test('i crediti si aprono dal menu, non solo a fine avventura', () => {
   const main = read('./src/main.js');
   assert.match(main, /function openCreditsPanel\(\)/);
   assert.match(main, /function closeCreditsPanel\(\)/);
-  assert.match(main, /getElementById\('btn-credits-home'\)\?\.addEventListener\('click', api\.openCreditsPanel\)/);
+  // Dentro una lambda, non per valore: api si riempie dopo le create*Screen e
+  // il gestore legato per valore era undefined, cioè il pulsante morto (0.105.0).
+  assert.match(main, /getElementById\('btn-credits-home'\)\?\.addEventListener\('click', \(\) => api\.openCreditsPanel\(\)\)/);
   assert.match(main, /getElementById\('btn-credits-hub'\)/);
   assert.match(main, /g\.state === 'credits' && creditsReturn/);
   // Dal menu il pannello non finge una partita finita.

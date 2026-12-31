@@ -136,7 +136,11 @@ function closePanel() {
 // Home: due porte grandi. La porta del gioco apre l'hub, quella del tomo il libro.
 document.getElementById('door-game')?.addEventListener('click', () => { if (g.state === 'menu') api.toMenu(); });
 document.getElementById('door-tome')?.addEventListener('click', () => { if (g.state === 'menu') api.showTome(); });
-document.getElementById('btn-home')?.addEventListener('click', api.showHome);
+// Per valore no: qui le funzioni delle altre schermate non sono ancora su
+// `api` (vengono assegnate dopo che tutte le create*Screen sono tornate), e
+// addEventListener con un gestore undefined non registra niente: il pulsante
+// resterebbe morto. Con la funzione dentro una lambda la si legge al clic.
+document.getElementById('btn-home')?.addEventListener('click', () => api.showHome());
 document.getElementById('btn-commands')?.addEventListener('click', () => openPanel('commands'));
 // Impostazioni: dalla label della home e dalla voce dell'hub, come i crediti.
 document.getElementById('btn-settings-home')?.addEventListener('click', () => openPanel('settings'));
@@ -158,7 +162,7 @@ document.getElementById('btn-daily')?.addEventListener('click', () => api.launch
 document.getElementById('btn-library')?.addEventListener('click', () => openPanel('library'));
 document.getElementById('btn-ost')?.addEventListener('click', () => openPanel('ost'));
 // Crediti dal menu: la label della home e quella dell'hub aprono lo stesso pannello.
-document.getElementById('btn-credits-home')?.addEventListener('click', api.openCreditsPanel);
+document.getElementById('btn-credits-home')?.addEventListener('click', () => api.openCreditsPanel());
 document.getElementById('btn-credits-hub')?.addEventListener('click', () => { if (g.state === 'menu') api.openCreditsPanel(); });
 // Pulsante principale: riprende la prima tappa non completata senza passare dalla mappa.
 document.getElementById('btn-play')?.addEventListener('click', () => {
