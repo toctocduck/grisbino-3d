@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { importsFrom, readAll } from './test-source.mjs';
 import * as THREE from 'three';
 import { damageScreenVector, damageDirection } from './src/damage.js';
+import { WIND_WORDS, windScreenVector, windScreenWord, windScreenWordFor } from './src/wind-screen.js';
 import { Player, cameraRelativeMovement } from './src/player.js';
 import { UI } from './src/ui.js';
 
@@ -162,6 +163,34 @@ test('un colpo può pesare più di un punto, mai meno', () => {
   // Un colpo che svuota la barra non porta via più di una vita, anche se pesa
   // più della barra intera.
   assert.equal(over.hpMax - over.hp, 1);
+});
+
+/* ---------- il vento, letto sullo schermo ---------- */
+
+test('il vento delle tappe spinge lungo X, e la parola lo dice a schermo', () => {
+  // Senza camYaw, +X è a sinistra (la telecamera guarda +Z): è la stessa
+  // convenzione dell'indicatore di danno.
+  assert.equal(windScreenWord(1, 0, 0), WIND_WORDS.left);
+  // Nella laterale la telecamera guarda +X: la stessa spinta arriva in alto, ed
+  // è il caso che prima restava muto (una deriva verticale senza spiegazione).
+  assert.equal(windScreenWord(1, 0, Math.PI / 2), WIND_WORDS.up);
+  // Isometrica: +X cade sulla diagonale destra e bassa. Sul diagonale esatto il
+  // pari si risolve in verticale, come nell'indicatore di danno; appena fuori
+  // dal 45 gradi vince la componente orizzontale.
+  assert.equal(windScreenWord(1, 0, -Math.PI * 3 / 4), WIND_WORDS.down);
+  assert.equal(windScreenWord(1, 0, -2.8), WIND_WORDS.right);
+  // Il vento della corsa del giorno ha una direzione scelta: +Z è in alto con
+  // camYaw zero, e a destra con la camera di lato.
+  assert.equal(windScreenWord(0, 1, 0), WIND_WORDS.up);
+  assert.equal(windScreenWord(0, 1, Math.PI / 2), WIND_WORDS.right);
+  // Una raffica negativa spinge dall'altra parte, e la parola cambia.
+  assert.equal(windScreenWord(1, 0, Math.PI / 2, -1), WIND_WORDS.down);
+  // Vento fermo o numeri rotti: nessuna parola, nessun versore.
+  assert.equal(windScreenWord(0, 0, 0), '');
+  assert.equal(windScreenVector(Number.NaN, 0, 0), null);
+  assert.equal(windScreenWordFor({ wind: 2 }, Math.PI / 2), WIND_WORDS.up);
+  assert.equal(windScreenWordFor({ wind: 2, windDir: 0 }, Math.PI / 2), WIND_WORDS.right);
+  close(Math.hypot(...Object.values(windScreenVector(3, 4, 0.7))), 1);
 });
 
 console.log(`\n${passed} test indicatore di danno superati.`);

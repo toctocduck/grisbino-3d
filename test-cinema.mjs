@@ -395,10 +395,14 @@ test('main.js apre una regia sola e riporta la camera dietro Grisbino', () => {
   assert.match(source, /ui\.show\(ui\.hud, true\); ui\.show\(hint, true\);/);
   assert.equal(source.includes('touchControls'), false, 'il sito web non ha più il pad touch');
   // La nebbia dei livelli si allarga per la ripresa aerea e poi torna com'era.
-  assert.match(source, /scene\.fog\.near = aerial \? Math\.max\(active\.fog\.near, 45\) : active\.fog\.near;/);
+  // La regia scrive la nebbia del livello, non `scene.fog`: in una vista tecnica
+  // la scena la nebbia non la mostra, e prenderla da lì vorrebbe dire animare il
+  // nulla e perdere la nebbia vera al ritorno in 3D.
+  assert.match(source, /const levelFog = g\.worldFog \|\| scene\.fog;/);
+  assert.match(source, /levelFog\.near = aerial \? Math\.max\(active\.fog\.near, 45\) : active\.fog\.near;/);
   // L'ultimo fotogramma chiude la regia: niente nebbia né comparse dopo la fine.
   assert.match(source, /if \(api\.cinema !== active\) return;/);
-  assert.match(source, /scene\.fog\.near = fog\.near; scene\.fog\.far = fog\.far;/);
+  assert.match(source, /levelFog\.near = fog\.near; levelFog\.far = fog\.far;/);
   // I personaggi già in scena si muovono anche durante il filmato.
   assert.match(source, /g\.player\?\.idle\?\.\(dt\);/);
   assert.match(source, /enemy\.patrol\(dt, g\)/);

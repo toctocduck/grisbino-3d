@@ -385,12 +385,16 @@ test('il giro del mouse è agganciato in main.js e parte da zero a ogni riavvio'
   assert.ok(resets >= 2, `lo scarto si azzera al riavvio e al cambio modo: ${resets}`);
 });
 
-test('dall’alto i cartellini perdono il nome e tengono la barra vita', () => {
+test('fuori dalla vista da dietro i cartellini perdono il nome e tengono la barra vita', () => {
   const main = read('./src/main.js');
   assert.ok(
-    main.includes("plates.update(view, g.state === 'play', { hideNames: cameraMode.id === 'alto'"),
-    'la vista dall’alto passa hideNames al gestore dei cartellini',
+    main.includes("plates.update(view, g.state === 'play', { hideNames: cameraMode.id !== 'spalla'"),
+    'le viste larghe passano hideNames al gestore dei cartellini',
   );
+  // L'alto è largo, le due ortografiche inquadrano un’intera fetta di livello:
+  // il testo dei nomi diventa un muro in tutte e tre, la barra vita no.
+  assert.equal(main.includes("hideNames: cameraMode.id === 'alto'"), false,
+    'la regola è rimasta alla sola vista dall’alto');
   // Nelle viste ortografiche la telecamera sta molto più lontana: senza un
   // limite più alto non si vedrebbe il nome di nessuno.
   assert.ok(main.includes('maxDistance: cameraMode.ortho ? 400 : undefined'), 'manca il limite di distanza delle viste tecniche');

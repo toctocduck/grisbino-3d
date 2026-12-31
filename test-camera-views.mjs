@@ -121,7 +121,25 @@ test('la laterale guarda di fianco con un po’ di inclinazione, e la destra è 
   assert.ok(dot(unit(toTarget), pose.forward) > 0.999, 'la telecamera non guarda il bersaglio');
   // Un po' sopra, non a picco: si vede la faccia superiore delle piattaforme.
   assert.ok(pose.position.y > pose.target.y, 'la telecamera non è sopra il bersaglio');
-  assert.ok(pose.pitch > 0.2 && pose.pitch < 0.5, `inclinazione fuori scala: ${pose.pitch}`);
+  assert.ok(pose.pitch > 0.1 && pose.pitch < 0.5, `inclinazione fuori scala: ${pose.pitch}`);
+});
+
+test('la profondità della laterale pesa poco sull’altezza dello schermo', () => {
+  // L'alto dello schermo è (sen p, cos p, 0): un'unità di X sale di sen(p), un
+  // gradone scende di cos(p). Con 0,34 il peso era 0,333 e attraversare un
+  // livello largo ±14 spostava il personaggio di 4,7 unità su una cornice di 22,
+  // cioè quasi metà schermo: camminare verso il fondo sembrava salire.
+  const pose = sidePose({ x: 0, y: 0, z: 0, anchorX: 0 });
+  const rise = Math.sin(pose.pitch);
+  const fall = Math.cos(pose.pitch);
+  assert.ok(rise < 0.24, `la profondità pesa ancora troppo: ${rise}`);
+  assert.ok(fall > 0.95, `un gradone si accorcia troppo: ${fall}`);
+  // Il gradone tipico (0,9) vale più di quattro unità di profondità: sotto
+  // questa soglia camminare di lato non si confonde con un salto.
+  assert.ok(fall / rise * 0.9 > 3.5, 'un gradone vale meno di tre unità e mezzo di profondità');
+  // E la telecamera non scende al punto da nascondere il personaggio dietro i
+  // prop: a distanza 24 sta almeno quattro unità sopra i piedi.
+  assert.ok(Math.sin(pose.pitch) * SIDE_DEFAULTS.minDistance > 4, 'la telecamera è troppo bassa per vedere oltre i prop');
 });
 
 test('la laterale segue Z e Y del personaggio ma resta ferma in X', () => {
@@ -155,6 +173,11 @@ test('la distanza della laterale cresce col livello e resta nei limiti', () => {
   assert.equal(sideDistanceFor(1000), SIDE_DEFAULTS.maxDistance);
   assert.equal(sideDistanceFor(Number.NaN), SIDE_DEFAULTS.minDistance);
   close(sideDistanceFor(30), 40);
+  // In ortografica la distanza non cambia la scala: il tetto può stare alto
+  // senza avvicinare il piano vicino alle piattaforme, e un livello di 300 unità
+  // di larghezza non finisce con una piattaforma davanti alla telecamera.
+  assert.ok(SIDE_DEFAULTS.maxDistance >= 160, 'il tetto della distanza è troppo basso per i livelli larghi');
+  close(sideDistanceFor(140), 150);
 });
 
 /* ---------- posa isometrica ---------- */
@@ -390,6 +413,70 @@ test('il foglio di stile veste la tendina e la riga bloccata', () => {
   // leggibile, si spegne solo il titolo.
   const locked = css.slice(css.indexOf('.pause-check.locked {'));
   assert.ok(locked.includes('.pause-check.locked .pause-check-title'), 'si spegne tutto il testo della riga');
+});
+
+/* ---------- i numeri della posa, e dove viene calcolata ---------- */
+
+test('a trenta gradi la piastrella è due a uno', () => {
+  // Con la pianta a 45° la pendenza con cui un asse di marcia scende sullo
+  // schermo vale sen(elevazione): il 2:1 vuole 0,5, cioè trenta gradi esatti. I
+  // 26,57° che si leggono nei manuali sono l'arcotangente di 0,5, un'altra
+  // grandezza, e a quella quota il rapporto sarebbe 2,236:1.
+  const slope = (elevation) => {
+    const pose = isoPose({ x: 0, y: 0, z: 0 }, { elevation });
+    const right = unit(cross(pose.forward, pose.up));
+    const up = unit(cross(right, pose.forward));
+    const axis = { x: 1, y: 0, z: 0 };
+    return Math.abs(dot(axis, up) / dot(axis, right));
+  };
+  close(slope(Math.PI / 6), 0.5, 1e-9);
+  assert.ok(slope(26.565 * Math.PI / 180) > 0.44, 'a 26,57° la piastrella sarebbe già 2:1');
+  close(ISO_DEFAULTS.elevation, Math.PI / 6, 1e-12);
+});
+
+test('in verticale la cornice non si gonfia e il personaggio resta leggibile', () => {
+  // Il minimo di larghezza alzava anche l'altezza: a 0,46 di aspetto si vedevano
+  // sessantacinque unità di cielo con il gatto alto l'1,6 per cento. Con il
+  // minimo basso la cornice resta sotto le trenta unità e il gatto sopra il
+  // quattro per cento, come in orizzontale.
+  const portrait = orthoFrame('due-d', 0.46);
+  assert.ok(portrait.height < 30, `cornice verticale troppo alta: ${portrait.height}`);
+  const catFraction = 1.4 / portrait.height;
+  assert.ok(catFraction > 0.04, `personaggio troppo piccolo in verticale: ${(catFraction * 100).toFixed(1)}%`);
+  close(portrait.width / portrait.height, 0.46, 1e-9);
+  const landscape = orthoFrame('due-d', 2.16);
+  assert.ok(landscape.height < portrait.height, 'la verticale non deve essere più larga della orizzontale');
+});
+
+test('la posa ortografica si calcola anche fuori dal gioco, e la nebbia vive nel livello', () => {
+  const code = readFileSync(new URL('./src/main/camera.js', import.meta.url), 'utf8');
+  // La posa sta in una funzione sola, usata dal gioco e dal disegno di pausa,
+  // salvataggi e schermate di fine livello: era la causa per cui cambiare
+  // visuale dalla tendina non si vedeva e il ridimensionamento deformava.
+  assert.match(code, /function poseOrthoCamera\(drift = 0\)/);
+  assert.match(code, /if \(ortho && g\.state !== 'play'\) poseOrthoCamera\(/);
+  const body = code.slice(code.indexOf('function poseOrthoCamera'), code.indexOf('function drawCamera'));
+  for (const step of ['applyOrthoFrame(', 'orientPortals(orthoCamera)', 'lookAt(']) {
+    assert.ok(body.includes(step), `la posa non fa ${step}`);
+  }
+  // La nebbia non si parcheggia più: la verità è quella del livello.
+  assert.equal(code.includes('parkedFog'), false, 'la nebbia torna a essere parcheggiata');
+  assert.ok(code.includes("const wanted = ortho ? null : (g.worldFog || null)"), 'la nebbia non legge g.worldFog');
+  for (const file of ['level', 'waves', 'daily', 'bossrush', 'duel']) {
+    const src = readFileSync(new URL(`./src/main/${file}.js`, import.meta.url), 'utf8');
+    assert.ok(src.includes('g.worldFog = new THREE.Fog('), `${file}.js non deposita la nebbia in g.worldFog`);
+  }
+  // Il segnaposto del personaggio: sopra ogni cosa, solo nelle viste tecniche.
+  assert.ok(code.includes('depthTest: false'), 'il segnaposto non passa sopra i prop');
+  assert.ok(code.includes('locator.visible = ortho'), 'il segnaposto non si spegne nelle viste 3D');
+  // Il mirino, nelle viste tecniche, sta sul primo tratto della traiettoria.
+  assert.ok(code.includes('{ distance: 3.2 }'), 'il mirino resta a dieci unità anche in ortografica');
+  // Il tremolio dei colpi viaggia sugli assi dello schermo, non su quelli del
+  // mondo: nell'isometrica destra e alto sono diagonali, quindi un salto scritto
+  // su X, Y o Z arrivava di traverso.
+  assert.ok(code.includes('addScaledVector(right,'), 'il tremolio non usa la destra della posa');
+  assert.ok(code.includes('addScaledVector(up,'), 'il tremolio non usa l\'alto della posa');
+  assert.equal(code.includes('orthoCamera.position.z += ('), false, 'il tremolio torna su un asse del mondo');
 });
 
 console.log(`\n${passed} test sulle quattro visuali passati.`);

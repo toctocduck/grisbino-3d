@@ -178,6 +178,12 @@ test('il nome del livello e gli indicatori secondari seguono lo stato', () => {
   assert.equal(hud.querySelector('.timer').textContent, 'Tempo 0:25');
   assert.equal(hud.querySelector('.timer').classList.contains('urgent'), true);
   assert.equal(hud.querySelector('.wind').textContent, 'Vento -1.2');
+  // La parola della direzione arriva già ruotata sulla vista (src/wind-screen.js):
+  // l'HUD la scrive accanto al numero, e senza parola il testo resta quello di prima.
+  ui.setHud({ ...baseState, windEnabled: true, wind: -1.2, windWord: 'in alto' });
+  assert.equal(hud.querySelector('.wind').textContent, 'Vento -1.2 in alto');
+  ui.setHud({ ...baseState, windEnabled: true, wind: 0.03, windWord: 'a destra' });
+  assert.equal(hud.querySelector('.wind').textContent, 'Vento: calma');
   ui.setHud({ ...baseState, level: 'Marte' });
   assert.equal(title.textContent, 'Marte');
   assert.equal(hud.querySelector('.goal').classList.contains('hidden'), true);

@@ -29,6 +29,19 @@ test('shader cangiante: uv, normale di mondo e fresnel', () => {
   assert.equal(open, close, 'parentesi graffe bilanciate');
 });
 
+test('in ortografica il fresnel usa un occhio finto, non la camera prospettica', () => {
+  // cameraPosition in ortografica sta decine di unità fuori scena: prendendola,
+  // il bordo luminoso si appiattisce. Lo shader sceglie in base al tipo di
+  // proiezione (projectionMatrix[3][3] vale 1 solo in ortografica).
+  assert.ok(SHIMMER_FRAGMENT_SHADER.includes('projectionMatrix[3][3]'));
+  assert.ok(SHIMMER_FRAGMENT_SHADER.includes('viewMatrix[2].xyz'));
+  assert.ok(SHIMMER_FRAGMENT_SHADER.includes('mix(cameraPosition - vWorldPosition'));
+  // Le uniformi non crescono: nessuno stato nuovo da aggiornare ogni frame.
+  const material = createShimmerMaterial();
+  assert.deepEqual(Object.keys(material.uniforms).sort(), ['uIntensity', 'uSeed', 'uTime', 'uTint']);
+  releaseShimmer(material);
+});
+
 test('materiale: uniformi proprie, trasparente e senza scrittura di profondità', () => {
   const before = shimmerMaterialCount();
   const material = createShimmerMaterial({ tint: 0x112233, seed: 0.4, intensity: 0.7 });
