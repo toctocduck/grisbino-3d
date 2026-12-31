@@ -207,7 +207,11 @@ function zone0Tracks() {
       kit: kitFor('band').id,
       bpm: ZONE0_BPM,
       seconds: ZONE0_LENGTH,
-      where: `${spec.name} · ${ZONE0_BARS} battute in ${ZONE0_BEATS_PER_BAR}/4 · ${ZONE0_BPM} BPM · ${ostSeconds(ZONE0_LENGTH)}${used.length ? ` · ${used.map((level) => level.name).join(', ')}` : ''}`,
+      // La frase sui timbri è una descrizione, non un dato: sta nel `note`,
+      // che il pannello mostra quando la traccia suona. La riga dell'elenco
+      // resta un'informazione sola, come tutte le altre.
+      where: `«${OPENING_TUNE}» · variazione ${index + 1}/${ZONE0_VARIANTS.length} · ${ZONE0_BARS} battute in ${ZONE0_BEATS_PER_BAR}/4 · ${ZONE0_BPM} BPM · ${ostSeconds(ZONE0_LENGTH)}${used.length ? ` · tappe: ${used.map((level) => level.name).join(', ')}` : ''}`,
+      note: spec.name,
     };
   });
 }
@@ -229,7 +233,11 @@ function modalTracks() {
     bpm: cue.bpm,
     mode: cue.mode,
     seconds: modalSeconds(cue.id),
-    where: `${modeLabel(cue.mode)} · ${cue.style} · ${cue.note} · ${MODAL_BARS} battute in ${MODAL_BEATS_PER_BAR}/4 · ${cue.bpm} BPM · ${ostSeconds(modalSeconds(cue.id))} · kit ${kitName(kitFor('onirico').id)}`,
+    // Il modo e le misure nella riga; lo stile e la frase che spiega il brano
+    // nel `note`. Prima stavano tutti e tre nella riga, ed era la riga più
+    // lunga del catalogo: 227 caratteri contro una mediana di 87.
+    where: `Variante modale · ${modeLabel(cue.mode)} · ${MODAL_BARS} battute in ${MODAL_BEATS_PER_BAR}/4 · ${cue.bpm} BPM · ${ostSeconds(modalSeconds(cue.id))} · kit ${kitName(kitFor('onirico').id)}`,
+    note: `${cue.style}. ${cue.note}`,
   }));
 }
 
@@ -264,7 +272,9 @@ function maRemixTracks() {
     kit: kitFor(remix.kit).id,
     bpm: remix.bpm,
     seconds: maRemixSeconds(remix.id),
-    where: `${remix.style} · ${remix.note} · ${MA_BARS} battute in 8/4 · ${remix.bpm} BPM · ${ostSeconds(maRemixSeconds(remix.id))} · kit ${kitName(remix.kit)}`,
+    // Il genere è un dato e resta nella riga; la descrizione del groove no.
+    where: `${remix.style} · ${MA_BARS} battute in 8/4 · ${remix.bpm} BPM · ${ostSeconds(maRemixSeconds(remix.id))} · kit ${kitName(remix.kit)}`,
+    note: remix.note,
   }));
 }
 

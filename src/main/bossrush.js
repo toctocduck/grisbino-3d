@@ -12,7 +12,7 @@ import { sliceStreakReset } from '../slices.js';
 import { emptyActive, powerupHud } from '../powerups.js';
 import { BASS_WEAPON } from '../weapons.js';
 import { GRISBINO_LIVES } from '../avatar.js';
-import { BOSS_RUSH_LEVEL, BOSS_RUSH_TITLE, beginBoss, bossRushStatus, bossRushUnlocked, bossRushWon, bossTimeout, endBossRush as closeBossRush, currentBoss, mutatorSummary, newBossRushRun, nextBoss, normalizeBossRushRecord, registerBossDown } from '../boss-rush.js';
+import { BOSS_RUSH_LEVEL, BOSS_RUSH_TITLE, RUSH_FRIEND, beginBoss, bossRushStatus, bossRushUnlocked, bossRushWon, bossTimeout, endBossRush as closeBossRush, currentBoss, grantBossRushFriend, mutatorSummary, newBossRushRun, nextBoss, normalizeBossRushRecord, registerBossDown } from '../boss-rush.js';
 import { touchDevice } from '../device.js';
 import { applyCheatMods } from '../cheats.js';
 
@@ -178,6 +178,11 @@ function finishBossRush(reason = 'ko') {
   ui.show(ui.hud, false); ui.show(hint, false);
   ui.setBoss(null);
   const record = saveBossRushRecord(run);
+  // Il premio si scrive dopo il record, e solo se la fila è caduta tutta:
+  // Gioppino non si prende altrove, quindi chi svuota la gabbia se lo tiene
+  // anche nelle partite successive.
+  const prize = grantBossRushFriend(progress, run);
+  if (prize) persist();
   ui.renderBossRushOver({
     won: bossRushWon(run),
     reason: run?.reason || reason,
@@ -186,7 +191,10 @@ function finishBossRush(reason = 'ko') {
     score: run?.score || 0,
     best: record.best,
     mutators: run?.mutators || [],
+    friend: RUSH_FRIEND,
+    friendNew: prize,
   }, () => { ui.show(ui.bossrushover, false); api.toMenu(); });
+  if (prize) ui.toast(`${RUSH_FRIEND} entra nella banda: bastonata e fette di polenta taragna.`, 5200);
   ui.show(ui.bossrushover, true);
   audio.sfx('die');
 }

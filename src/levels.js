@@ -134,6 +134,10 @@ export const CHARACTERS = {
   rosa: { name: 'Rosa', title: 'Rosa', color: 0xe8a0b8, line: 'Salviamo Lucinda. Poi spieghi il bob senza freni.' },
   lucinda: { name: 'Lucinda', title: 'Lucinda, principessa', color: 0xffd8e8, line: 'Il rapimento era scomodo. Il bob è peggio.' },
   povia: { name: 'Povia', title: 'Povia, cantautore', color: 0xd9a43a, line: 'Ho la chitarra accordata. Il resto lo vediamo dopo.' },
+  // Gioppino non si libera da una gabbia: entra nella banda solo svuotando la
+  // Gabbia dei Sette (src/boss-rush.js). La scheda serve lo stesso, perché la
+  // raccolta e la squadra leggono da qui.
+  gioppino: { name: 'Gioppino', title: 'Gioppino, maschera di Zanica', color: 0x2f7a4a, line: 'Tre gozzi, un bastone e una fetta di polenta: la ragione è servita.' },
 };
 
 /**

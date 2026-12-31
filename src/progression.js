@@ -2,7 +2,7 @@ import { LEVELS, LEVEL_BLOCKS, INTRO_LEVELS, INTRO_LEVEL_COUNT, NEW_START, ARCHI
 import { normalizePowers } from './powerups.js';
 import { COLLECTIBLES } from './collectibles.js';
 import { GRISBINO_LIVES } from './avatar.js';
-import { normalizeBossRushRecord } from './boss-rush.js';
+import { RUSH_FRIEND, normalizeBossRushRecord, rushFriendEarned } from './boss-rush.js';
 import { normalizeDailyRecord } from './daily.js';
 
 // Il nome della speziale è cambiato due volte: Sburzia, poi Sbvrzia (fino alla
@@ -64,6 +64,12 @@ export function normalizeProgress(raw) {
     : { bass: true, slices: true };
   const full = { bass: kit.bass, slices: kit.slices };
   if (boots < 4) { full.bass = false; full.slices = false; }
+  const record = normalizeBossRushRecord(value.bossrush);
+  // Gioppino è il premio della gabbia e non si libera altrove: se il record
+  // dice sette boss in fila, sta nella raccolta anche quando il salvataggio è
+  // stato scritto prima che il premio esistesse.
+  const friends = Array.isArray(value.friends) ? normalizeFriendNames(value.friends) : [];
+  if (rushFriendEarned(record) && !friends.includes(RUSH_FRIEND)) friends.push(RUSH_FRIEND);
   return {
     ...value,
     version: 3,
@@ -72,13 +78,13 @@ export function normalizeProgress(raw) {
     waves: { best: clampInt(value.waves?.best, 0, 9999, 0) },
     // Zona extra: punti, boss in fila e tentativi. Non sblocca nulla da sola,
     // lo sblocco dipende dall'ultima tappa delle dieci zone.
-    bossrush: normalizeBossRushRecord(value.bossrush),
+    bossrush: record,
     // Corsa del giorno: giorno, miglior tempo e tentativi. Il record è legato
     // alla data scritta dentro, quindi un salvataggio di ieri non falsa oggi.
     daily: normalizeDailyRecord(value.daily),
     collectibles: normalizeCollectibles(value.collectibles),
     best,
-    friends: Array.isArray(value.friends) ? normalizeFriendNames(value.friends) : [],
+    friends,
     minigames: value.minigames && typeof value.minigames === 'object' && !Array.isArray(value.minigames) ? value.minigames : {},
     bonus: value.bonus && typeof value.bonus === 'object' && !Array.isArray(value.bonus) ? value.bonus : {},
     powers: normalizePowers(value.powers),

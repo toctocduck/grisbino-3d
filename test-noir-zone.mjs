@@ -67,7 +67,8 @@ test('Grisbino è in gabbia solo nella prima tappa, e nessuno libera Stefano', (
   // Grisbino non è un amico da liberare in nessuna zona: è chi gioca, e la
   // sua scheda non sta nella raccolta dei trenta.
   assert.equal(Object.values(CHARACTERS).some((character) => character.name === 'Grisbino'), false);
-  assert.equal(Object.keys(CHARACTERS).length, 30, 'la raccolta ha cambiato numero di schede');
+  // Trenta amici da gabbia più Gioppino, che è il premio della Gabbia dei Sette.
+  assert.equal(Object.keys(CHARACTERS).length, 31, 'la raccolta ha cambiato numero di schede');
 });
 
 test('le cutscene della zona raccontano il caso di Stefano e la gabbia', () => {

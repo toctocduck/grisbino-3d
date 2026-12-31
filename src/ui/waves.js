@@ -95,6 +95,14 @@ export const wavesScreen = {
       body.appendChild(element('p', 'bossrushover-mutators', mutatorSummary(stats.mutators)));
       // Chi svuota la gabbia non deve indovinare dove sono finite le schede.
       if (won) body.appendChild(element('p', 'bossrushover-codex', 'I sette boss hanno ora una scheda e un modello nella Raccolta amici.'));
+      // E non deve nemmeno indovinare che il premio esiste: la riga compare
+      // solo a gabbia vuota, con il nome di chi si è aggiunto alla banda.
+      const friend = typeof stats.friend === 'string' ? stats.friend : '';
+      if (won && friend) {
+        body.appendChild(element('p', 'bossrushover-friend', stats.friendNew === true
+          ? `${friend} entra nella banda: bastonata da vicino e fette di polenta taragna da lontano. Lo trovi nella squadra e nella Raccolta amici.`
+          : `${friend} era già nella banda: la gabbia non regala un doppione.`));
+      }
     }
     const button = $('btn-bossrushover-menu');
     if (button) button.onclick = () => onMenu?.();

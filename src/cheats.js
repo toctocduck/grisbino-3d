@@ -15,6 +15,7 @@
 // ma non tocca progress.friends, quindi alla partita dopo restano visibili solo
 // gli amici davvero liberati.
 import { LEVELS, CHARACTERS } from './levels.js';
+import { RUSH_FRIEND } from './boss-rush.js';
 
 /** Interruttori semplici: on/off, senza valori da ricordare. */
 export const CHEAT_FLAGS = Object.freeze([
@@ -68,9 +69,15 @@ export function applyCheatMods(player, state) {
 
 export function cheatTimeScale(state) { return cheatMods(state).time; }
 
-/** Tutti gli amici della raccolta, senza doppioni, nell'ordine delle schede. */
+/**
+ * Gli amici che si liberano in gabbia, senza doppioni, nell'ordine delle schede.
+ * Gioppino resta fuori di proposito: non è in nessuna gabbia e il solo modo di
+ * averlo è svuotare la Gabbia dei Sette, quindi nemmeno un codice può
+ * regalarlo senza togliere senso al premio.
+ */
 export function allFriendNames() {
-  return [...new Set(Object.values(CHARACTERS).map((character) => character.name))];
+  return [...new Set(Object.values(CHARACTERS).map((character) => character.name))]
+    .filter((name) => name !== RUSH_FRIEND);
 }
 
 /**

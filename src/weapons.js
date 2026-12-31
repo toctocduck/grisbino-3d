@@ -124,6 +124,11 @@ export const WEAPONS = Object.freeze({
   lucinda: make('lucinda', 'Lucinda', 'Voce di gala', 'gorgheggio', {
     instrument: 'nessuno: canta', sfx: 'whistle', color: 0xffd8e8, range: 3.4, halfAngle: RAD, cooldown: 0.85, prop: 'mic',
   }),
+  // La maschera non suona e non canta: mena. Colpo corto, stretto e veloce,
+  // perché il bastone serve a farsi intendere da vicino, non a sparare aria.
+  gioppino: make('gioppino', 'Gioppino', 'Bastonata', 'bastonata', {
+    instrument: 'bastone di nocciolo', sfx: 'wood', color: 0x2f7a4a, range: 2.6, halfAngle: 0.5, cooldown: 0.5, prop: 'stick',
+  }),
 });
 
 const fold = (value) => String(value ?? '')

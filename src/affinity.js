@@ -80,6 +80,9 @@ export const FRIEND_NATURES = {
   Rosa: 'sogno',
   Lucinda: 'sogno',
   Povia: 'musica',
+  // Gioppino difende i piccoli e gli oppressi a colpi di bastone: sta con le
+  // guardie, non con chi le subisce.
+  Gioppino: 'guardia',
 };
 
 /** Moltiplicatore quando la natura dell'amico è forte contro il tipo. */

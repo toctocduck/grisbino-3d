@@ -21,8 +21,12 @@ export const ostScreen = {
         const row = element('button', 'ost-row');
         row.type = 'button';
         row.dataset.ostId = track.id;
-        row.setAttribute('aria-label', `${track.name}. ${track.where}. Premi per suonare.`);
-        row.title = `${track.name} · ${track.where}`;
+        // La riga mostra i dati; la descrizione del brano, quando c'è, sta nel
+        // titolo del pulsante e nella riga di stato del player. Prima finiva
+        // dentro la riga e c'erano tracce da 227 caratteri.
+        const detail = track.note ? `${track.where} · ${track.note}` : track.where;
+        row.setAttribute('aria-label', `${track.name}. ${detail}. Premi per suonare.`);
+        row.title = `${track.name} · ${detail}`;
         row.appendChild(element('span', 'ost-caret', '▶'));
         const text = element('span', 'ost-row-text');
         text.appendChild(element('b', '', track.name));
@@ -380,7 +384,8 @@ export const ostScreen = {
     const now = $('ost-now');
     if (now) now.textContent = track ? track.name : 'Niente in riproduzione';
     const meta = $('ost-now-meta');
-    if (meta) meta.textContent = track ? track.where : 'Scegli una traccia dall\'elenco.';
+    // Il player ha lo spazio che la riga non ha: qui la descrizione ci sta.
+    if (meta) meta.textContent = track ? (track.note ? `${track.where} · ${track.note}` : track.where) : 'Scegli una traccia dall\'elenco.';
     const stop = $('btn-ost-stop');
     if (stop) stop.disabled = !track;
     // La barra riparte da zero quando si cambia traccia o si ferma tutto.

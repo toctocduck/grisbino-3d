@@ -244,7 +244,7 @@ test('le funzioni di sblocco sono pure e contano bene', () => {
   assert.equal(progress.friends.length, 0, 'sblocca da solo non regala amici');
   assert.ok(friendsNeededForLevels(progress) > 0, 'le ultime tappe chiedono ancora amici');
   const fresh = emptyProgress();
-  assert.equal(allFriendNames().length, 30);
+  assert.equal(allFriendNames().length, 30, 'Gioppino non si sblocca con un codice');
 });
 
 test('sblocca libera anche gli amici che le ultime tappe pretendono', () => {

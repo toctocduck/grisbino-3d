@@ -98,6 +98,11 @@ export const FRIEND_LORE = {
     instrument: 'chitarra acustica',
     lore: 'Povia è il cantautore con la chitarra acustica, i capelli castani lunghi fino alle spalle, la camicia bianca aperta sul petto e un cappello a cono di carta stagnola, con un repertorio di storie di gente comune che finiscono tutte con lo stesso ritornello. Nel libro passa di paese in paese cantando quello che gli raccontano al bar, e nessuno è mai sicuro di avergli detto davvero tutto. A Borgotrebbia lo trovano in gabbia con la chitarra accordata e la scaletta già pronta. Quando lo liberano chiede solo un palco, e precisa che il ritornello non si spiega: si canta. Il suo difetto professionale è che le strofe finiscono sempre con qualcuno che muore male e un accordo minore.',
   },
+  gioppino: {
+    world: 'La Gabbia dei Sette',
+    instrument: 'bastone di nocciolo',
+    lore: 'Gioppino è la maschera bergamasca nata a Zanica, burattino dal faccione rubicondo e dal vestito di grosso panno verde orlato di rosso, pantaloni scuri da contadino e cappello rotondo con la fettuccia che vola. Porta al collo tre gozzi che chiama le sue granate e ostenta come gioielli di famiglia. Ha moglie, Margì, e un figlio, Bortolì, e non è mai senza bastone: lo usa per far intendere la ragione a chi se la prende con i piccoli. Nel gioco non si libera da una gabbia e non si incontra in nessuna tappa: entra nella banda solo quando la Gabbia dei Sette resta vuota. Il colpo è la bastonata, il tiro sono le fette di polenta taragna.',
+  },
   matteo: {
     world: 'Pittolo',
     instrument: 'clacson intonato',

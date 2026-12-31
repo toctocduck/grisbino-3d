@@ -61,6 +61,8 @@ export const CHARACTER_VOICES = {
   Rosa: { species: 'human', gender: 'f' },
   Lucinda: { species: 'human', gender: 'f' },
   Povia: { species: 'human', gender: 'm' },
+  // Gioppino parla di pancia, da burattino di legno: uomo, registro basso.
+  Gioppino: { species: 'human', gender: 'm' },
 };
 
 /** Rapporto di altezza fra voce femminile e maschile nella stessa specie. */

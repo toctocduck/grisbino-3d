@@ -185,7 +185,9 @@ test('le cinque variazioni di Jingle Balls portano le tappe in cui suonano', () 
     assert.equal(track.variant, index);
     assert.equal(track.bpm, ZONE0_BPM);
     assert.equal(track.seconds, ZONE0_LENGTH);
-    assert.ok(track.where.includes(ZONE0_VARIANTS[index].name), `variazione ${index}: timbro assente`);
+    // La frase sui timbri sta nel `note`: la riga dell'elenco tiene i dati.
+    assert.ok(`${track.where} ${track.note}`.includes(ZONE0_VARIANTS[index].name), `variazione ${index}: timbro assente`);
+    assert.equal(/[.!?]\s/.test(track.where), false, `variazione ${index}: frase nella riga (${track.where})`);
     assert.ok(track.where.includes('110 BPM'));
   }
   // La prima variazione è «base» e suona nella prima lezione.
@@ -307,8 +309,31 @@ test('nei dettagli delle tracce i generi restano in inglese', () => {
   }
   const dnb = OST_TRACKS.find((track) => track.id === 'ma-dnb');
   assert.ok(dnb, 'manca il remix drum and bass del tema del mago');
-  assert.match(dnb.where, /two step/);
+  // Il genere e i BPM stanno nella riga, la descrizione del groove nel note.
+  assert.match(`${dnb.where} ${dnb.note}`, /two step/);
   assert.match(dnb.where, /kit Two step e sub/);
+  assert.equal(/[.!?]\s/.test(dnb.where), false, `frase nella riga: ${dnb.where}`);
+});
+
+test('le righe del pannello sono dati, le descrizioni stanno nel note', () => {
+  // La regola nata dalle varianti modali: una riga lunga 227 caratteri non si
+  // legge in un elenco. Nella riga restano genere o modo, misure, BPM, durata e
+  // banco; il carattere del brano, quando c'è, sta nel `note`, che il player
+  // mostra sotto il titolo. Il controllo è su tutto il catalogo, non su un
+  // gruppo: una riga nuova con una frase dentro non passa.
+  for (const track of OST_TRACKS) {
+    assert.equal(/[.!?]\s/.test(track.where || ''), false, `${track.id}: frase nella riga (${track.where})`);
+    assert.ok((track.where || '').length <= 170, `${track.id}: riga da ${track.where.length} caratteri`);
+  }
+  for (const group of ['modi', 'remix', 'scritti']) {
+    for (const track of OST_TRACKS.filter((entry) => entry.group === group)) {
+      assert.ok(track.where.length <= 130, `${track.id}: riga da ${track.where.length} caratteri`);
+    }
+  }
+  // Il note non è un doppione: chi ce l'ha lo ha perché dice qualcosa in più.
+  const withNote = OST_TRACKS.filter((track) => track.note);
+  assert.ok(withNote.length >= 15, `tracce con note: ${withNote.length}`);
+  for (const track of withNote) assert.ok(track.note.length >= 3, `${track.id}: note troppo corto`);
 });
 
 test('l OST non aggiunge file audio e non costruisce i brani all avvio', () => {

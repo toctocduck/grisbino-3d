@@ -913,6 +913,7 @@ kbd { box-shadow: 2px 2px 0 var(--ink); font-family: inherit; }
 .bossrush-mutator { margin: 0; padding: 7px 10px; border: 2px solid rgba(255, 225, 74, .35); border-radius: var(--r-control); background: rgba(255, 225, 74, .08); color: #e8e2f4; font-size: calc(12px + var(--text-boost)); line-height: 1.45; }
 .bossrush-mutator b { color: #ffe14a; }
 .bossrushover-codex { color: #ffe14a; font-size: calc(12px + var(--text-boost)); line-height: 1.45; }
+.bossrushover-friend { color: #b8e8a0; font-size: calc(12px + var(--text-boost)); line-height: 1.45; }
 /* ---------- scelta della squadra: cinque posti e le schede dei personaggi ----------
    Un pannello solo per due ingressi (ondate e rigiocata di una tappa): carta
    chiara, inchiostro, giallo per chi è schierato e rosso per la riga che manca.

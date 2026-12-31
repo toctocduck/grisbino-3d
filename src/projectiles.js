@@ -84,6 +84,10 @@ export const SHOTS = Object.freeze({
   eustachio: make('Eustachio', 'Onda di fisarmonica', { behavior: 'arc', speed: 18, lift: 2.2, gravity: 11, life: 1.6, color: 0x3a6a9a, prop: 'accordion', radius: 1.1, scale: 0.5 }),
   rosa: make('Rosa', 'Campanello', { behavior: 'arc', speed: 20, lift: 3.0, gravity: 12, life: 1.4, color: 0xe8a0b8, prop: 'bell', radius: 0.95, scale: 0.4 }),
   lucinda: make('Lucinda', 'Vibrato', { behavior: 'straight', speed: 25, lift: 0, gravity: 0, life: 1.15, color: 0xffd8e8, prop: 'mic', radius: 0.9, scale: 0.5 }),
+  // Polenta taragna: fetta pesante, lanciata a mano e in caduta, con l'area di
+  // chi la rovescia addosso. È il piatto bergamasco, quindi viaggia come un
+  // sasso con la crosta, non come una nota.
+  gioppino: make('Gioppino', 'Fette di polenta taragna', { behavior: 'arc', speed: 15, lift: 3.4, gravity: 15, life: 1.6, color: 0xe8c05a, prop: 'polenta', radius: 1.2, scale: 0.5 }),
 });
 
 /** Colpo di riserva: un nome non previsto non lascia il personaggio disarmato. */

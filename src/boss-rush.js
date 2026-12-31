@@ -296,7 +296,7 @@ export function bossRushCodexUnlocked(progress) {
 }
 
 /**
- * Record salvato, sempre numerico: il salvataggio non deve gonfiarsi.
+ * Record salvato, sempre numerico: il salvataggio non deve gonfarsi.
  */
 export function normalizeBossRushRecord(raw) {
   const value = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -306,4 +306,32 @@ export function normalizeBossRushRecord(raw) {
     cleared: int(value.cleared, BOSS_RUSH_BOSSES.length),
     runs: int(value.runs, 999999),
   };
+}
+
+/**
+ * Il premio della gabbia: Gioppino. Non è in nessuna gabbia delle tappe e non
+ * si sblocca in altro modo, quindi la sua presenza nella raccolta si legge dal
+ * record: sette boss in fila in una sola partita. Legarlo al record invece che
+ * al singolo tentativo serve anche ai salvataggi vecchi, che il giorno dopo il
+ * premio non ce l'hanno.
+ */
+export const RUSH_FRIEND = 'Gioppino';
+
+/** true se il record dice che la fila è stata svuotata tutta. */
+export function rushFriendEarned(bossrush) {
+  return normalizeBossRushRecord(bossrush).cleared >= BOSS_RUSH_BOSSES.length;
+}
+
+/**
+ * Aggiunge Gioppino alla raccolta se la partita è stata vinta davvero.
+ * Ritorna true solo la prima volta: chi rigioca la gabbia non se lo ritrova
+ * doppio, e `progress.friends` resta un elenco di nomi.
+ */
+export function grantBossRushFriend(progress, run) {
+  if (!progress || typeof progress !== 'object') return false;
+  if (!bossRushWon(run) && !rushFriendEarned(progress.bossrush)) return false;
+  const friends = Array.isArray(progress.friends) ? progress.friends : [];
+  if (friends.includes(RUSH_FRIEND)) return false;
+  progress.friends = [...friends, RUSH_FRIEND];
+  return true;
 }

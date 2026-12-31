@@ -16,7 +16,7 @@ const enemyKinds = Object.keys(ENEMY_KIND_LABELS);
 
 test('ogni amico della raccolta ha una natura registrata', () => {
   const names = Object.values(CHARACTERS).map((entry) => entry.name);
-  assert.equal(names.length, 30);
+  assert.equal(names.length, 31);
   for (const name of names) {
     assert.ok(natureOf(name), `${name} non ha una natura`);
     assert.ok(NATURES[natureOf(name)], `la natura di ${name} non esiste`);

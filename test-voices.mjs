@@ -19,7 +19,7 @@ const read = (path) => readAll(new URL(path, import.meta.url));
 const names = Object.values(CHARACTERS).map((character) => character.name);
 
 test('ogni amico e Grisbino hanno un verso, e nessun verso è orfano', () => {
-  assert.equal(names.length, 30);
+  assert.equal(names.length, 31);
   for (const name of ['Grisbino', ...names]) {
     assert.ok(CHARACTER_VOICES[name], `manca il profilo vocale di ${name}`);
   }

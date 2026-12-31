@@ -1240,6 +1240,34 @@ export function buildFriend(name, color) {
       for (const s of [-1, 1]) b(sph(0.09, 0x6a4a2a), s * 0.29, 0.72, 0);
       break;
     }
+    case 'Gioppino': {
+      // Maschera bergamasca di Zanica: faccione rubicondo, giaccone di grosso
+      // panno verde orlato di rosso, pantaloni scuri da contadino e cappello
+      // rotondo con la fettuccia che vola. I tre gozzi sul collo sono il
+      // blasone: nel copione li chiama «le sue granate» e li mostra come
+      // gioielli, quindi stanno davanti, sotto il mento, e si vedono.
+      const cloth = 0x2f7a4a, trim = 0xb23a3a, gozzo = 0xd06a72;
+      humanoid(b, g, { skin: 0xe8b89a, top: cloth, bottom: 0x2a2732, shoes: 0x241a12, iris: 0x2a1a10 });
+      // Orli: fondo della giacca, colletto, polsini e due lembi sul davanti.
+      b(cyl(0.27, 0.25, 0.07, trim, 8), 0, 0.23, 0);
+      b(cyl(0.27, 0.27, 0.05, trim, 8), 0, 0.92, 0);
+      for (const s of [-1, 1]) b(box(0.055, 0.66, 0.035, trim), s * 0.08, 0.57, 0.235);
+      for (const s of [-1, 1]) b(cyl(0.088, 0.078, 0.07, trim, 7), s * 0.33, 0.53, 0.02);
+      // Guance rosse e naso grosso: il faccione furbo.
+      for (const s of [-1, 1]) b(sph(0.062, 0xd98a72), s * 0.15, 1.16, 0.185);
+      b(sph(0.058, 0xdc9c78, 1.1, 1, 1.2), 0, 1.19, 0.25);
+      // I tre gozzi: uno centrale più basso, due laterali appena sopra.
+      b(sph(0.135, gozzo), 0, 0.99, 0.19);
+      for (const s of [-1, 1]) b(sph(0.112, gozzo), s * 0.145, 1.055, 0.165);
+      // Cappello rotondo: tesa, cupola e fettuccia rossa con le due code che
+      // volano dietro la testa.
+      b(cyl(0.33, 0.33, 0.045, cloth, 12), 0, 1.44, 0.01);
+      b(cyl(0.24, 0.26, 0.21, cloth, 12), 0, 1.55, 0.01);
+      b(cyl(0.265, 0.265, 0.055, trim, 12), 0, 1.46, 0.01);
+      b(box(0.09, 0.26, 0.035, trim), 0.3, 1.38, -0.1).rotation.z = 0.55;
+      b(box(0.07, 0.18, 0.03, trim), 0.36, 1.3, -0.16).rotation.z = 0.9;
+      break;
+    }
     case 'Stefano': {
       // Detective: impermeabile lungo, bavero alzato, fedora e lente.
       humanoid(b, g, { top: 0x9a7a5a, bottom: 0x4a3a2a, shoes: 0x2a2018, hair: 0x2a2018 });
@@ -1455,6 +1483,23 @@ export function buildWeaponProp(kind = 'orb', color = 0xffd23a) {
       b(cyl(0.03, 0.035, 0.9, 0x6a4a2a, 7), 0, 0, 0);
       b(sph(0.1, color, 1, 1, 1, { emissive: color, emissiveIntensity: 0.6 }), 0, 0.46, 0);
       break;
+    case 'stick':
+      // Bastone da passeggio nodoso: legno grezzo, due nodi e il manico più
+      // grosso in cima. Niente gemme: non è una bacchetta, è un argomento.
+      b(cyl(0.028, 0.038, 0.86, 0x7a5530, 7), 0, 0, 0);
+      b(sph(0.05, 0x6a4528, 1, 0.8, 1), 0, 0.4, 0);
+      b(sph(0.045, 0x6a4528, 1, 0.75, 1), 0, -0.1, 0);
+      b(sph(0.06, color, 1, 1.1, 1), 0, 0.45, 0);
+      break;
+    case 'polenta': {
+      // Fetta di polenta taragna: crosta scura sui lati, mollica gialla di
+      // grano saraceno, una vena di burro e formaggio e qualche grano scuro.
+      b(box(0.4, 0.15, 0.28, 0x8a5a2a), 0, 0, 0);
+      b(box(0.37, 0.035, 0.25, color), 0, 0.085, 0);
+      for (let i = 0; i < 3; i++) b(box(0.04, 0.012, 0.03, 0x5a4a2a), -0.1 + i * 0.1, 0.1, 0.05 - i * 0.05);
+      b(box(0.26, 0.022, 0.05, 0xf4e8c0), 0, 0.088, -0.06).rotation.y = 0.35;
+      break;
+    }
     case 'pan':
       b(cyl(0.19, 0.19, 0.05, 0x3a3a3a, 12), 0, 0, 0).rotation.x = Math.PI / 2;
       b(box(0.05, 0.42, 0.05, 0x3a3a3a), 0, -0.2, 0);

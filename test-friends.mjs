@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildFriend, buildFriendAvatar } from './src/models.js';
 import { CHARACTERS, LEVELS } from './src/levels.js';
+import { RUSH_FRIEND } from './src/boss-rush.js';
 
 let passed = 0;
 function test(name, callback) {
@@ -74,7 +75,7 @@ test('solo i gatti hanno le orecchie da gatto', () => {
   }
 });
 
-test('ogni amico ha una sagoma sua: trenta modelli tutti diversi', () => {
+test('ogni amico ha una sagoma sua: trentuno modelli tutti diversi', () => {
   const seen = new Map();
   for (const character of Object.values(CHARACTERS)) {
     const body = buildFriend(character.name, character.color);
@@ -86,10 +87,16 @@ test('ogni amico ha una sagoma sua: trenta modelli tutti diversi', () => {
   assert.equal(seen.size, Object.keys(CHARACTERS).length);
 });
 
-test('ogni amico compare in almeno una gabbia, Povia compreso', () => {
+test('ogni amico compare in almeno una gabbia, Povia compreso, tranne il premio della gabbia', () => {
   const caged = new Set();
   for (const level of LEVELS) for (const friend of level.friends) caged.add(friend.name);
   for (const character of Object.values(CHARACTERS)) {
+    // Gioppino è l'eccezione voluta: non sta in nessuna gabbia delle tappe, si
+    // prende solo svuotando la Gabbia dei Sette (vedi test-gioppino.mjs).
+    if (character.name === RUSH_FRIEND) {
+      assert.equal(caged.has(character.name), false, `${character.name} non deve stare in gabbia`);
+      continue;
+    }
     assert.equal(caged.has(character.name), true, `${character.name} non si incontra in nessun livello`);
   }
   const band = LEVELS.find((level) => level.id === 'band-3');

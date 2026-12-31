@@ -17,7 +17,7 @@ function test(name, callback) {
 }
 
 test('tutti i 30 amici hanno una scheda scritta', () => {
-  assert.equal(Object.keys(CHARACTERS).length, 30);
+  assert.equal(Object.keys(CHARACTERS).length, 31);
   assert.equal(codexComplete(CHARACTERS), true);
   for (const [key, character] of Object.entries(CHARACTERS)) {
     const lore = FRIEND_LORE[key];
