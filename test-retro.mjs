@@ -137,8 +137,11 @@ test('integrazione PSX, font SNES, canvas 320×180 e layout scorrevole', () => {
   assert.ok(main.includes('antialias: false'));
   assert.ok(main.includes('renderer.shadowMap.enabled = false'));
   assert.ok(main.includes('retro.setSize(width, height)'));
-  assert.ok(main.includes('retro.render(scene, camera, { psychedelic: psyche, time: psycheTime })'));
-  assert.ok(main.includes('plates.update(camera'));
+  // Il disegno e i cartellini leggono la camera del fotogramma, che nelle viste
+  // tecniche è l'ortografica: `drawCamera()` sceglie quale delle due.
+  assert.ok(main.includes('const view = drawCamera();'));
+  assert.ok(main.includes('retro.render(scene, view, { psychedelic: psyche, time: psycheTime })'));
+  assert.ok(main.includes('plates.update(view'));
   assert.ok(main.includes('tickShimmer(dt)'));
   assert.ok(main.includes('texture.magFilter = THREE.NearestFilter'));
   assert.ok(minigames.includes('this.ctx.scale(MINIGAME_CONTEXT_SCALE, MINIGAME_CONTEXT_SCALE)'));

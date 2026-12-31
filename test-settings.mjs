@@ -257,7 +257,7 @@ test('la pagina carica Pixelify Sans e ha il pannello con i suoi nodi', () => {
   for (const id of ['settings', 'settings-title', 'settings-fonts', 'settings-preview',
     'settings-preview-title', 'settings-preview-text', 'settings-preview-note',
     'btn-settings-close', 'btn-settings-home', 'btn-settings-hub',
-    'set-camera-sticky', 'set-camera-top']) {
+    'set-camera-sticky', 'set-camera-view', 'set-camera-view-note', 'set-view-row']) {
     assert.ok(html.includes(`id="${id}"`), `manca #${id}`);
   }
   assert.ok(html.includes('panel settings-panel'), 'il pannello non ha la sua classe');
@@ -279,23 +279,26 @@ test('il pannello si apre dalla home e dall\'hub e si chiude da tutti i ritorni'
   assert.ok(main.includes("getElementById('btn-settings-hub')"), 'la voce dell\'hub non è collegata');
   assert.ok(main.includes("getElementById('btn-settings-close')"), 'manca la chiusura');
   assert.ok(main.includes("getElementById('set-camera-sticky')"), 'la casella dell\'aggancio non è collegata');
-  assert.ok(main.includes("getElementById('set-camera-top')"), 'la casella della vista dall\'alto non è collegata');
+  assert.ok(main.includes("getElementById('set-camera-view')"), 'la tendina della visuale non è collegata');
   assert.ok(main.includes("ui.show(ui.settings, false)"), 'il pannello non si richiude tornando indietro');
   assert.ok(main.includes("settings: 'settings'"), 'il palco non conosce lo stato delle impostazioni');
 });
 
-test('le due caselle della visuale dicono la stessa cosa della pausa', () => {
+test('le due tendine e la centratura dicono la stessa cosa della pausa', () => {
   const html = read('./index.html');
-  // Stesse preferenze, due punti: le caselle della pausa restano dove sono.
-  for (const id of ['btn-pause-camera', 'btn-pause-camera-top']) {
+  // Stesse preferenze, due punti: la pausa non deve perdere niente.
+  for (const id of ['btn-pause-camera', 'btn-pause-camera-view', 'pause-camera-view-note', 'pause-view-row']) {
     assert.ok(html.includes(`id="${id}"`), `manca #${id}: la pausa non deve perderla`);
   }
   const uiPanels = read('./src/ui/panels.js');
   assert.ok(uiPanels.includes("['btn-pause-camera', 'pause-camera-row'], ['set-camera-sticky', 'set-camera-row']"),
     'l\'aggancio non si riflette su tutte e due le caselle');
+  // Una tendina per schermata, in un elenco solo: riempirne una e scordare
+  // l'altra sarebbe un pannello che dice una cosa e ne salva un'altra.
+  assert.ok(uiPanels.includes("['btn-pause-camera-view', 'set-camera-view']"), 'le due tendine non stanno in un elenco solo');
   const camera = read('./src/main/camera.js');
-  assert.ok(camera.includes("['btn-pause-camera-top', 'pause-topdown-row'], ['set-camera-top', 'set-topdown-row']"),
-    'la vista dall\'alto non si riflette su tutte e due le caselle');
+  assert.ok(camera.includes("['btn-pause-camera-view', 'pause-view-row'], ['set-camera-view', 'set-view-row']"),
+    'la riga della visuale non si nasconde in tutte e due le schermate');
 });
 
 test('il CSS usa una variabile sola per il carattere e non ne nomina uno a mano', () => {
@@ -334,7 +337,8 @@ test('i titoli stanno in minuscolo con l\'iniziale maiuscola, le etichette picco
   const html = read('./index.html');
   assert.ok(html.includes('>Visuale</h3>'), 'la sezione della visuale non è più in minuscolo');
   assert.ok(html.includes(">Carattere dell'interfaccia</h3>"), 'il titolo del carattere non è più in minuscolo');
-  assert.ok(html.includes('>Camera agganciata, per frecce e croce del controller</strong>'), 'la casella della camera è scritta in maiuscolo nell\'HTML');
+  assert.ok(html.includes('>Centratura automatica, per frecce e croce del controller</strong>'), 'la casella della camera è scritta in maiuscolo nell\'HTML');
+  assert.ok(html.includes('>Inquadratura</label>'), 'la tendina della visuale non è più in minuscolo');
   assert.ok(html.includes('>Ricomincia da zero</p>'), 'il titolo del riavvio è scritto in maiuscolo nell\'HTML');
   assert.ok(html.includes('>Grisbino</p>'), 'l\'anteprima non parte più da una parola con l\'iniziale maiuscola');
   const commands = read('./src/commands.js'), credits = read('./src/credits.js');

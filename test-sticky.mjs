@@ -235,12 +235,20 @@ test('il pannello della pausa ha una casella sotto i pulsanti, non un pulsante i
   assert.ok(html.includes('Togli la spunta per la camera libera'), 'dice come si sgancia');
   // Il motivo per cui esiste la modalità va detto dove si accende: senza
   // «frecce e croce del controller» la casella sembra un capriccio.
-  assert.ok(html.includes('Camera agganciata, per frecce e croce del controller'), 'dice a chi serve');
+  assert.ok(html.includes('Centratura automatica, per frecce e croce del controller'), 'dice a chi serve');
+  // Fuori dalla vista da dietro la casella non ha effetto: la spiegazione deve
+  // dirlo dove si accende, e non solo nel fumetto di un rifiuto.
+  assert.ok(html.includes('Si accende solo con la visuale 3D da dietro le spalle'), 'non dice quando vale');
+  // La griglia dei pulsanti resta chiusa: sotto arrivano la tendina della
+  // visuale e poi la casella, nell'ordine in cui si usano.
   const gridStart = html.indexOf('class="pause-buttons"');
+  const viewRow = html.indexOf('id="pause-view-row"');
   const rowStart = html.indexOf('id="pause-camera-row"');
-  assert.ok(gridStart > 0 && rowStart > gridStart, 'la casella viene dopo la griglia');
-  const grid = html.slice(gridStart, rowStart);
+  assert.ok(gridStart > 0 && viewRow > gridStart, 'la tendina viene dopo la griglia');
+  assert.ok(rowStart > viewRow, 'la casella viene dopo la tendina');
+  const grid = html.slice(gridStart, viewRow);
   assert.equal(grid.includes('btn-pause-camera'), false, 'la casella sta fuori dai pulsanti');
+  assert.equal(grid.includes('pause-select'), false, 'la tendina sta fuori dai pulsanti');
   assert.equal(grid.split('<button').length - 1, 5, 'i pulsanti restano cinque');
   const css = read('./src/style.css');
   assert.ok(css.includes('.pause-check input'), 'la casella è dimensionata');
@@ -255,7 +263,11 @@ test('main legge l’ancora per il movimento e passa la modalità al rig', () =>
   assert.ok(main.includes("const cameraSticky = { on: loadCameraSticky() }"));
   assert.ok(main.includes('player.update(dt, input, movementYaw())'), 'il movimento usa l’ancora');
   assert.equal((main.match(/player\.update\(dt, input, camYaw\)/g) || []).length, 0, 'nessun passo resta sulla camera cruda');
-  assert.ok(main.includes('input.freeMouseLook, cameraSticky.on'), 'il rig sa di essere agganciato');
+  // Il rig riceve `stickyOn()`, non la preferenza cruda: la centratura vale
+  // solo nella vista da dietro, e fuori da lì deve restare spenta anche se
+  // l'utente l'aveva accesa.
+  assert.ok(main.includes('input.freeMouseLook, stickyOn()'), 'il rig sa di essere agganciato');
+  assert.ok(main.includes('cameraSticky.on === true && viewCenteringAllowed(cameraMode.id)'), 'la centratura non guarda la vista');
   assert.ok(main.includes('resetCameraBehind'), 'al via la camera si rimette dietro');
   assert.ok(main.includes("document.getElementById('btn-pause-camera')"), 'la casella è collegata');
   assert.ok(main.includes("addEventListener('change'"), 'ascolta il cambio, non il click');
@@ -272,8 +284,10 @@ test('la croce direzionale raggiunge anche le caselle, non solo i pulsanti', () 
 test('i comandi della pausa spiegano la camera agganciata', () => {
   const keyboard = COMMANDS.desktop.map((item) => item.text).join(' ');
   const pad = COMMANDS.controller.map((item) => item.text).join(' ');
-  assert.ok(keyboard.includes('camera agganciata'), 'la riga da tastiera esiste');
-  assert.ok(pad.includes('camera agganciata'), 'la riga del controller esiste');
+  assert.ok(keyboard.includes('centratura automatica'), 'la riga da tastiera esiste');
+  assert.ok(pad.includes('centratura'), 'la riga del controller esiste');
+  assert.ok(keyboard.includes('solo con la visuale da dietro le spalle'), 'la tastiera dice quando la casella vale');
+  assert.ok(pad.includes('casella della centratura'), 'la croce arriva alla casella dalla pausa');
   assert.ok(COMMANDS.desktop.some((item) => item.keys.includes('C')), 'C è dichiarato');
   assert.ok(COMMANDS.controller.some((item) => item.keys.includes('D-pad')), 'la croce è nominata');
 });

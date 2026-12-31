@@ -244,14 +244,22 @@ test('dt nullo o assurdo non muove e non esplode', () => {
 
 /* ---------- nomi delle modalità ---------- */
 
-test('le modalità sono due e tutto il resto vale «spalla»', () => {
-  assert.deepEqual([...CAMERA_MODES], ['spalla', 'alto']);
+test('le modalità sono quattro e tutto il resto vale «spalla»', () => {
+  // Le due nuove arrivano da src/camera-views.js, e camera-top.js le ripete
+  // come CAMERA_MODES: chi importava da qui continua a funzionare.
+  assert.deepEqual([...CAMERA_MODES], ['spalla', 'alto', 'due-d', 'iso']);
   assert.equal(normalizeCameraMode('alto'), 'alto');
   assert.equal(normalizeCameraMode('spalla'), 'spalla');
-  assert.equal(normalizeCameraMode('ALTO'), 'spalla');
+  // I nomi si leggono anche scritti a mano, in maiuscolo o con uno spazio:
+  // una preferenza scritta male non deve ribaltare l'inquadratura.
+  assert.equal(normalizeCameraMode('ALTO'), 'alto');
+  assert.equal(normalizeCameraMode(' spalla '), 'spalla');
+  assert.equal(normalizeCameraMode('2d'), 'due-d');
+  assert.equal(normalizeCameraMode('iso'), 'iso');
   assert.equal(normalizeCameraMode(undefined), 'spalla');
   assert.equal(normalizeCameraMode(null), 'spalla');
   assert.equal(normalizeCameraMode({ mode: 'alto' }), 'spalla');
+  assert.equal(normalizeCameraMode('sottosopra'), 'spalla');
 });
 
 /* ---------- preferenza salvata ---------- */
@@ -317,10 +325,14 @@ test('in modalità alta la camera non passa dal rig e i comandi restano sull’a
   assert.ok(movement.includes('stickyAim.yawFor'), 'le direzioni si leggono dall’ancora');
 });
 
-test('il tasto, la casella della pausa e il riavvio della telecamera sono collegati', () => {
+test('il tasto, la tendina della pausa e il riavvio della telecamera sono collegati', () => {
   const main = read('./src/main.js');
   assert.ok(main.includes("event.code === 'KeyV'"), 'tasto V');
-  assert.ok(main.includes("document.getElementById('btn-pause-camera-top')?.addEventListener('change'"), 'casella collegata al cambio');
+  assert.ok(main.includes("input.hit('KeyC')"), 'tasto C');
+  assert.ok(main.includes("document.getElementById('btn-pause-camera-view')?.addEventListener('change'"), 'la tendina è collegata al cambio');
+  assert.ok(main.includes('api.setCameraMode?.(event.target?.value)'), 'la tendina passa la voce scelta, non un acceso/spento');
+  // Il tasto V gira fra tutte e quattro le viste, non fra due.
+  assert.ok(main.includes('VIEW_IDS[(index + 1) % VIEW_IDS.length]'), 'il tasto non cicla sulle quattro viste');
   assert.ok(main.includes('function toggleCameraMode()'));
   assert.ok(main.includes('syncCameraModeRow();'), 'all’avvio la riga mostra lo stato salvato');
   assert.ok(main.includes('resetCameraBehind()'), 'tornando dietro le spalle si riparte da lì');
@@ -332,31 +344,33 @@ test('il tasto, la casella della pausa e il riavvio della telecamera sono colleg
   assert.ok(main.includes("g.state === 'play' || g.state === 'paused'"), 'il tasto vale solo in gioco e in pausa');
 });
 
-test('index.html ha la seconda casella, sotto la prima e fuori dai pulsanti', () => {
+test('index.html ha la tendina della visuale nella pausa, fuori dai pulsanti', () => {
   const html = read('./index.html');
-  assert.ok(html.includes('id="btn-pause-camera-top" type="checkbox"'), 'è una casella');
-  assert.ok(html.includes('id="pause-topdown-row"'), 'la riga si può nascondere');
-  assert.ok(html.includes('for="btn-pause-camera-top"'), 'l’etichetta spunta la casella');
-  assert.ok(html.includes("Vista dall'alto, stile GTA 2"), 'dice cosa fa');
-  assert.ok(html.includes('si cambia anche con V'), 'dice come si cambia senza pannello');
-  const stickyRow = html.indexOf('id="pause-camera-row"');
-  const topRow = html.indexOf('id="pause-topdown-row"');
-  assert.ok(stickyRow > 0 && topRow > stickyRow, 'la riga nuova sta dopo quella dell’aggancio');
+  // Quattro viste non stanno in una casella acceso/spento: la scelta è una
+  // tendina, e la spiegazione della voce sta sotto.
+  assert.ok(html.includes('id="btn-pause-camera-view" class="pause-select"'), 'manca la tendina della pausa');
+  assert.ok(html.includes('for="btn-pause-camera-view"'), 'l’etichetta punta alla tendina');
+  assert.ok(html.includes('id="pause-view-row"'), 'la riga si può nascondere');
+  assert.ok(html.includes('id="pause-camera-view-note"'), 'manca la riga che spiega la vista scelta');
+  assert.ok(html.includes('>Visuale</label>'), 'la tendina si chiama Visuale');
   const gridStart = html.indexOf('class="pause-buttons"');
-  const grid = html.slice(gridStart, stickyRow);
+  const viewRow = html.indexOf('id="pause-view-row"');
+  const stickyRow = html.indexOf('id="pause-camera-row"');
+  assert.ok(gridStart > 0 && viewRow > gridStart, 'la tendina sta sotto i pulsanti');
+  assert.ok(stickyRow > viewRow, 'la centratura sta sotto la scelta della visuale');
+  const grid = html.slice(gridStart, viewRow);
   assert.equal(grid.split('<button').length - 1, 5, 'i pulsanti restano cinque');
-  assert.equal(grid.includes('btn-pause-camera-top'), false, 'la casella sta fuori dai pulsanti');
-  // La pausa non deve diventare un elenco di caselle: due, non tre.
-  assert.equal((html.match(/id="btn-pause-camera/g) || []).length, 2);
+  assert.equal(grid.includes('pause-select'), false, 'la tendina sta fuori dai pulsanti');
 });
 
-test('i comandi dichiarano il tasto e la via senza tastiera', () => {
+test('i comandi dichiarano il tasto e le vie senza tastiera', () => {
   const src = read('./src/commands.js');
   assert.ok(src.includes("keys: ['V']"), 'V è dichiarato');
-  assert.ok(src.includes("vista dall'alto stile GTA 2"), 'il testo dice cosa fa');
+  assert.ok(src.includes('gira fra le quattro visuali'), 'il testo dice cosa fa');
   // Chi gioca col dito o con la croce direzionale non ha V: la pausa è la via.
-  assert.ok(src.includes("in pausa: la casella della vista dall'alto"), 'la croce direzionale passa dalla pausa');
-  assert.ok(src.includes("keys: ['Casella pausa']"), 'il touch passa dalla pausa');
+  assert.ok(src.includes("keys: ['Tendina pausa']"), 'il touch cambia vista dalla pausa');
+  assert.ok(src.includes("in pausa: la tendina della visuale"), 'la croce direzionale passa dalla pausa');
+  assert.ok(src.includes("keys: ['Casella pausa']"), 'il touch ha anche la centratura');
 });
 
 test('il giro del mouse è agganciato in main.js e parte da zero a ogni riavvio', () => {
@@ -374,9 +388,12 @@ test('il giro del mouse è agganciato in main.js e parte da zero a ogni riavvio'
 test('dall’alto i cartellini perdono il nome e tengono la barra vita', () => {
   const main = read('./src/main.js');
   assert.ok(
-    main.includes("plates.update(camera, g.state === 'play', { hideNames: cameraMode.id === 'alto' })"),
+    main.includes("plates.update(view, g.state === 'play', { hideNames: cameraMode.id === 'alto'"),
     'la vista dall’alto passa hideNames al gestore dei cartellini',
   );
+  // Nelle viste ortografiche la telecamera sta molto più lontana: senza un
+  // limite più alto non si vedrebbe il nome di nessuno.
+  assert.ok(main.includes('maxDistance: cameraMode.ortho ? 400 : undefined'), 'manca il limite di distanza delle viste tecniche');
 });
 
 test('il modulo della vista dall’alto resta matematica pura, senza three.js', () => {

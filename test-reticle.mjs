@@ -90,13 +90,17 @@ test('il CSS disegna le quattro tacche e niente cerchi', () => {
 test('la posizione arriva dalla camera, dopo il disegno', () => {
   const main = read('./src/main.js');
   assert.ok(main.includes('updateReticle();'), 'il ciclo non disegna il mirino');
-  const render = main.indexOf('retro.render(scene, camera');
-  assert.ok(render > 0 && main.indexOf('updateReticle();') > render, 'il mirino va proiettato con la matrice appena usata dal render');
+  const render = main.indexOf('retro.render(scene, view');
+  assert.ok(render > 0 && main.indexOf('const view = drawCamera();') < render, 'il disegno non usa la camera del fotogramma');
+  assert.ok(main.indexOf('updateReticle();') > render, 'il mirino va proiettato con la matrice appena usata dal render');
   assert.ok(main.includes('updateReticle,'), 'la schermata della camera non è destrutturata');
 
   const camera = read('./src/main/camera.js');
   assert.ok(camera.includes("from '../reticle.js'"), 'la camera non conosce il mirino');
-  assert.ok(camera.includes('.project(camera)'), 'la posizione va proiettata, non indovinata');
+  // Anche il mirino passa da `drawCamera()`: nelle viste ortografiche la
+  // proiezione è quella della telecamera che ha appena disegnato, non della
+  // prospettica di gioco.
+  assert.ok(camera.includes('.project(drawCamera())'), 'la posizione va proiettata con la camera del disegno');
   // Il duello non ha mirino: i combattenti colpiscono con l'arma in mano, non
   // sparano, e la croce indicava un colpo che non esiste.
   assert.equal(camera.includes('duel-fight'), false, 'la camera chiede ancora il mirino del duello');

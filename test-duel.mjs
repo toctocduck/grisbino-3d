@@ -495,7 +495,8 @@ test('lo schermo diviso esiste nel renderer e il ciclo lo usa', () => {
   assert.ok(retro.includes('setScissorTest(true)'), 'senza scissor le due metà si sovrascrivono');
   const main = read('./src/main.js');
   assert.ok(main.includes("g.state === 'duel-fight') api.duelUpdate(dt)"), 'il ciclo non aggiorna il duello');
-  assert.ok(main.includes('api.duelPaint(scene, camera'), 'il ciclo non disegna il duello');
+  assert.ok(main.includes('api.duelPaint(scene, view'), 'il ciclo non disegna il duello');
+  assert.ok(main.includes('const view = drawCamera();'), 'il duello non usa la camera del fotogramma');
 });
 
 test('nessun pezzo dell’interfaccia si chiama come un campo del core', () => {
@@ -615,7 +616,9 @@ test('il duello non ha mirino: i colpi sono a distanza d\'arma, non proiettili',
   assert.ok(screen.includes('duelPaint, duelStart'), 'le funzioni del duello non escono dal modulo');
   const hud = read('./src/main/camera.js');
   assert.equal(hud.includes('duel-fight'), false, 'la camera dei livelli chiede ancora il mirino del duello');
-  assert.ok(hud.includes('.project(camera)'), 'il mirino dei livelli va proiettato con la sua camera');
+  // Il mirino si proietta con la camera che ha appena disegnato: nelle viste
+  // ortografiche è quella, non la prospettica di gioco.
+  assert.ok(hud.includes('.project(drawCamera())'), 'il mirino dei livelli va proiettato con la sua camera');
 });
 
 test('«Torna alla home» smonta il duello prima di uscire', () => {

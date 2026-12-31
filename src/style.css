@@ -661,6 +661,23 @@ kbd { box-shadow: 2px 2px 0 var(--ink); font-family: inherit; }
    stesso rosso del bordo del ritaglio. */
 .pause-check.active { color: var(--r); }
 .pause-check:focus-within { outline: 2px solid var(--y); outline-offset: 2px; }
+/* Le inquadrature sono quattro, quindi una casella non basta: una tendina,
+   alta abbastanza per il dito e larga quanto il pannello. Il testo della voce
+   sceglie lo scrive src/ui/panels.js leggendo src/camera-views.js. */
+.pause-view { display: grid; gap: 4px; margin-top: 12px; padding: 0 10px; }
+.pause-view-label { font-size: calc(12px + var(--text-boost)); font-weight: 800; letter-spacing: .01em; }
+.pause-select, .settings-select { width: 100%; min-height: 44px; padding: 4px 8px; font: inherit; font-size: calc(12px + var(--text-boost)); font-weight: 800; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: var(--r-control); cursor: pointer; }
+.pause-select:focus-visible, .settings-select:focus-visible { outline: 3px solid #44ddff; outline-offset: 3px; }
+/* La riga di sotto dice cosa fa la vista scelta: senza, "Iso" e "2D" sono due
+   parole che non spiegano niente a chi non le ha mai sentite. */
+.pause-view-note { font-size: calc(10px + var(--text-boost)); line-height: 1.4; opacity: .9; }
+/* Fuori dalla visuale da dietro la centratura non ha senso: la casella resta
+   al suo posto ma spenta, così la scelta salvata non sparisce e si ritrova
+   tornando alla spalla. Si spegne il titolo, non la spiegazione: il perché
+   deve restare leggibile. */
+.pause-check.locked { cursor: not-allowed; }
+.pause-check.locked .pause-check-title { opacity: .55; }
+.pause-check.locked input { cursor: not-allowed; }
 
 /* ---------- raccolta amici e collezionabili ---------- */
 #codex, #collection, #saves { z-index: 55; }
@@ -1823,6 +1840,10 @@ html.mobile-gate .ost-body { max-height: none; }
    larga le tiene leggibili. */
 .settings-h { margin: 0 0 6px; font-size: calc(15px + var(--text-boost)); letter-spacing: 0; color: var(--r); }
 .settings-note { margin: 0 0 10px; font-size: calc(12px + var(--text-boost)); line-height: 1.55; opacity: .82; }
+/* La tendina della visuale, come campo del pannello: etichetta sopra, voce
+   scelta sotto, e la spiegazione della voce in coda. */
+.settings-field { display: grid; gap: 4px; margin: 0 0 10px; }
+.settings-label { font-size: calc(12px + var(--text-boost)); font-weight: 800; }
 
 /* La griglia dei caratteri: ogni voce è scritta nel carattere che propone, con
    il nome leggibile sopra. `font-size-adjust` lo scrive il codice voce per voce,
