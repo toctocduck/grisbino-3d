@@ -1,6 +1,6 @@
 # Cambiamenti
 
-Storia del progetto, commit per commit: 423 modifiche in 11 giorni di lavoro, dalla prima riga alla 0.111.1.
+Storia del progetto, commit per commit: 430 modifiche in 11 giorni di lavoro, dalla prima riga alla 0.111.1.
 
 Le sezioni sono le linee di versione, dalla più recente alla più vecchia; una freccia (`0.9.0 → 0.9.1`) indica che dentro la sezione ci sono più rilasci di riparazione. Ogni riga è un commit: identificatore abbreviato, versione esatta in cui è entrato, cosa è cambiato. La versione è quella che `package.json` dichiarava in quel commit, quindi un commit che chiude un rilascio compare nella versione che ha appena pubblicato, non in quella precedente.
 
@@ -10,6 +10,13 @@ Il `README.md` descrive il gioco: qui c'è solo cosa è cambiato e quando.
 
 ## 0.111.0 → 0.111.1 — 31 dicembre 2026 – 1 gennaio 2027
 
+- `cb053e5` · 0.111.1 — Icona anche alle introduzioni, e la card nell'albero dei file
+- `38fa301` · 0.111.1 — Anteprima dei link: la card ha la figura, 1200×630 e 128 KB
+- `1a175c3` · 0.111.1 — Icona: la scheda del browser mostra Grisbino, un PNG da 15 KB dal ritratto
+- `ef2fb11` · 0.111.1 — Documentazione: la scheda da telefono invita a «Il tomo» e ad ascoltare l'OST
+- `ceb7427` · 0.111.1 — Documentazione: il rimando a LORE.md parte da docs/, non dalla radice
+- `403564c` · 0.111.1 — Testi: la porta della home e le introduzioni dicono «Il tomo», come il menu
+- `89d5798` · 0.111.1 — CHANGELOG: rigenerato dalla storia, con la 0.111.1 e i dieci commit che mancavano
 - `2ce5468` · 0.111.1 — Documentazione: le prove passano, la sezione «da aggiornare» diventa «Prove»
 - `5e6330b` · 0.111.1 — Prove: asserzioni allineate a three vero e al fuso di chi salva
 - `43285c4` · 0.111.1 — Prove: WebGL finto completo e renderer iniettabile nei visori
