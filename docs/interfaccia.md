@@ -97,11 +97,13 @@ Il pulsante principale è la prima voce dell'elenco verticale, non un blocco cen
 
 ## Ritratto di Grisbino
 
-`src/assets/grisbino-ritratto.svg` è un ritratto a figura intera di Grisbino: pelliccia grigia con petto chiaro, occhi verdi, naso rosa, stivali, cintura e tracolla marroni, basso elettrico a quattro corde appeso alla tracolla e una fetta di sbobbapizza nella zampa libera. Lo sfondo è trasparente, quindi l'immagine si sovrappone al corpo crema del sito senza riquadri. Il file è un SVG con il PNG RGBA incorporato in base64 (420x427), perche' il repository pubblica testo: il PNG da solo non verrebbe conservato intatto dal push.
+`src/assets/grisbino-ritratto.svg` è un ritratto a figura intera di Grisbino: pelliccia grigia con petto chiaro, occhi verdi, naso rosa, stivali, cintura e tracolla marroni, basso elettrico a quattro corde appeso alla tracolla e una fetta di sbobbapizza nella zampa libera. Lo sfondo è trasparente. Il file è un SVG con il PNG RGBA incorporato in base64 (420x427), perche' il repository pubblica testo: il PNG da solo non verrebbe conservato intatto dal push.
+
+Da questo ritratto esce `public/icon.png`, l'icona della scheda del browser e il segnalibro su iOS: un ritaglio della testa su fondo crema, 180×180 e 15 KB, perché a 32 pixel un ritratto intero sarebbe una macchia. L'icona sta in `public/` e non passa dal bundle, quindi si scarica una volta sola; `index.html` la collega con `rel="icon"` e `rel="apple-touch-icon"`, e `test-features.mjs` controlla che ci sia e che resti leggera.
 
 Il disegno nasce dal generatore di immagini del progetto e non è una tavola dipinta a mano: il generatore restituisce illustrazioni pulite, con contorni netti e campiture uniformi, e non riesce a imitare la gouache dell'illustrazione del menu. L'allineamento allo sfondo è quindi fatto a codice sul PNG finale: la tavolozza viene avvicinata ai colori del dipinto (k-means sulla JPEG del menu, miscelazione verso il colore più vicino), i contorni neri sono spostati verso il seppia, i bordi sono ammorbiditi con una sfocatura leggera e sopra viene aggiunta una grana di carta con pennellate orizzontali. Resta un disegno più nitido del dipinto: la differenza di tecnica si vede, l'armonia di colore no.
 
-L'asset mostra una chitarra acustica e una maglietta grigia, coerenti con il personaggio. La pagina non contiene altro e l'asset resta disponibile per un uso futuro.
+L'asset mostra una chitarra acustica e una maglietta grigia, coerenti con il personaggio. La pagina non lo mostra: non è importato da nessun modulo, resta nel repository come sorgente dell'icona.
 
 ## Anteprima dei link
 

@@ -195,6 +195,17 @@ test('l’illustrazione del tomo è locale, integra e non pixelata', () => {
   assert.ok(css.includes('#library .panel { background: rgba(255, 248, 220, .90); }'));
 });
 
+test('la scheda del browser ha l’icona, un PNG leggero ricavato dal ritratto', () => {
+  const html = readAll(new URL('./index.html', import.meta.url));
+  assert.ok(html.includes('<link rel="icon" type="image/png" href="/icon.png" />'), 'manca l’icona della scheda');
+  assert.ok(html.includes('<link rel="apple-touch-icon" href="/icon.png" />'), 'manca l’icona per iOS');
+  const icon = readFileSync(new URL('./public/icon.png', import.meta.url));
+  assert.equal(icon.subarray(1, 4).toString('ascii'), 'PNG', 'l’icona non è un PNG');
+  assert.equal(icon.readUInt32BE(16), 180, 'larghezza dell’icona');
+  assert.equal(icon.readUInt32BE(20), 180, 'altezza dell’icona');
+  assert.ok(icon.length < 40000, `icona troppo pesante: ${icon.length} byte`);
+});
+
 test('il menu rimanda al progetto GitHub con un link sicuro e accessibile', () => {
   const read = (path) => {
   const url = new URL(path, import.meta.url);
