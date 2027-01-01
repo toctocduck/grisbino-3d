@@ -374,6 +374,13 @@ export const menuScreen = {
         ? 'Ondate: le quattro stanze dell’arena, sbloccate a partita finita.'
         : `Ondate: si sblocca a partita finita (${ready.done}/${ready.total} tappe).`;
       waves.setAttribute('aria-label', waves.title);
+      // Il motivo per cui è spento non può stare solo nel `title`: la riga
+      // sotto lo dice a chi non ha il mouse, e sparisce quando si sblocca.
+      const wavesNote = $('waves-note');
+      if (wavesNote) {
+        wavesNote.hidden = ready.open;
+        wavesNote.textContent = ready.open ? '' : `Si sblocca a partita finita: ${ready.done}/${ready.total} tappe fatte.`;
+      }
     }
     // La corsa del giorno è sempre aperta e cambia da sola a mezzanotte: il
     // pulsante dice la data e il record di oggi, se c'è.

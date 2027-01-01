@@ -1302,6 +1302,7 @@ html.mobile-gate #stage { display: none !important; }
   text-transform: uppercase; letter-spacing: .5px;
   background: #fffdf0; border-color: var(--ink);
 }
+.hub-note { margin: -2px 0 2px; padding: 0 4px; font-size: calc(11px + var(--text-boost)); line-height: 1.4; color: rgba(24, 16, 24, .72); }
 .hub-item:hover { transform: translateX(3px); background: var(--y); }
 .hub-item:focus-visible { outline: 4px solid #44ddff; outline-offset: 2px; }
 .hub-item[disabled] { opacity: .45; cursor: not-allowed; }

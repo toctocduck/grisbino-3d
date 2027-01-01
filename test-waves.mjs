@@ -413,6 +413,12 @@ test('il pannello delle ondate esiste, si apre dal menu e dice il nome della mod
   const ui = read('./src/ui.js');
   const css = read('./src/style.css');
   assert.ok(html.includes('id="btn-waves"'), 'manca il pulsante nel menu');
+  // Il pulsante è disabilitato finché la storia non è chiusa: il motivo non può
+  // stare solo nel `title`, che da tastiera non si raggiunge e sul telefono non
+  // compare mai. La riga sotto lo scrive il menu.
+  const menuSource = read('./src/ui/menu.js');
+  assert.ok(html.includes('id="waves-note"'), 'manca la riga che spiega lo sblocco');
+  assert.ok(menuSource.includes("$('waves-note')"), 'la riga non viene aggiornata dal menu');
   assert.ok(html.includes('id="wavesover"'), 'manca il finale');
   assert.ok(html.includes('id="btn-wavesover-menu"'));
   // La squadra non si compone più dentro il pannello delle ondate: a partita

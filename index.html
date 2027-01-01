@@ -229,6 +229,10 @@
           <button id="btn-collection" class="hub-item" type="button">Collezionabili</button>
           <button id="btn-saves" class="hub-item" type="button">Salvataggi</button>
           <button id="btn-waves" class="hub-item" type="button" disabled>Ondate</button>
+          <!-- Perché è spento non sta solo nel `title`: un pulsante
+               disabilitato non prende il fuoco e sul telefono il passaggio del
+               mouse non esiste. La riga la scrive src/ui/menu.js. -->
+          <span id="waves-note" class="hub-note" hidden></span>
           <button id="btn-duel" class="hub-item hub-item-duel" type="button">
             <span class="hub-duel-label">Duello Mandello</span>
             <span class="hub-duel-note" id="duel-hub-note">PLAYER vs CPU · fino a cinque per lato</span>
