@@ -8,7 +8,7 @@ L'APK è un guscio: non contiene il gioco, la WebView apre la pagina pubblicata 
 
 Serve Android 6.0 o successivo, Android System WebView aggiornata e una connessione: offline non parte. Il pacchetto si installa autorizzando le fonti sconosciute per il browser o il file manager usato.
 
-La versione che gira nell'APK è quella della pagina: il guscio carica `https://toctocduck.github.io/grisbino-3d/`, quindi un aggiornamento del sito arriva senza ricompilare l'app. La modalità app si accende con `?app=1` nell'indirizzo (vedi «Accesso da telefono: modalità app e solo PC»), mentre `MainActivity.java` carica oggi l'indirizzo nudo: così l'APK apre la pagina da telefono invece del gioco, e il parametro va aggiunto lì.
+La versione che gira nell'APK è quella della pagina: il guscio carica `https://toctocduck.github.io/grisbino-3d/?app=1`, quindi un aggiornamento del sito arriva senza ricompilare l'app. Il parametro non è un dettaglio: senza `?app=1` `boot.js` riconosce il telefono e mostra la pagina informativa invece del gioco (`isAppMode()` in `src/app-mode.js`), ed è per questo che `START_URL` in `MainActivity.java` lo porta scritto.
 
 ## Accesso da telefono: modalità app e solo PC
 

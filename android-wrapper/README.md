@@ -1,6 +1,8 @@
 # Wrapper Android per Grisbino 3D
 
-App Android nativa minima con una WebView che apre `https://toctocduck.github.io/grisbino-3d/`. Non contiene una copia del gioco e non funziona offline. Richiede Android 6.0 o successivo e una versione aggiornata di Android System WebView.
+App Android nativa minima con una WebView che apre `https://toctocduck.github.io/grisbino-3d/?app=1`.
+Il parametro è quello che accende la modalità app: senza, `boot.js` riconosce il telefono e mostra la
+pagina informativa al posto del gioco (`isAppMode()` in `src/app-mode.js`). Non contiene una copia del gioco e non funziona offline. Richiede Android 6.0 o successivo e una versione aggiornata di Android System WebView.
 
 ## Cosa blocca
 
