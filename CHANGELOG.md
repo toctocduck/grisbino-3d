@@ -1,6 +1,6 @@
 # Cambiamenti
 
-Storia del progetto, commit per commit: 413 modifiche in 10 giorni di lavoro, dalla prima riga alla 0.111.0.
+Storia del progetto, commit per commit: 423 modifiche in 11 giorni di lavoro, dalla prima riga alla 0.111.1.
 
 Le sezioni sono le linee di versione, dalla più recente alla più vecchia; una freccia (`0.9.0 → 0.9.1`) indica che dentro la sezione ci sono più rilasci di riparazione. Ogni riga è un commit: identificatore abbreviato, versione esatta in cui è entrato, cosa è cambiato. La versione è quella che `package.json` dichiarava in quel commit, quindi un commit che chiude un rilascio compare nella versione che ha appena pubblicato, non in quella precedente.
 
@@ -8,8 +8,18 @@ Il file si rigenera dalla storia con `npm run changelog`, non si scrive a mano. 
 
 Il `README.md` descrive il gioco: qui c'è solo cosa è cambiato e quando.
 
-## 0.111.0 — 31 dicembre 2026
+## 0.111.0 → 0.111.1 — 31 dicembre 2026 – 1 gennaio 2027
 
+- `2ce5468` · 0.111.1 — Documentazione: le prove passano, la sezione «da aggiornare» diventa «Prove»
+- `5e6330b` · 0.111.1 — Prove: asserzioni allineate a three vero e al fuso di chi salva
+- `43285c4` · 0.111.1 — Prove: WebGL finto completo e renderer iniettabile nei visori
+- `6285d3e` · 0.111.1 — Documentazione: i nomi delle voci seguono il testo nuovo («Il tomo», «Ascolta l'OST»)
+- `f1503a3` · 0.111.1 — APK: la WebView apre `?app=1`, altrimenti il guscio mostra la pagina da telefono e non il gioco
+- `fd229f3` · 0.111.1 — Ondate: perché sono spente lo dice una riga a schermo, non solo il title del pulsante
+- `157a7b5` · 0.111.1 — Testi dell'interfaccia: dieci zone nella porta della home, «Il tomo» al posto di «Il libro», «Ascolta l'OST»
+- `4f7e68a` · 0.111.1 — Player OST: «a caso» mescola anche in avanti, da fermo si parte dalla prima traccia, il fumetto dell'i si chiude col tocco fuori
+- `d3059da` · 0.111.0 — README da 1.448 righe a 111: la tecnica va in docs/, la storia nel CHANGELOG
+- `d2a8e10` · 0.111.0 — CHANGELOG.md dalla storia: 413 commit per versione, generatore in scripts/ e voce npm run changelog
 - `206ac74` · 0.111.0 — Numeri delle viste controllati dai test: cornice verticale e peso della profondità, nessuna prova fuori da npm test, conteggio della suite corretto
 - `091f0c4` · 0.111.0 — Test e README della 0.111.0: ventidue prove sulle visuali, nebbia del livello, vento a schermo, fresnel ortografico; versione e build.txt
 
