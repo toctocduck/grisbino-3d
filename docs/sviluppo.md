@@ -208,13 +208,14 @@ Non tutto quello che è stato costruito serve ancora. Questo elenco sta qui per 
 
 Le tre hanno la stessa causa: nessun vincolo scritto prima di iniziare. Il guestbook non poteva funzionare su GitHub Pages perché una page non riceve scritture; la velocità della musica era un'idea in cerca di un problema; la tagline non diceva niente che il marchio non dicesse già.
 
-## Prove da aggiornare
+## Prove
 
-`npm test` non arriva in fondo su un checkout pulito. Non sono difetti del gioco: sono prove che non tengono il passo con il codice e con l'ambiente.
+`npm test` concatena una prova per area con `&&` e passa tutta su un checkout pulito, con Node 18 o più recente, senza browser e senza GPU.
 
-- `test-savefile.mjs`, prova sul nome del file: si aspetta `0506` da `new Date('2026-03-04T05:06:00Z')`, ma `saveFileName` in `src/savefile.js` legge ore e minuti locali. Su una macchina in CET il nome esce con `0606` e la prova cade: o il test confronta in UTC, o la funzione formatta in UTC.
-- `test-codex.mjs`, prova del visore: il canvas finto non ha `addEventListener`, che three 0.170 chiama dentro `WebGLRenderer`; il costruttore lancia, `PanelViewer.attach` restituisce `false` e la prova cade. Al canvas servono `addEventListener` e `removeEventListener`.
-- Stessa causa per `test-home.mjs` («il palco non si accende con il canvas finto») e `test-buttons-wired.mjs` (`Cannot read properties of undefined (reading 'precision')`): contesti finti da completare.
-- La catena di `npm test` usa `&&`, quindi la prima prova rossa nasconde tutte le successive: mentre si sistema, conviene lanciare i singoli file.
+Il palco finto sta in `test-dom.mjs`: nodi, classi, canvas 2D, contesto WebGL, audio e `localStorage`. Il contesto WebGL non è un no-op che risponde sempre lo stesso numero: ha le costanti vere, limiti piccoli ma coerenti (`GL_LIMITS`), programma e shader che risultano compilati e un contesto 2D separato, perché sul WebGL `lineWidth` è una funzione e sul 2D è un numero. Con un 4096 per ogni `getParameter` three allocava tabelle grandi quanto il limite e un pannello si mangiava due giga.
 
-Le prove che leggono il filesystem (`test-corners`, `test-source`, `test-main-split`, `test-preview`) passano.
+Chi disegna davvero accetta un renderer dall'esterno: `MenuStage`, `PanelViewer` e `ArenaThumbs`. Le prove passano un renderer che conta i fotogrammi, invece di spegnere il modulo e provare un ramo morto. `fakeCanvas` e `fakeRenderer` di `test-dom.mjs` servono ai moduli provati da soli; `install()` monta la pagina intera.
+
+Due trappole già pagate, da non ripetere: `install()` espone `self`, senza cui il `dispose()` del renderer esplode, e `needsUpdate` di un materiale three è solo un setter — la prova che vuole sapere se il materiale si ricompila guarda `version`. Geometrie e materiali si liberano con l'evento `dispose`: i flag `.disposed` non esistono.
+
+Le prove che leggono il filesystem (`test-corners`, `test-source`, `test-main-split`, `test-preview`) non montano niente.

@@ -17,7 +17,7 @@ npm test         # prove Node, una per area
 
 Serve Node 18+. Il deploy su GitHub Pages è in `.github/workflows/pages.yml`: in Settings → Pages serve *Source: GitHub Actions*.
 
-`npm test` oggi non arriva in fondo su un checkout pulito: quattro prove da aggiornare, descritte in [docs/sviluppo.md](docs/sviluppo.md#prove-da-aggiornare).
+Le prove girano su Node, senza browser e senza GPU: il palco finto è descritto in [docs/sviluppo.md](docs/sviluppo.md#prove).
 
 ## Comandi
 
