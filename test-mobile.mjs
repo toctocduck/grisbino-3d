@@ -72,7 +72,7 @@ await test('la pagina ha la scheda per telefono e il pad touch spento', () => {
   // Tre inviti, non uno: libro, colonna sonora con il player, introduzioni.
   assert.ok(gate.includes('id="gate-book"'), 'dal telefono il libro deve essere raggiungibile');
   assert.ok(gate.includes('id="gate-ost"'), 'dal telefono l’OST deve essere raggiungibile');
-  assert.ok(gate.includes('Ascolta O.S.T.'), 'il pulsante dell’OST deve dire cosa si fa');
+  assert.ok(gate.includes("Ascolta l'OST"), 'il pulsante dell’OST deve dire cosa si fa');
   // La riga vecchia era gergo da pannello («con il player»): non deve tornare.
   assert.equal(gate.includes('con il player'), false, 'la scheda è tornata a parlare di «player»');
   assert.ok(gate.includes('Le due introduzioni'), 'manca il collegamento alle introduzioni');

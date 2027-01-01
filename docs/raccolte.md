@@ -18,7 +18,7 @@ Il visore è un secondo contesto WebGL creato su richiesta (`src/panel-viewer.js
 
 ## Il libro nel gioco
 
-Il menu apre `Il libro`: un lettore a due facciate dentro il gioco, non una pagina web a parte. Il testo viene dal `Ciclo di Grisbino`, ricostruito riga per riga: 146 capitoli numerati in romano più cinque epiloghi, senza indice, frontespizio e introduzioni, che restano fuori dal libro. Il testo sta in `src/book-data.js` (298 KB di stringhe), la regia degli sblocchi in `src/book.js`, la resa in `src/book-viewer.js`.
+Il menu apre `Il tomo`: un lettore a due facciate dentro il gioco, non una pagina web a parte. Il testo viene dal `Ciclo di Grisbino`, ricostruito riga per riga: 146 capitoli numerati in romano più cinque epiloghi, senza indice, frontespizio e introduzioni, che restano fuori dal libro. Il testo sta in `src/book-data.js` (298 KB di stringhe), la regia degli sblocchi in `src/book.js`, la resa in `src/book-viewer.js`.
 
 I capitoli non si aprono tutti: ognuno appartiene a un blocco di quindici o quattordici capitoli, un blocco per zona nell'ordine in cui si gioca (zona 1 capitoli I-XV, zona 2 XVI-XXIX e così via, epiloghi con l'ultima zona). Un blocco si apre solo quando tutte e cinque le tappe della zona sono finite in `progress.best[id].done`, la stessa regola del 100% che usano le porte e il finale. Le citazioni `chapter:` delle tappe restano un'informazione sulla scheda e non decidono l'ordine: sono tematiche e sparse, la zona dei sogni cita capitoli che stanno in mezzo al libro.
 
