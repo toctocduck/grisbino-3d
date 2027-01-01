@@ -444,16 +444,17 @@ test('console e interfaccia esistono nel DOM e nei fogli di stile', () => {
   assert.ok(consoleMain.includes("else if (result.text) ui.consoleWrite(result.text"), 'il testo deve restare per gli altri codici');
 });
 
-test("il README documenta la console, i codici e l'aiutino", () => {
-  const readme = read('./README.md');
-  assert.ok(readme.includes('console dei codici'));
-  assert.ok(readme.includes('`aiutino` stampa l'));
+// I codici si documentano in docs/codici.md: il README rimanda, l'elenco sta lì.
+test("la documentazione elenca la console, i codici e l'aiutino", () => {
+  const doc = read('./docs/codici.md');
+  assert.ok(doc.includes('console dei codici'));
+  assert.ok(doc.includes('`aiutino` stampa l'));
   for (const command of CHEAT_COMMANDS) {
-    assert.ok(readme.includes(`\`${command.id}`), `codice non documentato: ${command.id}`);
+    assert.ok(doc.includes(`\`${command.id}`), `codice non documentato: ${command.id}`);
   }
   // gli alias vecchi restano citati, altrimenti chi torna al gioco non li trova
   for (const alias of ['sblocca', 'amici', 'fette', 'gigante', 'vai', 'avatar', 'chiudi', 'comandi']) {
-    assert.ok(readme.includes(`\`${alias}\``), `alias non documentato: ${alias}`);
+    assert.ok(doc.includes(`\`${alias}\``), `alias non documentato: ${alias}`);
   }
 });
 
