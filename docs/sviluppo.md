@@ -112,6 +112,7 @@ src/
   (home a due porte, hub, comandi e tomo vivono in index.html + style.css)
 public/
   icon.png           l'icona della scheda del browser, ricavata dal ritratto di Grisbino
+  anteprima.jpg      la figura della card dei link, 1200x630, illustrazione del tomo
   introduzioni.html  le due prefazioni, una sotto l'altra, in stile retro
 test-core.mjs      test Node di dati, progressione, portale e minigiochi
 test-input.mjs     test di levetta, tablet, gamepad mock e assenza del pad touch dal sito

@@ -204,6 +204,10 @@ test('la scheda del browser ha l’icona, un PNG leggero ricavato dal ritratto',
   assert.equal(icon.readUInt32BE(16), 180, 'larghezza dell’icona');
   assert.equal(icon.readUInt32BE(20), 180, 'altezza dell’icona');
   assert.ok(icon.length < 40000, `icona troppo pesante: ${icon.length} byte`);
+  // Anche la pagina delle introduzioni si apre da sola in una scheda: senza
+  // link il browser chiede una favicon.ico che non esiste.
+  const intro = readAll(new URL('./public/introduzioni.html', import.meta.url));
+  assert.ok(intro.includes('<link rel="icon" type="image/png" href="icon.png" />'), 'l’icona manca alle introduzioni');
 });
 
 test('il menu rimanda al progetto GitHub con un link sicuro e accessibile', () => {
