@@ -263,6 +263,19 @@ test('il clic su un modo lo segnala e setOstMode sposta il premuto', () => {
   assert.equal(after[0].dataset.ostMode, 'once');
 });
 
+test('la modalità scelta si spiega nella riga di stato', () => {
+  ui.renderOst({ onPlay: () => {} });
+  const note = document.getElementById('ost-note');
+  // Su un telefono il `title` del pulsante non si legge mai: la regola della
+  // modalità deve stare a schermo, altrimenti i cinque nomi non dicono niente.
+  ui.setOstModeNote('all');
+  assert.ok(note.textContent.startsWith('Sequenza continua:'), `riga di stato: ${note.textContent}`);
+  assert.ok(note.textContent.includes('riparte dalla prima'), 'manca la regola della modalità');
+  ui.setOstModeNote('single');
+  assert.ok(note.textContent.includes('senza fine'), 'la riga di stato non è cambiata');
+  ui.setOstNote('');
+});
+
 test('i quattro comandi del trasporto chiamano i gestori', () => {
   const calls = [];
   ui.renderOst({
@@ -412,6 +425,31 @@ test('il passaggio del mouse apre e chiude il fumetto, il clic lo appunta', () =
   assert.equal(document.body.children.length, 1, `fumetti nel documento: ${document.body.children.length}`);
   ui.hideOstNote();
   assert.equal(node.hidden, true, 'hideOstNote non ha chiuso il fumetto');
+});
+
+test('un altro «i» prende il fumetto, e un tocco fuori lo chiude', () => {
+  ui.renderOst({ onPlay: () => {} });
+  const noted = OST_TRACKS.filter((track) => track.note);
+  const buttons = body.querySelectorAll('.ost-info');
+  const first = buttons.find((button) => button.dataset.ostNote === noted[0].id);
+  const second = buttons.find((button) => button.dataset.ostNote === noted[1].id);
+  first.fire('pointerenter', {});
+  const bubble = document.body.querySelector('.ost-bubble');
+  assert.equal(bubble.textContent, noted[0].note);
+  // Il fumetto appuntato su un pulsante non deve restare lì mentre il mouse ne
+  // guarda un altro: prima il passaggio era ignorato e sembrava rotto.
+  second.fire('pointerenter', {});
+  assert.equal(bubble.textContent, noted[1].note, 'il fumetto è rimasto sul primo pulsante');
+  // Su un telefono Esc non c'è: un tocco fuori dal pulsante deve chiuderlo.
+  second.click();
+  assert.equal(bubble.hidden, false, 'il clic non ha aperto il fumetto');
+  fireDocument('pointerdown', { target: body });
+  assert.equal(bubble.hidden, true, 'il tocco fuori non ha chiuso il fumetto');
+  // Il tocco sul pulsante stesso non lo chiude: ci pensa il clic, che alterna.
+  first.fire('pointerenter', {});
+  fireDocument('pointerdown', { target: first });
+  assert.equal(bubble.hidden, false, 'il tocco sul pulsante ha chiuso il fumetto');
+  ui.hideOstNote();
 });
 
 test('Esc, scorrimento e ridimensionamento chiudono il fumetto', () => {

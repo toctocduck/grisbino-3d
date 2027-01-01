@@ -1771,6 +1771,16 @@ html.mobile-gate #home .home-top { display: none; }
    secondo scorrimento dentro il pannello. */
 html.mobile-gate .ost-vis-wrap { display: none; }
 html.mobile-gate .ost-body { max-height: none; }
+/* Sul dito i comandi del player erano più piccoli di un cursore: i modi alti
+   26 pixel, il pulsante «i» 26 per lato, la barra 10. Sotto `pointer: coarse`
+   arrivano ai 44 pixel che il resto dell'interfaccia usa già (l'icona
+   dell'audio), e la barra si trascina senza centrare dieci pixel di altezza. */
+@media (pointer: coarse) {
+  .ost-mode { min-height: 44px; padding: 6px 8px; }
+  .ost-info { min-width: 44px; min-height: 44px; }
+  .ost-progress { height: 18px; }
+  .ost-progress-thumb { width: 20px; height: 20px; margin-top: -10px; }
+}
 
 /* ---------- zona 0: avviso della prova ----------
    Il pannello sta sopra tutto tranne gli avvisi e la console, ferma il gioco e

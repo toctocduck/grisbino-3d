@@ -385,7 +385,7 @@ test('main.js apre, suona e ferma l OST dalle stesse strade del gioco', () => {
   assert.match(main, /onToggle: \(\) => \{ api\.ostPlayer\.toggle\(\); \}/, 'il play non passa dal player');
   assert.match(main, /onNext: \(\) => \{ api\.ostPlayer\.next\(\); \}/, 'avanti non passa dal player');
   assert.match(main, /onPrev: \(\) => \{ api\.ostPlayer\.back\(\); \}/, 'indietro non passa dal player');
-  assert.match(main, /onMode: \(id\) => \{ api\.ostPlayer\.setMode\(id\); ui\.setOstMode\(id\); \}/, 'la modalità non arriva a player e UI');
+  assert.match(main, /onMode: \(id\) => \{ api\.ostPlayer\.setMode\(id\); ui\.setOstMode\(id\); ui\.setOstModeNote\(id\); \}/, 'la modalità non arriva a player e UI');
   assert.match(main, /ostPlayer\.tick\(dt\)/, 'il player non riceve il tempo del loop');
   assert.match(main, /ui\.setOstProgress\(ostPlayer\.progress\(\)\)/, 'la barra non legge il player');
   assert.match(main, /createOstPlayer\(\{/, 'manca il player');

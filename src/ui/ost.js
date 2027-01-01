@@ -73,15 +73,19 @@ export const ostScreen = {
     info.type = 'button';
     info.dataset.ostNote = track.id;
     info.setAttribute('aria-expanded', 'false');
+    info.setAttribute('aria-controls', 'ost-bubble');
     info.setAttribute('aria-label', `Dettagli su ${track.name}`);
     info.title = 'Dettagli del brano';
     info.addEventListener('click', (event) => {
       event?.stopPropagation?.();
       this.toggleOstNote(info, note);
     });
-    info.addEventListener('pointerenter', () => { if (!this.ostNotePinned) this.showOstNote(info, note); });
+    // Il passaggio del mouse porta il fumetto su questo pulsante anche se un
+    // altro era appuntato: un fumetto fermo su una riga mentre il mouse ne
+    // guarda un'altra è la cosa che sembrava rotta.
+    info.addEventListener('pointerenter', () => this.showOstNote(info, note));
     info.addEventListener('pointerleave', () => { if (!this.ostNotePinned) this.hideOstNote(); });
-    info.addEventListener('focus', () => { if (!this.ostNotePinned) this.showOstNote(info, note); });
+    info.addEventListener('focus', () => this.showOstNote(info, note));
     info.addEventListener('blur', () => { if (!this.ostNotePinned) this.hideOstNote(); });
     if (!this.ostNoteButtons) this.ostNoteButtons = new Map();
     this.ostNoteButtons.set(track.id, info);
@@ -146,6 +150,7 @@ export const ostScreen = {
     const host = globalThis.document?.body;
     if (!host) return null;
     const bubble = element('div', 'ost-bubble');
+    bubble.id = 'ost-bubble';
     bubble.hidden = true;
     bubble.setAttribute('role', 'tooltip');
     bubble.setAttribute('aria-hidden', 'true');
@@ -167,6 +172,19 @@ export const ostScreen = {
       if (event?.key === 'Escape') this.hideOstNote();
     }, true);
     doc.addEventListener('scroll', () => this.hideOstNote(), true);
+    // Su un telefono Esc non esiste e il fumetto non si può toccare
+    // (`pointer-events: none`): senza questo, l'unico modo di chiuderlo è
+    // scorrere la lista. Un tocco ovunque tranne che sul pulsante lo chiude.
+    doc.addEventListener('pointerdown', (event) => {
+      // Niente da chiudere: il gestore resta montato per tutta la sessione e
+      // non deve toccare quindici pulsanti a ogni tocco dell'applicazione.
+      if (!this.ostBubbleNode || this.ostBubbleNode.hidden) return;
+      const target = event?.target;
+      const onInfo = Boolean(target && (target === this.ostNoteAnchor
+        || target.dataset?.ostNote
+        || target.closest?.('.ost-info')));
+      if (!onInfo) this.hideOstNote();
+    }, true);
     globalThis.window?.addEventListener?.('resize', () => this.hideOstNote());
   }
   /**
@@ -204,6 +222,17 @@ export const ostScreen = {
     if (stop) stop.onclick = () => this.ostHandlers?.onStop?.();
     this.setOstProgress({});
     return OST_MODES;
+  },
+
+  /**
+   * La spiegazione della modalità scelta, nella riga di stato sotto il
+   * trasporto: è la stessa frase che il pulsante porta in `aria-label`, ma
+   * scritta a schermo, perché su un telefono il `title` non compare mai e i
+   * cinque nomi da soli non dicono cosa succede a fine traccia.
+   */
+  setOstModeNote(id = OST_MODE_DEFAULT) {
+    const mode = ostMode(id);
+    return this.setOstNote(`${mode.label}: ${mode.hint}`);
   }
 
   /** La modalità attiva: un pulsante premuto solo, come un gruppo di radio. */,

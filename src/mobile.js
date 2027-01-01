@@ -155,7 +155,7 @@ function openOst() {
     onStop: () => { ostPlayer.stop(); },
     onNext: () => { ostPlayer.next(); },
     onPrev: () => { ostPlayer.back(); },
-    onMode: (id) => { ostPlayer.setMode(id); ui.setOstMode(id); },
+    onMode: (id) => { ostPlayer.setMode(id); ui.setOstMode(id); ui.setOstModeNote(id); },
     // La barra è il cursore: la UI manda il rapporto, il player il secondo.
     onSeek: (ratio) => { ostPlayer.seekRatio(ratio); },
   }, { visualizer: false });
@@ -171,6 +171,8 @@ function closePanels() {
   ostPlayer.stop();
   stopLoop();
   ui.show(ui.ost, false);
+  // Il fumetto della nota sta in fondo al documento e sopravvivrebbe al pannello.
+  ui.hideOstNote();
   ui.closeLibrary();
   gateEl()?.classList.remove('hidden');
 }

@@ -238,6 +238,30 @@ test('avanti e indietro sono immediati e girano la lista', () => {
   assert.deepEqual(calls.at(-1), ['play', 'c'], 'indietro dalla prima deve girare in fondo');
 });
 
+test('da fermo il trasporto parte dalla prima traccia, nei due versi', () => {
+  // Prima «avanti» da fermo saltava la prima riga: con l'indice a -1 il salto
+  // partiva da 0 e poi aggiungeva uno. Un trasporto appena aperto deve
+  // cominciare dall'inizio, non dalla seconda traccia.
+  const forward = harness('sequence');
+  forward.player.next();
+  assert.deepEqual(forward.calls.at(-1), ['play', 'a'], 'avanti da fermo ha saltato la prima traccia');
+  const backward = harness('sequence');
+  backward.player.back();
+  assert.deepEqual(backward.calls.at(-1), ['play', 'a'], 'indietro da fermo non parte dalla prima');
+});
+
+test('in «a caso» anche l avanti sorteggia, non va in ordine', () => {
+  // Il sorteggio di prova cade sempre su «c»: dalla prima traccia l'avanti in
+  // ordine darebbe «b», quindi il confronto dice se ha mescolato davvero.
+  const { player } = harness('shuffle');
+  player.play(0);
+  player.next();
+  assert.equal(player.state.index, 2, 'avanti in «a caso» è andato in ordine');
+  player.play(1);
+  player.back();
+  assert.equal(player.state.index, 2, 'indietro in «a caso» non sorteggia');
+});
+
 test('la barra: rapporto fra 0 e 1, durata dichiarata, un giro solo', () => {
   const { player } = harness('once');
   player.play(0);

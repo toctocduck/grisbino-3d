@@ -59,7 +59,7 @@ function openPanel(name, back = null, options = {}) {
       onStop: () => { api.ostPlayer.stop(); },
       onNext: () => { api.ostPlayer.next(); },
       onPrev: () => { api.ostPlayer.back(); },
-      onMode: (id) => { api.ostPlayer.setMode(id); ui.setOstMode(id); },
+      onMode: (id) => { api.ostPlayer.setMode(id); ui.setOstMode(id); ui.setOstModeNote(id); },
       // La barra è il cursore: la UI manda il rapporto, il player il secondo.
       onSeek: (ratio) => { api.ostPlayer.seekRatio(ratio); },
     });
@@ -118,6 +118,9 @@ function openPanel(name, back = null, options = {}) {
 function closePanel() {
   if (g.state === 'ost') api.ostPlayer.stop();
   ui.show(ui.ost, false);
+  // Il fumetto della nota vive in fondo al documento, non dentro il pannello:
+  // chiudendo l'OST resterebbe a schermo sopra l'hub.
+  ui.hideOstNote();
   ui.show(ui.codex, false); ui.show(ui.collection, false); ui.show(ui.saves, false); ui.show(ui.teamPanel, false);
   ui.show(ui.duelPanel, false); ui.closeDuel();
   ui.show(ui.bossrush, false);

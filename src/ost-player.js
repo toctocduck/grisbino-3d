@@ -29,9 +29,9 @@ export const OST_FALLBACK_PASS = 40;
 export const OST_MODES = Object.freeze([
   Object.freeze({ id: 'once', label: 'Una volta', hint: 'Un giro, poi si ferma.' }),
   Object.freeze({ id: 'sequence', label: 'In sequenza', hint: 'Un giro, poi la traccia dopo; in fondo si ferma.' }),
-  Object.freeze({ id: 'single', label: 'Loop singolo', hint: 'La stessa traccia, senza fine.' }),
-  Object.freeze({ id: 'all', label: 'Loop sequenza', hint: 'Un giro per traccia, poi la successiva; in fondo riparte dalla prima.' }),
-  Object.freeze({ id: 'shuffle', label: 'Shuffle', hint: 'Un giro, poi salta a una traccia a caso, mai la stessa.' }),
+  Object.freeze({ id: 'single', label: 'Ripeti questa', hint: 'La stessa traccia, senza fine.' }),
+  Object.freeze({ id: 'all', label: 'Sequenza continua', hint: 'Un giro per traccia, poi la successiva; in fondo riparte dalla prima.' }),
+  Object.freeze({ id: 'shuffle', label: 'A caso', hint: 'Un giro, poi salta a una traccia a caso, mai la stessa.' }),
 ]);
 
 export const OST_MODE_DEFAULT = 'once';
@@ -200,12 +200,20 @@ export function createOstPlayer(options = {}) {
     return trackAt(state.index);
   }
 
-  /** Salto manuale: avanti o indietro di una traccia, subito, senza sfumare. */
+  /**
+   * Salto manuale: avanti o indietro di una traccia, subito, senza sfumare.
+   * Da fermo il trasporto parte dalla prima riga, uguale per tutti e due i
+   * versi: «avanti» non deve saltare la prima traccia della lista. In «a caso»
+   * anche l'avanti sorteggia, come l'indietro: un comando manuale che va in
+   * ordine dentro una modalità che promette il contrario è un tradimento.
+   */
   function skip(step) {
     if (!total) return null;
-    const from = state.index >= 0 ? state.index : 0;
+    if (state.index < 0) return play(0);
+    const from = state.index;
+    const forward = state.mode === 'shuffle' ? 'shuffle' : 'sequence';
     const target = step >= 0
-      ? ostNextIndex('sequence', from, total, random)
+      ? ostNextIndex(forward, from, total, random)
       : ostPrevIndex(state.mode, from, total, random);
     return play(target < 0 ? 0 : target);
   }
@@ -252,7 +260,7 @@ export function createOstPlayer(options = {}) {
   function tick(dt) {
     const step = Number(dt);
     if (!state.playing || state.paused || !(step > 0)) return state;
-    // Loop singolo senza durata: il giro non finisce e non deve nemmeno
+    // «Ripeti questa» senza durata: il giro non finisce e non deve nemmeno
     // avanzare. Negli altri modi una durata mancante non blocca la coda.
     const span = ostPassSeconds(trackAt(state.index));
     const duration = span || (state.mode === 'single' ? 0 : OST_FALLBACK_PASS);
