@@ -7,6 +7,7 @@ import {
   RELIC_SCALE_MIN, RELIC_SCALE_MAX, buildRelicModel, hasRelicModel, relicExtent, relicParts, relicSlug,
 } from './src/relic-models.js';
 import { PanelViewer, VIEWER_FRAMES } from './src/panel-viewer.js';
+import { fakeCanvas, fakeRenderer } from './test-dom.mjs';
 
 let passed = 0;
 function test(name, callback) {
@@ -165,8 +166,8 @@ test('il mondo usa i modelli: la gemma uguale per tutti non c’è più', () => 
 });
 
 test('il visore dei pannelli sa mostrare un cimelio, con la sua inquadratura', () => {
-  const canvas = { width: 0, height: 0, clientWidth: 240, clientHeight: 240 };
-  const viewer = new PanelViewer();
+  const canvas = fakeCanvas({ width: 240, height: 240 });
+  const viewer = new PanelViewer({ renderer: fakeRenderer() });
   assert.equal(viewer.attach(canvas), true);
   const item = COLLECTIBLES[0];
   assert.equal(viewer.showRelic(item), true);

@@ -22,17 +22,73 @@ class FakeClassList {
   replace(from, to) { if (this.set.delete(from)) this.set.add(to); this.sync(); }
 }
 
-/** Contesto 2D/WebGL: qualunque metodo è un no-op, i create* tornano un oggetto. */
-function contextStub(canvas) {
-  const base = { canvas, drawingBufferWidth: 320, drawingBufferHeight: 180, fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', globalAlpha: 1, globalCompositeOperation: 'source-over' };
+/**
+ * Costanti WebGL che three legge quando costruisce il renderer: senza i valori
+ * veri il confronto `getParameter(gl.VERSION)` riceve una funzione e il
+ * costruttore lancia. Le altre diventano un numero stabile, così due letture
+ * della stessa costante danno lo stesso valore.
+ */
+const GL_CONSTANTS = {
+  VERSION: 7938, VIEWPORT: 2978, SCISSOR_BOX: 3088,
+  MAX_TEXTURE_SIZE: 3379, MAX_CUBE_MAP_TEXTURE_SIZE: 34076,
+  MAX_TEXTURE_IMAGE_UNITS: 34930, MAX_VERTEX_TEXTURE_IMAGE_UNITS: 35660,
+  MAX_COMBINED_TEXTURE_IMAGE_UNITS: 35661, MAX_VERTEX_ATTRIBS: 34921,
+  MAX_VERTEX_UNIFORM_VECTORS: 36347, MAX_VARYING_VECTORS: 36348,
+  MAX_FRAGMENT_UNIFORM_VECTORS: 36349, MAX_SAMPLES: 36183,
+  MAX_UNIFORM_BUFFER_BINDINGS: 35375,
+  IMPLEMENTATION_COLOR_READ_FORMAT: 35739, IMPLEMENTATION_COLOR_READ_TYPE: 35738,
+  // Quanti uniform e attributi attivi: a zero three non chiede i nomi.
+  ACTIVE_UNIFORMS: 35718, ACTIVE_ATTRIBUTES: 35721,
+  // Compilazione e link: veri, altrimenti three legge i log e si arrende.
+  COMPILE_STATUS: 35713, LINK_STATUS: 35714, VALIDATE_STATUS: 35715,
+  CURRENT_PROGRAM: 35725,
+};
+const glConstant = (name) => {
+  if (name in GL_CONSTANTS) return GL_CONSTANTS[name];
+  let hash = 0;
+  for (const character of name) hash = (hash * 31 + character.charCodeAt(0)) % 8000;
+  return 0x9000 + hash;
+};
+
+/**
+ * Limiti che three legge con `getParameter`: vanno dati piccoli ma veri. Con un
+ * numero gonfio per tutti (4096 andava bene come segnaposto) three alloca
+ * tabelle grandi quanto il limite, e un pannello finisce per mangiarsi la
+ * memoria del processo.
+ */
+const GL_LIMITS = new Map(Object.entries({
+  MAX_TEXTURE_SIZE: 2048, MAX_CUBE_MAP_TEXTURE_SIZE: 1024, MAX_RENDERBUFFER_SIZE: 2048,
+  MAX_TEXTURE_IMAGE_UNITS: 16, MAX_VERTEX_TEXTURE_IMAGE_UNITS: 4, MAX_COMBINED_TEXTURE_IMAGE_UNITS: 20,
+  MAX_VERTEX_ATTRIBS: 16, MAX_VERTEX_UNIFORM_VECTORS: 256, MAX_VARYING_VECTORS: 30,
+  MAX_FRAGMENT_UNIFORM_VECTORS: 256, MAX_SAMPLES: 4, MAX_UNIFORM_BUFFER_BINDINGS: 12,
+  MAX_ARRAY_TEXTURE_LAYERS: 256, MAX_3D_TEXTURE_SIZE: 256, MAX_DRAW_BUFFERS: 8,
+}).map(([name, value]) => [glConstant(name), value]));
+
+/**
+ * Contesto 2D: qualunque metodo è un no-op, i create* tornano un oggetto. Non
+ * porta le costanti WebGL: `lineWidth` qui è un numero, mentre sul contesto GL
+ * è una funzione, e i due non possono stare nello stesso finto oggetto.
+ */
+export function canvas2d(canvas) {
+  const base = {
+    canvas, fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, font: '10px sans-serif',
+    globalAlpha: 1, globalCompositeOperation: 'source-over', textAlign: 'start', textBaseline: 'alphabetic',
+    lineCap: 'butt', lineJoin: 'miter', miterLimit: 10, shadowBlur: 0, shadowColor: 'transparent',
+    imageSmoothingEnabled: true,
+  };
   return new Proxy(base, {
     get(target, key) {
       if (key in target) return target[key];
       if (typeof key === 'symbol') return undefined;
-      const stub = () => {
+      const stub = (...args) => {
         const name = String(key);
-        if (name.startsWith('create') || name === 'getImageData' || name === 'measureText') return { data: new Uint8Array(4), width: 10, height: 10 };
-        if (name === 'getExtension') return () => null;
+        if (name.startsWith('create')) {
+          const gradient = name === 'createLinearGradient' || name === 'createRadialGradient' || name === 'createConicGradient';
+          return gradient ? { addColorStop() {} } : {};
+        }
+        if (name === 'getImageData') return { data: new Uint8Array(4), width: 1, height: 1 };
+        if (name === 'measureText') return { width: 10 };
+        if (name === 'isPointInPath' || name === 'isPointInStroke') return false;
         return undefined;
       };
       target[key] = stub;
@@ -40,6 +96,88 @@ function contextStub(canvas) {
     },
     set(target, key, value) { target[key] = value; return true; },
   });
+}
+
+/** Contesto WebGL: costanti vere, qualunque metodo è un no-op. */
+export function glContext(canvas) {
+  const base = { canvas, drawingBufferWidth: 320, drawingBufferHeight: 180 };
+  return new Proxy(base, {
+    get(target, key) {
+      if (key in target) return target[key];
+      if (typeof key === 'symbol') return undefined;
+      if (/^[A-Z][A-Z0-9_]*$/.test(String(key))) return glConstant(String(key));
+      const stub = (...args) => {
+        const name = String(key);
+        if (name.startsWith('create') || name === 'getImageData' || name === 'measureText') return { data: new Uint8Array(4), width: 10, height: 10 };
+        if (name === 'getExtension') return null;
+        if (name === 'getSupportedExtensions') return [];
+        if (name === 'getShaderPrecisionFormat') return { precision: 23, rangeMin: 127, rangeMax: 127 };
+        if (name === 'getParameter') {
+          // three legge la versione come stringa e i limiti come numeri: un solo
+          // valore per tutti non basta a nessuno dei due.
+          const pname = Number(args[0]);
+          if (pname === GL_CONSTANTS.VERSION) return 'WebGL 2.0 (finto)';
+          if (pname === GL_CONSTANTS.VIEWPORT || pname === GL_CONSTANTS.SCISSOR_BOX) return [0, 0, 320, 180];
+          if (pname === GL_CONSTANTS.ACTIVE_UNIFORMS || pname === GL_CONSTANTS.ACTIVE_ATTRIBUTES) return 0;
+          if (GL_LIMITS.has(pname)) return GL_LIMITS.get(pname);
+          return 0;
+        }
+        // three chiude il programma e legge i log: senza stringhe vere il
+        // `.trim()` del primo disegno esplode.
+        if (name === 'getProgramInfoLog' || name === 'getShaderInfoLog' || name === 'getShaderSource') return '';
+        // Compilato e collegato: a three basta un sì, e così non si mette a
+        // leggere i log di un programma che non esiste.
+        if (name === 'getProgramParameter' || name === 'getShaderParameter') {
+          const pname = Number(args[1]);
+          if (pname === GL_CONSTANTS.LINK_STATUS || pname === GL_CONSTANTS.COMPILE_STATUS || pname === GL_CONSTANTS.VALIDATE_STATUS) return true;
+          return 0;
+        }
+        if (name === 'checkFramebufferStatus') return 36053;
+        if (name === 'getContextAttributes') return { alpha: true, antialias: false, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false };
+        if (/^is[A-Z]/.test(name)) return false;
+        return undefined;
+      };
+      target[key] = stub;
+      return stub;
+    },
+    set(target, key, value) { target[key] = value; return true; },
+  });
+}
+
+/**
+ * Un canvas minimo per i test che provano un modulo solo: `getContext` finto e
+ * gli ascoltatori che three cerca sul canvas. Serve dove montare tutto il DOM
+ * sarebbe sproporzionato (test-codex, per esempio).
+ */
+export function fakeCanvas({ width = 320, height = 180 } = {}) {
+  const canvas = {
+    width, height, clientWidth: width, clientHeight: height,
+    style: {}, listeners: new Map(),
+    addEventListener(type, handler) {
+      if (!this.listeners.has(type)) this.listeners.set(type, []);
+      this.listeners.get(type).push(handler);
+    },
+    removeEventListener(type) { this.listeners.delete(type); },
+    setAttribute() {},
+  };
+  canvas.getContext = () => glContext(canvas);
+  return canvas;
+}
+
+/**
+ * Renderer finto per i visori dei pannelli: conta i disegni e accetta le
+ * chiamate che il visore farebbe sul contesto vero. Serve a provare i modelli
+ * senza una GPU.
+ */
+export function fakeRenderer() {
+  const renders = [];
+  return {
+    renders,
+    setPixelRatio() {},
+    setSize() {},
+    render() { renders.push(1); },
+    dispose() {},
+  };
 }
 
 export class FakeNode {
@@ -68,6 +206,7 @@ export class FakeNode {
     this.offsetHeight = 180;
     this.parentNode = null;
     this.listeners = new Map();
+    this.contexts = new Map();
     this.context = null;
   }
   get className() { return this._className; }
@@ -75,7 +214,14 @@ export class FakeNode {
     this._className = String(value ?? '');
     this.classList.set = new Set(this._className.split(/\s+/).filter(Boolean));
   }
-  getContext() { if (!this.context) this.context = contextStub(this); return this.context; }
+  getContext(kind = '2d') {
+    // Un canvas ha un contesto solo, e il tipo conta: il 2D dei ritratti non è
+    // il WebGL di chi disegna.
+    const key = String(kind);
+    if (!this.contexts.has(key)) this.contexts.set(key, key.startsWith('webgl') ? glContext(this) : canvas2d(this));
+    this.context = this.contexts.get(key);
+    return this.context;
+  }
   get firstChild() { return this.children[0] || null; }
   appendChild(node) { node.parentNode = this; this.children.push(node); this.childNodes.push(node); return node; }
   append(...nodes) { nodes.forEach((node) => { if (node && typeof node === 'object') this.appendChild(node); }); }
@@ -200,7 +346,7 @@ export function install() {
     load() {}
   }
   Object.assign(globalThis, {
-    window, document, requestAnimationFrame, cancelAnimationFrame() {},
+    window, self: window, document, requestAnimationFrame, cancelAnimationFrame() {},
     localStorage, sessionStorage: localStorage,
     location: window.location, devicePixelRatio: 1, innerWidth: 1280, innerHeight: 720,
     matchMedia: window.matchMedia, getComputedStyle: window.getComputedStyle,

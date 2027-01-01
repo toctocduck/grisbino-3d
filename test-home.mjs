@@ -220,9 +220,18 @@ test('ui.js conosce home e comandi e sa che schermata è aperta', () => {
 });
 
 test('la scena del palco disegna trenta volte al secondo e tiene due mappe', () => {
-  // Con un canvas finto il renderer finto di three registra ogni disegno.
+  // Il renderer è iniettato: senza GPU si contano i disegni lo stesso, e il
+  // palco resta una cosa vera da provare invece di un ramo spento.
+  const renders = [];
+  const renderer = {
+    renders,
+    setPixelRatio() {},
+    setSize() {},
+    render() { renders.push(1); },
+    dispose() { this.disposed = true; },
+  };
   const fake = { width: STAGE_WIDTH, height: STAGE_HEIGHT, getContext: () => null };
-  const stage = new MenuStage({ shaderCanvas: fake, sceneCanvas: fake });
+  const stage = new MenuStage({ shaderCanvas: fake, sceneCanvas: fake, renderer });
   assert.equal(stage.show('home'), 'scene');
   assert.equal(stage.ok, true, 'il palco non si accende con il canvas finto');
   for (let frame = 0; frame < 30; frame++) stage.update(0.016);

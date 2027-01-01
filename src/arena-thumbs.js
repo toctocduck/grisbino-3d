@@ -49,13 +49,14 @@ export function arenaShotCamera(arena = {}) {
 }
 
 export class ArenaThumbs {
-  constructor({ width = ARENA_SHOT_WIDTH, height = ARENA_SHOT_HEIGHT, document: doc = null } = {}) {
+  constructor({ width = ARENA_SHOT_WIDTH, height = ARENA_SHOT_HEIGHT, document: doc = null, renderer = null } = {}) {
     this.width = Math.max(32, Math.floor(Number(width) || ARENA_SHOT_WIDTH));
     this.height = Math.max(32, Math.floor(Number(height) || ARENA_SHOT_HEIGHT));
     this.doc = doc;
     this.cache = new Map();
     this.sprites = new Map();
-    this.renderer = null; this.scene = null; this.camera = null;
+    // Il renderer si può iniettare: i test contano i disegni senza WebGL.
+    this.renderer = renderer; this.scene = null; this.camera = null;
     this.ok = false;
   }
 
@@ -67,15 +68,17 @@ export class ArenaThumbs {
 
   /** Renderer, scena e luci. La camera si mette a posto per ogni arena. */
   ensure() {
-    if (this.renderer) return this.ok;
+    if (this.scene) return this.ok;
     const doc = this.owner();
     if (!doc?.createElement) return false;
     try {
-      const canvas = doc.createElement('canvas');
-      canvas.width = this.width; canvas.height = this.height;
-      this.renderer = new THREE.WebGLRenderer({
-        canvas, antialias: false, alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power',
-      });
+      if (!this.renderer) {
+        const canvas = doc.createElement('canvas');
+        canvas.width = this.width; canvas.height = this.height;
+        this.renderer = new THREE.WebGLRenderer({
+          canvas, antialias: false, alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power',
+        });
+      }
       this.renderer.setSize?.(this.width, this.height, false);
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(40, this.width / this.height, 0.5, 400);

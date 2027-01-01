@@ -3,11 +3,19 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { readAll } from './test-source.mjs';
 import { CHARACTERS, GRISBINO_PRISONER } from './src/levels.js';
 import { PanelViewer } from './src/panel-viewer.js';
+import { fakeCanvas, fakeRenderer } from './test-dom.mjs';
 import { FRIEND_LORE, HIDDEN_TEXT, codexEntry, codexComplete, hiddenCodexEntry } from './src/codex.js';
 import { SHOTS } from './src/projectiles.js';
 import { LEVELS } from './src/levels.js';
 
 const read = (path) => readAll(new URL(path, import.meta.url));
+
+// Visore senza WebGL: il renderer finto conta i disegni, il canvas finto basta
+// a `resize` e ai listener sul contesto.
+const makeViewer = () => {
+  const renderer = fakeRenderer();
+  return { viewer: new PanelViewer({ renderer }), renders: renderer.renders };
+};
 
 let passed = 0;
 function test(name, callback) {
@@ -116,12 +124,12 @@ test('il Grisbino in gabbia sta solo nella prima tappa delle indagini', () => {
 });
 
 test('il visore della raccolta disegna e ruota il modello', () => {
-  const canvas = { width: 0, height: 0, clientWidth: 240, clientHeight: 260 };
-  const viewer = new PanelViewer();
+  const canvas = fakeCanvas({ width: 240, height: 260 });
+  const { viewer, renders } = makeViewer();
   assert.equal(viewer.attach(canvas), true);
   assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
   assert.ok(viewer.model);
-  assert.ok(viewer.renderer.renders.length >= 1, 'nessun render al primo frame');
+  assert.ok(renders.length >= 1, 'nessun render al primo frame');
   assert.ok(viewer.model.userData.weaponProp, 'prop dell’arma assente nel visore');
   viewer.update(0.5);
   assert.ok(viewer.model.rotation.y > 0);
@@ -153,8 +161,8 @@ test('la scheda di un amico non liberato è cieca: ogni testo diventa ???', () =
 });
 
 test('il visore dei bloccati è una sagoma nera, non un modello colorato', () => {
-  const canvas = { width: 0, height: 0, clientWidth: 240, clientHeight: 260 };
-  const viewer = new PanelViewer();
+  const canvas = fakeCanvas({ width: 240, height: 260 });
+  const { viewer } = makeViewer();
   assert.equal(viewer.attach(canvas), true);
   assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }, { silhouette: true }), true);
   const meshes = meshesOf(viewer.model);
@@ -201,16 +209,14 @@ test('la vista non stampa nome, mondo né scheda degli amici non liberati', () =
 });
 
 test('un contesto perso spegne il visore, il pannello dopo lo ricostruisce', () => {
-  const handlers = {};
-  const canvas = {
-    width: 0, height: 0, clientWidth: 240, clientHeight: 260,
-    addEventListener: (type, handler) => { handlers[type] = handler; },
-  };
-  const viewer = new PanelViewer();
+  const canvas = fakeCanvas({ width: 240, height: 260 });
+  const { viewer } = makeViewer();
   assert.equal(viewer.attach(canvas), true);
-  assert.ok(handlers.webglcontextlost && handlers.webglcontextrestored, 'manca il controllo del contesto');
+  const lost = canvas.listeners.get('webglcontextlost')?.[0];
+  const back = canvas.listeners.get('webglcontextrestored')?.[0];
+  assert.ok(lost && back, 'manca il controllo del contesto');
   const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
-  handlers.webglcontextlost(event);
+  lost(event);
   assert.equal(event.defaultPrevented, true, 'il contesto perso va dichiarato recuperabile');
   assert.equal(viewer.ok, false, 'senza contesto il visore non è vivo');
   assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), false, 'senza contesto non si mostra nulla');
@@ -219,13 +225,13 @@ test('un contesto perso spegne il visore, il pannello dopo lo ricostruisce', () 
   assert.equal(viewer.attach(canvas), true);
   assert.notEqual(viewer.renderer, broken, 'il visore non deve riusare il contesto perso');
   assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
-  handlers.webglcontextrestored();
+  back();
   assert.equal(viewer.ok, true);
 });
 
 test('un disegno che esplode non ferma il loop: il visore si spegne', () => {
-  const canvas = { width: 0, height: 0, clientWidth: 240, clientHeight: 260 };
-  const viewer = new PanelViewer();
+  const canvas = fakeCanvas({ width: 240, height: 260 });
+  const { viewer } = makeViewer();
   assert.equal(viewer.attach(canvas), true);
   assert.equal(viewer.show({ name: 'Elena', color: 0xc85a7a }), true);
   viewer.renderer.render = () => { throw new Error('boom'); };

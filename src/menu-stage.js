@@ -233,7 +233,7 @@ export function buildDiorama(level, createWorld = (scene, def, options) => new W
  * vive sul fondo CSS, come fa il fondale dei pannelli.
  */
 export class MenuStage {
-  constructor({ shaderCanvas = null, sceneCanvas = null, levels = LEVELS, arena = WAVE_LEVEL } = {}) {
+  constructor({ shaderCanvas = null, sceneCanvas = null, levels = LEVELS, arena = WAVE_LEVEL, renderer = null } = {}) {
     this.shaderCanvas = shaderCanvas;
     this.sceneCanvas = sceneCanvas;
     this.levels = levels;
@@ -250,7 +250,9 @@ export class MenuStage {
     this.program = null;
     this.buffer = null;
     this.uniforms = null;
-    this.renderer = null;
+    // Il renderer si può iniettare: i test contano i disegni senza WebGL,
+    // altrimenti l'unico modo di provare il palco sarebbe una GPU.
+    this.renderer = renderer;
     this.camera = null;
     this.dioramas = new Map();
     this.current = null;
@@ -346,11 +348,11 @@ export class MenuStage {
   }
 
   _initScene() {
-    if (this.renderer || this.sceneError) return;
+    if (this.camera || this.sceneError) return;
     const canvas = this.sceneCanvas;
     if (!canvas) return;
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' });
+      this.renderer = this.renderer || new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' });
       this.renderer.setPixelRatio(1);
       this.renderer.setSize(STAGE_WIDTH, STAGE_HEIGHT, false);
       this.camera = new THREE.PerspectiveCamera(54, STAGE_WIDTH / STAGE_HEIGHT, 0.5, 420);

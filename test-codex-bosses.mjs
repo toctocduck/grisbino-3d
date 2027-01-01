@@ -10,6 +10,7 @@ import { BOSS_CODEX_SLUGS, BOSS_LORE, bossCodexEntries } from './src/codex.js';
 import { bossKit } from './src/boss-attacks.js';
 import { BOSS_MODEL_SCALE, buildBossModel } from './src/models.js';
 import { PanelViewer, VIEWER_FRAMES } from './src/panel-viewer.js';
+import { fakeCanvas, fakeRenderer } from './test-dom.mjs';
 
 const read = (path) => readAll(new URL(path, import.meta.url));
 
@@ -165,8 +166,8 @@ test('il visore della raccolta ha un\'inquadratura per i boss', () => {
   assert.ok(VIEWER_FRAMES.boss, 'manca l\'inquadratura del boss');
   assert.ok(VIEWER_FRAMES.boss.position[2] > VIEWER_FRAMES.friend.position[2], 'la camera non arretra');
   assert.ok(VIEWER_FRAMES.boss.target[1] > VIEWER_FRAMES.friend.target[1], 'il bersaglio resta basso');
-  const canvas = { width: 0, height: 0, clientWidth: 240, clientHeight: 260 };
-  const viewer = new PanelViewer();
+  const canvas = fakeCanvas({ width: 240, height: 260 });
+  const viewer = new PanelViewer({ renderer: fakeRenderer() });
   assert.equal(viewer.attach(canvas), true);
   const boss = bossCodexEntries(cleared())[0];
   assert.equal(viewer.showBoss(boss), true);

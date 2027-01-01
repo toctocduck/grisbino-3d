@@ -6,7 +6,7 @@
 // una tessera sola costi un render, che il mondo si smonti dopo il fotogramma,
 // che la versione grande sia il doppio e che senza contesto non esploda niente.
 import assert from 'node:assert/strict';
-import { install } from './test-dom.mjs';
+import { fakeRenderer, install } from './test-dom.mjs';
 import { BOSS_RUSH_LEVEL } from './src/boss-rush.js';
 import { LEVELS } from './src/levels.js';
 import { duelArenas } from './src/duel.js';
@@ -59,7 +59,7 @@ test('il cielo è la sfumatura della tappa, con i suoi due colori', () => {
 });
 
 test('un disegno per arena, la seconda volta è lo stesso canvas', () => {
-  const thumbs = new ArenaThumbs();
+  const thumbs = new ArenaThumbs({ renderer: fakeRenderer() });
   const arena = duelArenas({})[0];
   const first = thumbs.image(arena);
   assert.ok(first, 'nessun disegno');
@@ -70,7 +70,7 @@ test('un disegno per arena, la seconda volta è lo stesso canvas', () => {
 });
 
 test('tutte le arene hanno il loro disegno, uno per tappa', () => {
-  const thumbs = new ArenaThumbs();
+  const thumbs = new ArenaThumbs({ renderer: fakeRenderer() });
   const arenas = duelArenas({});
   assert.ok(arenas.length > 5, `poche arene: ${arenas.length}`);
   const drawings = arenas.map((arena) => thumbs.image(arena));
@@ -82,7 +82,7 @@ test('tutte le arene hanno il loro disegno, uno per tappa', () => {
 });
 
 test('la versione grande raddoppia senza un secondo contesto', () => {
-  const thumbs = new ArenaThumbs();
+  const thumbs = new ArenaThumbs({ renderer: fakeRenderer() });
   const arena = duelArenas({})[0];
   const big = thumbs.sprite(arena, 2);
   assert.ok(big, 'nessuna versione grande');

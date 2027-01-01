@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readAll } from './test-source.mjs';
-import { install } from './test-dom.mjs';
+import { glContext, install } from './test-dom.mjs';
 import {
   TEAM_HERO, TEAM_SIZE, normalizeTeam, randomTeamMember, teamCharacters, teamComplete,
   teamDefault, teamPool, teamSquad, teamStatus, toggleTeamMember,
@@ -164,7 +164,12 @@ function fakeDocument() {
     createElement(tag) {
       const node = {
         tag, width: 0, height: 0, drawn: [], into: null,
+        addEventListener() {}, removeEventListener() {},
         getContext(kind) {
+          // three chiede il contesto WebGL per il ritiro dei ritratti: la prova
+          // gli dà lo stesso finto contesto degli altri test, che basta a
+          // costruire il renderer senza GPU.
+          if (String(kind).startsWith('webgl')) return glContext(node);
           return {
             kind,
             drawImage(source) { node.drawn.push(source); },

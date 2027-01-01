@@ -8,6 +8,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { importsFrom, readAll } from './test-source.mjs';
+// Il contesto WebGL finto basta a montare il renderer della vetrina: senza
+// context three non costruisce niente e la prova del modello non direbbe nulla.
+import { glContext } from './test-dom.mjs';
 
 const read = (path) => readAll(new URL(path, import.meta.url));
 let passed = 0;
@@ -472,7 +475,11 @@ test('con un palco finto la vetrina disegna, inquadra e libera il modello', () =
     style: {},
   });
   for (const id of ['loading', 'loading-percent', 'loading-bar-fill', 'loading-step', 'loading-tip-title', 'loading-tip-line', 'loading-tip-keys', 'loading-label', 'loading-caption', 'loading-go', 'loading-canvas']) nodes.set(id, make(id));
-  nodes.get('loading-canvas').getBoundingClientRect = () => ({ width: 1600, height: 900 });
+  const canvasNode = nodes.get('loading-canvas');
+  canvasNode.width = 0; canvasNode.height = 0;
+  canvasNode.getBoundingClientRect = () => ({ width: 1600, height: 900 });
+  canvasNode.addEventListener = () => {}; canvasNode.removeEventListener = () => {};
+  canvasNode.getContext = () => glContext(canvasNode);
   const doc = { getElementById: (id) => nodes.get(id) || null };
   let clock = 0;
   const instance = new screen.LoadingScreen({ doc, now: () => clock });

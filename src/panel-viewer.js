@@ -24,8 +24,9 @@ export const VIEWER_FRAMES = {
 };
 
 export class PanelViewer {
-  constructor() {
-    this.renderer = null; this.scene = null; this.camera = null;
+  constructor({ renderer = null } = {}) {
+    // Il renderer si può iniettare: i test contano i disegni senza WebGL.
+    this.renderer = renderer; this.scene = null; this.camera = null;
     this.model = null; this.canvas = null; this.ok = false; this.t = 0; this.width = 0; this.height = 0;
     this.silhouette = false; this.silhouetteMaterial = null; this.kind = 'friend';
   }
@@ -34,11 +35,11 @@ export class PanelViewer {
   attach(canvas) {
     // Tentativo precedente andato storto (contesto rifiutato o perso): si
     // riparte da zero invece di restare spenti per sempre.
-    if (this.renderer && !this.ok) this.reset();
-    if (this.renderer || !canvas) return this.ok;
+    if (this.renderer && this.canvas && !this.ok) this.reset();
+    if (this.scene || !canvas) return this.ok;
     this.canvas = canvas;
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'low-power' });
+      this.renderer = this.renderer || new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'low-power' });
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(VIEWER_FRAMES.friend.fov, 1, 0.1, 60);
       this.applyFrame('friend');
