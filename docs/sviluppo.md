@@ -194,7 +194,7 @@ test-noir-jazz.mjs test del jazz noir: determinismo, durata, swing, contrabbasso
 
 Il tema della home si esporta anche in MIDI: `npm run midi` (cioè `node scripts/export-midi.mjs`) scrive `src/assets/home-theme.mid` dai dati di `homeTheme()`, quindi il file non può divergere dalla traccia che suona il gioco. Il binario non è versionato: si rigenera dal codice, che resta l'unica fonte. `test-midi.mjs` rilegge i byte prodotti e ne verifica header, numero di tracce, note on e off appaiati, fine del giro e determinismo. Il file è tipo 1, cinque tracce, 480 tick per battito: batteria sul canale 10, basso, tastiera e melodia con i program change di base, leggibile in qualsiasi DAW.
 
-Dettagli su fonti narrative e scelte in [LORE.md](LORE.md).
+Dettagli su fonti narrative e scelte in [LORE.md](../LORE.md).
 
 ## Tempo sprecato in baggianate
 
