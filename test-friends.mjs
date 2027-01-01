@@ -24,7 +24,8 @@ const geometryOf = (mesh) => {
   const args = geometry.args || [];
   return {
     type,
-    radius: parameters.radius ?? args[0],
+    // Un cilindro vero non ha `radius`: ha raggio in alto e in basso.
+    radius: parameters.radius ?? parameters.radiusTop ?? args[0],
     tube: parameters.tube ?? args[1],
     width: parameters.width ?? args[0],
     height: parameters.height ?? (type.includes('Box') ? args[1] : args[2]),

@@ -133,7 +133,9 @@ test('campi fuori intervallo vengono limitati o segnalati', () => {
 });
 
 test('il nome del file usa l’estensione .grisb e i livelli completati', () => {
-  const name = saveFileName(baseProgress(), new Date('2026-03-04T05:06:00Z'));
+  // Il nome porta l'ora locale di chi salva: la data si costruisce con i
+  // componenti locali, altrimenti in un fuso diverso da UTC l'attesa cambia.
+  const name = saveFileName(baseProgress(), new Date(2026, 2, 4, 5, 6));
   assert.equal(SAVE_EXTENSION, '.grisb');
   assert.match(name, /^grisbino-20260304-0506-1livelli\.grisb$/);
   assert.ok(saveFileName({ best: {} }).endsWith('.grisb'));

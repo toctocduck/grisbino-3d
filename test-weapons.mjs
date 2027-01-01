@@ -184,11 +184,17 @@ test('l’arco del colpo nasce, sfuma e libera geometria e materiale', () => {
   assert.equal(fx.items.length, 1);
   const item = fx.items[0];
   assert.equal(item.slip, true);
-  assert.equal(item.mesh.material.color.value, weaponFor('Luca').color);
+  assert.equal(item.mesh.material.color.getHex(), weaponFor('Luca').color, 'il colore del colpo non è quello dell’arma');
+  // three non tiene un flag `disposed`: l'unica prova vera è l'evento che
+  // parte quando la geometria e il materiale vengono liberati.
+  let geometryFreed = false;
+  let materialFreed = false;
+  item.mesh.geometry.addEventListener('dispose', () => { geometryFreed = true; });
+  item.mesh.material.addEventListener('dispose', () => { materialFreed = true; });
   fx.update(0.4);
   assert.equal(fx.items.length, 0);
-  assert.equal(item.mesh.geometry.disposed, true);
-  assert.equal(item.mesh.material.disposed, true);
+  assert.equal(geometryFreed, true, 'la geometria non è stata liberata');
+  assert.equal(materialFreed, true, 'il materiale non è stato liberato');
 });
 
 test('la scheda amico nomina l’arma personale', () => {

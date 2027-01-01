@@ -20,9 +20,10 @@ function test(name, callback) {
 const read = (path) => readAll(new URL(path, import.meta.url));
 const chat = CHARACTERS.chat;
 
-// Il pacchetto three di questo repository è uno stub senza Box3: gli ingombri
-// si ricavano dai parametri delle geometrie e dalla posizione dei pezzi, che è
-// quanto basta per misurare una sagoma fatta di scatole, cilindri e sfere.
+// Gli ingombri si ricavano dai parametri delle geometrie e dalla posizione dei
+// pezzi, che è quanto basta per misurare una sagoma fatta di scatole, cilindri e
+// sfere: `Box3` c'è, ma su un modello procedurale i parametri dicono anche di
+// che pezzo si tratta.
 function halfSizes(mesh) {
   const geometry = mesh.geometry;
   const kind = geometry.constructor.name;
@@ -33,7 +34,12 @@ function halfSizes(mesh) {
     const radius = Math.max(params.radius || 0, params.radiusTop || 0, params.radiusBottom || 0);
     return { x: radius, y: params.height / 2, z: radius };
   }
-  if (kind === 'BoxGeometry') return { x: args[0] / 2, y: args[1] / 2, z: args[2] / 2 };
+  if (kind === 'BoxGeometry') {
+    const width = params.width ?? args[0];
+    const height = params.height ?? args[1];
+    const depth = params.depth ?? args[2];
+    return { x: (width || 0) / 2, y: (height || 0) / 2, z: (depth || 0) / 2 };
+  }
   return { x: 0, y: 0, z: 0 };
 }
 

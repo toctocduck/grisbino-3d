@@ -89,10 +89,13 @@ test('le facce lisce si mettono e si rimettono esattamente come erano', () => {
   // Un nodo senza materiale non deve far saltare il giro.
   scene.add(new THREE.Object3D());
 
+  const versionBefore = first.version;
   assert.equal(setSmoothShading(scene, true), 2, 'solo i due materiali piatti vanno lisciati');
   assert.equal(first.flatShading, false);
   assert.equal(second.flatShading, false);
-  assert.equal(first.needsUpdate, true, 'senza needsUpdate la scheda non ricompila');
+  // `needsUpdate` in three è solo un setter: la prova vera è la versione del
+  // materiale che sale, cioè la scheda che si ricompila.
+  assert.equal(first.version, versionBefore + 1, 'senza needsUpdate la scheda non ricompila');
   // Secondo giro: niente da fare, e non si conta due volte.
   assert.equal(setSmoothShading(scene, true), 0, 'la lisciatura è idempotente');
   assert.equal(setSmoothShading(scene, false), 2);
